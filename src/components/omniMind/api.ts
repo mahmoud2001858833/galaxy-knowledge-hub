@@ -25,6 +25,41 @@ export async function callOmniMind(body: Record<string, unknown>): Promise<any> 
   return j;
 }
 
+export type QuizQuestion =
+  | { type: 'mcq'; question: string; options: string[]; answer: number; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null }
+  | { type: 'tf'; question: string; answer: boolean; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null }
+  | { type: 'short'; question: string; model_answer: string; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null };
+
+export interface Quiz {
+  id: string;
+  title: string;
+  subject: string;
+  topic: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  questions: QuizQuestion[];
+  sources?: { bookId: string; pageNumber: number | null }[];
+  score?: number | null;
+}
+
+export const quizApi = {
+  create: async (p: {
+    topic: string; sources?: { bookId: string; pageNumber: number | null }[]; count?: number;
+    difficulty?: 'easy' | 'medium' | 'hard'; session_id?: string | null; record?: boolean;
+  }): Promise<Quiz> => {
+    const r = await callOmniMind({ action: 'quiz', ...p });
+    if (r.error) throw new Error(r.error);
+    return r.quiz;
+  },
+  get: async (id: string): Promise<Quiz> => {
+    const r = await callOmniMind({ action: 'quiz_get', id });
+    if (r.error) throw new Error(r.error);
+    return r.quiz;
+  },
+  grade: async (p: { question: string; model_answer: string; student_answer: string }): Promise<{ score: 0 | 0.5 | 1; feedback: string }> =>
+    callOmniMind({ action: 'quiz_grade', ...p }),
+  result: async (p: { id: string; score: number; answers: unknown }) => callOmniMind({ action: 'quiz_result', ...p }),
+};
+
 export interface MapRow { id: string; title: string; theme_id: string; updated_at: string; data?: MindElixirData }
 
 export const mapsApi = {

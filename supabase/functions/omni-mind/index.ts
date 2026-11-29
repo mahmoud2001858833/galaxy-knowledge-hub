@@ -71,6 +71,11 @@ const TOOLS = [
     nodes: { type: "array", description: "Each: {id, label, color (hex)}.", items: { type: "object" } },
     edges: { type: "array", description: "Each: {from: node id, to: node id, label: relationship in Arabic, e.g. يؤثر على}.", items: { type: "object" } },
   }, ["title", "nodes", "edges"]),
+  fn("generate_quiz", "Quiz the admin on a lesson (when they say اختبرني / امتحني / بدي أسئلة / quiz me): ministry-style questions built ONLY from the book pages cited in this conversation for that topic. The app builds and grades the quiz; you just pick the topic.", {
+    topic: { type: "string", description: "The lesson/topic in Arabic, e.g. نظريات الحموض والقواعد" },
+    count: { type: "number", description: "3-12, default 6" },
+    difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
+  }, ["topic"]),
   fn("show_experiment", "Show a real interactive experiment for the topic. kind=\"inline\": a quick computed simulation (pick experiment from the fixed list). kind=\"link\": a full lab page — path MUST be one returned by find_experiment in this same conversation, never guessed.", {
     kind: { type: "string", enum: ["inline", "link"] },
     experiment: { type: "string", enum: INLINE_EXPERIMENTS, description: "Required when kind=inline" },
@@ -79,7 +84,7 @@ const TOOLS = [
     path: { type: "string", description: "Required when kind=link: the exact path from find_experiment" },
   }, ["kind"]),
 ];
-const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "show_experiment"]);
+const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "generate_quiz", "show_experiment"]);
 
 const SERVER_TOOLS: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
   // deno-lint-ignore require-await
@@ -120,6 +125,7 @@ ${voiceMode ? `
 - خريطة ذهنية هرمية لدرس واحد (تُفتح في محرر الخرائط الاحترافي): generate_mindmap.
 - خريطة علاقات/مفاهيم (غير هرمية) بين عدة مفاهيم متصلة: generate_concept_map.
 - جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table.
+- اختبار على الدرس من صفحات الكتاب نفسها (عند «اختبرني» أو «امتحني» أو «بدي أسئلة»): generate_quiz.
 - تجربة تفاعلية: ابحثي أولاً بـ find_experiment، ثم show_experiment (inline لتجربة محسوبة فورية، أو link لمختبر كامل بالمسار الذي أعاده find_experiment حرفياً — لا تخترعي مساراً أبداً).
 - قد يُرفق المدير صورة أو ملفاً مع سؤاله؛ إن وُجد صف "محتوى مرفق" بالرسالة فحلّليه وأجيبي بناءً عليه.
 
@@ -355,6 +361,176 @@ async function expandNode(path: string[]) {
   }
 }
 
+// ---------- «اختبرني على الدرس»: questions only from the cited book pages ----------
+const QUIZ_SUBJECTS = ["physics", "chemistry", "biology", "math", "arabic", "english", "islamic", "history", "geography", "other"];
+type QuizSource = { bookId: string; bookTitle: string; page: number | null; text: string };
+
+/** The text the quiz must come from: the pages the answer cited (±1 page for context), or a book
+ * search on the topic when nothing was cited. Capped so the prompt stays affordable. */
+async function quizSourceText(topic: string, sources: { bookId?: string; pageNumber?: number | null }[]): Promise<QuizSource[]> {
+  const parts: QuizSource[] = [];
+  const picked = sources.filter((s) => typeof s?.bookId === "string" && s.bookId).slice(0, 4);
+  if (picked.length) {
+    const ids = [...new Set(picked.map((s) => s.bookId!))];
+    const { data: books } = await service.from("reference_books").select("id, title").in("id", ids);
+    const titles = new Map((books ?? []).map((b: { id: string; title: string }) => [b.id, b.title]));
+    for (const s of picked) {
+      let q = service.from("reference_book_chunks").select("page_number, content").eq("book_id", s.bookId).order("chunk_index").limit(12);
+      if (s.pageNumber) q = q.gte("page_number", s.pageNumber - 1).lte("page_number", s.pageNumber + 1);
+      const { data } = await q;
+      for (const c of data ?? []) parts.push({ bookId: s.bookId!, bookTitle: titles.get(s.bookId!) ?? "كتاب", page: c.page_number, text: c.content });
+    }
+  }
+  if (!parts.length) {
+    const hits = await searchReferenceBooks(topic, 8).catch(() => []);
+    for (const h of hits) parts.push({ bookId: h.bookId, bookTitle: h.bookTitle, page: h.pageNumber, text: h.content });
+  }
+  const seen = new Set<string>();
+  const out: QuizSource[] = [];
+  let chars = 0;
+  for (const p of parts) {
+    const key = `${p.bookId}:${p.page}:${p.text.slice(0, 60)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (chars + p.text.length > 14_000) break;
+    chars += p.text.length;
+    out.push(p);
+  }
+  return out;
+}
+
+const firstJsonObject = (text: string) => {
+  const s = text.indexOf("{"), e = text.lastIndexOf("}");
+  if (s === -1 || e <= s) return null;
+  try { return JSON.parse(text.slice(s, e + 1)); } catch { return null; }
+};
+
+type QuizQuestion =
+  | { type: "mcq"; question: string; options: string[]; answer: number; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null }
+  | { type: "tf"; question: string; answer: boolean; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null }
+  | { type: "short"; question: string; model_answer: string; explanation: string; page: number | null; bookId: string | null; bookTitle: string | null };
+
+/** Keeps only well-formed questions, and shuffles MCQ options so the right answer isn't always first. */
+function validateQuestions(raw: unknown, sources: QuizSource[], count: number): QuizQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  const out: QuizQuestion[] = [];
+  for (const q of raw as Record<string, unknown>[]) {
+    const question = String(q?.question ?? "").trim().slice(0, 600);
+    if (!question) continue;
+    const page = Number.isInteger(Number(q.page)) && Number(q.page) > 0 ? Number(q.page) : null;
+    const src = (page && sources.find((s) => s.page === page)) || sources[0];
+    const base = { question, explanation: String(q.explanation ?? "").trim().slice(0, 800), page, bookId: src?.bookId ?? null, bookTitle: src?.bookTitle ?? null };
+    if (q.type === "mcq") {
+      const options = Array.isArray(q.options) ? q.options.map((o) => String(o ?? "").trim()).filter(Boolean) : [];
+      const answer = Number(q.answer);
+      if (options.length !== 4 || new Set(options).size !== 4 || !Number.isInteger(answer) || answer < 0 || answer > 3) continue;
+      const correct = options[answer];
+      const shuffled = [...options].sort(() => Math.random() - 0.5);
+      out.push({ type: "mcq", ...base, options: shuffled, answer: shuffled.indexOf(correct) });
+    } else if (q.type === "tf") {
+      const a = q.answer === true || q.answer === "true" ? true : q.answer === false || q.answer === "false" ? false : null;
+      if (a === null) continue;
+      out.push({ type: "tf", ...base, answer: a });
+    } else if (q.type === "short") {
+      const model = String(q.model_answer ?? "").trim().slice(0, 800);
+      if (!model) continue;
+      out.push({ type: "short", ...base, model_answer: model });
+    }
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+async function quizCreate(b: Record<string, unknown>) {
+  const topic = String(b.topic ?? "").trim().slice(0, 300);
+  if (!topic) return { error: "no topic" };
+  const count = Math.min(12, Math.max(3, Number(b.count) || 6));
+  const difficulty = ["easy", "medium", "hard"].includes(String(b.difficulty)) ? String(b.difficulty) : "medium";
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : []);
+  if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها اختباراً." };
+  const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
+  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const msg = await callGateway({
+    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 3000, temperature: 0.5,
+    messages: [
+      {
+        role: "system",
+        content: `أنتِ معلّمة أردنية تكتب اختباراً بنمط امتحانات وزارة التربية والتعليم الأردنية. الأسئلة تُبنى حصراً من «المادة»
+أدناه (صفحات الكتاب المدرسي)، ولا معلومة من خارجها. أعيدي فقط كائن JSON واحداً بلا أي نص قبله أو بعده ولا علامات \`\`\`:
+{"title": "عنوان قصير للاختبار", "subject": "${QUIZ_SUBJECTS.join("|")}", "questions": [ ... ]}
+عدد الأسئلة ${count}، الصعوبة ${difficulty === "easy" ? "سهلة" : difficulty === "hard" ? "عالية (تحليل وتطبيق)" : "متوسطة"}، بهذا التوزيع تقريباً:
+- 60% اختيار من متعدد: {"type":"mcq","question":"...","options":["أ","ب","ج","د"],"answer":رقم_الصحيح_من_0_إلى_3,"explanation":"لماذا هذا الصحيح","page":رقم_الصفحة}
+  البدائل الأربعة مختلفة ومعقولة (مشتّتات من نفس الدرس)، وواحد فقط صحيح.
+- 20% صح أو خطأ: {"type":"tf","question":"عبارة","answer":true|false,"explanation":"...","page":...}
+- 20% «علّل/فسّر/وضّح» قصير: {"type":"short","question":"...","model_answer":"الإجابة النموذجية كما في الكتاب","explanation":"...","page":...}
+"page" هو رقم الصفحة المكتوب بجانب المقطع الذي أخذتِ منه السؤال. الرموز العلمية بـ Unicode (H₂O، H⁺، →) لا LaTeX.`,
+      },
+      { role: "user", content: `الموضوع: ${topic}\n\nالمادة:\n${material}` },
+    ],
+  });
+  const parsed = firstJsonObject(String((msg as { content?: string }).content ?? ""));
+  const questions = validateQuestions(parsed?.questions, sources, count);
+  if (questions.length < 2) return { error: "تعذّر بناء أسئلة صالحة من هذه الصفحات، جرّب موضوعاً أوضح." };
+  const title = String(parsed?.title ?? `اختبار: ${topic}`).trim().slice(0, 160);
+  const subject = QUIZ_SUBJECTS.includes(String(parsed?.subject)) ? String(parsed.subject) : "other";
+  // the pages it was built from, so "a harder quiz" later draws from the same pages
+  const pageRefs = [...new Map(sources.map((s) => [`${s.bookId}:${s.page}`, { bookId: s.bookId, pageNumber: s.page }])).values()].slice(0, 4);
+  const data = { questions, difficulty, sources: pageRefs };
+
+  const sessionId = typeof b.session_id === "string" && b.session_id ? b.session_id : null;
+  let ownSession: string | null = null;
+  if (sessionId) {
+    const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", CURRENT_USER).maybeSingle();
+    ownSession = s ? sessionId : null;
+  }
+  const { data: row, error } = await service.from("omni_mind_quizzes")
+    .insert({ user_id: CURRENT_USER, session_id: ownSession, title, subject, topic, data }).select("id").single();
+  if (error) return { error: error.message };
+  // the button path isn't a tool call, so record it in the conversation to come back with the history;
+  // the tool path must not (an extra message between tool_calls and their results breaks the API)
+  if (ownSession && b.record === true) {
+    await saveMessage(ownSession, { role: "assistant", content: `📝 اختبار: ${title} (${questions.length} أسئلة)`, attachments: { quiz_id: row.id } });
+  }
+  return { quiz: { id: row.id, title, subject, topic, ...data } };
+}
+
+async function quizGet(id: string) {
+  const { data, error } = await service.from("omni_mind_quizzes").select("id, title, subject, topic, data, score, answers")
+    .eq("id", id).eq("user_id", CURRENT_USER).maybeSingle();
+  if (error) return { error: error.message };
+  return data ? { quiz: { id: data.id, title: data.title, subject: data.subject, topic: data.topic, ...data.data, score: data.score, answers: data.answers } } : { error: "not found" };
+}
+
+/** Grades a «علّل/فسّر» answer against the book's model answer: meaning, not wording. */
+async function quizGrade(b: Record<string, unknown>) {
+  const question = String(b.question ?? "").slice(0, 600), model = String(b.model_answer ?? "").slice(0, 800);
+  const answer = String(b.student_answer ?? "").trim().slice(0, 1500);
+  if (!answer) return { score: 0, feedback: "ما كتبت إجابة." };
+  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const msg = await callGateway({
+    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 300, temperature: 0.2,
+    messages: [
+      {
+        role: "system",
+        content: `صحّحي إجابة الطالب مقارنةً بالإجابة النموذجية من الكتاب: المعنى العلمي هو المهم لا الصياغة. أعيدي فقط JSON:
+{"score": 1 للصحيحة كاملة أو 0.5 للناقصة أو 0 للخاطئة, "feedback": "جملة أو جملتان بالعربية: ما الصحيح وما الناقص"}`,
+      },
+      { role: "user", content: `السؤال: ${question}\nالإجابة النموذجية: ${model}\nإجابة الطالب: ${answer}` },
+    ],
+  });
+  const parsed = firstJsonObject(String((msg as { content?: string }).content ?? ""));
+  const score = [0, 0.5, 1].includes(Number(parsed?.score)) ? Number(parsed.score) : 0;
+  return { score, feedback: String(parsed?.feedback ?? "").slice(0, 500) };
+}
+
+async function quizResult(b: Record<string, unknown>) {
+  const score = Math.max(0, Math.min(100, Number(b.score) || 0));
+  const { error } = await service.from("omni_mind_quizzes")
+    .update({ score, answers: b.answers ?? null, completed_at: new Date().toISOString() })
+    .eq("id", String(b.id ?? "")).eq("user_id", CURRENT_USER);
+  return error ? { error: error.message } : { ok: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -380,6 +556,10 @@ Deno.serve(async (req) => {
     if (body?.action === "map_save") return json(await mapSave(body));
     if (body?.action === "map_delete") return json(await mapDelete(String(body.id ?? "")));
     if (body?.action === "expand_node") return json(await expandNode(Array.isArray(body.path) ? body.path : []));
+    if (body?.action === "quiz") return json(await quizCreate(body));
+    if (body?.action === "quiz_get") return json(await quizGet(String(body.id ?? "")));
+    if (body?.action === "quiz_grade") return json(await quizGrade(body));
+    if (body?.action === "quiz_result") return json(await quizResult(body));
     return json(await chat(body));
   } catch (e) {
     console.error("omni-mind", e);

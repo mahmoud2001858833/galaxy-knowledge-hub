@@ -1,9 +1,12 @@
 import type { MindElixirData } from 'mind-elixir';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, Download, FlaskConical, Image as ImageIcon, Share2, Table2, Workflow } from 'lucide-react';
+import { ChevronLeft, ClipboardCheck, Download, FlaskConical, Image as ImageIcon, Share2, Table2, Workflow } from 'lucide-react';
 import type { ExperimentResult } from '@/components/admin-brain/experiments';
+import type { Difficulty } from '@/components/spacedRepetition/schedule';
 import { cn } from '@/lib/utils';
+import type { Quiz } from './api';
 import { ConceptGraph, type ConceptEdge, type ConceptNode } from './ConceptGraph';
+import { QuizCard } from './QuizCard';
 import { SmartTable, type TableArtifact } from './SmartTable';
 import { MindMapEditor } from './mindmap/MindMapEditor';
 import type { AiMindNode } from './mindmap/convert';
@@ -14,11 +17,13 @@ export type Attachment =
   | { kind: 'mindmap'; title: string; data: MindElixirData; themeId: ArtifactThemeId; mapId?: string }
   | { kind: 'concept_map'; title: string; nodes: ConceptNode[]; edges: ConceptEdge[] }
   | { kind: 'table'; table: TableArtifact }
+  | { kind: 'quiz'; quizId: string; title: string; quiz?: Quiz }
   | { kind: 'experiment'; result: ExperimentResult }
   | { kind: 'experiment_link'; title: string; path: string };
 
 export function artifactMeta(a: Attachment): { icon: LucideIcon; type: string; title: string } {
   switch (a.kind) {
+    case 'quiz': return { icon: ClipboardCheck, type: 'اختبار', title: a.quiz?.title ?? a.title };
     case 'image': return { icon: ImageIcon, type: 'صورة تعليمية', title: a.prompt };
     case 'mindmap': return { icon: Workflow, type: 'خريطة ذهنية', title: a.title };
     case 'concept_map': return { icon: Share2, type: 'خريطة علاقات', title: a.title };
@@ -61,10 +66,16 @@ interface ArtifactViewProps {
   onMindMapExpand?: (path: string[]) => Promise<AiMindNode[]>;
   onOpenMap?: (mapId: string) => void;
   onOpenExperiment?: (r: ExperimentResult) => void;
+  onOpenSource?: (s: { bookId: string; bookTitle: string; pageNumber: number | null }) => void;
+  onNewQuiz?: (q: Quiz, difficulty: Difficulty) => void;
 }
 
-export function ArtifactView({ attachment: a, mode, onMindMapChange, onMindMapTheme, onMindMapExpand, onOpenMap, onOpenExperiment }: ArtifactViewProps) {
+export function ArtifactView({
+  attachment: a, mode, onMindMapChange, onMindMapTheme, onMindMapExpand, onOpenMap, onOpenExperiment, onOpenSource, onNewQuiz,
+}: ArtifactViewProps) {
   switch (a.kind) {
+    case 'quiz':
+      return <QuizCard quiz={a.quiz} quizId={a.quizId} onOpenSource={onOpenSource} onNewQuiz={onNewQuiz} />;
     case 'image':
       return (
         <div className="relative overflow-hidden rounded-2xl border border-border bg-background/60 p-2">

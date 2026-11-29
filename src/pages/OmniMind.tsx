@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import type { MindElixirData } from 'mind-elixir';
 import {
   Send, Sparkles, BookOpen, Image as ImageIcon, Map as MapIcon, Share2, FlaskConical, Loader2, Mic, MicOff,
-  History, Plus, X, Paperclip, FileText, Table2, Workflow,
+  History, Plus, X, Paperclip, FileText, Table2, Workflow, ClipboardCheck,
 } from 'lucide-react';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { cn } from '@/lib/utils';
@@ -17,7 +17,8 @@ import { ArtifactView, ResultCard, type Attachment } from '@/components/omniMind
 import { ResultsPanel } from '@/components/omniMind/ResultsPanel';
 import { aiToMindData, type AiMindNode } from '@/components/omniMind/mindmap/convert';
 import { DEFAULT_THEME_ID, type ArtifactThemeId } from '@/components/omniMind/themes';
-import { OMNI_MIND_URL, callOmniMind, mapsApi, omniAuth } from '@/components/omniMind/api';
+import { OMNI_MIND_URL, callOmniMind, mapsApi, omniAuth, quizApi, type Quiz } from '@/components/omniMind/api';
+import type { Difficulty } from '@/components/spacedRepetition/schedule';
 import { runExperiment, type ExperimentResult } from '@/components/admin-brain/experiments';
 import ExperimentPanel from '@/components/admin-brain/ExperimentPanel';
 import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
@@ -54,6 +55,7 @@ const VOICE_STATUS_AR: Record<VoiceStatus, string> = {
 
 const SUGGESTIONS = [
   { icon: BookOpen, text: 'اشرح لي الحث الكهرومغناطيسي من كتاب الفيزياء' },
+  { icon: ClipboardCheck, text: 'اختبرني على درس الحموض والقواعد' },
   { icon: Workflow, text: 'اعمل خريطة ذهنية لدرس الحموض والقواعد' },
   { icon: Table2, text: 'جدول مقارنة بين نظريات الحموض والقواعد' },
   { icon: Share2, text: 'وضّح العلاقة بين القوة والكتلة والتسارع بخريطة علاقات' },
@@ -133,7 +135,7 @@ type HistoryMessage = {
   content: string;
   tool_calls?: { id: string; function?: { name?: string; arguments?: string } }[] | null;
   tool_call_id?: string | null;
-  attachments?: { sources?: Source[] } | null;
+  attachments?: { sources?: Source[]; quiz_id?: string } | null;
 };
 
 const parseJson = (s: string | undefined | null): Record<string, unknown> => {
@@ -148,13 +150,21 @@ function toTurns(msgs: HistoryMessage[], nextId: () => number): Turn[] {
   for (const m of msgs) {
     if (m.role === 'user') { out.push({ id: nextId(), who: 'user', text: m.content }); continue; }
     if (m.role !== 'assistant') continue;
+    if (m.attachments?.quiz_id) {
+      // a quiz started from the «اختبرني» button: its message is just a label, the card is the content
+      const title = m.content.replace(/^📝\s*اختبار:\s*/, '').replace(/\s*\(\d+ أسئلة\)\s*$/, '') || 'اختبار';
+      out.push({ id: nextId(), who: 'assistant', text: '', attachment: { kind: 'quiz', quizId: m.attachments.quiz_id, title } });
+      continue;
+    }
     if (m.content) out.push({ id: nextId(), who: 'assistant', text: m.content, sources: m.attachments?.sources ?? undefined });
     for (const c of m.tool_calls ?? []) {
       const args = parseJson(c.function?.arguments);
       const res = results.get(c.id) ?? {};
       if (res.ok === false) continue;
       let attachment: Attachment | null = null;
-      if (c.function?.name === 'generate_table') {
+      if (c.function?.name === 'generate_quiz' && typeof res.quiz_id === 'string') {
+        attachment = { kind: 'quiz', quizId: res.quiz_id, title: String(args.topic ?? 'اختبار') };
+      } else if (c.function?.name === 'generate_table') {
         const t = normalizeTable(args);
         if (t) attachment = { kind: 'table', table: t };
       } else if (c.function?.name === 'generate_concept_map' && Array.isArray(args.nodes)) {
@@ -302,6 +312,34 @@ function OmniMindChat() {
 
   const pagesForTools = () => SIMULATION_PAGES;
 
+  /** The pages the most recent cited answer came from — what «اختبرني» should test on. */
+  const latestSources = (before?: number) => {
+    for (let i = turns.length - 1; i >= 0; i--) {
+      const t = turns[i];
+      if (before !== undefined && t.id > before) continue;
+      if (t.sources?.length) return t.sources.map((s) => ({ bookId: s.bookId, pageNumber: s.pageNumber }));
+    }
+    return [];
+  };
+
+  const [quizBusy, setQuizBusy] = useState(false);
+
+  /** «اختبرني على هذا» button / «اختبار أصعب»: built straight from the cited pages, no chat round-trip. */
+  async function startQuiz(topic: string, sources: { bookId: string; pageNumber: number | null }[], difficulty: Difficulty = 'medium') {
+    setQuizBusy(true);
+    stickToBottomRef.current = true;
+    try {
+      const quiz = await quizApi.create({ topic, sources, difficulty, count: 6, session_id: sessionIdRef.current, record: true });
+      addTurn('assistant', '', { kind: 'quiz', quizId: quiz.id, title: quiz.title, quiz });
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    } finally {
+      setQuizBusy(false);
+    }
+  }
+
+  const onNewQuiz = (q: Quiz, difficulty: Difficulty) => void startQuiz(q.topic || q.title, q.sources ?? [], difficulty);
+
   async function runClientTool(name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
       case 'generate_image': {
@@ -337,6 +375,19 @@ function OmniMindChat() {
         if (!table) return { ok: false, error: 'table needs columns and at least one non-empty row with one cell per column' };
         addTurn('assistant', '', { kind: 'table', table });
         return { ok: true, shown_to_admin: true, rows: table.rows.length, columns: table.columns.length };
+      }
+      case 'generate_quiz': {
+        try {
+          const difficulty = ['easy', 'medium', 'hard'].includes(String(args.difficulty)) ? (args.difficulty as Difficulty) : 'medium';
+          const quiz = await quizApi.create({
+            topic: String(args.topic ?? ''), sources: latestSources(), difficulty,
+            count: Number(args.count) || 6, session_id: sessionIdRef.current, record: false,
+          });
+          addTurn('assistant', '', { kind: 'quiz', quizId: quiz.id, title: quiz.title, quiz });
+          return { ok: true, shown_to_admin: true, quiz_id: quiz.id, questions: quiz.questions.length };
+        } catch (e) {
+          return { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) };
+        }
       }
       case 'show_experiment': {
         if (args.kind === 'inline') {
@@ -482,6 +533,8 @@ function OmniMindChat() {
       onMindMapExpand={mapsApi.expand}
       onOpenMap={(id) => navigate(`/omni-mind/maps/${id}`)}
       onOpenExperiment={setExperiment}
+      onOpenSource={setViewingSource}
+      onNewQuiz={onNewQuiz}
     />
   );
 
@@ -559,6 +612,16 @@ function OmniMindChat() {
                       <FileText className="h-3 w-3" /> {s.bookTitle}{s.pageNumber ? ` — ص${s.pageNumber}` : ''}
                     </button>
                   ))}
+                  <button
+                    onClick={() => {
+                      const asked = [...turns].reverse().find((u) => u.who === 'user' && u.id < t.id)?.text;
+                      void startQuiz(asked || t.text.slice(0, 120), t.sources!.map((s) => ({ bookId: s.bookId, pageNumber: s.pageNumber })));
+                    }}
+                    disabled={quizBusy}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 disabled:opacity-50"
+                  >
+                    <ClipboardCheck className="h-3 w-3" /> اختبرني على هذا
+                  </button>
                 </div>
               )}
               {t.attachment && (isWide
@@ -571,6 +634,13 @@ function OmniMindChat() {
           <div className="flex justify-end">
             <div className="rounded-2xl border border-border bg-background/80 px-4 py-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            </div>
+          </div>
+        )}
+        {quizBusy && (
+          <div className="flex justify-end">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-background/80 px-4 py-2 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" /> أجهّز أسئلتك من صفحات الكتاب…
             </div>
           </div>
         )}

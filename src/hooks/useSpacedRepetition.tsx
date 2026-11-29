@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { SpacedLesson, SpacedReview, SpacedStats, LessonFormData, REVIEW_INTERVALS, DIFFICULTY_LEVELS } from '@/components/spacedRepetition/types';
 import { addDays, format, isToday, isBefore, startOfDay, subDays } from 'date-fns';
+import { calculateReviewDates } from '@/components/spacedRepetition/schedule';
 
 const LOCAL_STORAGE_KEY = 'spaced_repetition_data';
 
@@ -122,23 +123,6 @@ export const useSpacedRepetition = () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
   };
 
-  // Calculate review dates based on difficulty
-  const calculateReviewDates = (firstStudyDate: Date, difficulty: 'easy' | 'medium' | 'hard') => {
-    const difficultyConfig = DIFFICULTY_LEVELS.find(d => d.value === difficulty);
-    const multiplier = difficultyConfig?.multiplier || 1;
-
-    return REVIEW_INTERVALS.map((days, index) => ({
-      reviewNumber: index + 1,
-      scheduledDate: addDays(firstStudyDate, Math.round(days * multiplier)),
-      estimatedRetention: calculateRetention(days, index),
-    }));
-  };
-
-  // Calculate memory retention using Ebbinghaus formula
-  const calculateRetention = (days: number, reviewCount: number) => {
-    const strength = 1 + reviewCount * 0.5;
-    return Math.round(Math.exp(-days / (strength * 15)) * 100);
-  };
 
   // Fetch data
   const fetchData = useCallback(async () => {
