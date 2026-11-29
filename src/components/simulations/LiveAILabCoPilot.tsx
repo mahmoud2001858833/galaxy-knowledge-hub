@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, Bot, Lightbulb, Volume2, ChevronDown, ChevronUp, 
@@ -40,6 +41,10 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [customQuestion, setCustomQuestion] = useState('');
   const [isCustomMode, setIsCustomMode] = useState(false);
+  /** when the shown analysis was produced for the visitor's request (null = the lab's built-in note) */
+  const [answeredAt, setAnsweredAt] = useState<Date | null>(null);
+  const [failed, setFailed] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   const resolvedSimName = simName || experimentName || experimentContext?.title || 'المختبر العلمي التفاعلي';
   const resolvedHint = liveHint || hint;
@@ -54,75 +59,71 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
     return merged;
   };
 
-  // Generate deep physical contextual analysis locally if offline
-  const getContextualOfflineAnalysis = (paramsList: string) => {
-    return `🔬 تحليل المرشد المعملي الفوري لتجربة (${resolvedSimName}):\n\n` +
-      `1. قراءة المشهد الراهن:\nبناءً على القيم الفعلية الحالية (${paramsList || 'الوضع الابتدائي للمحاكاة'})، يمكن ملاحظة تغير سلوك النظام مباشرةً عند تعديل معاملات الطاقة أو السرعة أو وضعية العرض.\n\n` +
-      `2. القانون العلمي الحاكم:\nتخضع المنظومة لقوانين الحفظ الفيزيائية الأساسية (حفظ الطاقة والزخم النسبوي والعلاقة E = γmc² في التصادمات عالية الطاقة).\n\n` +
-      `3. تجربة مقترحة الآن:\nجرّب تغيير الطاقة القصوى أو تفعيل التصادم وتبديل زاوية العرض لترصد الفرق اللحظي في المسارات والقراءات!`;
+  const askGemini = async (prompt: string): Promise<string | null> => {
+    const { url, headers } = await geminiRequest('gemini-3.1-flash-lite', { stream: false });
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 1500 },
+      }),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const text = json?.candidates?.[0]?.content?.parts
+      ?.map((p: { text?: string }) => p.text ?? '')
+      .join('')
+      .trim();
+    return text || null;
   };
 
-  // Request live deep analysis from Gemini AI (gemini-proxy first, then ai-assistant, then contextual fallback)
+  const askAssistant = async (prompt: string): Promise<string | null> => {
+    const { data, error } = await supabase.functions.invoke('ai-assistant', { body: { prompt, subject, useGemini: true } });
+    return !error && typeof data?.response === 'string' && data.response.trim() ? data.response : null;
+  };
+
+  // Live analysis: the Gemini proxy (twice, it occasionally drops a request), then the ai-assistant function.
+  // If every route fails the visitor is told so; the old canned text looked like an answer but wasn't one.
   const handleRequestAnalysis = async (userQuestion?: string) => {
     setIsAnalyzing(true);
     setIsExpanded(true);
+    setFailed(false);
     const merged = getMergedParameters();
     const paramsList = Object.entries(merged)
       .filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => `${k}: ${typeof v === 'boolean' ? (v ? 'نعم' : 'لا') : v}`)
       .join(' | ');
 
-    try {
-      const prompt = userQuestion
-        ? `أنا طالب في مختبر محاكاة علمية تفاعلية لتجربة "${resolvedSimName}".
+    const prompt = userQuestion
+      ? `أنا طالب في مختبر محاكاة علمية تفاعلية لتجربة "${resolvedSimName}".
 المعطيات والحالة الحالية في المشهد هي: [${paramsList || 'الوضع الافتراضي'}].
 سؤالي المحدد هو: "${userQuestion}".
 أجبني باللغة العربية بأسلوب علمي تربوي مشوق وموجز في 3 نقاط محددة مدعومة بالقوانين العلمية.`
-        : `أنا طالب في مختبر محاكاة علمية تفاعلية لتجربة "${resolvedSimName}".
+      : `أنا طالب في مختبر محاكاة علمية تفاعلية لتجربة "${resolvedSimName}".
 المعطيات والحالة الحالية التي أراها الآن على الشاشة هي: [${paramsList || 'الوضع الافتراضي'}].
 حلّل المشهد العلمي الحالي للطالب باللغة العربية في 3 نقاط مركزة وواضحة:
 1. ماذا يحدث علمياً وفيزيائياً عند هذه القيم بالضبط؟
 2. ما الظاهرة أو القانون العلمي المتحكم فيما أراه الآن؟
 3. خطوة عملية أو تحدٍ ممتع لتغيير أحد المعاملات وملاحظة أثره فوراً.`;
 
-      // 1) Primary: direct server-side Gemini proxy (reliable across all environments)
-      try {
-        const { url, headers } = await geminiRequest('gemini-3.1-flash-lite', { stream: false });
-        const res = await fetch(url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
-          }),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          const text = json?.candidates?.[0]?.content?.parts
-            ?.map((p: { text?: string }) => p.text ?? '')
-            .join('')
-            .trim();
-          if (text) {
-            setAiAnalysis(text);
-            return;
-          }
+    try {
+      let text: string | null = null;
+      for (const ask of [askGemini, askGemini, askAssistant]) {
+        try {
+          text = await ask(prompt);
+        } catch {
+          text = null;
         }
-      } catch {
-        // fall through to ai-assistant edge function
+        if (text) break;
       }
-
-      // 2) Secondary: Supabase ai-assistant edge function
-      const { data, error } = await supabase.functions.invoke('ai-assistant', {
-        body: { prompt, subject, useGemini: true }
-      });
-
-      if (!error && data?.response) {
-        setAiAnalysis(data.response);
+      if (text) {
+        setAiAnalysis(text);
+        setAnsweredAt(new Date());
+        requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
       } else {
-        setAiAnalysis(getContextualOfflineAnalysis(paramsList));
+        setFailed(true);
       }
-    } catch {
-      setAiAnalysis(getContextualOfflineAnalysis(paramsList));
     } finally {
       setIsAnalyzing(false);
       setCustomQuestion('');
@@ -207,8 +208,14 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
             )}
 
             {/* AI Analysis Content */}
+            {failed && (
+              <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-200 text-xs leading-relaxed">
+                ما قدرنا نوصل للذكاء الاصطناعي هلأ. تأكد من الإنترنت واضغط الزر مرة ثانية بعد لحظات.
+              </div>
+            )}
+
             {aiAnalysis ? (
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-purple-200 dark:border-purple-500/20 text-xs text-slate-800 dark:text-slate-200 leading-relaxed space-y-2">
+              <div ref={resultRef} className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-purple-200 dark:border-purple-500/20 text-xs text-slate-800 dark:text-slate-200 leading-relaxed space-y-2">
                 <div className="flex items-center justify-between pb-1.5 border-b border-purple-100 dark:border-white/[0.08]">
                   <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
@@ -237,8 +244,14 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
                   </button>
                 </div>
 
-                <div className="whitespace-pre-line text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs font-normal leading-relaxed">
-                  {aiAnalysis}
+                {answeredAt && (
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    تحليل جديد لما تراه الآن · {answeredAt.toLocaleTimeString('ar-JO', { hour: 'numeric', minute: '2-digit' })}
+                  </p>
+                )}
+                <div className="text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs font-normal leading-relaxed [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_h1]:text-sm [&_h2]:text-sm [&_h3]:text-xs [&_h3]:mt-2 [&_strong]:font-bold [&_strong]:text-slate-900 dark:[&_strong]:text-white [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pr-4 [&_ol]:pr-4 [&_li]:my-0.5 [&_p]:my-1">
+                  <ReactMarkdown>{aiAnalysis}</ReactMarkdown>
                 </div>
               </div>
             ) : (

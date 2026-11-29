@@ -15,7 +15,8 @@ import { AutoReadWrapper } from '@/components/accessibility/AutoReadWrapper';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import PlatformGuideAssistant from '@/components/PlatformGuideAssistant';
-import { ThemeProvider } from '@/contexts/ThemeContext';
+import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
+import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
 import SafeBoundary from '@/components/common/SafeBoundary';
 import Index from './pages/Index';
 
@@ -326,9 +327,20 @@ const AdminBrainOrb = lazy(() => import('./components/admin-brain/AdminBrainOrb'
 import './App.css';
 
 // Root layout component that includes the PlatformGuideAssistant, WelcomeGuide, and AccessibilityPanel
+// The 3D labs are drawn for a dark background; in the light theme they keep their dark design
+// (the catalogue pages that list them follow the user's theme).
+const LAB_HUBS = new Set(['/scientific-simulations', '/scientific-simulations-hub', '/experiments-section', '/experiments', '/simulations']);
+const LAB_PATHS = new Set(SIMULATION_PAGES.map((p) => p.path.toLowerCase()).filter((p) => !LAB_HUBS.has(p)));
+const isLabRoute = (path: string) => path.startsWith('/simulation/') || LAB_PATHS.has(path.replace(/\/+$/, ''));
+
 const RootLayout = () => {
   const location = useLocation();
   const path = (location.pathname || '').toLowerCase();
+  const { setForcedTheme } = useTheme();
+  const lab = isLabRoute(path);
+  useEffect(() => {
+    setForcedTheme(lab ? 'dark' : null);
+  }, [lab, setForcedTheme]);
   const isDamijRoute = path.startsWith('/damij');
   const isGJURoute = path.startsWith('/gju') || path === '/gju-competition';
   const isIsolatedRoute = isGJURoute || isDamijRoute;

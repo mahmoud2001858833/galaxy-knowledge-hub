@@ -8,7 +8,7 @@ import { AgentModelsCard } from '@/components/admin/AgentModelsCard';
 import { BridgeSetupSteps } from '@/components/admin/BridgeSetupSteps';
 import { PlanUsageCard } from '@/components/admin/PlanUsageCard';
 import { TerminalGrantDialog } from '@/components/admin/TerminalGrantDialog';
-import { AGENT_LABEL, fmtTokens, usageToday, type AgentKey } from '@/components/terminal/agentUsage';
+import { AGENT_LABEL, fmtMessages, fmtTokens, usageToday, type AgentKey } from '@/components/terminal/agentUsage';
 import { callTerminal } from '@/components/terminal/WebTerminal';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -106,10 +106,10 @@ const AgentUsageCell: React.FC<{ q: Quota; agent: AgentKey }> = ({ q, agent }) =
   if (!u.allowed) return <span className="text-xs text-muted-foreground">معطّل</span>;
   const pct = u.tokensLimit ? Math.min(100, Math.round((u.tokens / u.tokensLimit) * 100)) : Math.min(100, Math.round((u.messages / Math.max(1, u.messagesLimit)) * 100));
   return (
-    <div className="min-w-32 text-xs" title={`${AGENT_LABEL[agent]}: ${u.messages}/${u.messagesLimit} رسالة · ${fmtTokens(u.tokens)}/${fmtTokens(u.tokensLimit)} توكن اليوم`}>
+    <div className="min-w-32 text-xs" title={`${AGENT_LABEL[agent]}: ${u.messages}/${fmtMessages(u.messagesLimit)} رسالة · ${fmtTokens(u.tokens)}/${fmtTokens(u.tokensLimit)} توكن اليوم`}>
       <div className="flex justify-between gap-2">
         <span>
-          {u.messages}/{u.messagesLimit} رسالة
+          {u.messages}/{fmtMessages(u.messagesLimit)} رسالة
         </span>
         <span dir="ltr" className="text-muted-foreground">
           {fmtTokens(u.tokens)}/{fmtTokens(u.tokensLimit)}

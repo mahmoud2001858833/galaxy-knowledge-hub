@@ -54,10 +54,19 @@ export interface Allowance {
   antigravityHours: { start: number; end: number } | null;
 }
 
+/** The highest daily message count usage_quotas accepts; this many means "no limit". */
+export const UNLIMITED_MESSAGES = 100_000;
+export const isUnlimitedMessages = (n: number) => n >= UNLIMITED_MESSAGES;
+export const fmtMessages = (n: number) => (isUnlimitedMessages(n) ? '∞' : String(n));
+
 export const PRESETS: { id: string; label: string; hint: string; claude: Omit<AgentAllowance, 'enabled'>; antigravity: Omit<AgentAllowance, 'enabled'>; sessionMinutes: number }[] = [
   { id: 'light', label: 'خفيف', hint: 'أسئلة وتعديلات بسيطة', claude: { messages: 10, tokens: 300_000 }, antigravity: { messages: 10, tokens: 200_000 }, sessionMinutes: 30 },
   { id: 'medium', label: 'متوسط', hint: 'عمل يومي على صفحات', claude: { messages: 30, tokens: 1_500_000 }, antigravity: { messages: 30, tokens: 1_000_000 }, sessionMinutes: 60 },
   { id: 'heavy', label: 'مكثّف', hint: 'تطوير ميزات كاملة', claude: { messages: 80, tokens: 5_000_000 }, antigravity: { messages: 80, tokens: 4_000_000 }, sessionMinutes: 120 },
+  {
+    id: 'unlimited', label: 'بلا حدود', hint: 'بلا سقف رسائل أو توكن أو وقت',
+    claude: { messages: UNLIMITED_MESSAGES, tokens: null }, antigravity: { messages: UNLIMITED_MESSAGES, tokens: null }, sessionMinutes: 360,
+  },
 ];
 
 export const DEFAULT_ALLOWANCE: Allowance = {

@@ -13,11 +13,14 @@ import {
   AGENT_SCOPE,
   DEFAULT_ALLOWANCE,
   PRESETS,
+  UNLIMITED_MESSAGES,
   allowanceColumns,
   allowanceFromRow,
   antigravityMinutesLeft,
   fmtHours,
+  fmtMessages,
   fmtTokens,
+  isUnlimitedMessages,
   parseTokens,
   whatFits,
   type AgentAllowance,
@@ -137,7 +140,7 @@ const AgentCard: React.FC<{ agent: AgentKey; value: AgentAllowance; onChange: (v
                 <li key={f.label} className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">{f.label}</span>
                   <span className="font-semibold">
-                    {f.n === 0 ? 'لا يكفي' : `≈ ${f.n} مرة`}
+                    {f.n === 0 ? 'لا يكفي' : isUnlimitedMessages(f.n) ? 'بلا حد' : `≈ ${f.n} مرة`}
                     <span className="mr-1 font-normal text-muted-foreground" dir="ltr">
                       (~{fmtTokens(f.tokens)}/task)
                     </span>
@@ -284,8 +287,10 @@ export const TerminalGrantDialog: React.FC<{
     setPicked(new Set());
     setTyped('');
     if (editing) {
-      setA(allowanceFromRow(editing));
-      setPreset('custom');
+      const cur = allowanceFromRow(editing);
+      setA(cur);
+      const noCap = (x: AgentAllowance) => !x.enabled || (isUnlimitedMessages(x.messages) && x.tokens == null);
+      setPreset(noCap(cur.claude) && noCap(cur.antigravity) && (cur.claude.enabled || cur.antigravity.enabled) && !cur.antigravityMinutes && !cur.antigravityHours ? 'unlimited' : 'custom');
     } else {
       setA(DEFAULT_ALLOWANCE);
       setPreset('medium');
@@ -315,7 +320,9 @@ export const TerminalGrantDialog: React.FC<{
       claude: { ...cur.claude, ...p.claude },
       antigravity: { ...cur.antigravity, ...p.antigravity },
       sessionMinutes: p.sessionMinutes,
-      dailyCommands: Math.max(cur.dailyCommands, p.claude.messages + p.antigravity.messages + 20),
+      dailyCommands: Math.max(cur.dailyCommands, Math.min(UNLIMITED_MESSAGES, p.claude.messages + p.antigravity.messages + 20)),
+      // no limit also means no Antigravity time window or allowed hours
+      ...(p.id === 'unlimited' ? { antigravityMinutes: null, antigravityHours: null } : {}),
     }));
   };
   const setAgent = (agent: AgentKey, v: AgentAllowance) => {
@@ -439,7 +446,7 @@ export const TerminalGrantDialog: React.FC<{
 
         <section className="space-y-2">
           <h4 className="text-sm font-bold">حجم الاستخدام</h4>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {[...PRESETS, { id: 'custom', label: 'مخصّص', hint: 'حدّد الأرقام بنفسك' }].map((p) => (
               <button
                 key={p.id}
@@ -508,7 +515,9 @@ export const TerminalGrantDialog: React.FC<{
                 .filter((k) => a[k].enabled)
                 .map((k) => (
                   <li key={k}>
-                    {AGENT_LABEL[k]}: حتى {a[k].messages} رسالة و<span dir="ltr">{fmtTokens(a[k].tokens)}</span> توكن يومياً، أي نحو {whatFits(k, a[k])[1].n} تعديل صغير.
+                    {isUnlimitedMessages(a[k].messages) && a[k].tokens == null
+                      ? `${AGENT_LABEL[k]}: بلا حدود يومية للرسائل أو التوكن.`
+                      : <>{AGENT_LABEL[k]}: حتى {fmtMessages(a[k].messages)} رسالة و<span dir="ltr">{fmtTokens(a[k].tokens)}</span> توكن يومياً، أي نحو {fmtMessages(whatFits(k, a[k])[1].n)} تعديل صغير.</>}
                   </li>
                 ))}
               {a.antigravity.enabled && (a.antigravityMinutes != null || a.antigravityHours) && (

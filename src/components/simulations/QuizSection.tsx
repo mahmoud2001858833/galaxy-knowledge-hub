@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HelpCircle, CheckCircle, XCircle, Trophy, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,14 +11,51 @@ interface QuizQuestion {
 }
 
 interface QuizSectionProps {
+  /** the lab's whole question bank; each round shows `roundSize` of them */
   questions: QuizQuestion[];
   title?: string;
+  roundSize?: number;
+}
+
+/** One question of a round: which bank question, and the order its options are shown in. */
+interface Slot { idx: number; order: number[] }
+
+const shuffle = <T,>(list: T[]): T[] => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const firstRound = (n: number, size: number): Slot[] =>
+  Array.from({ length: Math.min(n, size) }, (_, i) => ({ idx: i, order: [] }));
+
+/** A retry: the questions seen least so far first (unseen ones before anything repeats), options reshuffled. */
+function nextRound(questions: QuizQuestion[], size: number, seen: number[]): Slot[] {
+  const picked = shuffle(questions.map((_, i) => i))
+    .sort((a, b) => (seen[a] ?? 0) - (seen[b] ?? 0))
+    .slice(0, Math.min(questions.length, size));
+  return picked.map((idx) => ({ idx, order: shuffle(questions[idx].options.map((_, i) => i)) }));
 }
 
 const QuizSection: React.FC<QuizSectionProps> = ({
-  questions,
+  questions: bank,
   title = 'اختبر معلوماتك',
+  roundSize = 5,
 }) => {
+  const [round, setRound] = useState<Slot[]>(() => firstRound(bank.length, roundSize));
+  const seen = useRef<number[]>([]);
+  // the round as plain questions (options in their shown order; a bank that shrank drops its slots)
+  const questions: QuizQuestion[] = round
+    .filter((s) => bank[s.idx])
+    .map(({ idx, order }) => {
+      const q = bank[idx];
+      if (!order.length) return q;
+      return { ...q, options: order.map((o) => q.options[o]), correctIndex: order.indexOf(q.correctIndex) };
+    });
+  const freshQuestions = bank.length > questions.length;
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -47,6 +84,8 @@ const QuizSection: React.FC<QuizSectionProps> = ({
   };
 
   const handleReset = () => {
+    for (const s of round) seen.current[s.idx] = (seen.current[s.idx] ?? 0) + 1;
+    setRound(nextRound(bank, roundSize, seen.current));
     setCurrentQuestion(0);
     setSelectedAnswer(null);
     setShowResult(false);
@@ -55,6 +94,7 @@ const QuizSection: React.FC<QuizSectionProps> = ({
   };
 
   const question = questions[currentQuestion];
+  if (!question) return null;
 
   return (
     <motion.div
@@ -187,7 +227,7 @@ const QuizSection: React.FC<QuizSectionProps> = ({
               className="border-cyan-500 text-cyan-400"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
-              إعادة الاختبار
+              {freshQuestions ? 'إعادة الاختبار (أسئلة جديدة)' : 'إعادة الاختبار'}
             </Button>
           </motion.div>
         )}

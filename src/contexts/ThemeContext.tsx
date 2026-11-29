@@ -8,6 +8,9 @@ interface ThemeContextType {
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   isDark: boolean;
+  /** A page that only works in one theme (the 3D labs are drawn dark) forces it while it is open;
+   * null gives the user's own theme back. The user's choice is never overwritten. */
+  setForcedTheme: (theme: ThemeMode | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -47,8 +50,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const [forced, setForcedTheme] = useState<ThemeMode | null>(null);
+
   useEffect(() => {
-    applyThemeToDOM(theme);
+    applyThemeToDOM(forced ?? theme);
+  }, [theme, forced]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch (e) {
@@ -70,7 +78,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         theme,
         setTheme,
         toggleTheme,
-        isDark: theme === 'dark',
+        isDark: (forced ?? theme) === 'dark',
+        setForcedTheme,
       }}
     >
       {children}
