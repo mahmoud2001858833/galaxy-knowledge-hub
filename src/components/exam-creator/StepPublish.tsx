@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowRight, BarChart3, Copy, ExternalLink, FileDown, Globe, Loader2, Printer, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadExamPdf, openPrintWindow, type PdfMode } from "@/lib/examCreator/pdfExport";
+import { downloadExamDocx, type WordMode } from "@/lib/examCreator/wordExport";
 import { publishOnlineExam } from "@/lib/examCreator/api";
 import { updateHistory } from "@/lib/examCreator/history";
 import type { GeneratedExam, OnlineSettings } from "@/lib/examCreator/types";
@@ -41,6 +42,17 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
       console.error(e);
       toast({ title: "⚠️ تعذّر إنشاء PDF", description: e?.message, variant: "destructive" });
     } finally { setPdfBusy(null); setPdfProgress(""); }
+  };
+
+  const [wordBusy, setWordBusy] = useState<WordMode | null>(null);
+  const word = async (mode: WordMode) => {
+    setWordBusy(mode);
+    try {
+      await downloadExamDocx(finalExam(), mode);
+      toast({ title: "✅ تم تنزيل ملف Word" });
+    } catch (e: any) {
+      toast({ title: "⚠️ تعذّر إنشاء ملف Word", description: e?.message, variant: "destructive" });
+    } finally { setWordBusy(null); }
   };
 
   const print = (mode: PdfMode) => {
@@ -94,6 +106,15 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
           <Button variant="outline" onClick={() => print("student")}><Printer className="ml-2 h-4 w-4" />PDF بأعلى جودة (موصى به)</Button>
           <Button variant="ghost" onClick={() => print("both")}>مع نموذج الإجابة</Button>
           <span className="text-xs text-muted-foreground">نص حقيقي قابل للتحديد وحجم صغير؛ في نافذة الطباعة اختر «حفظ كـ PDF».</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+          {(["student", "key", "both"] as WordMode[]).map((m) => (
+            <Button key={m} variant="outline" disabled={!!wordBusy} onClick={() => word(m)}>
+              {wordBusy === m ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <FileDown className="ml-2 h-4 w-4" />}
+              Word: {m === "student" ? "ورقة الطالب" : m === "key" ? "نموذج الإجابة" : "الاثنان"}
+            </Button>
+          ))}
+          <span className="text-xs text-muted-foreground">ملف Word قابل للتعديل باتجاه يمين لليسار.</span>
         </div>
       </Card>
 
