@@ -2230,9 +2230,12 @@ export type Database = {
           assignment_name: string
           created_at: string
           description: string
+          due_date: string | null
           grade: string
           id: string
           image_url: string | null
+          kind: string
+          link_url: string | null
           school_name: string
           section: string
           teacher_id: string
@@ -2242,9 +2245,12 @@ export type Database = {
           assignment_name: string
           created_at?: string
           description: string
+          due_date?: string | null
           grade: string
           id?: string
           image_url?: string | null
+          kind?: string
+          link_url?: string | null
           school_name?: string
           section: string
           teacher_id: string
@@ -2254,9 +2260,12 @@ export type Database = {
           assignment_name?: string
           created_at?: string
           description?: string
+          due_date?: string | null
           grade?: string
           id?: string
           image_url?: string | null
+          kind?: string
+          link_url?: string | null
           school_name?: string
           section?: string
           teacher_id?: string
@@ -2317,9 +2326,11 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          kind: string
           parent_name: string
           school_name: string
           student_name: string
+          student_user_id: string | null
           teacher_id: string
           teacher_name: string
           updated_at: string
@@ -2329,9 +2340,11 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
+          kind?: string
           parent_name: string
           school_name?: string
           student_name: string
+          student_user_id?: string | null
           teacher_id: string
           teacher_name: string
           updated_at?: string
@@ -2341,9 +2354,11 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          kind?: string
           parent_name?: string
           school_name?: string
           student_name?: string
+          student_user_id?: string | null
           teacher_id?: string
           teacher_name?: string
           updated_at?: string
@@ -4395,6 +4410,39 @@ export type Database = {
           project_description?: string
           project_name?: string
           school_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          created_at: string
+          grade: string
+          id: string
+          school_name: string
+          section: string
+          student_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          grade: string
+          id?: string
+          school_name: string
+          section: string
+          student_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          grade?: string
+          id?: string
+          school_name?: string
+          section?: string
+          student_name?: string
           updated_at?: string
           user_id?: string
         }

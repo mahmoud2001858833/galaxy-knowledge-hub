@@ -177,21 +177,9 @@ const MedicalAssistant = wrap(lazy(() => import("./pages/MedicalAssistant")));
 const AdministratorsTeachers = wrap(lazy(() => import("./pages/AdministratorsTeachers")));
 const ArtDesign = wrap(lazy(() => import("./pages/ArtDesign")));
 const DrawingChallengeRoom = wrap(lazy(() => import("./pages/DrawingChallengeRoom")));
-const CommunicationBridge = wrap(lazy(() => import("./pages/CommunicationBridge")));
-const TeacherRegistration = wrap(lazy(() => import("./pages/TeacherRegistration")));
-const TeacherDashboard = wrap(lazy(() => import("./pages/TeacherDashboard")));
-const TeacherAssignments = wrap(lazy(() => import("./pages/TeacherAssignments")));
-const TeacherNotes = wrap(lazy(() => import("./pages/TeacherNotes")));
-const TeacherStatistics = wrap(lazy(() => import("./pages/TeacherStatistics")));
-const ParentRegistration = wrap(lazy(() => import("./pages/ParentRegistration")));
-const ParentDashboard = wrap(lazy(() => import("./pages/ParentDashboard")));
-const ParentAssignments = wrap(lazy(() => import("./pages/ParentAssignments")));
-const ParentNotes = wrap(lazy(() => import("./pages/ParentNotes")));
-const StudentRegistration = wrap(lazy(() => import("./pages/StudentRegistration")));
-const StudentDashboard = wrap(lazy(() => import("./pages/StudentDashboard")));
-const StudentAssignments = wrap(lazy(() => import("./pages/StudentAssignments")));
-const StudentNotes = wrap(lazy(() => import("./pages/StudentNotes")));
-const ClassChat = wrap(lazy(() => import("./pages/ClassChat")));
+const BridgeHome = wrap(lazy(() => import("./pages/bridge/BridgeHome")));
+const BridgeJoin = wrap(lazy(() => import("./pages/bridge/BridgeJoin")));
+const BridgeSpace = wrap(lazy(() => import("./pages/bridge/BridgeSpace")));
 const SuperAdminControlHub = wrap(lazy(() => import("./pages/admin/SuperAdminControlHub")));
 const OmniMind = wrap(lazy(() => import("./pages/OmniMind")));
 const OmniMindMaps = wrap(lazy(() => import("./pages/OmniMindMaps")));
@@ -1242,71 +1230,71 @@ const router = createBrowserRouter([
       },
       {
         path: 'communication-bridge',
-        element: <AuthGuard><CommunicationBridge /></AuthGuard>,
+        element: <AuthGuard><BridgeHome /></AuthGuard>,
       },
       {
         path: 'teacher-registration',
-        element: <AuthGuard><TeacherRegistration /></AuthGuard>,
+        element: <AuthGuard><BridgeJoin role="teacher" /></AuthGuard>,
       },
       {
         path: 'teacher-dashboard',
-        element: <AuthGuard><TeacherDashboard /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="teacher" tab="home" /></AuthGuard>,
       },
       {
         path: 'teacher/assignments',
-        element: <AuthGuard><TeacherAssignments /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="teacher" tab="assignments" /></AuthGuard>,
       },
       {
         path: 'teacher/notes',
-        element: <AuthGuard><TeacherNotes /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="teacher" tab="notes" /></AuthGuard>,
       },
       {
         path: 'teacher/statistics',
-        element: <AuthGuard><TeacherStatistics /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="teacher" tab="insights" /></AuthGuard>,
       },
       {
         path: 'teacher/chat',
-        element: <AuthGuard><ClassChat /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="teacher" tab="chat" /></AuthGuard>,
       },
       {
         path: 'parent-registration',
-        element: <AuthGuard><ParentRegistration /></AuthGuard>,
+        element: <AuthGuard><BridgeJoin role="parent" /></AuthGuard>,
       },
       {
         path: 'parent-dashboard',
-        element: <AuthGuard><ParentDashboard /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="parent" tab="home" /></AuthGuard>,
       },
       {
         path: 'parent/assignments',
-        element: <AuthGuard><ParentAssignments /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="parent" tab="assignments" /></AuthGuard>,
       },
       {
         path: 'parent/notes',
-        element: <AuthGuard><ParentNotes /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="parent" tab="notes" /></AuthGuard>,
       },
       {
         path: 'parent/chat',
-        element: <AuthGuard><ClassChat /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="parent" tab="chat" /></AuthGuard>,
       },
       {
         path: 'student-registration',
-        element: <AuthGuard><StudentRegistration /></AuthGuard>,
+        element: <AuthGuard><BridgeJoin role="student" /></AuthGuard>,
       },
       {
         path: 'student-dashboard',
-        element: <AuthGuard><StudentDashboard /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="student" tab="home" /></AuthGuard>,
       },
       {
         path: 'student/assignments',
-        element: <AuthGuard><StudentAssignments /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="student" tab="assignments" /></AuthGuard>,
       },
       {
         path: 'student/notes',
-        element: <AuthGuard><StudentNotes /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="student" tab="notes" /></AuthGuard>,
       },
       {
         path: 'student/chat',
-        element: <AuthGuard><ClassChat /></AuthGuard>,
+        element: <AuthGuard><BridgeSpace role="student" tab="chat" /></AuthGuard>,
       },
       {
         path: 'admin',

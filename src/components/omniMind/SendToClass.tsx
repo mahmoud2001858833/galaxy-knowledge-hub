@@ -4,22 +4,9 @@ import { Check, Loader2, Send, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
-import { GRADES, SECTIONS } from '@/data/schoolsAndGrades';
+import { parseClasses } from '@/components/bridge/model';
 
 interface Teacher { id: string; school_name: string; teacher_name: string; classes: { grade: string; section: string }[] }
-
-/** teachers.grades_sections stores "${grade}${section}" (e.g. "العاشرأ"); split it back on the shared
- * lists so the assignment's grade/section match exactly what students and parents registered with. */
-function parseClasses(raw: unknown): { grade: string; section: string }[] {
-  const grades = [...GRADES].sort((a, b) => b.length - a.length);
-  const out: { grade: string; section: string }[] = [];
-  for (const s of Array.isArray(raw) ? raw : []) {
-    const str = String(s).trim();
-    const grade = grades.find((g) => str.startsWith(g) && SECTIONS.includes(str.slice(g.length).trim()));
-    if (grade) out.push({ grade, section: str.slice(grade.length).trim() });
-  }
-  return out;
-}
 
 /** Posts the paper to the Communication Bridge as a class assignment (class_assignments), which the
  * class's students (/student/assignments) and parents (/parent/assignments) already see. */
@@ -72,14 +59,12 @@ export function SendToClass({ title, kind, questionCount, duration, ensureLink }
       const label = kind === 'worksheet' ? 'ورقة عمل' : 'امتحان';
       const description = [
         note.trim(),
-        `📝 ${label} من ${questionCount} سؤالاً${duration ? ` — الزمن ${duration} دقيقة` : ''}.`,
-        due ? `⏰ آخر موعد للحل: ${due}` : '',
-        `🔗 الحل أونلاين من هنا: ${link}`,
-        `المعلم: ${teacher!.teacher_name}`,
+        `${label} من ${questionCount} سؤالاً${duration ? ` — الزمن ${duration} دقيقة` : ''}، تُحلّ إلكترونياً من الرابط.`,
       ].filter(Boolean).join('\n');
       const { error } = await supabase.from('class_assignments').insert(classes.map((c) => ({
-        teacher_id: teacher!.id, assignment_name: `${label}: ${title}`.slice(0, 200), grade: c.grade, section: c.section,
+        teacher_id: teacher!.id, assignment_name: title.slice(0, 200), grade: c.grade, section: c.section,
         school_name: teacher!.school_name, description, image_url: null,
+        due_date: due || null, link_url: link, kind: kind === 'worksheet' ? 'worksheet' : 'exam',
       })));
       if (error) throw new Error(error.message);
       setSentTo(classes.map((c) => `${c.grade} (${c.section})`));

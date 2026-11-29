@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>العقل الموسوعي — الملف التعريفي والتصوّر النهائي</title>
+<link rel="stylesheet" href="cairo-local.css">
+<style>
+  :root {
+    --from: #0891b2; --to: #2563eb; --ink: #0f172a; --muted: #475569; --soft: #64748b;
+    --line: #e2e8f0; --tint: #f1f7fd; --tint2: #ecfeff; --ok: #059669;
+  }
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm;
+    @bottom-center { content: counter(page); font-family: Cairo; font-size: 9pt; color: #94a3b8; }
+    @bottom-right { content: "العقل الموسوعي — منصة ذروة العلم"; font-family: Cairo; font-size: 8pt; color: #94a3b8; }
+  }
+  @page cover { margin: 0; @bottom-center { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: Cairo, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.85; }
+  h1, h2, h3, h4 { margin: 0; line-height: 1.45; }
+  p { margin: 0 0 8px; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+
+  /* cover */
+  .cover { page: cover; height: 297mm; width: 210mm; position: relative; overflow: hidden; color: #fff;
+    background: linear-gradient(150deg, #0e7490 0%, #0891b2 30%, #2563eb 75%, #1e3a8a 100%); }
+  .cover .glow1 { position: absolute; width: 520px; height: 520px; border-radius: 50%; left: -160px; top: -140px;
+    background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+  .cover .glow2 { position: absolute; width: 640px; height: 640px; border-radius: 50%; right: -220px; bottom: -260px;
+    background: radial-gradient(circle, rgba(103,232,249,.35), rgba(103,232,249,0) 70%); }
+  .cover .grid { position: absolute; inset: 0; opacity: .09;
+    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 28px 28px; }
+  .cover .inner { position: relative; padding: 26mm 22mm; height: 100%; display: flex; flex-direction: column; }
+  .brandrow { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 12pt; }
+  .brandrow img { width: 46px; height: 46px; border-radius: 12px; background: #fff; padding: 4px; }
+  .cover .kicker { margin-top: 58mm; display: inline-block; padding: 4px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); font-size: 10.5pt; font-weight: 600; width: fit-content; }
+  .cover h1 { font-size: 46pt; font-weight: 900; margin-top: 10px; letter-spacing: -.5px; }
+  .cover .sub { font-size: 16pt; font-weight: 600; opacity: .95; margin-top: 4px; }
+  .cover .lead { font-size: 11.5pt; max-width: 150mm; opacity: .92; margin-top: 16px; line-height: 2; }
+  .cover .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; max-width: 160mm; }
+  .cover .pills span { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 9.5pt; font-weight: 600; }
+  .cover .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 9.5pt; opacity: .85;
+    border-top: 1px solid rgba(255,255,255,.3); padding-top: 10px; }
+
+  /* headings */
+  .sec { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .sec .num { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 15pt;
+    background: linear-gradient(135deg, var(--from), var(--to)); flex-shrink: 0; }
+  .sec h2 { font-size: 19pt; font-weight: 900; }
+  .sec .eyebrow { font-size: 9pt; color: var(--from); font-weight: 700; }
+  h3 { font-size: 12.5pt; font-weight: 800; margin: 16px 0 6px; color: var(--ink); }
+  .lede { font-size: 11.5pt; color: var(--muted); margin-bottom: 14px; }
+
+  /* blocks */
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; break-inside: avoid; }
+  .card h4 { font-size: 11pt; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card p { color: var(--muted); font-size: 9.8pt; margin: 0; line-height: 1.8; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; background: linear-gradient(135deg, var(--from), var(--to)); display: inline-block; flex-shrink: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .band { border-radius: 16px; padding: 14px 16px; background: linear-gradient(135deg, var(--tint2), var(--tint)); border: 1px solid #cfe8f5; break-inside: avoid; }
+  .band strong { color: #0e7490; }
+  .quote { border-right: 4px solid var(--from); padding: 6px 14px; margin: 12px 0; font-size: 12pt; font-weight: 700; color: #0f3a5f; background: var(--tint); border-radius: 8px; }
+  ul.clean { margin: 4px 0 8px; padding: 0 18px 0 0; }
+  ul.clean li { margin: 2px 0; }
+  ul.clean li::marker { color: var(--from); }
+  .tag { display: inline-block; font-size: 8.5pt; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #e0f2fe; color: #075985; margin-inline-start: 6px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 9.6pt; break-inside: avoid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th { background: linear-gradient(135deg, var(--from), var(--to)); color: #fff; font-weight: 700; padding: 8px 10px; text-align: right; }
+  td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; color: #1e293b; }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* toc */
+  .toc { margin-top: 8px; }
+  .toc div { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 11pt; }
+  .toc b { color: var(--from); width: 26px; }
+  .toc span.d { color: var(--soft); font-size: 9.5pt; margin-inline-start: auto; }
+
+  /* flow */
+  .flow { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
+  .flow .step { flex: 1; border-radius: 12px; padding: 10px; background: #fff; border: 1px solid var(--line); text-align: center; font-size: 9.4pt; break-inside: avoid; }
+  .flow .step b { display: block; font-size: 10.5pt; color: #0e7490; margin-bottom: 2px; }
+  .flow .arrow { align-self: center; color: var(--to); font-weight: 900; font-size: 14pt; }
+
+  .story { border-radius: 14px; border: 1px solid var(--line); padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; }
+  .story .who { font-weight: 800; color: #0e7490; font-size: 11pt; margin-bottom: 4px; }
+  .story ol { margin: 4px 0 0; padding: 0 18px 0 0; color: #334155; font-size: 9.9pt; }
+  .story ol li { margin: 2px 0; }
+
+  .closing { border-radius: 18px; padding: 22px 22px; color: #fff; background: linear-gradient(135deg, #0e7490, #2563eb); margin-top: 16px; break-inside: avoid; }
+  .closing h3 { color: #fff; font-size: 15pt; margin: 0 0 6px; }
+  .closing p { opacity: .95; }
+  .muted { color: var(--soft); }
+  .small { font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover page">
+  <div class="glow1"></div><div class="glow2"></div><div class="grid"></div>
+  <div class="inner">
+    <div class="brandrow"><img src="logo.png" alt=""> منصة ذروة العلم</div>
+    <span class="kicker">الملف التعريفي · التصوّر النهائي</span>
+    <h1>العقل الموسوعي</h1>
+    <div class="sub">مساعد تعليمي واحد يعرف المنهاج الأردني صفحةً صفحة</div>
+    <p class="lead">يجيب الطالبَ من كتابه المدرسي نفسه ويُريه الصفحة، ويحوّل الدرس إلى خريطة وجدول وصورة وتجربة واختبار، ويصنع للمعلم امتحاناً بنمط الوزارة ويرسله إلى صفّه، ويُطلع وليّ الأمر على ما يحدث، بالعربية، كتابةً وصوتاً.</p>
+    <div class="pills">
+      <span>إجابات موثّقة بالصفحة</span><span>الصفوف 1–12 والتوجيهي</span><span>محادثة صوتية</span>
+      <span>خرائط ذهنية تفاعلية</span><span>امتحانات بنمط الوزارة</span><span>جسر التواصل</span>
+    </div>
+    <div class="foot"><span>الإصدار 1.0 — تشرين الثاني 2026</span><span>althrow.com/omni-mind</span></div>
+  </div>
+</section>
+
+<!-- ============ TOC ============ -->
+<section class="page">
+  <div class="sec"><div><div class="eyebrow">المحتويات</div><h2>ما في هذا الملف</h2></div></div>
+  <div class="toc">
+    <div><b>1</b> الفكرة في سطرين <span class="d">لماذا وُجد العقل الموسوعي</span></div>
+    <div><b>2</b> المبادئ الخمسة <span class="d">القواعد التي لا يتنازل عنها</span></div>
+    <div><b>3</b> لمن صُمّم <span class="d">الطالب، المعلم، وليّ الأمر، المدرسة</span></div>
+    <div><b>4</b> القلب: إجابة من الكتاب نفسه <span class="d">المصادر وصفحات الكتب</span></div>
+    <div><b>5</b> أدوات الفهم <span class="d">الخرائط، المفاهيم، الجداول، الصور، التجارب</span></div>
+    <div><b>6</b> المحادثة الصوتية والصور <span class="d">تكلّم، صوّر، اسأل</span></div>
+    <div><b>7</b> الطالب: من الفهم إلى الإتقان <span class="d">اختبرني، المعلم السقراطي، مسار التوجيهي</span></div>
+    <div><b>8</b> المعلم: من الفكرة إلى الصف <span class="d">الامتحانات، أوراق العمل، تحليل النتائج</span></div>
+    <div><b>9</b> وليّ الأمر والمدرسة <span class="d">جسر التواصل والتقارير والمؤشرات</span></div>
+    <div><b>10</b> يوم مع العقل الموسوعي <span class="d">أربع رحلات استخدام حقيقية</span></div>
+    <div><b>11</b> التجربة والتصميم <span class="d">الحاسوب والهاتف والوضع الداكن</span></div>
+    <div><b>12</b> كيف يعمل من الداخل <span class="d">البنية التقنية باختصار</span></div>
+    <div><b>13</b> الأمان والخصوصية والدقة <span class="d">حماية الطالب وبياناته</span></div>
+    <div><b>14</b> ما الذي يميّزه <span class="d">الفرق في جدول واحد</span></div>
+  </div>
+
+  <div class="band" style="margin-top:22px">
+    <strong>كيف تقرأ هذا الملف:</strong> يصف هذا الملف العقل الموسوعي بصورته المكتملة كما صُمّم ليكون، بقدراته كلها وهي تعمل معاً داخل منصة ذروة العلم: للطالب في كل صفوفه، وللمعلم في صفّه، ولوليّ الأمر في بيته.
+  </div>
+</section>
+
+<!-- ============ 1 + 2 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">1</div><div><div class="eyebrow">الفكرة</div><h2>الفكرة في سطرين</h2></div></div>
+  <p class="lede">الطالب الأردني يملك كتاباً مدرسياً، ويملك هاتفاً فيه عشرات أدوات الذكاء الاصطناعي، لكن لا شيء يربط بينهما. الأدوات العامة تجيب من الإنترنت لا من كتابه، وبمصطلحات غير مصطلحات منهاجه، ولا تعرف ما الذي سيأتي في امتحانه.</p>
+  <div class="quote">العقل الموسوعي مساعد واحد يعرف كتب المنهاج الأردني صفحةً صفحة، فيجيب منها، ويدلّ عليها، ويبني فوقها كل ما يحتاجه الطالب والمعلم.</div>
+  <p>بدل عشر أدوات متفرّقة (واحدة للأسئلة، وأخرى للخرائط الذهنية، وثالثة للامتحانات، ورابعة للتواصل مع الأهل) يجد الطالب والمعلم كل ذلك في محادثة واحدة. يكتب المستخدم أو يتكلّم بما يريد، فيختار العقل الموسوعي الأداة المناسبة ويُخرج النتيجة جاهزة: إجابة بمصادرها، أو خريطة قابلة للتحرير، أو جدول قابل للتصدير، أو امتحاناً جاهزاً للطباعة والإرسال.</p>
+
+  <div class="sec" style="margin-top:22px"><div class="num">2</div><div><div class="eyebrow">المبادئ</div><h2>المبادئ الخمسة</h2></div></div>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>الكتاب أولاً</h4><p>كل إجابة تُبنى على كتب المنهاج المرفوعة إلى المنصة، ومعها رقم الصفحة. إن لم يجد الجواب في الكتب قال ذلك صراحة بدل أن يخمّن.</p></div>
+    <div class="card"><h4><span class="dot"></span>الدليل قبل الثقة</h4><p>المصدر ليس نصاً منسوخاً بل صورة الصفحة الحقيقية من الكتاب، يفتحها الطالب بضغطة ويتحقّق بنفسه.</p></div>
+    <div class="card"><h4><span class="dot"></span>الفهم لا الحفظ</h4><p>يحوّل الدرس إلى خريطة وجدول وصورة وتجربة، ويسأل الطالب ليفكّر بدل أن يعطيه الجواب جاهزاً حين يكون ذلك أنفع له.</p></div>
+    <div class="card"><h4><span class="dot"></span>العربية الصحيحة والرموز النظيفة</h4><p>نص عربي سليم، ومعادلات ورموز علمية تُكتب كما في الكتاب (H⁺ ، x² ، ←) دون رموز برمجية أو صيغ LaTeX خام.</p></div>
+    <div class="card" style="grid-column: span 2"><h4><span class="dot"></span>الطالب محميّ دائماً</h4><p>صلاحيات دقيقة لكل دور، وبيانات الطالب لا تخرج من المنصة، وكل ما يصل إلى الطالب أو أهله يمرّ عبر معلّمه وصفّه ومدرسته الحقيقية.</p></div>
+  </div>
+</section>
+
+<!-- ============ 3 + 4 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">3</div><div><div class="eyebrow">الجمهور</div><h2>لمن صُمّم</h2></div></div>
+  <table>
+    <tr><th style="width:22%">الفئة</th><th>ماذا يقدّم لها العقل الموسوعي</th></tr>
+    <tr><td><b>الطالب</b><br><span class="muted small">الصفوف 1–12، التوجيهي، BTEC</span></td><td>شرح من كتابه بالصفحة، خرائط وجداول وتجارب، اختبارات قصيرة تُصحَّح فوراً، معلّم سقراطي يقوده للحل، حلّ سؤال من صورة، ومسار كامل للتوجيهي.</td></tr>
+    <tr><td><b>المعلم</b></td><td>امتحانات وأوراق عمل بنمط الوزارة من الكتب نفسها، تصدير PDF وWord وامتحان إلكتروني، إرسال للصف عبر جسر التواصل، تحليل نتائج الصف، وخطط دروس جاهزة.</td></tr>
+    <tr><td><b>وليّ الأمر</b></td><td>يرى واجبات ابنه وملاحظات المعلمين، ويستلم تقريراً أسبوعياً مبسّطاً عن تقدّمه ونقاط ضعفه وما يمكن أن يفعله في البيت.</td></tr>
+    <tr><td><b>المدرسة والإدارة</b></td><td>لوحة مؤشرات للاستخدام والتحصيل على مستوى الصفوف والمواد، وإدارة الصلاحيات والكتب المرجعية من لوحة الأدمن.</td></tr>
+  </table>
+
+  <div class="sec" style="margin-top:24px"><div class="num">4</div><div><div class="eyebrow">القلب</div><h2>إجابة من الكتاب نفسه</h2></div></div>
+  <p>عندما يسأل الطالب، يبحث العقل الموسوعي أولاً في مكتبة الكتب المرجعية: كتب المنهاج الأردني الرسمية لكل الصفوف والمواد، مفهرسة صفحةً صفحة. ثم يكتب الإجابة من تلك الصفحات، بلغة تناسب صفّ الطالب، ويضع تحتها شرائح المصادر.</p>
+  <div class="flow">
+    <div class="step"><b>السؤال</b>نص أو صوت أو صورة</div><div class="arrow">←</div>
+    <div class="step"><b>البحث</b>في كتب الصف والمادة</div><div class="arrow">←</div>
+    <div class="step"><b>الإجابة</b>مبنية على الصفحات</div><div class="arrow">←</div>
+    <div class="step"><b>المصدر</b>صورة الصفحة الحقيقية</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>مصادر قابلة للنقر</h4><p>كل إجابة تنتهي بشرائح مثل «الكيمياء — الصف العاشر، ص 42». الضغط عليها يفتح الصفحة الأصلية من الكتاب كما هي، بصورها وجداولها.</p></div>
+    <div class="card"><h4><span class="dot"></span>تغطية المنهاج كاملاً</h4><p>كتب الصفوف من الأول إلى الثاني عشر، بمساريها الأكاديمي والمهني، وكتب التوجيهي وBTEC، تُضاف وتُدار من لوحة الأدمن بلا أي برمجة.</p></div>
+    <div class="card"><h4><span class="dot"></span>«اختبرني على هذا»</h4><p>تحت كل إجابة زر يحوّل الصفحات نفسها التي استُخدمت في الشرح إلى اختبار قصير فوري.</p></div>
+    <div class="card"><h4><span class="dot"></span>صراحة عند غياب المعلومة</h4><p>إن كان السؤال خارج الكتب قال ذلك بوضوح، وفرّق بين ما هو من المنهاج وما هو معلومة إثرائية.</p></div>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">5</div><div><div class="eyebrow">أدوات الفهم</div><h2>الدرس بكل أشكاله</h2></div></div>
+  <p class="lede">يختار العقل الموسوعي الشكل الأنسب للفكرة: علاقة بين مفاهيم تصير خريطة، ومقارنة تصير جدولاً، وظاهرة علمية تصير صورة أو تجربة. ويستطيع المستخدم أن يطلب أيّ شكل بنفسه.</p>
+
+  <h3>محرر الخرائط الذهنية الاحترافي</h3>
+  <p>يبني الذكاء الاصطناعي الخريطة كاملة من الدرس، ثم تفتح في محرّر مستقل يشبه أدوات التصميم الاحترافية:</p>
+  <ul class="clean">
+    <li>إضافة فروع وحذفها وسحبها، وتراجع وإعادة، واختصارات لوحة مفاتيح، ولمس كامل على الهاتف.</li>
+    <li>زر <b>«وسّع بالذكاء»</b> على أي فكرة يضيف إليها فروعاً جديدة من الكتاب نفسه.</li>
+    <li>ستة تصاميم ألوان متناسقة (ذروة، محيط، غروب، غابة، حبر للطباعة، ليلي) واتجاهات عرض متعددة.</li>
+    <li>ملاحظات على كل فرع، وتصدير PDF كامل أو صورة أو ملف بيانات، وحفظ تلقائي في «خرائطي».</li>
+  </ul>
+
+  <div class="grid2" style="margin-top:10px">
+    <div class="card"><h4><span class="dot"></span>خرائط المفاهيم والعلاقات</h4><p>المفهوم الرئيسي في المركز وحوله المفاهيم المرتبطة به، وعلى كل رابط نوع العلاقة («يتكوّن من»، «يؤدي إلى»، «مثال على»)، بتخطيط واضح بلا تداخل.</p></div>
+    <div class="card"><h4><span class="dot"></span>الجداول الذكية</h4><p>مقارنات وجداول زمنية وبيانات من الكتاب، تُحرَّر خلاياها مباشرة وتُرتَّب حسب أي عمود، وتُصدَّر إلى Excel باتجاه عربي أو PDF، بألوان متناسقة مع الهوية.</p></div>
+    <div class="card"><h4><span class="dot"></span>الصور التعليمية</h4><p>رسوم توضيحية دقيقة لما يصعب تخيّله: تركيب الخلية، دورة الماء، أجزاء الدارة الكهربائية، بأسلوب تعليمي واضح وبتسميات عربية.</p></div>
+    <div class="card"><h4><span class="dot"></span>التجارب التفاعلية</h4><p>إن كان للدرس تجربة في مختبرات المنصة (أكثر من 49 محاكاة في الفيزياء والكيمياء والأحياء والرياضيات) عرضها داخل المحادثة ليجرّبها الطالب فوراً.</p></div>
+  </div>
+
+  <div class="band" style="margin-top:14px">
+    <strong>لوحة النتائج:</strong> على الحاسوب تظهر المحادثة على اليمين والنتائج (خرائط، جداول، صور، اختبارات، امتحانات) في لوحة واسعة على اليسار مع شريط للتنقّل بينها، وعلى الهاتف تظهر داخل المحادثة نفسها بحجم مريح.
+  </div>
+</section>
+
+<!-- ============ 6 + 7 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">6</div><div><div class="eyebrow">طرق السؤال</div><h2>تكلّم، صوّر، اسأل</h2></div></div>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>محادثة صوت لصوت</h4><p>يتكلّم الطالب، فيسمعه العقل الموسوعي ويردّ بصوت عربي طبيعي، ثم يعود للاستماع تلقائياً، كأنه معلّم خصوصي على الهاتف.</p></div>
+    <div class="card"><h4><span class="dot"></span>حلّ سؤال من صورة</h4><p>يصوّر الطالب سؤالاً من كتابه أو دفتره أو ورقة امتحان، فيُحلّ خطوةً خطوة، مع تحديد الدرس والصفحة التي يعتمد عليها الحل.</p></div>
+    <div class="card"><h4><span class="dot"></span>ملفات وأوراق</h4><p>يرفع المعلم ملخّصاً أو ورقة عمل أو صفحة، فيبني منها أسئلة أو خريطة أو يراجعها مقابل الكتاب.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:8px">سجلّ المحادثات محفوظ بالكامل: يعود المستخدم إلى أي محادثة سابقة بنتائجها كلها (الخرائط والجداول والاختبارات) كما تركها.</p>
+
+  <div class="sec" style="margin-top:20px"><div class="num">7</div><div><div class="eyebrow">الطالب</div><h2>من الفهم إلى الإتقان</h2></div></div>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>«اختبرني على الدرس»</h4><p>اختبار قصير من صفحات الكتاب نفسها: اختيار من متعدد، صح وخطأ، وأسئلة قصيرة. يُصحَّح فوراً، ومع كل إجابة خاطئة تفسير ورقم الصفحة التي فيها الجواب.</p></div>
+    <div class="card"><h4><span class="dot"></span>المعلّم السقراطي</h4><p>في هذا الوضع لا يعطي الحل، بل يسأل الطالب سؤالاً بعد سؤال حتى يصل إليه بنفسه. يطمئن الأهل إلى أن الأداة تعلّم ولا تحلّ الواجب نيابةً عن ابنهم.</p></div>
+    <div class="card"><h4><span class="dot"></span>ملف التقدّم ونقاط الضعف</h4><p>كل اختبار يغذّي ملف الطالب: الدروس المتقنة، والمفاهيم التي يتكرّر فيها الخطأ، واقتراح ما يراجعه اليوم.</p></div>
+    <div class="card"><h4><span class="dot"></span>المراجعة المتباعدة</h4><p>جدول مراجعة يعيد الدرس للطالب في الوقت المناسب قبل أن ينساه، مرتبط بنتائج اختباراته.</p></div>
+  </div>
+
+  <h3>مسار التوجيهي <span class="tag">الأهم للطلاب</span></h3>
+  <div class="flow">
+    <div class="step"><b>التشخيص</b>اختبار تحديد مستوى لكل مادة</div><div class="arrow">←</div>
+    <div class="step"><b>الخطة</b>جدول مراجعة حتى يوم الامتحان</div><div class="arrow">←</div>
+    <div class="step"><b>التدريب</b>أسئلة سنوات سابقة مصنّفة بالدرس</div><div class="arrow">←</div>
+    <div class="step"><b>المحاكاة</b>امتحانات تجريبية بنمط الوزارة وزمنها</div>
+  </div>
+  <p class="small muted">بعد كل امتحان تجريبي يحصل الطالب على تقرير: علامته المتوقعة، والدروس التي تكلّفه أكثر العلامات، وما يراجعه أولاً.</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">8</div><div><div class="eyebrow">المعلم</div><h2>من الفكرة إلى الصف</h2></div></div>
+  <p class="lede">يكتب المعلم «اعمل لي امتحاناً من 20 سؤالاً على وحدة الحموض والقواعد للصف العاشر»، فيحصل خلال دقائق على امتحان كامل من الكتاب نفسه، جاهز للطباعة والإرسال.</p>
+
+  <div class="flow">
+    <div class="step"><b>الطلب</b>كتابةً أو صوتاً</div><div class="arrow">←</div>
+    <div class="step"><b>الصفحات</b>تحديد صفحات الوحدة من الكتب</div><div class="arrow">←</div>
+    <div class="step"><b>التوليد والتحقق</b>عبر منشئ الامتحانات في المنصة</div><div class="arrow">←</div>
+    <div class="step"><b>المراجعة</b>تعديل وحذف أي سؤال</div><div class="arrow">←</div>
+    <div class="step"><b>التسليم</b>طباعة أو رابط أو إرسال للصف</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>امتحانات وأوراق عمل بنمط الوزارة</h4><p>ترويسة رسمية (المديرية، المدرسة، المعلم، الصف والشعبة، الزمن، العلامة) تُحفظ مرة واحدة وتُستعمل في كل امتحان، وأقسام مرتبة حسب نوع السؤال.</p></div>
+    <div class="card"><h4><span class="dot"></span>كل صيغ التسليم</h4><p>PDF للطالب، ونموذج إجابة منفصل، وملف Word حقيقي قابل للتعديل باتجاه عربي صحيح، وطباعة بأعلى جودة، ورابط امتحان إلكتروني يُشارَك عبر واتساب.</p></div>
+    <div class="card"><h4><span class="dot"></span>إرسال للصف عبر جسر التواصل</h4><p>يختار المعلم الصفوف والشعب، ويكتب ملاحظة وآخر موعد للحل، فتصل الورقة واجباً إلى طلابه وأولياء أمورهم مع رابط الحل الإلكتروني.</p></div>
+    <div class="card"><h4><span class="dot"></span>تحليل نتائج الصف</h4><p>بعد الحل الإلكتروني: علامات الطلاب، وأصعب الأسئلة، والمفاهيم التي أخطأ فيها أكثر الصف، وورقة علاجية تُولَّد بضغطة لمن يحتاجها.</p></div>
+    <div class="card"><h4><span class="dot"></span>خطط الدروس</h4><p>خطة درس كاملة من صفحات الكتاب: النتاجات، والتمهيد، والأنشطة، وأسئلة التقويم، والواجب، بصيغة قابلة للطباعة.</p></div>
+    <div class="card"><h4><span class="dot"></span>كل شيء محفوظ</h4><p>كل امتحان يُحفظ في «امتحاناتي» في منشئ الامتحانات، ويفتح هناك بالكتب نفسها محدّدة لمزيد من التحكم.</p></div>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">9</div><div><div class="eyebrow">البيت والمدرسة</div><h2>وليّ الأمر والمدرسة</h2></div></div>
+
+  <h3>جسر التواصل</h3>
+  <p>جسر التواصل هو المكان الذي يلتقي فيه المعلم والطالب ووليّ الأمر لكل صف وشعبة. العقل الموسوعي متّصل به مباشرة:</p>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>المعلم</h4><p>ينشر الواجبات والامتحانات من العقل الموسوعي، ويكتب الملاحظات، ويتحدّث مع صفّه.</p></div>
+    <div class="card"><h4><span class="dot"></span>الطالب</h4><p>يرى واجباته ومواعيدها، ويحلّ إلكترونياً، ويشارك في دردشة صفّه.</p></div>
+    <div class="card"><h4><span class="dot"></span>وليّ الأمر</h4><p>يتابع الواجبات وملاحظات المعلمين، ويتواصل مع المعلم مباشرة.</p></div>
+  </div>
+
+  <h3>التقرير الأسبوعي لوليّ الأمر</h3>
+  <div class="band">
+    كل أسبوع يصل وليَّ الأمر ملخّص بلغة بسيطة: ما درسه ابنه، والواجبات المسلّمة والمتأخرة، ونتائج اختباراته، ونقطة ضعف واحدة واضحة مع نشاط بسيط يمكن تطبيقه في البيت. لا أرقام معقّدة ولا مصطلحات تقنية.
+  </div>
+
+  <h3>لوحة الإدارة</h3>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>المؤشرات</h4><p>الاستخدام حسب الصف والمادة، وأكثر الدروس سؤالاً، ومتوسطات الاختبارات، لاتخاذ قرارات تعليمية مبنية على بيانات.</p></div>
+    <div class="card"><h4><span class="dot"></span>الكتب والصلاحيات</h4><p>رفع الكتب المرجعية وتصنيفها، وتحديد من يصل إلى أي قدرة: الطلاب، المعلمون، أو الإدارة فقط.</p></div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">10</div><div><div class="eyebrow">رحلات الاستخدام</div><h2>يوم مع العقل الموسوعي</h2></div></div>
+
+  <div class="story"><div class="who">ليان — الصف العاشر، الكيمياء</div>
+    <ol>
+      <li>تسأل صوتياً في الباص: «ليش المحلول الحمضي بيوصل الكهربا؟»</li>
+      <li>تسمع شرحاً قصيراً من كتابها، وتفتح شريحة المصدر فترى الصفحة 42 نفسها.</li>
+      <li>تطلب «اعملي خريطة ذهنية للدرس»، فتفتح الخريطة في المحرر وتضيف ملاحظة لها.</li>
+      <li>تضغط «اختبرني على هذا»، فتخطئ في سؤالين وتعرف الصفحة التي فيها الجواب.</li>
+    </ol>
+  </div>
+
+  <div class="story"><div class="who">عمر — توجيهي، الفيزياء</div>
+    <ol>
+      <li>يصوّر سؤالاً من ورقة سنوات سابقة، فيُحلّ خطوةً خطوة مع اسم الدرس.</li>
+      <li>يشغّل وضع المعلّم السقراطي في السؤال التالي ليتأكد أنه فهم بنفسه.</li>
+      <li>ينهي امتحاناً تجريبياً كاملاً، فيعرف أن الحث الكهرمغناطيسي يكلّفه أكثر العلامات، وتتعدّل خطة مراجعته تلقائياً.</li>
+    </ol>
+  </div>
+
+  <div class="story"><div class="who">أ. سناء — معلمة علوم، الصف الثامن</div>
+    <ol>
+      <li>تطلب ورقة عمل من 10 أسئلة على درس الخلية، وتحذف سؤالاً وتعدّل آخر.</li>
+      <li>تنزّلها Word لتضيف شعار المدرسة، وتطبع نسخة للحصة.</li>
+      <li>ترسلها إلى الثامن (أ) والثامن (ب) عبر جسر التواصل مع آخر موعد يوم الخميس.</li>
+      <li>يوم الجمعة ترى أن 60% من الصف أخطأ في سؤال العضيات، فتولّد ورقة علاجية بضغطة.</li>
+    </ol>
+  </div>
+
+  <div class="story"><div class="who">أبو يزن — وليّ أمر</div>
+    <ol>
+      <li>يصله إشعار بواجب جديد لابنه مع موعد التسليم.</li>
+      <li>يقرأ التقرير الأسبوعي: الكسور هي نقطة الضعف هذا الأسبوع، ومعها نشاط بسيط للبيت.</li>
+      <li>يرسل سؤالاً للمعلم في دردشة الصف ويتلقّى الرد في اليوم نفسه.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 11 + 12 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">11</div><div><div class="eyebrow">التجربة</div><h2>التجربة والتصميم</h2></div></div>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>هوية واحدة</h4><p>ألوان المنصة (تدرّج السماوي إلى الأزرق) وخط Cairo، في الوضعين الفاتح والداكن، ومن اليمين إلى اليسار في كل مكان.</p></div>
+    <div class="card"><h4><span class="dot"></span>الحاسوب والهاتف</h4><p>على الحاسوب عمودان: المحادثة ولوحة النتائج. على الهاتف محادثة واحدة بنتائج مدمجة وأزرار كبيرة سهلة اللمس.</p></div>
+    <div class="card"><h4><span class="dot"></span>مربع كتابة ذكي</h4><p>مربع يكبر مع النص، وأزرار للصوت والصور والملفات، واقتراحات جاهزة للبدء، والمحادثة لا تقفز أثناء القراءة.</p></div>
+    <div class="card"><h4><span class="dot"></span>نتائج تبقى</h4><p>كل خريطة وجدول واختبار وامتحان يبقى قابلاً للفتح والتعديل من سجلّ المحادثة.</p></div>
+  </div>
+
+  <div class="sec" style="margin-top:22px"><div class="num">12</div><div><div class="eyebrow">من الداخل</div><h2>كيف يعمل</h2></div></div>
+  <table>
+    <tr><th style="width:26%">الطبقة</th><th>ما تفعله</th></tr>
+    <tr><td><b>مكتبة الكتب المرجعية</b></td><td>كتب المنهاج بصيغة PDF في تخزين سحابي، مع نص كل صفحة مفهرساً للبحث، وصورة الصفحة للعرض كمصدر.</td></tr>
+    <tr><td><b>الدماغ</b></td><td>نموذج لغوي متقدّم يعمل بأسلوب «الأدوات»: يقرّر متى يبحث في الكتب، ومتى يبني خريطة أو جدولاً أو امتحاناً، ولا يكتب النتيجة نصاً خاماً.</td></tr>
+    <tr><td><b>الأدوات</b></td><td>البحث في الكتب، الصور التعليمية، الخرائط الذهنية، خرائط المفاهيم، الجداول، الاختبارات، الامتحانات وأوراق العمل، التجارب.</td></tr>
+    <tr><td><b>منشئ الامتحانات</b></td><td>المحرّك نفسه المستخدم في المنصة: توليد، ثم تحقّق من كل سؤال مقابل الصفحات، ثم تصدير PDF وWord وامتحان إلكتروني.</td></tr>
+    <tr><td><b>الصوت</b></td><td>تحويل الكلام إلى نص، وتحويل الرد إلى صوت عربي طبيعي، بحلقة استماع مستمرة.</td></tr>
+    <tr><td><b>قاعدة البيانات</b></td><td>المحادثات والخرائط والاختبارات والامتحانات محفوظة لكل مستخدم، بصلاحيات على مستوى الصف في قاعدة البيانات نفسها.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 13 + 14 ============ -->
+<section class="page">
+  <div class="sec"><div class="num">13</div><div><div class="eyebrow">الثقة</div><h2>الأمان والخصوصية والدقة</h2></div></div>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>صلاحيات على مستوى البيانات</h4><p>كل جدول محميّ بقواعد في قاعدة البيانات نفسها: يرى الطالب صفّه فقط، والمعلم صفوفه فقط، ووليّ الأمر صفّ ابنه فقط.</p></div>
+    <div class="card"><h4><span class="dot"></span>بيانات الطالب لا تُباع ولا تُشارك</h4><p>لا تُرسل أسماء الطلاب أو بياناتهم الشخصية إلى أي جهة خارجية، ولا تُستعمل محادثاتهم في الإعلانات.</p></div>
+    <div class="card"><h4><span class="dot"></span>التحقّق من الأسئلة</h4><p>كل سؤال امتحان يُراجَع آلياً مقابل صفحات الكتاب قبل أن يصل إلى المعلم، والمعلم يراجع ويعدّل قبل الإرسال.</p></div>
+    <div class="card"><h4><span class="dot"></span>استخدام مسؤول</h4><p>حدود استخدام يومية لكل حساب، وسجلّ تكلفة ومراقبة في لوحة الأدمن، ووضع سقراطي يمنع تحويل الأداة إلى آلة لحلّ الواجبات.</p></div>
+  </div>
+
+  <div class="sec" style="margin-top:22px"><div class="num">14</div><div><div class="eyebrow">الفرق</div><h2>ما الذي يميّزه</h2></div></div>
+  <table>
+    <tr><th style="width:30%">الجانب</th><th>المساعدات العامة</th><th>العقل الموسوعي</th></tr>
+    <tr><td><b>مصدر الإجابة</b></td><td>الإنترنت عموماً</td><td>كتاب الطالب الأردني نفسه، بالصفحة</td></tr>
+    <tr><td><b>الدليل</b></td><td>نادراً، وغالباً رابط عام</td><td>صورة الصفحة الحقيقية بضغطة</td></tr>
+    <tr><td><b>أشكال الإجابة</b></td><td>نص</td><td>نص، خريطة قابلة للتحرير، جدول، صورة، تجربة، اختبار</td></tr>
+    <tr><td><b>للمعلم</b></td><td>أسئلة نصية تحتاج تنسيقاً</td><td>امتحان بترويسة الوزارة: PDF، Word، رابط إلكتروني، إرسال للصف</td></tr>
+    <tr><td><b>الصف والأهل</b></td><td>غير موجود</td><td>جسر التواصل: واجبات، ملاحظات، دردشة، تقارير</td></tr>
+    <tr><td><b>التوجيهي</b></td><td>إجابات متفرّقة</td><td>مسار كامل: تشخيص، خطة، سنوات سابقة، امتحانات تجريبية</td></tr>
+    <tr><td><b>التعلّم الحقيقي</b></td><td>يعطي الجواب</td><td>المعلّم السقراطي، واختبارات بنقاط الضعف، ومراجعة متباعدة</td></tr>
+  </table>
+
+  <div class="closing">
+    <h3>العقل الموسوعي في جملة</h3>
+    <p>معلّم خصوصي يعرف كتاب الطالب صفحةً صفحة، ومساعد للمعلم يحوّل فكرته إلى امتحان في صفّه، وجسر يُطلع البيت على ما يحدث في المدرسة، في منصة أردنية واحدة: ذروة العلم.</p>
+  </div>
+</section>
+
+</body>
+</html>
