@@ -2,9 +2,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import SafeBoundary from "@/components/common/SafeBoundary";
-import ExamCreatorWizard from "@/components/exam-creator/ExamCreatorWizard";
+import { useLocation } from "react-router-dom";
+import ExamCreatorWizard, { type ReferencePreset } from "@/components/exam-creator/ExamCreatorWizard";
 
 export default function ExamCreator() {
+  // arriving from the AI chat («افتح بمنشئ الامتحانات»): the uploaded books it used are preselected
+  const preset = (useLocation().state as { omniPreset?: ReferencePreset } | null)?.omniPreset;
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-right text-slate-900 dark:bg-[#050714] dark:text-white" dir="rtl">
       <SEO
@@ -19,7 +22,7 @@ export default function ExamCreator() {
           <h1 className="text-3xl font-black sm:text-4xl">إنشاء الامتحانات من ملفك</h1>
           <p className="text-muted-foreground">ارفع الملف ← اختر الوحدات ← حدّد الأسئلة وطلبك ← نزّل PDF أو شارك رابط امتحان إلكتروني</p>
         </header>
-        <SafeBoundary name="ExamCreatorWizard"><ExamCreatorWizard /></SafeBoundary>
+        <SafeBoundary name="ExamCreatorWizard"><ExamCreatorWizard preset={preset} /></SafeBoundary>
       </main>
       <SafeBoundary name="Footer"><Footer /></SafeBoundary>
     </div>

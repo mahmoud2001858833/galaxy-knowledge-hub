@@ -1,6 +1,9 @@
 import type { MindElixirData } from 'mind-elixir';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ClipboardCheck, Download, FlaskConical, Image as ImageIcon, Share2, Table2, Workflow } from 'lucide-react';
+import { ChevronLeft, ClipboardCheck, Download, FileText, FlaskConical, Image as ImageIcon, Share2, Table2, Workflow } from 'lucide-react';
+import type { GeneratedExam } from '@/lib/examCreator/types';
+import { ExamPaperCard } from './ExamPaperCard';
+import type { PaperBook, PaperKind } from './examPaper';
 import type { ExperimentResult } from '@/components/admin-brain/experiments';
 import type { Difficulty } from '@/components/spacedRepetition/schedule';
 import { cn } from '@/lib/utils';
@@ -18,12 +21,14 @@ export type Attachment =
   | { kind: 'concept_map'; title: string; nodes: ConceptNode[]; edges: ConceptEdge[] }
   | { kind: 'table'; table: TableArtifact }
   | { kind: 'quiz'; quizId: string; title: string; quiz?: Quiz }
+  | { kind: 'exam_paper'; paperKind: PaperKind; title: string; topic: string; exam?: GeneratedExam; historyId: string | null; books: PaperBook[] }
   | { kind: 'experiment'; result: ExperimentResult }
   | { kind: 'experiment_link'; title: string; path: string };
 
 export function artifactMeta(a: Attachment): { icon: LucideIcon; type: string; title: string } {
   switch (a.kind) {
     case 'quiz': return { icon: ClipboardCheck, type: 'اختبار', title: a.quiz?.title ?? a.title };
+    case 'exam_paper': return { icon: FileText, type: a.paperKind === 'worksheet' ? 'ورقة عمل للطباعة' : 'امتحان للطباعة', title: a.exam?.title ?? a.title };
     case 'image': return { icon: ImageIcon, type: 'صورة تعليمية', title: a.prompt };
     case 'mindmap': return { icon: Workflow, type: 'خريطة ذهنية', title: a.title };
     case 'concept_map': return { icon: Share2, type: 'خريطة علاقات', title: a.title };
@@ -76,6 +81,8 @@ export function ArtifactView({
   switch (a.kind) {
     case 'quiz':
       return <QuizCard quiz={a.quiz} quizId={a.quizId} onOpenSource={onOpenSource} onNewQuiz={onNewQuiz} />;
+    case 'exam_paper':
+      return <ExamPaperCard kind={a.paperKind} exam={a.exam} historyId={a.historyId} books={a.books} topic={a.topic} />;
     case 'image':
       return (
         <div className="relative overflow-hidden rounded-2xl border border-border bg-background/60 p-2">

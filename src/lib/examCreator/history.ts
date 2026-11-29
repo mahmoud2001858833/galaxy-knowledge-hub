@@ -37,6 +37,12 @@ export async function saveHistory(exam: GeneratedExam, sources: HistorySource[],
   }
 }
 
+/** A saved exam by its history id (the owner's own row), e.g. to reopen one made from the AI chat. */
+export async function loadHistoryExam(id: string): Promise<GeneratedExam | null> {
+  const { data, error } = await db.from("exam_history").select("exam").eq("id", id).maybeSingle();
+  return error || !data ? null : (data.exam as GeneratedExam);
+}
+
 export async function updateHistory(id: string | null, exam: GeneratedExam, onlineExamId?: string) {
   if (!id) return;
   try {

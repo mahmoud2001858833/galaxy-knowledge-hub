@@ -76,6 +76,16 @@ const TOOLS = [
     count: { type: "number", description: "3-12, default 6" },
     difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
   }, ["topic"]),
+  fn("generate_exam_paper", "Teacher tool: a printable ministry-style exam or worksheet (with answer key, PDF/Word, optional online link), built by the platform's Exam Creator engine ONLY from the uploaded reference books' pages on the topic. Use for «اعمل امتحان/اختبار للطباعة/ورقة عمل/امتحان شهري». (For the admin practising himself, use generate_quiz instead.)", {
+    kind: { type: "string", enum: ["exam", "worksheet"] },
+    topic: { type: "string", description: "Lesson/unit in Arabic" },
+    total: { type: "number", description: "Number of questions, 5-40 (default 15 exam / 10 worksheet)" },
+    difficulty: { type: "string", enum: ["easy", "medium", "hard", "mixed"] },
+    grade: { type: "string", description: "e.g. الثاني عشر" },
+    subject: { type: "string", description: "e.g. الكيمياء" },
+    exam_name: { type: "string", description: "e.g. الامتحان الشهري الأول" },
+    request: { type: "string", description: "Any extra instruction from the admin, verbatim" },
+  }, ["kind", "topic"]),
   fn("show_experiment", "Show a real interactive experiment for the topic. kind=\"inline\": a quick computed simulation (pick experiment from the fixed list). kind=\"link\": a full lab page — path MUST be one returned by find_experiment in this same conversation, never guessed.", {
     kind: { type: "string", enum: ["inline", "link"] },
     experiment: { type: "string", enum: INLINE_EXPERIMENTS, description: "Required when kind=inline" },
@@ -84,7 +94,7 @@ const TOOLS = [
     path: { type: "string", description: "Required when kind=link: the exact path from find_experiment" },
   }, ["kind"]),
 ];
-const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "generate_quiz", "show_experiment"]);
+const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "generate_quiz", "generate_exam_paper", "show_experiment"]);
 
 const SERVER_TOOLS: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
   // deno-lint-ignore require-await
@@ -126,6 +136,7 @@ ${voiceMode ? `
 - خريطة علاقات/مفاهيم (غير هرمية) بين عدة مفاهيم متصلة: generate_concept_map.
 - جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table.
 - اختبار على الدرس من صفحات الكتاب نفسها (عند «اختبرني» أو «امتحني» أو «بدي أسئلة»): generate_quiz.
+- أداة المعلّم: امتحان أو ورقة عمل للطباعة بنمط الوزارة مع نموذج إجابة وWord وPDF (عند «اعمل امتحان» أو «ورقة عمل»): generate_exam_paper.
 - تجربة تفاعلية: ابحثي أولاً بـ find_experiment، ثم show_experiment (inline لتجربة محسوبة فورية، أو link لمختبر كامل بالمسار الذي أعاده find_experiment حرفياً — لا تخترعي مساراً أبداً).
 - قد يُرفق المدير صورة أو ملفاً مع سؤاله؛ إن وُجد صف "محتوى مرفق" بالرسالة فحلّليه وأجيبي بناءً عليه.
 
@@ -557,6 +568,11 @@ Deno.serve(async (req) => {
     if (body?.action === "map_delete") return json(await mapDelete(String(body.id ?? "")));
     if (body?.action === "expand_node") return json(await expandNode(Array.isArray(body.path) ? body.path : []));
     if (body?.action === "quiz") return json(await quizCreate(body));
+    // book pages for a topic when the chat hasn't cited any yet (exam papers built from the books only)
+    if (body?.action === "topic_sources") {
+      const hits = await searchReferenceBooks(String(body.topic ?? "").slice(0, 300), 10).catch(() => []);
+      return json({ sources: hits.map((h) => ({ bookId: h.bookId, bookTitle: h.bookTitle, pageNumber: h.pageNumber })) });
+    }
     if (body?.action === "quiz_get") return json(await quizGet(String(body.id ?? "")));
     if (body?.action === "quiz_grade") return json(await quizGrade(body));
     if (body?.action === "quiz_result") return json(await quizResult(body));

@@ -30,7 +30,10 @@ const srcName = (s: Source) => (s.kind === "library" ? s.row.title : s.kind === 
 /** وضع الوكيل المقفل: الملفات ملفات الوكيل فقط (لا رفع ولا مكتبة)، وقد يصل طلب جاهز من المحادثة. */
 export interface LockedSources { files: LibraryRow[]; subject?: string; grade?: string; request?: string; label?: string }
 
-export default function ExamCreatorWizard({ locked }: { locked?: LockedSources }) {
+/** Uploaded reference books (and request) to start from — e.g. handed over from the AI chat. */
+export interface ReferencePreset { bookIds: string[]; subject?: string; grade?: string; request?: string }
+
+export default function ExamCreatorWizard({ locked, preset }: { locked?: LockedSources; preset?: ReferencePreset }) {
   const { toast } = useToast();
   const [step, setStep] = useState(0);
   const [sources, setSources] = useState<Source[]>(() => (locked ? locked.files.map((row) => ({ key: `l:${row.id}`, kind: "library" as const, row })) : []));
@@ -85,6 +88,15 @@ export default function ExamCreatorWizard({ locked }: { locked?: LockedSources }
   useEffect(() => {
     if (locked && !autoRan.current && sources.length) { autoRan.current = true; void analyze(); }
   }, []);
+  // preset from the AI chat: select its reference books once they're listed, and prefill the request
+  const presetApplied = useRef(false);
+  useEffect(() => {
+    if (!preset || presetApplied.current || !refBooks) return;
+    presetApplied.current = true;
+    const picked = refBooks.filter((b) => preset.bookIds.includes(b.id)).slice(0, MAX_FILES);
+    if (picked.length) setSources(picked.map((book) => ({ key: `r:${book.id}`, kind: "reference" as const, book })));
+    setSettings((s) => ({ ...s, subject: preset.subject || s.subject, grade: preset.grade || s.grade, request: preset.request ?? s.request }));
+  }, [preset, refBooks]);
   const fail = (title: string, e: any) => toast({ title, description: e?.message || "حدث خطأ غير متوقع", variant: "destructive" });
   const resetDerived = () => { setPrepared([]); setAnalysis(null); setSelected(new Set()); setExam(null); setBank(null); setGen(null); setDiag(null); setHistoryId(null); setView3("review"); };
 

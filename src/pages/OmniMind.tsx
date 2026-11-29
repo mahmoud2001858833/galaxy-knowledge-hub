@@ -19,6 +19,7 @@ import { aiToMindData, type AiMindNode } from '@/components/omniMind/mindmap/con
 import { DEFAULT_THEME_ID, type ArtifactThemeId } from '@/components/omniMind/themes';
 import { OMNI_MIND_URL, callOmniMind, mapsApi, omniAuth, quizApi, type Quiz } from '@/components/omniMind/api';
 import type { Difficulty } from '@/components/spacedRepetition/schedule';
+import { buildExamPaper, type PaperBook } from '@/components/omniMind/examPaper';
 import { runExperiment, type ExperimentResult } from '@/components/admin-brain/experiments';
 import ExperimentPanel from '@/components/admin-brain/ExperimentPanel';
 import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
@@ -56,6 +57,7 @@ const VOICE_STATUS_AR: Record<VoiceStatus, string> = {
 const SUGGESTIONS = [
   { icon: BookOpen, text: 'اشرح لي الحث الكهرومغناطيسي من كتاب الفيزياء' },
   { icon: ClipboardCheck, text: 'اختبرني على درس الحموض والقواعد' },
+  { icon: FileText, text: 'اعمل امتحان شهري للطباعة على درس الحموض والقواعد' },
   { icon: Workflow, text: 'اعمل خريطة ذهنية لدرس الحموض والقواعد' },
   { icon: Table2, text: 'جدول مقارنة بين نظريات الحموض والقواعد' },
   { icon: Share2, text: 'وضّح العلاقة بين القوة والكتلة والتسارع بخريطة علاقات' },
@@ -164,6 +166,11 @@ function toTurns(msgs: HistoryMessage[], nextId: () => number): Turn[] {
       let attachment: Attachment | null = null;
       if (c.function?.name === 'generate_quiz' && typeof res.quiz_id === 'string') {
         attachment = { kind: 'quiz', quizId: res.quiz_id, title: String(args.topic ?? 'اختبار') };
+      } else if (c.function?.name === 'generate_exam_paper' && typeof res.history_id === 'string') {
+        attachment = {
+          kind: 'exam_paper', paperKind: args.kind === 'worksheet' ? 'worksheet' : 'exam', title: String(res.title ?? args.topic ?? 'امتحان'),
+          topic: String(args.topic ?? ''), historyId: res.history_id, books: Array.isArray(res.books) ? (res.books as PaperBook[]) : [],
+        };
       } else if (c.function?.name === 'generate_table') {
         const t = normalizeTable(args);
         if (t) attachment = { kind: 'table', table: t };
@@ -323,6 +330,7 @@ function OmniMindChat() {
   };
 
   const [quizBusy, setQuizBusy] = useState(false);
+  const [paperBusy, setPaperBusy] = useState(false);
 
   /** «اختبرني على هذا» button / «اختبار أصعب»: built straight from the cited pages, no chat round-trip. */
   async function startQuiz(topic: string, sources: { bookId: string; pageNumber: number | null }[], difficulty: Difficulty = 'medium') {
@@ -387,6 +395,26 @@ function OmniMindChat() {
           return { ok: true, shown_to_admin: true, quiz_id: quiz.id, questions: quiz.questions.length };
         } catch (e) {
           return { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) };
+        }
+      }
+      case 'generate_exam_paper': {
+        setPaperBusy(true);
+        try {
+          const kind = args.kind === 'worksheet' ? 'worksheet' : 'exam';
+          const topic = String(args.topic ?? '');
+          const r = await buildExamPaper({
+            kind, topic, total: Number(args.total) || undefined, difficulty: args.difficulty ? String(args.difficulty) : undefined,
+            grade: args.grade ? String(args.grade) : undefined, subject: args.subject ? String(args.subject) : undefined,
+            examName: args.exam_name ? String(args.exam_name) : undefined, request: args.request ? String(args.request) : undefined,
+            sources: latestSources(),
+          });
+          addTurn('assistant', '', { kind: 'exam_paper', paperKind: kind, title: r.exam.title, topic, exam: r.exam, historyId: r.historyId, books: r.books });
+          // small result for the model + what history needs to reopen it (the full exam lives in exam_history)
+          return { ok: true, shown_to_admin: true, history_id: r.historyId, title: r.exam.title, questions: r.exam.questions.length, books: r.books, warnings: r.warnings.slice(0, 3) };
+        } catch (e) {
+          return { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) };
+        } finally {
+          setPaperBusy(false);
         }
       }
       case 'show_experiment': {
@@ -641,6 +669,13 @@ function OmniMindChat() {
           <div className="flex justify-end">
             <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-background/80 px-4 py-2 text-xs text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin text-primary" /> أجهّز أسئلتك من صفحات الكتاب…
+            </div>
+          </div>
+        )}
+        {paperBusy && (
+          <div className="flex justify-end">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-background/80 px-4 py-2 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" /> منشئ الامتحانات يكتب الأسئلة من الكتاب ويدقّق كل سؤال… (قد يأخذ دقيقة)
             </div>
           </div>
         )}
