@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, ChevronDown, Copy, ExternalLink, FileDown, FileText, Globe, Loader2, Printer, Settings2, Share2,
+  Check, ChevronDown, Copy, ExternalLink, FileDown, FileText, Globe, Loader2, Printer, Send, Settings2, Share2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,7 @@ import { loadHistoryExam, updateHistory } from '@/lib/examCreator/history';
 import { saveProfile } from '@/lib/examCreator/teacherProfile';
 import type { GeneratedExam } from '@/lib/examCreator/types';
 import type { PaperBook, PaperKind } from './examPaper';
+import SendToClass from './SendToClass';
 
 interface Props {
   kind: PaperKind;
@@ -33,6 +34,7 @@ export function ExamPaperCard({ kind, exam: given, historyId, books, topic }: Pr
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [link, setLink] = useState<string | null>(null);
+  const [classOpen, setClassOpen] = useState(false);
   const syncTimer = useRef<number>();
 
   useEffect(() => {
@@ -69,14 +71,18 @@ export function ExamPaperCard({ kind, exam: given, historyId, books, topic }: Pr
   const pdf = (mode: PdfMode) => run(`pdf-${mode}`, () => downloadExamPdf(exam, mode, (d, t) => setProgress(`صفحة ${d} من ${t}`)));
   const word = (mode: WordMode) => run(`word-${mode}`, () => downloadExamDocx(exam, mode));
   const print = (mode: PdfMode) => { if (!openPrintWindow(exam, mode)) toast.error('اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة'); };
-  const publish = () => run('online', async () => {
+  /** one online copy per paper: the chat link and the class assignment share it, so results land in one place */
+  const ensureLink = async (forClass = false) => {
+    if (link) return link;
     const r = await publishOnlineExam(exam, {
       durationMinutes: exam.meta.durationMinutes || 45, showResult: 'score', shuffleQuestions: true, shuffleOptions: true,
-      requireClass: false, allowRetake: false, instructions: '',
+      requireClass: forClass, allowRetake: false, instructions: '',
     });
     await updateHistory(historyId, exam, r.id);
     setLink(r.link);
-  });
+    return r.link;
+  };
+  const publish = () => run('online', () => ensureLink());
   const share = async () => {
     if (!link) return;
     const text = `${kind === 'worksheet' ? 'ورقة عمل' : 'امتحان'}: ${exam.title}\n${link}`;
@@ -153,9 +159,16 @@ export function ExamPaperCard({ kind, exam: given, historyId, books, topic }: Pr
         {kind === 'exam' && !link && (
           <button type="button" className={btn} disabled={!!busy} onClick={publish}>{busy === 'online' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />} رابط امتحان إلكتروني</button>
         )}
+        <button type="button" className={cn(btn, classOpen && 'border-primary/50 text-primary')} onClick={() => setClassOpen((o) => !o)}><Send className="h-3.5 w-3.5" /> أرسل للصف (جسر التواصل)</button>
         <button type="button" className={cn(btn, 'text-primary')} onClick={openInCreator}><ExternalLink className="h-3.5 w-3.5" /> افتح بمنشئ الامتحانات</button>
         {progress && <span className="self-center text-xs text-muted-foreground">{progress}</span>}
       </div>
+
+      {classOpen && (
+        <div className="mb-3">
+          <SendToClass title={exam.title} kind={kind} questionCount={exam.questions.length} duration={exam.meta.durationMinutes} ensureLink={() => ensureLink(true)} />
+        </div>
+      )}
 
       {link && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-2.5 text-xs">
