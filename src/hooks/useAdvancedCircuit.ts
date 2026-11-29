@@ -95,8 +95,34 @@ export const COMPONENT_DEFINITIONS: Record<ComponentType, {
   ground: { name: 'Ground', nameAr: 'أرضي', icon: '⏚', color: '#212121', defaultValue: 0, unit: '', category: 'basic' },
 };
 
+export interface PresetWire {
+  fromIndex: number;
+  toIndex: number;
+  fromPin?: number;
+  toPin?: number;
+  points?: { x: number; y: number }[];
+}
+
+export interface CircuitPreset {
+  id: string;
+  name: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+  components: {
+    id?: string;
+    type: ComponentType;
+    x: number;
+    y: number;
+    value: number;
+    isOn?: boolean;
+    color?: string;
+    label?: string;
+    connections?: { positive: string | null; negative: string | null };
+  }[];
+  wires?: PresetWire[];
+}
+
 // Preset circuits
-export const CIRCUIT_PRESETS = [
+export const CIRCUIT_PRESETS: CircuitPreset[] = [
   {
     id: 'simple-bulb',
     name: 'مصباح بسيط',
@@ -210,6 +236,79 @@ export const CIRCUIT_PRESETS = [
       { type: 'motor' as ComponentType, x: 600, y: 200, value: 12 },
     ]
   },
+  {
+    id: 'traffic-light',
+    name: '🚦 إشارة مرور',
+    difficulty: 'advanced',
+    components: [
+      { id: 'bat1', type: 'battery' as ComponentType, x: 100, y: 220, value: 9, isOn: true, connections: { positive: 'sw1', negative: 'led1' } },
+      { id: 'sw1', type: 'switch' as ComponentType, x: 260, y: 110, value: 0, isOn: true, label: 'أحمر', connections: { positive: 'bat1', negative: 'res1' } },
+      { id: 'sw2', type: 'switch' as ComponentType, x: 260, y: 220, value: 0, isOn: false, label: 'أصفر', connections: { positive: 'bat1', negative: 'res2' } },
+      { id: 'sw3', type: 'switch' as ComponentType, x: 260, y: 330, value: 0, isOn: false, label: 'أخضر', connections: { positive: 'bat1', negative: 'res3' } },
+      { id: 'res1', type: 'resistor' as ComponentType, x: 420, y: 110, value: 330, connections: { positive: 'sw1', negative: 'led1' } },
+      { id: 'res2', type: 'resistor' as ComponentType, x: 420, y: 220, value: 330, connections: { positive: 'sw2', negative: 'led2' } },
+      { id: 'res3', type: 'resistor' as ComponentType, x: 420, y: 330, value: 330, connections: { positive: 'sw3', negative: 'led3' } },
+      { id: 'led1', type: 'led' as ComponentType, x: 580, y: 110, value: 2, color: '#ef4444', label: 'أحمر', connections: { positive: 'res1', negative: 'bat1' } },
+      { id: 'led2', type: 'led' as ComponentType, x: 580, y: 220, value: 2, color: '#facc15', label: 'أصفر', connections: { positive: 'res2', negative: 'bat1' } },
+      { id: 'led3', type: 'led' as ComponentType, x: 580, y: 330, value: 2, color: '#22c55e', label: 'أخضر', connections: { positive: 'res3', negative: 'bat1' } },
+    ],
+    wires: [
+      { fromIndex: 0, toIndex: 1, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 180, y: 220 }, { x: 180, y: 110 }, { x: 225, y: 110 }] },
+      { fromIndex: 0, toIndex: 2, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 225, y: 220 }] },
+      { fromIndex: 0, toIndex: 3, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 180, y: 220 }, { x: 180, y: 330 }, { x: 225, y: 330 }] },
+      { fromIndex: 1, toIndex: 4, fromPin: 1, toPin: 0, points: [{ x: 295, y: 110 }, { x: 385, y: 110 }] },
+      { fromIndex: 4, toIndex: 7, fromPin: 1, toPin: 0, points: [{ x: 455, y: 110 }, { x: 545, y: 110 }] },
+      { fromIndex: 7, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 615, y: 110 }, { x: 680, y: 110 }, { x: 680, y: 400 }, { x: 50, y: 400 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+      { fromIndex: 2, toIndex: 5, fromPin: 1, toPin: 0, points: [{ x: 295, y: 220 }, { x: 385, y: 220 }] },
+      { fromIndex: 5, toIndex: 8, fromPin: 1, toPin: 0, points: [{ x: 455, y: 220 }, { x: 545, y: 220 }] },
+      { fromIndex: 8, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 615, y: 220 }, { x: 680, y: 220 }, { x: 680, y: 400 }, { x: 50, y: 400 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+      { fromIndex: 3, toIndex: 6, fromPin: 1, toPin: 0, points: [{ x: 295, y: 330 }, { x: 385, y: 330 }] },
+      { fromIndex: 6, toIndex: 9, fromPin: 1, toPin: 0, points: [{ x: 455, y: 330 }, { x: 545, y: 330 }] },
+      { fromIndex: 9, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 615, y: 330 }, { x: 680, y: 330 }, { x: 680, y: 400 }, { x: 50, y: 400 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+    ]
+  },
+  {
+    id: 'rc-timer',
+    name: '⏱️ دائرة RC',
+    difficulty: 'advanced',
+    components: [
+      { id: 'bat1', type: 'battery' as ComponentType, x: 100, y: 220, value: 9, isOn: true, connections: { positive: 'sw1', negative: 'cap1' } },
+      { id: 'sw1', type: 'switch' as ComponentType, x: 250, y: 140, value: 0, isOn: true, label: 'شحن', connections: { positive: 'bat1', negative: 'res1' } },
+      { id: 'res1', type: 'resistor' as ComponentType, x: 410, y: 140, value: 10000, connections: { positive: 'sw1', negative: 'cap1' } },
+      { id: 'cap1', type: 'capacitor' as ComponentType, x: 570, y: 140, value: 1000, connections: { positive: 'res1', negative: 'bat1' } },
+      { id: 'volt1', type: 'voltmeter' as ComponentType, x: 570, y: 300, value: 0, connections: { positive: 'cap1', negative: 'cap1' } },
+    ],
+    wires: [
+      { fromIndex: 0, toIndex: 1, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 180, y: 220 }, { x: 180, y: 140 }, { x: 215, y: 140 }] },
+      { fromIndex: 1, toIndex: 2, fromPin: 1, toPin: 0, points: [{ x: 285, y: 140 }, { x: 375, y: 140 }] },
+      { fromIndex: 2, toIndex: 3, fromPin: 1, toPin: 0, points: [{ x: 445, y: 140 }, { x: 535, y: 140 }] },
+      { fromIndex: 3, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 605, y: 140 }, { x: 670, y: 140 }, { x: 670, y: 380 }, { x: 50, y: 380 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+      { fromIndex: 3, toIndex: 4, fromPin: 0, toPin: 0, points: [{ x: 535, y: 140 }, { x: 500, y: 140 }, { x: 500, y: 300 }, { x: 535, y: 300 }] },
+      { fromIndex: 4, toIndex: 3, fromPin: 1, toPin: 1, points: [{ x: 605, y: 300 }, { x: 640, y: 300 }, { x: 640, y: 140 }, { x: 605, y: 140 }] },
+    ]
+  },
+  {
+    id: 'full-measurement',
+    name: '📏 قياس كامل',
+    difficulty: 'advanced',
+    components: [
+      { id: 'bat1', type: 'battery' as ComponentType, x: 95, y: 230, value: 12, isOn: true, connections: { positive: 'sw1', negative: 'bulb1' } },
+      { id: 'sw1', type: 'switch' as ComponentType, x: 210, y: 130, value: 0, isOn: true, label: 'رئيسي', connections: { positive: 'bat1', negative: 'amm1' } },
+      { id: 'amm1', type: 'ammeter' as ComponentType, x: 350, y: 130, value: 0, connections: { positive: 'sw1', negative: 'res1' } },
+      { id: 'res1', type: 'resistor' as ComponentType, x: 490, y: 130, value: 220, connections: { positive: 'amm1', negative: 'bulb1' } },
+      { id: 'bulb1', type: 'bulb' as ComponentType, x: 630, y: 130, value: 60, connections: { positive: 'res1', negative: 'bat1' } },
+      { id: 'volt1', type: 'voltmeter' as ComponentType, x: 630, y: 290, value: 0, connections: { positive: 'bulb1', negative: 'bulb1' } },
+    ],
+    wires: [
+      { fromIndex: 0, toIndex: 1, fromPin: 1, toPin: 0, points: [{ x: 130, y: 230 }, { x: 160, y: 230 }, { x: 160, y: 130 }, { x: 175, y: 130 }] },
+      { fromIndex: 1, toIndex: 2, fromPin: 1, toPin: 0, points: [{ x: 245, y: 130 }, { x: 315, y: 130 }] },
+      { fromIndex: 2, toIndex: 3, fromPin: 1, toPin: 0, points: [{ x: 385, y: 130 }, { x: 455, y: 130 }] },
+      { fromIndex: 3, toIndex: 4, fromPin: 1, toPin: 0, points: [{ x: 525, y: 130 }, { x: 595, y: 130 }] },
+      { fromIndex: 4, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 665, y: 130 }, { x: 730, y: 130 }, { x: 730, y: 390 }, { x: 50, y: 390 }, { x: 50, y: 230 }, { x: 60, y: 230 }] },
+      { fromIndex: 4, toIndex: 5, fromPin: 0, toPin: 0, points: [{ x: 595, y: 130 }, { x: 560, y: 130 }, { x: 560, y: 290 }, { x: 595, y: 290 }] },
+      { fromIndex: 5, toIndex: 4, fromPin: 1, toPin: 1, points: [{ x: 665, y: 290 }, { x: 700, y: 290 }, { x: 700, y: 130 }, { x: 665, y: 130 }] },
+    ]
+  },
 ];
 
 export const useAdvancedCircuit = () => {
@@ -294,9 +393,9 @@ export const useAdvancedCircuit = () => {
     const batteries = components.filter(c => c.type === 'battery');
     const totalVoltage = batteries.reduce((sum, b) => sum + b.value, 0);
     
-    // Check for open switches
+    // Check for open switches (open circuit only if ALL switches are off in parallel systems)
     const switches = components.filter(c => c.type === 'switch');
-    const hasOpenSwitch = switches.some(s => !s.isOn);
+    const hasOpenSwitch = switches.length > 0 && switches.every(s => !s.isOn);
     
     if (hasOpenSwitch || batteries.length === 0) {
       setState(prev => ({
@@ -574,27 +673,68 @@ export const useAdvancedCircuit = () => {
     if (!preset) return;
     
     const components: CircuitComponent[] = preset.components.map((c, i) => ({
-      id: `comp-preset-${Date.now()}-${i}`,
+      id: c.id || `comp-preset-${Date.now()}-${i}`,
       type: c.type,
       x: c.x,
       y: c.y,
       rotation: 0,
       value: c.value,
-      isOn: c.isOn,
+      isOn: c.isOn ?? true,
       color: c.color,
+      connections: [],
     }));
-    
+
+    // Auto-connect wires if specified in preset, or complete a closed circuit loop
+    const wires: Wire[] = [];
+    if (preset.wires && preset.wires.length > 0) {
+      preset.wires.forEach((w, idx) => {
+        const fromComp = components[w.fromIndex];
+        const toComp = components[w.toIndex];
+        if (fromComp && toComp) {
+          const fromX = w.fromPin === 0 ? fromComp.x - 35 : fromComp.x + 35;
+          const fromY = fromComp.y;
+          const toX = w.toPin === 0 ? toComp.x - 35 : toComp.x + 35;
+          const toY = toComp.y;
+          wires.push({
+            id: `wire-preset-${Date.now()}-${idx}`,
+            startComponentId: fromComp.id,
+            endComponentId: toComp.id,
+            color: '#2196F3',
+            points: w.points && w.points.length > 0 ? w.points : [
+              { x: fromX, y: fromY },
+              { x: toX, y: toY }
+            ],
+          });
+        }
+      });
+    } else {
+      for (let i = 0; i < components.length; i++) {
+        const fromComp = components[i];
+        const toComp = components[(i + 1) % components.length];
+        wires.push({
+          id: `wire-preset-${Date.now()}-${i}`,
+          startComponentId: fromComp.id,
+          endComponentId: toComp.id,
+          color: '#2196F3',
+          points: [
+            { x: fromComp.x + 35, y: fromComp.y },
+            { x: toComp.x - 35, y: toComp.y }
+          ]
+        });
+      }
+    }
+
     setState(prev => ({
       ...prev,
       components,
-      wires: [],
+      wires,
       electrons: [],
       measurements: [],
       selectedComponent: null,
       selectedWire: null,
-      isSimulating: false,
+      isSimulating: true,
       shortCircuit: false,
-      openCircuit: true,
+      openCircuit: false,
       totalVoltage: 0,
       totalCurrent: 0,
       totalResistance: 0,

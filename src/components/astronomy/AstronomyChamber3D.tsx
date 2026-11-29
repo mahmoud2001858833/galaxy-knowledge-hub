@@ -1,5 +1,5 @@
-import React, { useRef, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import React, { useRef, useMemo, useEffect } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, Float, Text, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -208,25 +208,70 @@ const ShadowGeometry: React.FC<{
 
 // Camera Controller Preset
 const CameraPresetController: React.FC<{ preset: string }> = ({ preset }) => {
-  useFrame(({ camera }) => {
-    let target = new THREE.Vector3(0, 0, 0);
-    let targetPos = new THREE.Vector3(0, 6, 18);
+  const { camera, controls } = useThree();
+  const prevPresetRef = useRef<string>(preset);
+  const isTransitioningRef = useRef<boolean>(false);
+  const targetPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 8, 20));
+  const lookTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
 
-    if (preset === 'system') {
-      targetPos.set(0, 8, 20);
-    } else if (preset === 'earth') {
-      targetPos.set(7, 2, 7);
-      target.set(6, 0, 0);
-    } else if (preset === 'moon') {
-      targetPos.set(3, 1, 4);
-      target.set(3, 0, 0);
-    } else if (preset === 'top') {
-      targetPos.set(0, 24, 0.1);
+  useEffect(() => {
+    if (prevPresetRef.current !== preset) {
+      prevPresetRef.current = preset;
+      isTransitioningRef.current = true;
+
+      if (preset === 'system') {
+        targetPosRef.current.set(0, 8, 20);
+        lookTargetRef.current.set(0, 0, 0);
+      } else if (preset === 'earth') {
+        targetPosRef.current.set(7, 2, 7);
+        lookTargetRef.current.set(6, 0, 0);
+      } else if (preset === 'moon') {
+        targetPosRef.current.set(3, 1, 4);
+        lookTargetRef.current.set(3, 0, 0);
+      } else if (preset === 'top') {
+        targetPosRef.current.set(0, 24, 0.1);
+        lookTargetRef.current.set(0, 0, 0);
+      }
+    }
+  }, [preset]);
+
+  // When user interacts with OrbitControls, pause programmatic transition
+  useEffect(() => {
+    const orbitControls = controls as any;
+    if (!orbitControls?.addEventListener) return;
+
+    const onStart = () => {
+      isTransitioningRef.current = false;
+    };
+    orbitControls.addEventListener('start', onStart);
+    return () => {
+      orbitControls.removeEventListener('start', onStart);
+    };
+  }, [controls]);
+
+  useFrame(() => {
+    if (!isTransitioningRef.current) return;
+
+    camera.position.lerp(targetPosRef.current, 0.05);
+
+    const orbitControls = controls as any;
+    if (orbitControls?.target) {
+      orbitControls.target.lerp(lookTargetRef.current, 0.05);
+      orbitControls.update();
+    } else {
+      camera.lookAt(lookTargetRef.current);
     }
 
-    camera.position.lerp(targetPos, 0.05);
-    camera.lookAt(target);
+    if (camera.position.distanceTo(targetPosRef.current) < 0.08) {
+      camera.position.copy(targetPosRef.current);
+      if (orbitControls?.target) {
+        orbitControls.target.copy(lookTargetRef.current);
+        orbitControls.update();
+      }
+      isTransitioningRef.current = false;
+    }
   });
+
   return null;
 };
 

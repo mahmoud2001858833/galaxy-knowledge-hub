@@ -31,6 +31,7 @@ export interface RaySegment {
 export interface OpticsState {
   elements: OpticalElement[];
   rays: LightRay[];
+  segmentsByColor: Record<string, RaySegment[]>;
   selectedElement: string | null;
   isDragging: boolean;
   showGrid: boolean;
@@ -41,8 +42,8 @@ export interface OpticsState {
 
 export const MAX_LIGHT_SOURCES = 4;
 export const MAX_TOTAL_ELEMENTS = 18;
-export const MAX_TOTAL_RAYS = 140;
-const MAX_BOUNCES = 6;
+export const MAX_TOTAL_RAYS = 500;
+const MAX_BOUNCES = 8;
 
 // Spectral colors for dispersion
 export const SPECTRUM_COLORS = [
@@ -103,20 +104,20 @@ const findIntersection = (
     const intersectY = y1 + t * dy;
 
     if (intersectY >= element.y - halfH && intersectY <= element.y + halfH) {
+      const relativeY = (intersectY - element.y) / halfH;
+      const isComingFromRight = dx < 0;
       let normal = 0;
 
       if (element.type === 'convex-lens' || element.type === 'concave-lens') {
-        const relativeY = (intersectY - element.y) / halfH;
         normal = element.type === 'convex-lens' ? Math.atan(relativeY * 0.3) : Math.atan(-relativeY * 0.3);
       } else if (element.type.includes('mirror')) {
+        const curvature = Math.atan(relativeY * 0.35);
         if (element.type === 'concave-mirror') {
-          const relativeY = (intersectY - element.y) / halfH;
-          normal = Math.PI + Math.atan(relativeY * 0.3);
+          normal = isComingFromRight ? -curvature : Math.PI + curvature;
         } else if (element.type === 'convex-mirror') {
-          const relativeY = (intersectY - element.y) / halfH;
-          normal = Math.atan(-relativeY * 0.3);
+          normal = isComingFromRight ? curvature : Math.PI - curvature;
         } else {
-          normal = dx > 0 ? Math.PI : 0;
+          normal = isComingFromRight ? 0 : Math.PI;
         }
       } else if (element.type === 'prism') {
         normal = intersectY - element.y < 0 ? Math.PI / 6 : -Math.PI / 6;
@@ -179,26 +180,25 @@ const traceRay = (
       currentY = closestIntersection.y;
       const element = closestIntersection.element;
       lastHitId = element.id;
-      const incidentAngle = currentAngle - closestIntersection.normal;
 
       if (element.type.includes('mirror')) {
         currentAngle = 2 * closestIntersection.normal - currentAngle + Math.PI;
       } else if (element.type.includes('lens')) {
-        const n2 = getCauchyRefractiveIndex(wavelength, element.refractiveIndex);
-        const { totalInternalReflection } = calculateRefraction(incidentAngle, 1.0, n2);
-        if (totalInternalReflection) {
-          currentAngle = 2 * closestIntersection.normal - currentAngle + Math.PI;
-        } else {
-          const safeFocal = Math.abs(element.focalLength) < 10 ? 10 : Math.abs(element.focalLength);
-          const distanceFromAxis = closestIntersection.y - element.y;
-          const bendAngle = (distanceFromAxis / safeFocal) * 0.5;
-          currentAngle = element.type === 'convex-lens' ? currentAngle - bendAngle : currentAngle + bendAngle;
-        }
+        const safeFocal = Math.abs(element.focalLength) < 10 ? 10 : Math.abs(element.focalLength);
+        const distanceFromAxis = closestIntersection.y - element.y;
+        const dir = Math.cos(currentAngle) >= 0 ? 1 : -1;
+        const bend = (distanceFromAxis / safeFocal) * 0.6 * (element.type === 'convex-lens' ? -1 : 1) * dir;
+        currentAngle += bend;
       } else if (element.type === 'prism') {
-        const n2 = getCauchyRefractiveIndex(wavelength, 1.52);
-        const deviation = (n2 - 1) * (Math.PI / 3);
-        currentAngle = currentAngle + deviation * (wavelength / 550 - 1) * 2;
+        const n2 = getCauchyRefractiveIndex(wavelength, element.refractiveIndex || 1.52);
+        const dir = Math.cos(currentAngle) >= 0 ? 1 : -1;
+        const deviation = (n2 - 1) * (Math.PI / 6);
+        currentAngle += dir * deviation * (wavelength / 550 - 1) * 2.5;
       }
+
+      // Small forward step in new direction to prevent zero-distance re-intersection
+      currentX += Math.cos(currentAngle) * 0.5;
+      currentY += Math.sin(currentAngle) * 0.5;
     } else {
       const finalX = Math.max(-50, Math.min(endX, 1150));
       const finalY = Math.max(-50, Math.min(endY, 600));
@@ -211,7 +211,7 @@ const traceRay = (
 };
 
 export const useAdvancedOptics = () => {
-  const [coreState, setCoreState] = useState<Omit<OpticsState, 'rays'>>({
+  const [coreState, setCoreState] = useState<Omit<OpticsState, 'rays' | 'segmentsByColor'>>({
     elements: [
       { id: 'light-init', type: 'light-source', x: 880, y: 250, rotation: 0, width: 30, height: 30, focalLength: 0, refractiveIndex: 1 },
       { id: 'lens-init', type: 'convex-lens', x: 500, y: 250, rotation: 0, width: 20, height: 150, focalLength: 130, refractiveIndex: 1.52 },
@@ -220,19 +220,29 @@ export const useAdvancedOptics = () => {
     isDragging: false,
     showGrid: true,
     showDispersion: true,
-    rayCount: 5,
+    rayCount: 7,
     lightSourceIntensity: 1,
   });
 
-  // Compute rays purely via useMemo with a strict global ray cap so adding light sources NEVER freezes the device
-  const rays = useMemo<LightRay[]>(() => {
+  // Compute rays purely via useMemo with pre-batched color buckets for O(1) allocation-free rendering
+  const { rays, segmentsByColor } = useMemo<{ rays: LightRay[]; segmentsByColor: Record<string, RaySegment[]> }>(() => {
     const lightSources = coreState.elements.filter((e) => e.type === 'light-source');
-    if (lightSources.length === 0) return [];
+    if (lightSources.length === 0) return { rays: [], segmentsByColor: {} };
     const nonSourceElements = coreState.elements.filter((e) => e.type !== 'light-source');
 
     const newRays: LightRay[] = [];
+    const colorBuckets: Record<string, RaySegment[]> = {};
+
+    if (coreState.showDispersion) {
+      for (let i = 0; i < SPECTRUM_COLORS.length; i++) {
+        colorBuckets[SPECTRUM_COLORS[i].color] = [];
+      }
+    } else {
+      colorBuckets['#FFD700'] = [];
+    }
+
     const colorsPerRay = coreState.showDispersion ? SPECTRUM_COLORS.length : 1;
-    // Dynamically scale per-source ray count to always stay safely within MAX_TOTAL_RAYS
+    // Support all 4 light sources with full rays without artificial ray truncation
     const maxRaysPerSource = Math.max(1, Math.floor(MAX_TOTAL_RAYS / (lightSources.length * colorsPerRay)));
     const effectiveRayCount = Math.min(coreState.rayCount, maxRaysPerSource);
 
@@ -243,6 +253,7 @@ export const useAdvancedOptics = () => {
       if (coreState.showDispersion) {
         for (let i = 0; i < SPECTRUM_COLORS.length; i++) {
           const spectrum = SPECTRUM_COLORS[i];
+          const bucket = colorBuckets[spectrum.color];
           for (let j = 0; j < effectiveRayCount; j++) {
             const offset = j - (effectiveRayCount - 1) / 2;
             const spreadAngle = offset * 0.03;
@@ -260,9 +271,15 @@ export const useAdvancedOptics = () => {
               color: spectrum.color,
               intensity: coreState.lightSourceIntensity,
             });
+            if (bucket) {
+              for (let k = 0; k < segments.length; k++) {
+                bucket.push(segments[k]);
+              }
+            }
           }
         }
       } else {
+        const bucket = colorBuckets['#FFD700'];
         for (let j = 0; j < effectiveRayCount; j++) {
           const offset = j - (effectiveRayCount - 1) / 2;
           const spreadAngle = offset * 0.03;
@@ -280,14 +297,19 @@ export const useAdvancedOptics = () => {
             color: '#FFD700',
             intensity: coreState.lightSourceIntensity,
           });
+          if (bucket) {
+            for (let k = 0; k < segments.length; k++) {
+              bucket.push(segments[k]);
+            }
+          }
         }
       }
     }
 
-    return newRays;
+    return { rays: newRays, segmentsByColor: colorBuckets };
   }, [coreState.elements, coreState.rayCount, coreState.showDispersion, coreState.lightSourceIntensity]);
 
-  const state: OpticsState = useMemo(() => ({ ...coreState, rays }), [coreState, rays]);
+  const state: OpticsState = useMemo(() => ({ ...coreState, rays, segmentsByColor }), [coreState, rays, segmentsByColor]);
 
   const elementsRef = useRef<OpticalElement[]>(coreState.elements);
   elementsRef.current = coreState.elements;
@@ -365,10 +387,16 @@ export const useAdvancedOptics = () => {
   }, []);
 
   const moveElement = useCallback((id: string, x: number, y: number) => {
-    setCoreState((prev) => ({
-      ...prev,
-      elements: prev.elements.map((e) => (e.id === id ? { ...e, x, y } : e)),
-    }));
+    setCoreState((prev) => {
+      const el = prev.elements.find((e) => e.id === id);
+      if (el && Math.abs(el.x - x) < 0.5 && Math.abs(el.y - y) < 0.5) {
+        return prev;
+      }
+      return {
+        ...prev,
+        elements: prev.elements.map((e) => (e.id === id ? { ...e, x, y } : e)),
+      };
+    });
   }, []);
 
   const toggleGrid = useCallback(() => {
@@ -380,7 +408,7 @@ export const useAdvancedOptics = () => {
   }, []);
 
   const setRayCount = useCallback((count: number) => {
-    const clamped = Math.max(1, Math.min(12, Math.round(count)));
+    const clamped = Math.max(1, Math.min(15, Math.round(count)));
     setCoreState((prev) => ({ ...prev, rayCount: clamped }));
   }, []);
 
@@ -391,7 +419,7 @@ export const useAdvancedOptics = () => {
       isDragging: false,
       showGrid: true,
       showDispersion: true,
-      rayCount: 5,
+      rayCount: 7,
       lightSourceIntensity: 1,
     });
   }, []);

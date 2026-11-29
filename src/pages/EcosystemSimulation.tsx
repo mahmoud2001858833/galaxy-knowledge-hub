@@ -18,7 +18,7 @@ const ORGANISM_TYPES = {
   plant: { icon: '🌿', color: '#22C55E', name: 'نباتات', type: 'producer', energy: 100, speed: 0 },
   tree: { icon: '🌳', color: '#166534', name: 'أشجار', type: 'producer', energy: 150, speed: 0 },
   cactus: { icon: '🌵', color: '#84CC16', name: 'صبار', type: 'producer', energy: 120, speed: 0 },
-  seaweed: { icon: '🌊', color: '#06B6D4', name: 'طحالب', type: 'producer', energy: 80, speed: 0 },
+  seaweed: { icon: '🌿', color: '#06B6D4', name: 'طحالب', type: 'producer', energy: 80, speed: 0 },
   
   // Herbivores
   rabbit: { icon: '🐰', color: '#F472B6', name: 'أرانب', type: 'herbivore', energy: 80, speed: 3 },

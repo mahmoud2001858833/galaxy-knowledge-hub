@@ -1017,7 +1017,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
                           <Badge variant="secondary" className="text-[10px]">
                             {preset.difficulty === 'beginner' && 'مبتدئ'}
                             {preset.difficulty === 'intermediate' && 'متوسط'}
-                            {preset.difficulty === 'advanced' && 'متقدم'}
+                            {(preset.difficulty === 'advanced' || preset.difficulty === 'expert') && 'متقدم'}
                           </Badge>
                         </Button>
                       ))}

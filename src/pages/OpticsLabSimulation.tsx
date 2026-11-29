@@ -110,43 +110,34 @@ const OpticsLabSimulation = () => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Batch rays by color using hardware-friendly additive blending (ZERO expensive shadowBlur per segment!)
-    const segmentsByColor = new Map<string, Array<{ x1: number; y1: number; x2: number; y2: number }>>();
-    for (let r = 0; r < current.rays.length; r++) {
-      const segs = current.rays[r].segments;
-      for (let s = 0; s < segs.length; s++) {
-        const seg = segs[s];
-        let bucket = segmentsByColor.get(seg.color);
-        if (!bucket) {
-          bucket = [];
-          segmentsByColor.set(seg.color, bucket);
-        }
-        bucket.push(seg);
-      }
-    }
-
+    // Batch rays by color using hardware-friendly additive blending (ZERO allocation per frame)
+    const segmentsByColor = current.segmentsByColor;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.shadowBlur = 0;
-    const pulseWidth = 5.5 + Math.sin(phase) * 1.2;
+    const pulseWidth = 5.0 + Math.sin(phase) * 1.0;
 
-    segmentsByColor.forEach((segs, color) => {
-      // Pass 1: Soft neon halo (batched — 1 draw call per color instead of N shadowBlurs!)
+    for (const color in segmentsByColor) {
+      const segs = segmentsByColor[color];
+      if (!segs || segs.length === 0) continue;
+
       ctx.strokeStyle = color;
-      ctx.lineWidth = pulseWidth;
-      ctx.globalAlpha = 0.2;
       ctx.beginPath();
       for (let i = 0; i < segs.length; i++) {
         ctx.moveTo(segs[i].x1, segs[i].y1);
         ctx.lineTo(segs[i].x2, segs[i].y2);
       }
+
+      // Pass 1: Soft neon halo (batched — 1 draw call per color!)
+      ctx.lineWidth = pulseWidth;
+      ctx.globalAlpha = 0.22;
       ctx.stroke();
 
       // Pass 2: Crisp bright optical beam
       ctx.lineWidth = 1.8;
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.88;
       ctx.stroke();
-    });
+    }
     ctx.restore();
 
     ctx.globalAlpha = 1;
@@ -319,8 +310,8 @@ const OpticsLabSimulation = () => {
 
     let lastTime = 0;
     const loop = (time: number) => {
-      // Skip rendering while tab is hidden and cap at smooth ~30fps for minimal CPU/GPU load
-      if (!document.hidden && time - lastTime >= 32) {
+      // Smooth 60fps render loop when tab is active
+      if (!document.hidden && time - lastTime >= 16) {
         phaseRef.current = (phaseRef.current + 0.05) % (Math.PI * 2);
         drawScene();
         lastTime = time;
@@ -343,21 +334,24 @@ const OpticsLabSimulation = () => {
   }, [state, drawScene]);
 
   // Convert pointer event accurately into logical canvas coordinates
-  const getCanvasPoint = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  const getCanvasPoint = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
     return {
-      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height,
     };
   }, []);
 
-  // Handle mouse events for drag and drop
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const pt = getCanvasPoint(e);
+  // Throttled drag updates via requestAnimationFrame to eliminate event backlog and freezes
+  const dragRafRef = useRef<number | null>(null);
+  const pendingMoveRef = useRef<{ id: string; x: number; y: number } | null>(null);
+
+  const handlePointerDown = useCallback(
+    (clientX: number, clientY: number) => {
+      const pt = getCanvasPoint(clientX, clientY);
       if (!pt) return;
 
       const clickedElement = state.elements.find((el) => Math.hypot(el.x - pt.x, el.y - pt.y) < 50);
@@ -373,27 +367,73 @@ const OpticsLabSimulation = () => {
     [state.elements, selectElement, getCanvasPoint],
   );
 
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerMove = useCallback(
+    (clientX: number, clientY: number) => {
       if (!draggedElement) return;
-      const pt = getCanvasPoint(e);
+      const pt = getCanvasPoint(clientX, clientY);
       if (!pt) return;
 
-      const x = pt.x - dragOffset.x;
-      const y = pt.y - dragOffset.y;
+      const x = Math.max(50, Math.min(pt.x - dragOffset.x, canvasSize.width - 50));
+      const y = Math.max(50, Math.min(pt.y - dragOffset.y, canvasSize.height - 50));
 
-      moveElement(
-        draggedElement,
-        Math.max(50, Math.min(x, canvasSize.width - 50)),
-        Math.max(50, Math.min(y, canvasSize.height - 50)),
-      );
+      pendingMoveRef.current = { id: draggedElement, x, y };
+
+      if (dragRafRef.current === null) {
+        dragRafRef.current = requestAnimationFrame(() => {
+          dragRafRef.current = null;
+          if (pendingMoveRef.current) {
+            moveElement(pendingMoveRef.current.id, pendingMoveRef.current.x, pendingMoveRef.current.y);
+          }
+        });
+      }
     },
     [draggedElement, dragOffset, moveElement, canvasSize, getCanvasPoint],
   );
 
-  const handleMouseUp = useCallback(() => {
+  const handlePointerUp = useCallback(() => {
+    if (dragRafRef.current !== null) {
+      cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    if (pendingMoveRef.current) {
+      moveElement(pendingMoveRef.current.id, pendingMoveRef.current.x, pendingMoveRef.current.y);
+      pendingMoveRef.current = null;
+    }
     setDraggedElement(null);
+  }, [moveElement]);
+
+  useEffect(() => {
+    return () => {
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
+    };
   }, []);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    handlePointerDown(e.clientX, e.clientY);
+  };
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    handlePointerMove(e.clientX, e.clientY);
+  };
+  const handleMouseUp = () => {
+    handlePointerUp();
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length > 0) {
+      handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  };
+  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length > 0) {
+      handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  };
+  const handleTouchEnd = () => {
+    handlePointerUp();
+  };
 
   const handleAddElement = (type: OpticalElement['type']) => {
     const x = type === 'light-source' ? canvasSize.width - 100 : canvasSize.width / 2;
@@ -447,11 +487,15 @@ const OpticsLabSimulation = () => {
                       ref={canvasRef}
                       width={canvasSize.width}
                       height={canvasSize.height}
-                      className="w-full rounded-lg border border-border/50 cursor-crosshair shadow-2xl"
+                      className="w-full rounded-lg border border-border/50 cursor-crosshair shadow-2xl touch-none"
                       onMouseDown={handleMouseDown}
                       onMouseMove={handleMouseMove}
                       onMouseUp={handleMouseUp}
                       onMouseLeave={handleMouseUp}
+                      onTouchStart={handleTouchStart}
+                      onTouchMove={handleTouchMove}
+                      onTouchEnd={handleTouchEnd}
+                      onTouchCancel={handleTouchEnd}
                     />
                     
                     {/* Floating info */}
@@ -568,7 +612,7 @@ const OpticsLabSimulation = () => {
                       value={[state.rayCount]}
                       onValueChange={([v]) => setRayCount(v)}
                       min={1}
-                      max={12}
+                      max={15}
                       step={1}
                       className="mt-2"
                     />

@@ -152,7 +152,7 @@ const AdvancedAstronomySimulation: React.FC = () => {
       {/* Main Simulation Viewport */}
       <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
         {/* 3D Canvas Scene Area */}
-        <div className="flex-1 h-[55vh] lg:h-auto relative">
+        <div className="flex-1 h-[55vh] lg:h-[calc(100vh-8rem)] relative overflow-hidden">
           <AstronomyChamber3D
             simulationType={simulationType}
             time={time}
@@ -175,7 +175,7 @@ const AdvancedAstronomySimulation: React.FC = () => {
         </div>
 
         {/* Controls and AI CoPilot Sidebar */}
-        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-[calc(100vh-8rem)]">
           {/* Mode Switcher Tabs */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">نوع الظاهرة الفلكية:</label>
