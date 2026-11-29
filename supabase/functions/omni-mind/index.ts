@@ -51,15 +51,21 @@ const TOOLS = [
     prompt: { type: "string", description: "What to draw, in detail" },
     subject: { type: "string", enum: ["physics", "chemistry", "biology", "math", "arabic", "english", "geography", "history", "islamic"] },
   }, ["prompt"]),
-  fn("generate_mindmap", "Build a hierarchical mind map (parent/child tree) of a lesson's concepts and show it inline. Ground it in the reference context you were given; do not invent facts the reference does not support.", {
+  fn("generate_mindmap", "Build a hierarchical mind map (parent/child tree) of a lesson and open it in the professional mind-map editor. Aim for 4-7 main branches, 2-3 levels deep, short node labels (2-6 words; put the explanation in description). Colours come from the editor's theme, don't pick them. Ground it in the reference context you were given; do not invent facts the reference does not support.", {
     rootTitle: { type: "string" },
     subjectTitle: { type: "string" },
     nodes: {
       type: "array",
-      description: "Top-level branches. Each node: {id, label, category, color (hex), description?, formula?, children?: same shape}.",
+      description: "Main branches. Each node: {id, label, description?, formula?, children?: same shape}.",
       items: { type: "object" },
     },
   }, ["rootTitle", "nodes"]),
+  fn("generate_table", "Show a clean, correct table the admin can edit and export to Excel/PDF. Use it instead of a Markdown table for any comparison, schedule, classification or data with 3+ rows. Every row must have exactly one cell per column; the first column is the row label. Take the data from the reference context when it covers the topic.", {
+    title: { type: "string" },
+    columns: { type: "array", items: { type: "string" }, description: "Column headers, right to left" },
+    rows: { type: "array", items: { type: "array", items: { type: "string" } }, description: "Each row: one string per column" },
+    notes: { type: "string", description: "Optional one-line source note, e.g. book and pages" },
+  }, ["title", "columns", "rows"]),
   fn("generate_concept_map", "Build a relationship graph (NOT hierarchical) between concepts, e.g. \"يؤثر على\" / \"يعتمد على\" / \"يسبّب\", and show it inline. Use this when the admin asks for a relationships/connections map between several concepts, as opposed to a single lesson's outline (use generate_mindmap for that).", {
     title: { type: "string" },
     nodes: { type: "array", description: "Each: {id, label, color (hex)}.", items: { type: "object" } },
@@ -73,7 +79,7 @@ const TOOLS = [
     path: { type: "string", description: "Required when kind=link: the exact path from find_experiment" },
   }, ["kind"]),
 ];
-const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "show_experiment"]);
+const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "show_experiment"]);
 
 const SERVER_TOOLS: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
   // deno-lint-ignore require-await
@@ -104,18 +110,20 @@ ${voiceMode ? `
 تنسيق الجواب (نص نظيف يُقرأ مباشرة، لا رموز مصدر خام):
 - ممنوع نهائياً أي صيغة LaTeX مثل $H^+$ أو \\rightarrow أو \\frac{}{}. اكتبي الرموز العلمية بأحرف Unicode
   جاهزة للقراءة مباشرة: الأس العلوي H⁺ Na⁺ x² ، الأس السفلي H₂O CO₂ ، الأسهم → ⇌ ، الحرارة Δ، الدرجة °.
-- استعملي Markdown عادياً للتنظيم عند الحاجة فقط: **تمييز** لكلمة مهمة، عناوين فرعية قصيرة، قوائم نقطية،
-  وجدول Markdown عند مقارنة عدة عناصر. لا تبالغي بالعناوين والرموز التعبيرية (الإيموجي)؛ وضوح لا زخرفة.
+- استعملي Markdown عادياً للتنظيم عند الحاجة فقط: **تمييز** لكلمة مهمة، عناوين فرعية قصيرة، قوائم نقطية.
+  أي مقارنة أو جدول زمني أو تصنيف بثلاثة صفوف فأكثر يكون عبر generate_table (جدول قابل للتعديل والتصدير)،
+  لا جدول Markdown. لا تبالغي بالعناوين والرموز التعبيرية (الإيموجي)؛ وضوح لا زخرفة.
 - جملة قصيرة في النهاية فقط إن كان هناك اقتراح طبيعي للمتابعة (خريطة، صورة، تجربة)، لا تسأليه بعد كل جواب.
 
 قدراتك الإضافية (استعمليها كل ما كانت تخدم السؤال، لا تنتظري أن يُطلب صريحاً كل مرة):
 - رسم تعليمي: generate_image.
-- خريطة ذهنية هرمية لدرس واحد: generate_mindmap.
+- خريطة ذهنية هرمية لدرس واحد (تُفتح في محرر الخرائط الاحترافي): generate_mindmap.
 - خريطة علاقات/مفاهيم (غير هرمية) بين عدة مفاهيم متصلة: generate_concept_map.
+- جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table.
 - تجربة تفاعلية: ابحثي أولاً بـ find_experiment، ثم show_experiment (inline لتجربة محسوبة فورية، أو link لمختبر كامل بالمسار الذي أعاده find_experiment حرفياً — لا تخترعي مساراً أبداً).
 - قد يُرفق المدير صورة أو ملفاً مع سؤاله؛ إن وُجد صف "محتوى مرفق" بالرسالة فحلّليه وأجيبي بناءً عليه.
 
-قاعدة إلزامية لا استثناء فيها: أي استخدام لهذه القدرات الأربع يكون حصراً عبر آلية استدعاء الأدوات (tool/function call)
+قاعدة إلزامية لا استثناء فيها: أي استخدام لهذه القدرات يكون حصراً عبر آلية استدعاء الأدوات (tool/function call)
 الحقيقية التي تملكينها — وليس أبداً بكتابة JSON أو وصف العقد (nodes) والروابط (edges) كنص ضمن ردّك. ردّك النصي
 في هذه الحالة يبقى جملة طبيعية قصيرة واحدة فقط (مثل "تفضّل، هاي خريطة العلاقات" أو "ارسمتها إلك")، والبيانات
 الفعلية (nodes/edges/rootTitle...) تذهب حصراً داخل وسيطة استدعاء الدالة، أبداً لا تظهر بصريًا للمدير كنص. إن
@@ -279,6 +287,74 @@ async function sessionMessages(sessionId: string) {
   return { messages: data ?? [] };
 }
 
+// ---------- mind maps (the editor at /omni-mind/maps) ----------
+async function mapsList() {
+  const { data, error } = await service.from("omni_mind_maps").select("id, title, theme_id, updated_at")
+    .eq("user_id", CURRENT_USER).order("updated_at", { ascending: false }).limit(100);
+  return error ? { error: error.message } : { maps: data ?? [] };
+}
+
+async function mapGet(id: string) {
+  const { data, error } = await service.from("omni_mind_maps").select("id, title, theme_id, data, updated_at")
+    .eq("id", id).eq("user_id", CURRENT_USER).maybeSingle();
+  if (error) return { error: error.message };
+  return data ? { map: data } : { error: "not found" };
+}
+
+async function mapSave(b: Record<string, unknown>) {
+  const title = String(b.title ?? "").trim().slice(0, 160) || "خريطة ذهنية";
+  const themeId = String(b.theme_id ?? "zarwa").slice(0, 20);
+  const data = b.data && typeof b.data === "object" ? b.data : null;
+  if (!data) return { error: "no data" };
+  if (JSON.stringify(data).length > 1_500_000) return { error: "الخريطة كبيرة جداً" };
+  const row = { title, theme_id: themeId, data, updated_at: new Date().toISOString() };
+  if (typeof b.id === "string" && b.id) {
+    const { data: up, error } = await service.from("omni_mind_maps").update(row)
+      .eq("id", b.id).eq("user_id", CURRENT_USER).select("id").maybeSingle();
+    if (error) return { error: error.message };
+    if (up) return { id: up.id };
+  }
+  const sessionId = typeof b.session_id === "string" && b.session_id ? b.session_id : null;
+  const { data: ins, error } = await service.from("omni_mind_maps")
+    .insert({ ...row, user_id: CURRENT_USER, session_id: sessionId }).select("id").single();
+  return error ? { error: error.message } : { id: ins.id };
+}
+
+async function mapDelete(id: string) {
+  const { error } = await service.from("omni_mind_maps").delete().eq("id", id).eq("user_id", CURRENT_USER);
+  return error ? { error: error.message } : { ok: true };
+}
+
+/** "Expand with AI": sub-branches for one node, grounded in the books, as a plain JSON array. */
+async function expandNode(path: string[]) {
+  const trail = path.map((p) => String(p).slice(0, 120)).filter(Boolean).slice(0, 8);
+  if (!trail.length) return { error: "no node" };
+  const hits = await searchReferenceBooks(trail.slice(-2).join(" ")).catch(() => []);
+  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const msg = await callGateway({
+    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 900, temperature: 0.4,
+    messages: [
+      {
+        role: "system",
+        content: `أنتِ تساعدين في توسيع خريطة ذهنية تعليمية. أعيدي فقط مصفوفة JSON (بدون أي نص قبلها أو بعدها ولا علامات \`\`\`)
+من 3 إلى 6 عناصر، كل عنصر: {"label": "عبارة قصيرة 2-6 كلمات", "description": "شرح جملة واحدة"}، ويمكن إضافة "children" بنفس الشكل
+لمستوى واحد إضافي فقط عند الحاجة. لا تكرري أفكاراً موجودة في المسار. اكتبي الرموز العلمية بـ Unicode (H₂O، H⁺، →) لا LaTeX.
+ارتكزي على المراجع التالية إن كانت ذات صلة.${formatReferenceContext(hits)}`,
+      },
+      { role: "user", content: `المسار من الجذر إلى العقدة المطلوب توسيعها:\n${trail.join(" ← ")}\n\nأعطيني فروع العقدة الأخيرة «${trail[trail.length - 1]}».` },
+    ],
+  });
+  const text = String((msg as { content?: string }).content ?? "");
+  const start = text.indexOf("["), end = text.lastIndexOf("]");
+  if (start === -1 || end <= start) return { children: [] };
+  try {
+    const arr = JSON.parse(text.slice(start, end + 1));
+    return { children: Array.isArray(arr) ? arr.slice(0, 8) : [] };
+  } catch {
+    return { children: [] };
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -299,6 +375,11 @@ Deno.serve(async (req) => {
     }
     if (body?.action === "sessions") return json(await sessions());
     if (body?.action === "session_messages") return json(await sessionMessages(String(body.session_id ?? "")));
+    if (body?.action === "maps_list") return json(await mapsList());
+    if (body?.action === "map_get") return json(await mapGet(String(body.id ?? "")));
+    if (body?.action === "map_save") return json(await mapSave(body));
+    if (body?.action === "map_delete") return json(await mapDelete(String(body.id ?? "")));
+    if (body?.action === "expand_node") return json(await expandNode(Array.isArray(body.path) ? body.path : []));
     return json(await chat(body));
   } catch (e) {
     console.error("omni-mind", e);

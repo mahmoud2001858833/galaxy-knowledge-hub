@@ -33,8 +33,10 @@ function convertScripts(text: string): string {
     const mapped = mapRun(inner, table);
     return mapped === inner && inner.length > 1 ? (isSup ? `^${inner}` : `_${inner}`) : mapped;
   });
-  out = out.replace(/\^(\w)/g, (_m, c) => SUPERSCRIPT[c] ?? `^${c}`);
-  out = out.replace(/_(\w)/g, (_m, c) => SUBSCRIPT[c] ?? `_${c}`);
+  // single-character scripts right after a symbol (H^+, OH^-, x^2, H_2O, x_i) — but a letter that
+  // continues a word is left alone, so identifiers like my_variable_name in code stay intact
+  const single = /(?<=[A-Za-z0-9)\]])([\^_])([0-9+\-=()]|[A-Za-z](?![A-Za-z0-9]))/g;
+  out = out.replace(single, (_m, mark, c) => (mark === '^' ? SUPERSCRIPT : SUBSCRIPT)[c] ?? `${mark}${c}`);
   return out;
 }
 
@@ -50,5 +52,8 @@ export function cleanScientificText(input: string): string {
   t = t.replace(/\$\$(.*?)\$\$/gs, '$1').replace(/\$([^$\n]+)\$/g, '$1');
   // stray backslash-escaped characters left over from LaTeX (e.g. \%, \&)
   t = t.replace(/\\([%&_#])/g, '$1');
+  // inside Arabic (RTL) text a trailing charge sign is a "neutral" that flips to the wrong side:
+  // "H⁺" shows as "⁺H". An invisible LRM after the sign pins it to the formula it belongs to.
+  t = t.replace(/([A-Za-z0-9)\]₀-₉⁰-⁹]+[⁺⁻]+)(?!‎)/g, '$1‎');
   return t;
 }

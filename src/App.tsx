@@ -194,6 +194,7 @@ const StudentNotes = wrap(lazy(() => import("./pages/StudentNotes")));
 const ClassChat = wrap(lazy(() => import("./pages/ClassChat")));
 const SuperAdminControlHub = wrap(lazy(() => import("./pages/admin/SuperAdminControlHub")));
 const OmniMind = wrap(lazy(() => import("./pages/OmniMind")));
+const OmniMindMaps = wrap(lazy(() => import("./pages/OmniMindMaps")));
 const StudentCommunityForum = wrap(lazy(() => import("./pages/StudentCommunityForum")));
 const EducationSection = wrap(lazy(() => import("./pages/EducationSection")));
 const AIAssistantSection = wrap(lazy(() => import("./pages/AIAssistantSection")));
@@ -1322,6 +1323,14 @@ const router = createBrowserRouter([
       {
         path: 'omni-mind',
         element: <OmniMind />,
+      },
+      {
+        path: 'omni-mind/maps',
+        element: <OmniMindMaps />,
+      },
+      {
+        path: 'omni-mind/maps/:id',
+        element: <OmniMindMaps />,
       },
 
       {

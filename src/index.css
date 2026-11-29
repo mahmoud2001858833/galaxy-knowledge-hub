@@ -892,3 +892,25 @@ body {
   border-radius: 1.75rem;
 }
 
+
+/* Omni Mind mind-map editor: the engine lays out in LTR, but Arabic topics must read RTL in the
+   platform font; main branches get a soft shadow so the map looks finished, not wireframe. */
+.omni-mind-map .map-container,
+.omni-mind-map .map-container * {
+  font-family: inherit;
+}
+.omni-mind-map me-tpc {
+  direction: rtl;
+  unicode-bidi: plaintext;
+  line-height: 1.6;
+}
+.omni-mind-map me-root me-tpc {
+  font-weight: 800;
+  font-size: 1.15rem;
+  padding: 12px 22px;
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.45);
+}
+.omni-mind-map me-main > me-wrapper > me-parent > me-tpc {
+  font-weight: 700;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.35);
+}
