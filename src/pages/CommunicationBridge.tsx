@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { ArrowRight, Users, UserCheck } from 'lucide-react';
+import { ArrowRight, Users, UserCheck, GraduationCap } from 'lucide-react';
 import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 const CommunicationBridge = () => {
   const navigate = useNavigate();
   const { t, dir } = useLanguage();
-  const [selectedType, setSelectedType] = useState<'teacher' | 'parent' | null>(null);
+  const [selectedType, setSelectedType] = useState<'teacher' | 'parent' | 'student' | null>(null);
 
   const userTypes = [
     {
@@ -22,7 +22,7 @@ const CommunicationBridge = () => {
       color: "from-blue-600/20 to-cyan-600/20",
       borderColor: "border-blue-500/30",
       hoverBorderColor: "hover:border-blue-500/50",
-      description: "للمعلمين: إدارة الواجبات والملاحظات والتواصل مع أولياء الأمور"
+      description: "للمعلمين: إدارة الواجبات والملاحظات والتواصل مع أولياء الأمور والطلاب"
     },
     {
       type: 'parent' as const,
@@ -31,16 +31,27 @@ const CommunicationBridge = () => {
       color: "from-teal-600/20 to-emerald-600/20",
       borderColor: "border-teal-500/30",
       hoverBorderColor: "hover:border-teal-500/50",
-      description: "لأولياء الأمور: متابعة واجبات الطلاب والملاحظات والتواصل مع المعلمين"
+      description: "لأولياء الأمور: متابعة واجبات الطلاب والملاحظات والتواصل المباشر مع المعلمين"
+    },
+    {
+      type: 'student' as const,
+      title: t.communicationBridge.student || "الطالب",
+      icon: <GraduationCap className="w-16 h-16 mb-4" />,
+      color: "from-purple-600/20 to-indigo-600/20",
+      borderColor: "border-purple-500/30",
+      hoverBorderColor: "hover:border-purple-500/50",
+      description: "للطلاب: متابعة الواجبات المدرسية والملاحظات والمشاركة في دردشة الصف"
     }
   ];
 
-  const handleTypeSelect = (type: 'teacher' | 'parent') => {
+  const handleTypeSelect = (type: 'teacher' | 'parent' | 'student') => {
     setSelectedType(type);
     if (type === 'teacher') {
       navigate('/teacher-registration');
-    } else {
+    } else if (type === 'parent') {
       navigate('/parent-registration');
+    } else {
+      navigate('/student-registration');
     }
   };
 
@@ -97,7 +108,7 @@ const CommunicationBridge = () => {
               {t.communicationBridge.selectUserType}
             </h2>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
               {userTypes.map((userType, index) => (
                 <motion.div
                   key={userType.type}

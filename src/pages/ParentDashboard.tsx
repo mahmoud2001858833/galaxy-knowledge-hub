@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { ArrowRight, FileText, StickyNote } from 'lucide-react';
+import { ArrowRight, FileText, StickyNote, MessageSquare } from 'lucide-react';
 import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -68,7 +68,7 @@ const ParentDashboard = () => {
     {
       title: t.communicationBridge.dashboard.assignments,
       icon: <FileText className="w-12 h-12 mb-4" />,
-      description: "عرض واجبات الطالب",
+      description: "عرض ومتابعة واجبات الطالب المدرسية",
       color: "from-blue-600/20 to-cyan-600/20",
       borderColor: "border-blue-500/30",
       hoverBorderColor: "hover:border-blue-500/50",
@@ -77,11 +77,20 @@ const ParentDashboard = () => {
     {
       title: t.communicationBridge.dashboard.notes,
       icon: <StickyNote className="w-12 h-12 mb-4" />,
-      description: "عرض ملاحظات الطالب",
+      description: "عرض ملاحظات وتوجيهات المعلمين الخاصة بالطالب",
       color: "from-yellow-600/20 to-orange-600/20",
       borderColor: "border-yellow-500/30",
       hoverBorderColor: "hover:border-yellow-500/50",
       link: "/parent/notes"
+    },
+    {
+      title: t.communicationBridge.dashboard.chat || "دردشة الصف",
+      icon: <MessageSquare className="w-12 h-12 mb-4" />,
+      description: "التواصل والمحادثة المباشرة مع المعلم وأولياء الأمور",
+      color: "from-teal-600/20 to-emerald-600/20",
+      borderColor: "border-teal-500/30",
+      hoverBorderColor: "hover:border-teal-500/50",
+      link: "/parent/chat"
     }
   ];
 
@@ -125,18 +134,18 @@ const ParentDashboard = () => {
             
             <div className="text-center mb-8">
               <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-white to-cyan-500">
-                مرحباً {parent?.parent_name}
+                مرحباً {parent?.parent_name?.trim() || 'بولي الأمر الفاضل'}
               </h1>
               <div className="w-16 h-1 bg-teal-500/50 mx-auto mb-4"></div>
-              <div className="text-white/70 space-y-1">
-                <p>الطالب: {parent?.student_name}</p>
-                <p>الصف: {parent?.grade}{parent?.section}</p>
-                <p>المدرسة: {parent?.school_name}</p>
+              <div className="text-white/80 space-y-1.5 text-sm md:text-base font-medium">
+                <p><span className="text-teal-300 font-bold">اسم الطالب:</span> {parent?.student_name || 'غير محدد'}</p>
+                <p><span className="text-teal-300 font-bold">الصف والشعبة:</span> {parent?.grade ? `الصف ${parent.grade}` : ''} {parent?.section ? `(شعبة ${parent.section})` : ''}</p>
+                <p><span className="text-teal-300 font-bold">المدرسة:</span> {parent?.school_name || 'غير محددة'}</p>
               </div>
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {dashboardOptions.map((option, index) => (
               <motion.div
                 key={index}

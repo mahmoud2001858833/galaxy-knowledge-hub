@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { ArrowRight, FileText, StickyNote, TrendingUp } from 'lucide-react';
+import { ArrowRight, FileText, StickyNote, TrendingUp, MessageSquare } from 'lucide-react';
 import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -84,16 +84,25 @@ const TeacherDashboard = () => {
     {
       title: t.communicationBridge.dashboard.notes,
       icon: <StickyNote className="w-12 h-12 mb-4" />,
-      description: "إضافة وعرض ملاحظات الطلاب",
+      description: "إضافة وعرض ملاحظات وتوجيهات الطلاب",
       color: "from-yellow-600/20 to-orange-600/20",
       borderColor: "border-yellow-500/30",
       hoverBorderColor: "hover:border-yellow-500/50",
       link: "/teacher/notes"
     },
     {
-      title: "الإحصائيات",
+      title: t.communicationBridge.dashboard.chat || "دردشة الصف",
+      icon: <MessageSquare className="w-12 h-12 mb-4" />,
+      description: "التواصل والمحادثة المباشرة مع أولياء الأمور والطلاب",
+      color: "from-teal-600/20 to-emerald-600/20",
+      borderColor: "border-teal-500/30",
+      hoverBorderColor: "hover:border-teal-500/50",
+      link: "/teacher/chat"
+    },
+    {
+      title: "الإحصائيات الأكاديمية",
       icon: <TrendingUp className="w-12 h-12 mb-4" />,
-      description: "عرض إحصائيات الواجبات والملاحظات",
+      description: "عرض إحصائيات الواجبات والملاحظات ومتابعة الصفوف",
       color: "from-purple-600/20 to-pink-600/20",
       borderColor: "border-purple-500/30",
       hoverBorderColor: "hover:border-purple-500/50",
@@ -141,19 +150,19 @@ const TeacherDashboard = () => {
             
             <div className="text-center mb-8">
               <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-white to-cyan-500">
-                مرحباً {teacher?.teacher_name}
+                مرحباً {teacher?.teacher_name?.trim() || 'بالمعلم الفاضل'}
               </h1>
               <div className="w-16 h-1 bg-teal-500/50 mx-auto mb-4"></div>
-              <div className="text-white/70 space-y-1">
-                <p>المدرسة: {teacher?.school_name}</p>
-                <p>المادة: {teacher?.subject_taught}</p>
-                <p>مربي صف: {teacher?.homeroom_class}</p>
-                <p>الصفوف المُدرسة: {teacher?.grades_sections.join(', ')}</p>
+              <div className="text-white/80 space-y-1.5 text-sm md:text-base font-medium">
+                <p><span className="text-teal-300 font-bold">المدرسة:</span> {teacher?.school_name || 'غير محددة'}</p>
+                <p><span className="text-teal-300 font-bold">المادة الدراسية:</span> {teacher?.subject_taught || 'غير محددة'}</p>
+                <p><span className="text-teal-300 font-bold">مربّي الصف:</span> {teacher?.homeroom_class || 'لا يوجد'}</p>
+                <p><span className="text-teal-300 font-bold">الصفوف والشُّعب المُدرَّسة:</span> {teacher?.grades_sections && teacher.grades_sections.length > 0 ? teacher.grades_sections.join('، ') : 'غير محددة'}</p>
               </div>
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {dashboardOptions.map((option, index) => (
               <motion.div
                 key={index}

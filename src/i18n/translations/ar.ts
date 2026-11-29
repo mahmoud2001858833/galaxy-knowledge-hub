@@ -213,16 +213,17 @@ export const ar = {
   // جسر التواصل
   communicationBridge: {
     title: "جسر التواصل",
-    subtitle: "منصة تواصل بين المعلمين وأولياء الأمور",
+    subtitle: "منصة تواصل تفاعلية بين المعلمين وأولياء الأمور والطلبة",
     selectUserType: "اختر نوع المستخدم",
-    teacher: "معلم",
-    parent: "ولي أمر",
+    teacher: "المعلم",
+    parent: "ولي الأمر",
+    student: "الطالب",
     teacherForm: {
       title: "معلومات المعلم",
       schoolName: "اسم المدرسة",
       teacherName: "اسم المعلم",
-      homeroomClass: "مربي صف لأي صف",
-      subjectTaught: "المادة المُدرسة",
+      homeroomClass: "مربّي أي صف",
+      subjectTaught: "المادة الدراسية",
       gradesSections: "الصفوف والشعب التي يدرسها",
       addGradeSection: "إضافة صف وشعبة",
       grade: "الصف",
@@ -238,13 +239,22 @@ export const ar = {
       schoolName: "اسم المدرسة",
       submit: "تسجيل"
     },
+    studentForm: {
+      title: "معلومات الطالب",
+      studentName: "اسم الطالب",
+      grade: "الصف",
+      section: "الشعبة",
+      schoolName: "اسم المدرسة",
+      submit: "تسجيل"
+    },
     dashboard: {
-      assignments: "الواجبات",
-      notes: "الملاحظات",
-      chat: "الدردشة"
+      assignments: "الواجبات المدرسية",
+      notes: "الملاحظات والتوجيهات",
+      chat: "دردشة الصف",
+      statistics: "الإحصائيات"
     },
     assignments: {
-      title: "الواجبات",
+      title: "الواجبات المدرسية",
       uploadAssignment: "رفع واجب",
       assignmentName: "اسم الواجب",
       description: "الوصف",
@@ -255,23 +265,24 @@ export const ar = {
       noAssignments: "لا توجد واجبات حالياً"
     },
     notes: {
-      title: "الملاحظات",
+      title: "الملاحظات والتوجيهات",
       addNote: "إضافة ملاحظة",
       teacherName: "اسم المعلم",
       classSection: "الصف والشعبة",
       studentName: "اسم الطالب",
       parentName: "اسم ولي الأمر",
-      description: "وصف المشكلة",
+      description: "وصف الملاحظة",
       submit: "إضافة الملاحظة",
       noNotes: "لا توجد ملاحظات حالياً"
     },
     chat: {
-      title: "الدردشة",
+      title: "دردشة الصف المباشرة",
       typeMessage: "اكتب رسالتك...",
       send: "إرسال",
       uploadImage: "رفع صورة",
       teacher: "معلم",
       parent: "ولي أمر",
+      student: "طالب",
       noMessages: "لا توجد رسائل بعد"
     }
   },

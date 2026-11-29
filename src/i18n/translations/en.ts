@@ -213,10 +213,11 @@ export const en = {
   // Communication Bridge
   communicationBridge: {
     title: "Communication Bridge",
-    subtitle: "Communication platform between teachers and parents",
+    subtitle: "Interactive communication platform between teachers, parents, and students",
     selectUserType: "Select user type",
     teacher: "Teacher",
     parent: "Parent",
+    student: "Student",
     teacherForm: {
       title: "Teacher Information",
       schoolName: "School Name",
@@ -238,10 +239,19 @@ export const en = {
       schoolName: "School Name",
       submit: "Register"
     },
+    studentForm: {
+      title: "Student Information",
+      studentName: "Student Name",
+      grade: "Grade",
+      section: "Section",
+      schoolName: "School Name",
+      submit: "Register"
+    },
     dashboard: {
       assignments: "Assignments",
-      notes: "Notes",
-      chat: "Chat"
+      notes: "Notes & Feedback",
+      chat: "Class Chat",
+      statistics: "Statistics"
     },
     assignments: {
       title: "Assignments",
@@ -255,23 +265,24 @@ export const en = {
       noAssignments: "No assignments available"
     },
     notes: {
-      title: "Notes",
+      title: "Notes & Feedback",
       addNote: "Add Note",
       teacherName: "Teacher Name",
       classSection: "Class and Section",
       studentName: "Student Name",
       parentName: "Parent Name",
-      description: "Issue Description",
+      description: "Note Description",
       submit: "Add Note",
       noNotes: "No notes available"
     },
     chat: {
-      title: "Chat",
+      title: "Class Live Chat",
       typeMessage: "Type your message...",
       send: "Send",
       uploadImage: "Upload Image",
       teacher: "Teacher",
       parent: "Parent",
+      student: "Student",
       noMessages: "No messages yet"
     }
   },

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { getStoredStudentProfile } from './StudentRegistration';
 
 interface Message {
   id: string;
@@ -48,8 +49,9 @@ const ClassChat = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Determine if user is teacher or parent based on route
+  // Determine if user is teacher, student or parent based on route
   const isTeacher = location.pathname.includes('/teacher/chat');
+  const isStudent = location.pathname.includes('/student/chat');
 
   useEffect(() => {
     fetchUserInfoAndMessages();
@@ -101,6 +103,19 @@ const ClassChat = () => {
           schoolName: data.school_name,
           username: data.teacher_name,
           userType: 'teacher'
+        };
+      } else if (isStudent) {
+        const studentProfile = await getStoredStudentProfile();
+        if (!studentProfile) {
+          navigate('/student-registration');
+          return;
+        }
+        userData = {
+          grade: studentProfile.grade,
+          section: studentProfile.section,
+          schoolName: studentProfile.schoolName,
+          username: studentProfile.studentName,
+          userType: 'student'
         };
       } else {
         const { data, error } = await supabase
@@ -323,7 +338,7 @@ const ClassChat = () => {
             className="mb-6"
           >
             <button
-              onClick={() => navigate(isTeacher ? '/teacher-dashboard' : '/parent-dashboard')}
+              onClick={() => navigate(isTeacher ? '/teacher-dashboard' : isStudent ? '/student-dashboard' : '/parent-dashboard')}
               className="flex items-center gap-2 text-white/70 hover:text-white transition-colors mb-4"
             >
               <ArrowRight size={20} className={dir === 'ltr' ? 'rotate-180' : ''} />
@@ -334,7 +349,7 @@ const ClassChat = () => {
               <h1 className="text-3xl md:text-4xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-white to-cyan-500">
                 {t.communicationBridge.chat.title}
               </h1>
-              <p className="text-white/70">الصف {userInfo?.grade}{userInfo?.section}</p>
+              <p className="text-white/70">الصف {userInfo?.grade} ({userInfo?.section}) • {userInfo?.schoolName}</p>
             </div>
           </motion.div>
 
@@ -355,12 +370,18 @@ const ClassChat = () => {
                       className="flex flex-col"
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={`px-2 py-0.5 rounded-full text-xs ${
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                           message.user_type === 'teacher' 
-                            ? 'bg-blue-500/30 text-blue-300' 
-                            : 'bg-teal-500/30 text-teal-300'
+                            ? 'bg-blue-500/30 text-blue-300 border border-blue-500/40' 
+                            : message.user_type === 'student'
+                            ? 'bg-purple-500/30 text-purple-300 border border-purple-500/40'
+                            : 'bg-teal-500/30 text-teal-300 border border-teal-500/40'
                         }`}>
-                          {message.user_type === 'teacher' ? t.communicationBridge.chat.teacher : t.communicationBridge.chat.parent}
+                          {message.user_type === 'teacher' 
+                            ? (t.communicationBridge.chat.teacher || 'معلم') 
+                            : message.user_type === 'student'
+                            ? (t.communicationBridge.chat.student || 'طالب')
+                            : (t.communicationBridge.chat.parent || 'ولي أمر')}
                         </span>
                         <span className="text-white font-semibold">{message.username}</span>
                       </div>
