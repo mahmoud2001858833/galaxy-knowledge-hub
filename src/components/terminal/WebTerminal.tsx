@@ -250,6 +250,7 @@ export const WebTerminal: React.FC<Props> = ({ session, onEnded, onQuota, fixedM
           if (finished) return;
           finished = true;
           window.clearTimeout(waitHint);
+          window.clearInterval(poll);
           if (kind === 'claude' && job.claude_session) s.claudeSession = job.claude_session;
           if (kind === 'antigravity' && job.claude_session) s.agentSession = job.claude_session;
           const latin = (t: string | null) => (t && !/[\u0600-\u06FF]/.test(t) ? t : '');
@@ -265,6 +266,25 @@ export const WebTerminal: React.FC<Props> = ({ session, onEnded, onQuota, fixedM
         const waitHint = window.setTimeout(() => {
           if (!wroteAny && !finished) term.write("\r\n\x1b[2mwaiting for the principal's computer…\x1b[0m");
         }, 4000);
+        // Realtime can fail or drop silently (school networks, sleeping tabs): the job keeps running
+        // and its output is saved, so fetch whatever realtime missed every few seconds.
+        let polling = false;
+        const catchUp = async () => {
+          if (finished || polling) return;
+          polling = true;
+          try {
+            const [{ data: chunks }, { data: job }] = await Promise.all([
+              supabase.from('bridge_job_chunks').select('id, stream, data').eq('job_id', jobId).gt('id', lastId).order('id'),
+              supabase.from('bridge_jobs').select('status, exit_code, error, claude_session, cost_usd').eq('id', jobId).maybeSingle(),
+            ]);
+            if (finished) return;
+            (chunks ?? []).forEach(write);
+            if (job && ['done', 'error', 'cancelled', 'rejected'].includes(job.status)) finish(job as never);
+          } finally {
+            polling = false;
+          }
+        };
+        const poll = window.setInterval(() => catchUp().catch(() => {}), 4000);
         s.job = {
           id: jobId,
           stop: () => {
@@ -275,6 +295,7 @@ export const WebTerminal: React.FC<Props> = ({ session, onEnded, onQuota, fixedM
             if (finished) return;
             finished = true;
             window.clearTimeout(waitHint);
+            window.clearInterval(poll);
             term.write("\r\n\x1b[2m■ The agent keeps working on the principal's computer; open the terminal again to follow it.\x1b[0m");
             supabase.removeChannel(channel);
             s.job = null;

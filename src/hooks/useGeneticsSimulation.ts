@@ -22,11 +22,29 @@ export interface Parent {
   phenotype: string;
 }
 
+export interface PunnettGridCell {
+  row: number;
+  col: number;
+  fatherGamete: string;
+  motherGamete: string;
+  genotype: string;
+  phenotype: string;
+  isDominant: boolean;
+  isHeterozygous: boolean;
+}
+
 export interface PunnettResult {
   genotype: string;
   phenotype: string;
   probability: number;
   count: number;
+}
+
+export interface PhenotypeResult {
+  phenotype: string;
+  count: number;
+  probability: number;
+  isDominant: boolean;
 }
 
 export interface DNABase {
@@ -50,7 +68,13 @@ export interface GeneticsState {
   selectedTrait: string;
   parent1: Parent;
   parent2: Parent;
+  parent1Gametes: string[];
+  parent2Gametes: string[];
+  punnettGrid: PunnettGridCell[][];
   punnettResults: PunnettResult[];
+  phenotypeResults: PhenotypeResult[];
+  crossCount: number;
+  isCrossed: boolean;
   
   // DNA
   dnaSequence: DNABase[];
@@ -147,14 +171,113 @@ const getComplementaryStrand = (sequence: DNABase[]): DNABase[] => {
   return sequence.map(base => DNA_BASES[base.complement]);
 };
 
+// Helper to compute a complete Punnett Cross deterministically
+export const computePunnettCross = (
+  trait: Trait,
+  p1Genotype: [string, string],
+  p2Genotype: [string, string]
+) => {
+  const dominantAllele = trait.alleles[0];
+  const recessiveAllele = trait.alleles[1];
+
+  // 1. Extract gametes for both parents
+  const parent1Gametes: [string, string] = [p1Genotype[0], p1Genotype[1]];
+  const parent2Gametes: [string, string] = [p2Genotype[0], p2Genotype[1]];
+
+  const formatGenotype = (a1: string, a2: string): string => {
+    if (a1 === dominantAllele.symbol || a2 === dominantAllele.symbol) {
+      if (a1 === dominantAllele.symbol && a2 === dominantAllele.symbol) {
+        return `${dominantAllele.symbol}${dominantAllele.symbol}`;
+      }
+      return `${dominantAllele.symbol}${recessiveAllele.symbol}`;
+    }
+    return `${recessiveAllele.symbol}${recessiveAllele.symbol}`;
+  };
+
+  // 2. Generate all 4 grid combinations (2x2)
+  const punnettGrid: PunnettGridCell[][] = [];
+  const genotypeCounts: Map<string, { count: number; phenotype: string; isDominant: boolean }> = new Map();
+  const phenotypeCounts: Map<string, { count: number; isDominant: boolean }> = new Map();
+
+  for (let i = 0; i < 2; i++) {
+    const row: PunnettGridCell[] = [];
+    const fatherGamete = parent1Gametes[i];
+
+    for (let j = 0; j < 2; j++) {
+      const motherGamete = parent2Gametes[j];
+      const genotype = formatGenotype(fatherGamete, motherGamete);
+      const isDominant = genotype.includes(dominantAllele.symbol);
+      const isHeterozygous = genotype === `${dominantAllele.symbol}${recessiveAllele.symbol}`;
+      const phenotype = isDominant ? dominantAllele.phenotypeAr : recessiveAllele.phenotypeAr;
+
+      row.push({
+        row: i,
+        col: j,
+        fatherGamete,
+        motherGamete,
+        genotype,
+        phenotype,
+        isDominant,
+        isHeterozygous
+      });
+
+      // Track genotype counts
+      const currentG = genotypeCounts.get(genotype) || { count: 0, phenotype, isDominant };
+      currentG.count++;
+      genotypeCounts.set(genotype, currentG);
+
+      // Track phenotype counts
+      const currentP = phenotypeCounts.get(phenotype) || { count: 0, isDominant };
+      currentP.count++;
+      phenotypeCounts.set(phenotype, currentP);
+    }
+    punnettGrid.push(row);
+  }
+
+  // 3. Calculate genotype results (النسب الجينية)
+  const punnettResults: PunnettResult[] = Array.from(genotypeCounts.entries()).map(([genotype, data]) => ({
+    genotype,
+    phenotype: data.phenotype,
+    count: data.count,
+    probability: (data.count / 4) * 100
+  }));
+
+  // 4. Calculate phenotype results (النسب المظهرية)
+  const phenotypeResults: PhenotypeResult[] = Array.from(phenotypeCounts.entries()).map(([phenotype, data]) => ({
+    phenotype,
+    count: data.count,
+    probability: (data.count / 4) * 100,
+    isDominant: data.isDominant
+  }));
+
+  return {
+    parent1Gametes,
+    parent2Gametes,
+    punnettGrid,
+    punnettResults,
+    phenotypeResults
+  };
+};
+
 export const useGeneticsSimulation = () => {
   const [state, setState] = useState<GeneticsState>(() => {
     const initialSequence = generateDNASequence(20);
+    const initialTrait = TRAITS[0];
+    const initialP1: [string, string] = [initialTrait.alleles[0].symbol, initialTrait.alleles[1].symbol];
+    const initialP2: [string, string] = [initialTrait.alleles[0].symbol, initialTrait.alleles[1].symbol];
+    const cross = computePunnettCross(initialTrait, initialP1, initialP2);
+
     return {
-      selectedTrait: 'eye-color',
-      parent1: { genotype: ['B', 'b'], phenotype: 'Brown eyes' },
-      parent2: { genotype: ['B', 'b'], phenotype: 'Brown eyes' },
-      punnettResults: [],
+      selectedTrait: initialTrait.id,
+      parent1: { genotype: initialP1, phenotype: initialTrait.alleles[0].phenotypeAr },
+      parent2: { genotype: initialP2, phenotype: initialTrait.alleles[0].phenotypeAr },
+      parent1Gametes: cross.parent1Gametes,
+      parent2Gametes: cross.parent2Gametes,
+      punnettGrid: cross.punnettGrid,
+      punnettResults: cross.punnettResults,
+      phenotypeResults: cross.phenotypeResults,
+      crossCount: 1,
+      isCrossed: true,
       dnaSequence: initialSequence,
       complementaryStrand: getComplementaryStrand(initialSequence),
       isReplicating: false,
@@ -169,89 +292,85 @@ export const useGeneticsSimulation = () => {
   // ============ PUNNETT SQUARE ============
 
   // Calculate Punnett Square results
-  const calculatePunnettSquare = useCallback(() => {
-    const { parent1, parent2 } = state;
-    const trait = TRAITS.find(t => t.id === state.selectedTrait);
-    if (!trait) return;
+  const calculatePunnettSquare = useCallback((overrideP1?: [string, string], overrideP2?: [string, string]) => {
+    setState(prev => {
+      const trait = TRAITS.find(t => t.id === prev.selectedTrait);
+      if (!trait) return prev;
 
-    const results: Map<string, PunnettResult> = new Map();
-    const combinations: string[] = [];
+      const p1Genotype: [string, string] = overrideP1 || [...prev.parent1.genotype];
+      const p2Genotype: [string, string] = overrideP2 || [...prev.parent2.genotype];
 
-    // Generate all possible combinations
-    for (const allele1 of parent1.genotype) {
-      for (const allele2 of parent2.genotype) {
-        // Sort to ensure consistent genotype representation (e.g., Bb not bB)
-        const genotype = [allele1, allele2].sort((a, b) => {
-          if (a === a.toUpperCase() && b === b.toLowerCase()) return -1;
-          if (a === a.toLowerCase() && b === b.toUpperCase()) return 1;
-          return a.localeCompare(b);
-        }).join('');
-        
-        combinations.push(genotype);
-        
-        // Determine phenotype
-        const isDominant = genotype.includes(trait.alleles[0].symbol);
-        const phenotype = isDominant ? trait.alleles[0].phenotypeAr : trait.alleles[1].phenotypeAr;
-        
-        if (results.has(genotype)) {
-          const existing = results.get(genotype)!;
-          existing.count++;
-        } else {
-          results.set(genotype, {
-            genotype,
-            phenotype,
-            probability: 0,
-            count: 1
-          });
-        }
-      }
-    }
+      const cross = computePunnettCross(trait, p1Genotype, p2Genotype);
 
-    // Calculate probabilities
-    const totalCombinations = combinations.length;
-    results.forEach(result => {
-      result.probability = (result.count / totalCombinations) * 100;
+      const p1IsDominant = p1Genotype.includes(trait.alleles[0].symbol);
+      const p2IsDominant = p2Genotype.includes(trait.alleles[0].symbol);
+
+      return {
+        ...prev,
+        parent1: {
+          genotype: p1Genotype,
+          phenotype: p1IsDominant ? trait.alleles[0].phenotypeAr : trait.alleles[1].phenotypeAr
+        },
+        parent2: {
+          genotype: p2Genotype,
+          phenotype: p2IsDominant ? trait.alleles[0].phenotypeAr : trait.alleles[1].phenotypeAr
+        },
+        parent1Gametes: cross.parent1Gametes,
+        parent2Gametes: cross.parent2Gametes,
+        punnettGrid: cross.punnettGrid,
+        punnettResults: cross.punnettResults,
+        phenotypeResults: cross.phenotypeResults,
+        crossCount: (prev.crossCount || 0) + 1,
+        isCrossed: true
+      };
     });
-
-    setState(prev => ({
-      ...prev,
-      punnettResults: Array.from(results.values())
-    }));
-  }, [state.selectedTrait, state.parent1, state.parent2]);
+  }, []);
 
   const setSelectedTrait = useCallback((traitId: string) => {
     const trait = TRAITS.find(t => t.id === traitId);
-    if (trait) {
-      const dominant = trait.alleles[0].symbol;
-      const recessive = trait.alleles[1].symbol;
-      setState(prev => ({
-        ...prev,
-        selectedTrait: traitId,
-        parent1: { 
-          genotype: [dominant, recessive], 
-          phenotype: trait.alleles[0].phenotypeAr 
-        },
-        parent2: { 
-          genotype: [dominant, recessive], 
-          phenotype: trait.alleles[0].phenotypeAr 
-        },
-        punnettResults: []
-      }));
-    }
-  }, []);
-
-  const setParentGenotype = useCallback((parent: 1 | 2, genotype: [string, string]) => {
-    const trait = TRAITS.find(t => t.id === state.selectedTrait);
     if (!trait) return;
-
-    const isDominant = genotype.some(g => g === trait.alleles[0].symbol);
-    const phenotype = isDominant ? trait.alleles[0].phenotypeAr : trait.alleles[1].phenotypeAr;
+    const dominant = trait.alleles[0].symbol;
+    const recessive = trait.alleles[1].symbol;
+    const newP1: [string, string] = [dominant, recessive];
+    const newP2: [string, string] = [dominant, recessive];
+    const cross = computePunnettCross(trait, newP1, newP2);
 
     setState(prev => ({
       ...prev,
-      [`parent${parent}`]: { genotype, phenotype }
+      selectedTrait: traitId,
+      parent1: { 
+        genotype: newP1, 
+        phenotype: trait.alleles[0].phenotypeAr 
+      },
+      parent2: { 
+        genotype: newP2, 
+        phenotype: trait.alleles[0].phenotypeAr 
+      },
+      parent1Gametes: cross.parent1Gametes,
+      parent2Gametes: cross.parent2Gametes,
+      punnettGrid: cross.punnettGrid,
+      punnettResults: cross.punnettResults,
+      phenotypeResults: cross.phenotypeResults,
+      crossCount: (prev.crossCount || 0) + 1,
+      isCrossed: true
     }));
-  }, [state.selectedTrait]);
+  }, []);
+
+  const setParentGenotype = useCallback((parent: 1 | 2, genotype: [string, string]) => {
+    setState(prev => {
+      const trait = TRAITS.find(t => t.id === prev.selectedTrait);
+      if (!trait) return prev;
+
+      const isDominant = genotype.includes(trait.alleles[0].symbol);
+      const phenotype = isDominant ? trait.alleles[0].phenotypeAr : trait.alleles[1].phenotypeAr;
+
+      return {
+        ...prev,
+        [`parent${parent}`]: { genotype, phenotype },
+        isCrossed: false
+      };
+    });
+  }, []);
 
   // ============ DNA REPLICATION ============
 
@@ -367,8 +486,16 @@ export const useGeneticsSimulation = () => {
   }, [state.selectedTrait]);
 
   const phenotypeRatios = useMemo(() => {
+    if (state.phenotypeResults && state.phenotypeResults.length > 0) {
+      return state.phenotypeResults.map(p => ({
+        phenotype: p.phenotype,
+        count: p.count,
+        ratio: p.count,
+        probability: p.probability,
+        isDominant: p.isDominant
+      }));
+    }
     const phenotypes: Map<string, number> = new Map();
-    
     state.punnettResults.forEach(result => {
       const current = phenotypes.get(result.phenotype) || 0;
       phenotypes.set(result.phenotype, current + result.count);
@@ -377,15 +504,19 @@ export const useGeneticsSimulation = () => {
     return Array.from(phenotypes.entries()).map(([phenotype, count]) => ({
       phenotype,
       count,
-      ratio: count
+      ratio: count,
+      probability: (count / 4) * 100,
+      isDominant: true
     }));
-  }, [state.punnettResults]);
+  }, [state.phenotypeResults, state.punnettResults]);
 
   const genotypeRatios = useMemo(() => {
     return state.punnettResults.map(result => ({
       genotype: result.genotype,
       count: result.count,
-      ratio: result.count
+      ratio: result.count,
+      probability: result.probability,
+      phenotype: result.phenotype
     }));
   }, [state.punnettResults]);
 

@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNavigate } from 'react-router-dom';
-import { useGeneticsSimulation, TRAITS, DNA_BASES, MUTATION_TYPES } from '@/hooks/useGeneticsSimulation';
+import { useGeneticsSimulation, TRAITS, DNA_BASES, MUTATION_TYPES, PunnettGridCell, Trait } from '@/hooks/useGeneticsSimulation';
 
 // DNA Helix 3D Animation Component - Enhanced
 const DNAHelix = ({ sequence, isReplicating, replicationProgress }: { 
@@ -196,111 +196,196 @@ const DNAHelix = ({ sequence, isReplicating, replicationProgress }: {
 
 // Enhanced Punnett Square Component
 const PunnettSquareVisual = ({ 
-  parent1, 
-  parent2, 
-  results, 
+  parent1Gametes, 
+  parent2Gametes, 
+  grid, 
   isDarkMode,
-  currentTrait
+  currentTrait,
+  crossCount
 }: {
-  parent1: string[];
-  parent2: string[];
-  results: string[];
+  parent1Gametes: string[];
+  parent2Gametes: string[];
+  grid: PunnettGridCell[][];
   isDarkMode: boolean;
-  currentTrait: any;
+  currentTrait: Trait | undefined;
+  crossCount: number;
 }) => {
-  const grid: string[][] = [];
-  for (let i = 0; i < 2; i++) {
-    const row: string[] = [];
-    for (let j = 0; j < 2; j++) {
-      const allele1 = parent1[i];
-      const allele2 = parent2[j];
-      const genotype = [allele1, allele2].sort((a, b) => {
-        if (a === a.toUpperCase() && b === b.toLowerCase()) return -1;
-        if (a === a.toLowerCase() && b === b.toUpperCase()) return 1;
-        return 0;
-      }).join('');
-      row.push(genotype);
-    }
-    grid.push(row);
-  }
-
-  const isDominant = (g: string) => g.includes(currentTrait?.alleles[0]?.symbol || 'A');
-
   return (
     <motion.div
-      initial={{ scale: 0.8, opacity: 0 }}
+      key={`punnett-visual-${crossCount}`}
+      initial={{ scale: 0.95, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
+      transition={{ duration: 0.3 }}
       className="relative"
     >
       {/* Decorative elements */}
-      <div className="absolute -inset-4 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-blue-500/20 blur-xl rounded-3xl" />
+      <div className="absolute -inset-2 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-blue-500/20 blur-xl rounded-3xl pointer-events-none" />
       
-      <div className="relative bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6 border border-purple-500/30">
-        {/* Headers */}
-        <div className="flex items-center justify-center mb-4">
-          <div className="w-20" />
-          <div className="flex gap-2">
-            {parent2.map((allele, i) => (
-              <motion.div
-                key={i}
-                initial={{ y: -20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: i * 0.1 }}
-                className="w-20 h-12 bg-gradient-to-b from-pink-600 to-pink-700 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg"
-              >
-                {allele}
-              </motion.div>
-            ))}
-          </div>
+      <div className="relative bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-5 border border-purple-500/30 shadow-2xl">
+        {/* Top Header: Mother's Gametes */}
+        <div className="text-center mb-3">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30">
+            👩 أمشاج الأم (♀)
+          </span>
         </div>
 
-        {/* Grid */}
-        <div className="flex">
-          <div className="flex flex-col gap-2 mr-2">
-            {parent1.map((allele, i) => (
-              <motion.div
-                key={i}
-                initial={{ x: -20, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: i * 0.1 + 0.2 }}
-                className="w-12 h-20 bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg"
-              >
-                {allele}
-              </motion.div>
-            ))}
+        {/* 3x3 Aligned Grid */}
+        <div className="grid grid-cols-[64px_1fr_1fr] gap-2.5 items-center">
+          {/* Top-corner spacer */}
+          <div className="h-14 rounded-xl border border-dashed border-gray-600/60 bg-gray-800/40 flex flex-col items-center justify-center text-[10px] text-gray-400 font-semibold p-1 text-center">
+            <span className="text-pink-400">♀ الأم</span>
+            <span className="text-gray-500 text-[8px]">×</span>
+            <span className="text-blue-400">♂ الأب</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {grid.flat().map((genotype, i) => (
-              <motion.div
-                key={i}
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: i * 0.15 + 0.4, type: 'spring', stiffness: 200 }}
-                className={`w-20 h-20 rounded-xl flex flex-col items-center justify-center font-bold text-xl shadow-xl
-                  ${isDominant(genotype) 
-                    ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white' 
-                    : 'bg-gradient-to-br from-yellow-500 to-orange-500 text-white'
-                  }`}
-              >
-                <span>{genotype}</span>
-                <span className="text-xs opacity-80 mt-1">
-                  {isDominant(genotype) ? 'سائد' : 'متنحي'}
-                </span>
-              </motion.div>
-            ))}
-          </div>
+          {/* Mother Gamete 1 */}
+          <motion.div
+            initial={{ y: -15, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.3 }}
+            className="h-14 bg-gradient-to-br from-pink-600 to-rose-600 rounded-xl flex flex-col items-center justify-center text-white font-extrabold shadow-lg border border-pink-400/30"
+          >
+            <span className="text-xl leading-none">{parent2Gametes[0]}</span>
+            <span className="text-[10px] text-pink-200 opacity-90 mt-0.5">مشيج 1</span>
+          </motion.div>
+
+          {/* Mother Gamete 2 */}
+          <motion.div
+            initial={{ y: -15, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.15, duration: 0.3 }}
+            className="h-14 bg-gradient-to-br from-pink-600 to-rose-600 rounded-xl flex flex-col items-center justify-center text-white font-extrabold shadow-lg border border-pink-400/30"
+          >
+            <span className="text-xl leading-none">{parent2Gametes[1]}</span>
+            <span className="text-[10px] text-pink-200 opacity-90 mt-0.5">مشيج 2</span>
+          </motion.div>
+
+          {/* Row 1: Father Gamete 1 */}
+          <motion.div
+            initial={{ x: 15, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.2, duration: 0.3 }}
+            className="h-24 bg-gradient-to-b from-blue-600 to-indigo-700 rounded-xl flex flex-col items-center justify-center text-white font-extrabold shadow-lg border border-blue-400/30 p-1"
+          >
+            <span className="text-xs text-blue-200 opacity-90">الأب ♂</span>
+            <span className="text-2xl font-black my-0.5">{parent1Gametes[0]}</span>
+            <span className="text-[9px] text-blue-200/80">مشيج 1</span>
+          </motion.div>
+
+          {/* Cell (0, 0) */}
+          {grid[0] && grid[0][0] && (
+            <motion.div
+              key={`cell-0-0-${crossCount}`}
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.25, type: 'spring', stiffness: 220 }}
+              className={`h-24 rounded-xl flex flex-col items-center justify-center p-2 text-center shadow-lg transition-transform hover:scale-105 border ${
+                grid[0][0].isDominant
+                  ? 'bg-gradient-to-br from-emerald-600/90 to-teal-700/90 border-emerald-400/40 text-white shadow-emerald-900/30'
+                  : 'bg-gradient-to-br from-amber-600/90 to-orange-700/90 border-amber-400/40 text-white shadow-amber-900/30'
+              }`}
+            >
+              <span className="text-2xl font-black tracking-wider drop-shadow">{grid[0][0].genotype}</span>
+              <span className="text-xs font-bold mt-1 line-clamp-1">{grid[0][0].phenotype}</span>
+              <span className="text-[10px] opacity-90 mt-0.5 px-2 py-0.5 rounded-full bg-black/25">
+                {grid[0][0].isDominant ? (grid[0][0].isHeterozygous ? 'سائد هجين' : 'سائد نقي') : 'متنحي نقي'}
+              </span>
+            </motion.div>
+          )}
+
+          {/* Cell (0, 1) */}
+          {grid[0] && grid[0][1] && (
+            <motion.div
+              key={`cell-0-1-${crossCount}`}
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.3, type: 'spring', stiffness: 220 }}
+              className={`h-24 rounded-xl flex flex-col items-center justify-center p-2 text-center shadow-lg transition-transform hover:scale-105 border ${
+                grid[0][1].isDominant
+                  ? 'bg-gradient-to-br from-emerald-600/90 to-teal-700/90 border-emerald-400/40 text-white shadow-emerald-900/30'
+                  : 'bg-gradient-to-br from-amber-600/90 to-orange-700/90 border-amber-400/40 text-white shadow-amber-900/30'
+              }`}
+            >
+              <span className="text-2xl font-black tracking-wider drop-shadow">{grid[0][1].genotype}</span>
+              <span className="text-xs font-bold mt-1 line-clamp-1">{grid[0][1].phenotype}</span>
+              <span className="text-[10px] opacity-90 mt-0.5 px-2 py-0.5 rounded-full bg-black/25">
+                {grid[0][1].isDominant ? (grid[0][1].isHeterozygous ? 'سائد هجين' : 'سائد نقي') : 'متنحي نقي'}
+              </span>
+            </motion.div>
+          )}
+
+          {/* Row 2: Father Gamete 2 */}
+          <motion.div
+            initial={{ x: 15, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.35, duration: 0.3 }}
+            className="h-24 bg-gradient-to-b from-blue-600 to-indigo-700 rounded-xl flex flex-col items-center justify-center text-white font-extrabold shadow-lg border border-blue-400/30 p-1"
+          >
+            <span className="text-xs text-blue-200 opacity-90">الأب ♂</span>
+            <span className="text-2xl font-black my-0.5">{parent1Gametes[1]}</span>
+            <span className="text-[9px] text-blue-200/80">مشيج 2</span>
+          </motion.div>
+
+          {/* Cell (1, 0) */}
+          {grid[1] && grid[1][0] && (
+            <motion.div
+              key={`cell-1-0-${crossCount}`}
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.4, type: 'spring', stiffness: 220 }}
+              className={`h-24 rounded-xl flex flex-col items-center justify-center p-2 text-center shadow-lg transition-transform hover:scale-105 border ${
+                grid[1][0].isDominant
+                  ? 'bg-gradient-to-br from-emerald-600/90 to-teal-700/90 border-emerald-400/40 text-white shadow-emerald-900/30'
+                  : 'bg-gradient-to-br from-amber-600/90 to-orange-700/90 border-amber-400/40 text-white shadow-amber-900/30'
+              }`}
+            >
+              <span className="text-2xl font-black tracking-wider drop-shadow">{grid[1][0].genotype}</span>
+              <span className="text-xs font-bold mt-1 line-clamp-1">{grid[1][0].phenotype}</span>
+              <span className="text-[10px] opacity-90 mt-0.5 px-2 py-0.5 rounded-full bg-black/25">
+                {grid[1][0].isDominant ? (grid[1][0].isHeterozygous ? 'سائد هجين' : 'سائد نقي') : 'متنحي نقي'}
+              </span>
+            </motion.div>
+          )}
+
+          {/* Cell (1, 1) */}
+          {grid[1] && grid[1][1] && (
+            <motion.div
+              key={`cell-1-1-${crossCount}`}
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.45, type: 'spring', stiffness: 220 }}
+              className={`h-24 rounded-xl flex flex-col items-center justify-center p-2 text-center shadow-lg transition-transform hover:scale-105 border ${
+                grid[1][1].isDominant
+                  ? 'bg-gradient-to-br from-emerald-600/90 to-teal-700/90 border-emerald-400/40 text-white shadow-emerald-900/30'
+                  : 'bg-gradient-to-br from-amber-600/90 to-orange-700/90 border-amber-400/40 text-white shadow-amber-900/30'
+              }`}
+            >
+              <span className="text-2xl font-black tracking-wider drop-shadow">{grid[1][1].genotype}</span>
+              <span className="text-xs font-bold mt-1 line-clamp-1">{grid[1][1].phenotype}</span>
+              <span className="text-[10px] opacity-90 mt-0.5 px-2 py-0.5 rounded-full bg-black/25">
+                {grid[1][1].isDominant ? (grid[1][1].isHeterozygous ? 'سائد هجين' : 'سائد نقي') : 'متنحي نقي'}
+              </span>
+            </motion.div>
+          )}
         </div>
 
         {/* Legend */}
-        <div className="mt-4 flex justify-center gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-gradient-to-r from-green-500 to-emerald-600" />
-            <span className="text-gray-300">سائد</span>
+        <div className="mt-5 pt-3 border-t border-gray-700/60 flex flex-wrap justify-center gap-4 text-xs">
+          <div className="flex items-center gap-1.5">
+            <div className="w-3.5 h-3.5 rounded bg-gradient-to-r from-emerald-500 to-teal-600" />
+            <span className="text-gray-300 font-medium">طراز مظهري سائد</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-gradient-to-r from-yellow-500 to-orange-500" />
-            <span className="text-gray-300">متنحي</span>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3.5 h-3.5 rounded bg-gradient-to-r from-amber-500 to-orange-600" />
+            <span className="text-gray-300 font-medium">طراز مظهري متنحي</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3.5 h-3.5 rounded bg-gradient-to-r from-blue-600 to-indigo-600" />
+            <span className="text-gray-300 font-medium">مشيج الأب ♂</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3.5 h-3.5 rounded bg-gradient-to-r from-pink-600 to-rose-600" />
+            <span className="text-gray-300 font-medium">مشيج الأم ♀</span>
           </div>
         </div>
       </div>
@@ -450,10 +535,6 @@ const GeneticsLabSimulation = () => {
     applyMutation,
     resetMutation,
   } = useGeneticsSimulation();
-
-  useEffect(() => {
-    calculatePunnettSquare();
-  }, [state.parent1.genotype, state.parent2.genotype, state.selectedTrait]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -635,50 +716,139 @@ const GeneticsLabSimulation = () => {
                       </div>
                     </div>
 
-                    <Button onClick={calculatePunnettSquare} className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">
-                      <Shuffle className="w-4 h-4 ml-2" />
-                      إجراء التهجين
+                    <Button 
+                      onClick={() => calculatePunnettSquare()} 
+                      className={`w-full text-base py-6 font-bold shadow-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer ${
+                        !state.isCrossed 
+                          ? 'bg-gradient-to-r from-amber-500 via-purple-600 to-pink-600 hover:from-amber-600 hover:to-pink-700 ring-4 ring-amber-400/40 animate-pulse text-white' 
+                          : 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white active:scale-95'
+                      }`}
+                    >
+                      <Shuffle className="w-5 h-5 ml-2" />
+                      <span>إجراء التهجين</span>
+                      {!state.isCrossed && (
+                        <Badge className="mr-2 bg-yellow-400 text-black text-xs font-bold hover:bg-yellow-400">
+                          تغييرات بانتظار التطبيق ⚡
+                        </Badge>
+                      )}
                     </Button>
                   </motion.div>
                 )}
               </Card>
 
               <Card className={`p-6 ${isDarkMode ? 'bg-gray-900/70 border-purple-500/30 backdrop-blur-sm' : 'bg-white'}`}>
-                <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : ''}`}>
-                  📊 مربع بانيت والنتائج
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className={`text-xl font-bold ${isDarkMode ? 'text-white' : ''}`}>
+                    📊 مربع بانيت والنتائج
+                  </h3>
+                  {state.isCrossed ? (
+                    <Badge className="bg-emerald-600/30 text-emerald-400 border-emerald-500/40">
+                      ✅ تم التهجين بنجاح
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-amber-600/30 text-amber-400 border-amber-500/40 animate-pulse">
+                      ⚡ بانتظار إجراء التهجين
+                    </Badge>
+                  )}
+                </div>
                 
-                {currentTrait && state.punnettResults.length > 0 && (
+                {currentTrait && state.punnettGrid && state.punnettGrid.length > 0 && (
                   <>
                     <PunnettSquareVisual
-                      parent1={state.parent1.genotype}
-                      parent2={state.parent2.genotype}
-                      results={state.punnettResults.map(r => Array.isArray(r.genotype) ? r.genotype.join('') : r.genotype)}
+                      parent1Gametes={state.parent1Gametes || state.parent1.genotype}
+                      parent2Gametes={state.parent2Gametes || state.parent2.genotype}
+                      grid={state.punnettGrid}
                       isDarkMode={isDarkMode}
                       currentTrait={currentTrait}
+                      crossCount={state.crossCount || 1}
                     />
 
                     {/* Results Charts */}
-                    <div className="mt-6 space-y-4">
-                      <h4 className="text-white font-bold">📈 النسب المتوقعة:</h4>
-                    {genotypeRatios.map((ratio, i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <Badge variant="outline" className="w-16 justify-center">{ratio.genotype}</Badge>
-                        <div className="flex-1 h-6 bg-gray-700 rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${(ratio.count / 4) * 100}%` }}
-                            transition={{ delay: i * 0.1, duration: 0.5 }}
-                            className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
-                          />
+                    <div className="mt-6 space-y-6">
+                      {/* Genotypic Ratios */}
+                      <div className="space-y-3">
+                        <h4 className="text-white font-bold flex items-center gap-2">
+                          <span>📈</span>
+                          <span>النسب الجينية المتوقعة (Genotypes):</span>
+                        </h4>
+                        <div className="space-y-2">
+                          {genotypeRatios.map((ratio, i) => (
+                            <div key={`geno-${state.crossCount}-${ratio.genotype}`} className="flex items-center gap-3 bg-gray-800/40 p-2 rounded-lg border border-gray-700/40">
+                              <Badge variant="outline" className="w-16 justify-center font-bold text-base bg-purple-950/50 border-purple-500/40 text-purple-300">
+                                {ratio.genotype}
+                              </Badge>
+                              <div className="flex-1">
+                                <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                  <span>{ratio.phenotype}</span>
+                                  <span className="font-bold text-gray-200">{ratio.probability}%</span>
+                                </div>
+                                <div className="h-3 bg-gray-700/60 rounded-full overflow-hidden">
+                                  <motion.div
+                                    key={`bar-geno-${state.crossCount}-${ratio.genotype}`}
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${(ratio.count / 4) * 100}%` }}
+                                    transition={{ delay: i * 0.1, duration: 0.5, ease: 'easeOut' }}
+                                    className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
+                                  />
+                                </div>
+                              </div>
+                              <span className="text-white font-bold text-sm w-12 text-center bg-gray-700/50 py-1 rounded">
+                                {ratio.count}/4
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                        <span className="text-white font-bold w-12">{ratio.count}/4</span>
                       </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </Card>
+
+                      {/* Phenotypic Ratios */}
+                      <div className="space-y-3 pt-3 border-t border-gray-700/50">
+                        <h4 className="text-white font-bold flex items-center gap-2">
+                          <span>👁️</span>
+                          <span>النسب الشكلية / المظهرية المتوقعة (Phenotypes):</span>
+                        </h4>
+                        <div className="space-y-2">
+                          {phenotypeRatios.map((ratio, i) => (
+                            <div key={`pheno-${state.crossCount}-${ratio.phenotype}`} className="flex items-center gap-3 bg-gray-800/40 p-2 rounded-lg border border-gray-700/40">
+                              <Badge 
+                                variant="outline" 
+                                className={`w-28 justify-center font-bold text-xs truncate px-1 py-1 ${
+                                  ratio.isDominant 
+                                    ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300' 
+                                    : 'bg-amber-950/50 border-amber-500/40 text-amber-300'
+                                }`}
+                              >
+                                {ratio.phenotype}
+                              </Badge>
+                              <div className="flex-1">
+                                <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                  <span>{ratio.isDominant ? 'صفة سائدة' : 'صفة متنحية'}</span>
+                                  <span className="font-bold text-gray-200">{ratio.probability}%</span>
+                                </div>
+                                <div className="h-3 bg-gray-700/60 rounded-full overflow-hidden">
+                                  <motion.div
+                                    key={`bar-pheno-${state.crossCount}-${ratio.phenotype}`}
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${(ratio.count / 4) * 100}%` }}
+                                    transition={{ delay: i * 0.1 + 0.2, duration: 0.5, ease: 'easeOut' }}
+                                    className={`h-full ${
+                                      ratio.isDominant
+                                        ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                                        : 'bg-gradient-to-r from-amber-500 to-orange-500'
+                                    }`}
+                                  />
+                                </div>
+                              </div>
+                              <span className="text-white font-bold text-sm w-12 text-center bg-gray-700/50 py-1 rounded">
+                                {ratio.count}/4
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </Card>
           </div>
         </TabsContent>
 
