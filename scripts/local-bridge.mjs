@@ -42,7 +42,12 @@ const DIR = process.env.ZARWA_BRIDGE_DIR || join(homedir(), '.zarwa-bridge');
 const CONFIG = join(DIR, 'config.json');
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', 'com.zarwa.bridge.plist');
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const MAX_AGE_MS = 5 * 60 * 1000;
+// A job may wait in the queue while another one runs (they run one at a time), so it can reach the
+// bridge up to an hour after it was signed (the platform drops queued jobs after 60 minutes). Replays
+// are refused by job id: every job that reached this bridge is remembered on disk (SEEN) for 3 hours.
+const MAX_AGE_MS = 70 * 60 * 1000;
+const SEEN = join(DIR, 'seen-jobs.json');
+const SEEN_KEEP_MS = 3 * 60 * 60 * 1000;
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('en-GB'), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -184,6 +189,30 @@ function saveConfig(cfg) {
   const { project: _p, ...plain } = cfg;
   writeFileSync(CONFIG, JSON.stringify(plain, null, 2));
   chmodSync(CONFIG, 0o600);
+}
+
+/** Job ids that already reached this bridge (survives restarts), so a signed job can never run twice. */
+function seenJobs() {
+  let saved = {};
+  try {
+    saved = JSON.parse(readFileSync(SEEN, 'utf8'));
+  } catch {}
+  const now = Date.now();
+  const ids = new Map(Object.entries(saved).filter(([, at]) => now - Number(at) < SEEN_KEEP_MS));
+  return {
+    has: (id) => ids.has(id),
+    add(id) {
+      const t = Date.now();
+      ids.set(id, t);
+      for (const [k, at] of ids) if (t - at >= SEEN_KEEP_MS) ids.delete(k);
+      try {
+        writeFileSync(SEEN, JSON.stringify(Object.fromEntries(ids)));
+        chmodSync(SEEN, 0o600);
+      } catch (e) {
+        log('could not save seen jobs:', e.message);
+      }
+    },
+  };
 }
 
 function verify(job, cfg) {
@@ -1479,7 +1508,7 @@ async function main() {
   const cfg = loadConfig();
   const api = makeApi(cfg);
   const { client, rpc } = api;
-  const state = { seen: new Set(), current: null, wake: null, first: true, api };
+  const state = { seen: seenJobs(), current: null, wake: null, first: true, api };
   const info = {
     version: VERSION,
     host: hostname(),

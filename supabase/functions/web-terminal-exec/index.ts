@@ -687,13 +687,13 @@ serve(async (req) => {
         if ((kind === 'claude' || kind === 'antigravity' || kind === 'auto') && !begin.is_principal) {
           // one agent job at a time per member: a job keeps running after they leave the page, and
           // /terminal re-attaches to it, so a second one would only compete for the same computer.
-          // (queued rows older than 2 minutes are dropped by the bridge and do not count)
+          // (queued rows older than 60 minutes are dropped by bridge_poll and do not count)
           const { data: open } = await service
             .from('bridge_jobs')
             .select('id, kind, status, created_at')
             .eq('user_id', user.id)
             .in('kind', ['claude', 'antigravity'])
-            .or(`status.eq.running,and(status.eq.queued,created_at.gt.${new Date(Date.now() - 120_000).toISOString()})`)
+            .or(`status.eq.running,and(status.eq.queued,created_at.gt.${new Date(Date.now() - 3_600_000).toISOString()})`)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -745,6 +745,14 @@ serve(async (req) => {
           .insert({ ...row, session_id: body.session_id, user_id: user.id, log_id: begin.log_id, signature });
         if (jobError) return fail(`bridge: ${jobError.message}`);
         if (project !== 'main') out(c.dim(`project: ${project}`));
+        // The computer runs one job at a time: say so when this one has to wait its turn.
+        const { count: ahead } = await service
+          .from('bridge_jobs')
+          .select('id', { count: 'exact', head: true })
+          .eq('device_id', device.id)
+          .neq('id', job.id)
+          .or(`status.eq.running,and(status.eq.queued,created_at.gt.${new Date(Date.now() - 3_600_000).toISOString()})`);
+        if (ahead) out(c.yellow(`The principal's computer is busy with ${ahead} other task(s). Yours is queued and starts automatically; keep this page open.`));
         // The browser follows the job through realtime; bridge_finish() closes the command log.
         send({ t: 'bridge', job_id: job.id, kind, quota: begin.quota ?? null, agent_use: agentUse });
         controller.close();
