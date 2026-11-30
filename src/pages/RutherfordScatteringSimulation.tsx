@@ -36,6 +36,137 @@ const FOIL_MATERIALS: FoilMaterial[] = [
   { id: 'aluminum', nameAr: 'الألمنيوم (Al - Z=13)', nameEn: 'Aluminum', atomicNumberZ: 13, symbol: 'Al', color: '#94a3b8' },
 ];
 
+export interface RutherfordQuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+export const RUTHERFORD_QUIZ_BANK: RutherfordQuizQuestion[] = [
+  {
+    id: 1,
+    question: 'ما هو الاستنتاج الفيزيائي المباشر من ارتداد نسبة ضئيلة جداً (حوالي 1 من كل 8000) من جسيمات ألفا بزوايا منفرجة أكبر من 90°؟',
+    options: [
+      'أن الشحنة الموجبة موزعة بانتظام في كامل حجم الذرة.',
+      'أن معظم كتلة الذرة وشحنتها الموجبة متمركزة في حيز متناهي الصغر ذي كثافة هائلة يسمى النواة.',
+      'أن جسيمات ألفا سالبة الشحنة وتنجذب للإلكترونات المحيطة.',
+      'أن الذرة صلبة ومصمتة بالكامل ولا يوجد أي فراغ بداخلها.',
+    ],
+    correctAnswer: 1,
+    explanation: 'الارتداد الخلفي الحاد مستحيل الحدوث إلا إذا واجه جسيم ألفا قوة كولومية هائلة ناجمة عن تركيز شحنة وكتلة الذرة في حيز بالغ الصغر وعالي الكثافة (النواة).',
+  },
+  {
+    id: 2,
+    question: 'ما دلالة عبور الغالبية الساحقة (أكثر من 98%) من جسيمات ألفا خلال رقيقة الذهب دون أن تعاني أي انحراف يُذكر؟',
+    options: [
+      'أن الذرة معظم حجمها فراغ هائل وتتحرك الإلكترونات بعيداً عن المركز.',
+      'أن كتلة جسيم ألفا مساوية تماماً لكتلة الإلكترون.',
+      'أن رقيقة الذهب كانت مشحونة بجهد كهربائي سالب جاذب.',
+      'أن جسيمات ألفا فقدت شحنتها الموجبة بالكامل أثناء اختراق الرقيقة.',
+    ],
+    correctAnswer: 0,
+    explanation: 'مرور معظم الجسيمات في خط مستقيم دون أي انحراف أثبت خطأ النماذج المصمتة وأكد أن الفراغ يشكل الجزء الأعظم من حجم الذرة.',
+  },
+  {
+    id: 3,
+    question: 'ما هي طبيعة جسيمات ألفا (α) المستخدمة كقذائف في تجربة رذرفورد؟',
+    options: [
+      'فوتونات كهرومغناطيسية عالية التردد وعديمة الكتلة.',
+      'إلكترونات مفردة سالبة الشحنة وسريعة جداً.',
+      'أنوية ذرات الهيليوم (⁴He²⁺) المكونة من بروتونين ونيوترونين بشحنة +2e.',
+      'نيوترونات متعادلة الشحنة تنبعث من تفكك عنصر البولونيوم.',
+    ],
+    correctAnswer: 2,
+    explanation: 'جسيمات ألفا هي أنوية هيليوم متأينة ثنائياً (+2e) تتألف من بروتونين ونيوترونين، وهي ذات كتلة وشحنة موجبة كافية لسبر باطن الذرة وتوليد قوى كولومية ملحوظة.',
+  },
+  {
+    id: 4,
+    question: 'ما القوة الفيزيائية المسؤولة أساساً عن انحراف وتشتت مسار جسيمات ألفا عند اقترابها من النواة؟',
+    options: [
+      'قوة التنافر الكهروستاتيكي (قوة كولوم) بين شحنتي ألفا والنواة الموجبتين.',
+      'قوة التجاذب التثاقلي لنيوتن بين الكتل الذرية.',
+      'قوة لورنتز المغناطيسية الناتجة عن دوران الإلكترونات.',
+      'القوة النووية القوية المؤثرة خارج حدود النواة.',
+    ],
+    correctAnswer: 0,
+    explanation: 'يخضع التشتت لقانون كولوم للتنافر الكهروستاتيكي بين الشحنة الموجبة لجسيم ألفا (+2e) والشحنة الموجبة للنواة (+Ze)، وتزداد القوة بشكل هائل كلما اقترب الجسيم.',
+  },
+  {
+    id: 5,
+    question: 'ماذا تنبأ نموذج طومسون الذري (نموذج فطيرة البرقوق) لمسار جسيمات ألفا قبل إجراء تجربة رذرفورد؟',
+    options: [
+      'ارتداد جميع جسيمات ألفا للخلف بزاوية 180° نحو مصدر الإشعاع.',
+      'عبور جميع جسيمات ألفا بانحرافات طفيفة جداً لا تتعدى أجزاء من الدرجة.',
+      'انحراف نصف الجسيمات بزاوية قائمة (90°) وامتصاص النصف الآخر.',
+      'تحلل جسيمات ألفا إلى بروتونات منفصلة عند ملامسة سطح الذرة.',
+    ],
+    correctAnswer: 1,
+    explanation: 'افترض طومسون أن الشحنة الموجبة موزعة بالتساوي على كامل حجم الذرة، مما يجعل المجال الكهربائي ضعيفاً جداً وغير قادر على إحداث انحرافات كبيرة لجسيمات ألفا السريعة.',
+  },
+  {
+    id: 6,
+    question: 'عند زيادة العدد الذري (Z) لمادة الرقيقة المعدنية (كالتبديل من الألمنيوم Z=13 إلى الذهب Z=79)، كيف يتأثر معدل تشتت جسيمات ألفا بزوايا كبيرة؟',
+    options: [
+      'يزداد معدل التشتت لأن قوة التنافر الكولومي تزداد بزيادة شحنة النواة الموجبة (+Ze).',
+      'يقل معدل التشتت لأن الذرات الأثقل تصبح أكثر شفافية أمام الجسيمات.',
+      'يبقى معدل التشتت ثابتاً لأن التشتت يعتمد فقط على طاقة جسيم ألفا.',
+      'تتوقف الجسيمات عن العبور وتتحول إلى إشعاع بيتا السريع.',
+    ],
+    correctAnswer: 0,
+    explanation: 'تتناسب قوة التنافر الكولومي مع شحنة النواة (+Ze)، ووفق صيغة رذرفورد للتشتت، يتناسب عدد الجسيمات المتشتتة عند زاوية معينة طردياً مع مربع العدد الذري (Z²).',
+  },
+  {
+    id: 7,
+    question: 'عند حدوث تصادم رأسي مباشر لجسيم ألفا باتجاه النواة (زاوية التشتت θ = 180°)، ما الذي يحدد أقرب مسافة اقتراب (d_min)؟',
+    options: [
+      'اللحظة التي تتحول فيها كامل الطاقة الحركية لجسيم ألفا إلى طاقة وضع كهربائية كولومية.',
+      'نصف قطر المدار الإلكتروني الخارجي لذرة الذهب.',
+      'المسافة التي تتساوى عندها القوة الكهرومغناطيسية مع الجاذبية الأرضية.',
+      'طول الموجة الضوئية لوميض شاشة كبريتيد الخارصين.',
+    ],
+    correctAnswer: 0,
+    explanation: 'عند نقطة الانعكاس التام، تتوقف حركة الجسيم لحظياً فتتحول طاقته الحركية كاملة إلى طاقة وضع كهربائية: Ek = (1/4πε₀) · (2Ze² / d_min).',
+  },
+  {
+    id: 8,
+    question: 'كيف تؤثر زيادة الطاقة الحركية (Ek) لحزمة جسيمات ألفا على أقرب مسافة اقتراب (d_min) من النواة؟',
+    options: [
+      'تقل مسافة الاقتراب، فيقترب الجسيم أكثر من سطح النواة قبل أن يرتد.',
+      'تزداد مسافة الاقتراب لأن الجسيم يتنافر عند مسافات أبعد.',
+      'تبقى مسافة الاقتراب ثابتة لأن شحنة النواة لا تتغير.',
+      'يتلاشى حاجز كولوم فوراً وتلتحم الجسيمات بالنواة عند أي طاقة.',
+    ],
+    correctAnswer: 0,
+    explanation: 'العلاقة عكسية بين طاقة الجسيم ومسافة الاقتراب (d_min ∝ 1/Ek)؛ فالجسيم الأسرع والأعلى طاقة يمتلك زخماً أكبر يمكنه من التوغل لمسافة أقرب للنواة ضد قوة التنافر.',
+  },
+  {
+    id: 9,
+    question: 'لماذا وقع اختيار رذرفورد وفريقه على رقيقة الذهب تحديداً في التجربة الأصلية؟',
+    options: [
+      'لقابلية الذهب الفائقة للطرق والسحب مما سمح بصنع رقيقة بالغة الرقة (بضعة آلاف ذرة) مع امتلاكه عدداً ذرياً عالياً (Z=79).',
+      'لأن الذهب معدن مشع بطبيعته يطلق جسيمات مساعدة تكشف النواة.',
+      'لأن الذهب لا يحتوي على إلكترونات مدارية تعيق مسار الجسيمات.',
+      'لأن ذرات الذهب تملك شحنة كهربائية سالبة في نواتها تجذب جسيمات ألفا.',
+    ],
+    correctAnswer: 0,
+    explanation: 'مكّنت مرونة الذهب من درفلة رقائق بسماكة نحو 400 نانومتر لضمان حدوث تشتت مفرد مع نواة واحدة، مع توفير شحنة نووية قوية (Z=79) كافية لرصد ارتدادات واضحة.',
+  },
+  {
+    id: 10,
+    question: 'ما الوظيفة الأساسية لشاشة كبريتيد الخارصين (ZnS) الأسطوانية المستخدمة ككاشف في التجربة؟',
+    options: [
+      'إصدار ومضات ضوئية خافتة (Scintillations) عند اصطدام كل جسيم ألفا بها لتحديد زوايا التشتت.',
+      'تبريد رقيقة الذهب وحمايتها من الانصهار بفعل طاقة الحزمة.',
+      'توليد مجال كهرومغناطيسي لحبس الجسيمات داخل الجهاز.',
+      'امتصاص الشحنات الكهربائية وتحويلها إلى تيار كهربائي مستمر.',
+    ],
+    correctAnswer: 0,
+    explanation: 'كبريتيد الخارصين مادة وميضية تشع ومضة ضوئية مجهرية لحظية عند ارتطام جسيم ألفا بها، وكان الباحثان جيجر ومارسدن يعدّان هذه الومضات بالمجهر في الظلام.',
+  },
+];
+
 interface AlphaParticle {
   x: number;
   y: number;
@@ -288,6 +419,8 @@ export default function RutherfordScatteringSimulation() {
   const [backScattered, setBackScattered] = useState<number>(0);
 
   // Quiz State
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+  const [seenQuestionIds, setSeenQuestionIds] = useState<number[]>([RUTHERFORD_QUIZ_BANK[0].id]);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
@@ -376,14 +509,43 @@ export default function RutherfordScatteringSimulation() {
     }
   };
 
+  const currentQuestion = RUTHERFORD_QUIZ_BANK[currentQuestionIndex] ?? RUTHERFORD_QUIZ_BANK[0];
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 1) {
+    if (selected === currentQuestion.correctAnswer) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleResetQuestions = () => {
+    const unseen = RUTHERFORD_QUIZ_BANK.filter((q) => !seenQuestionIds.includes(q.id));
+
+    let nextQ: RutherfordQuizQuestion;
+    let nextSeen: number[];
+
+    if (unseen.length > 0) {
+      const randomIndex = Math.floor(Math.random() * unseen.length);
+      nextQ = unseen[randomIndex];
+      nextSeen = [...seenQuestionIds, nextQ.id];
+    } else {
+      // All questions seen: cycle restarts but exclude current question so it never repeats immediately
+      const pool = RUTHERFORD_QUIZ_BANK.filter((q) => q.id !== currentQuestion.id);
+      const randomIndex = Math.floor(Math.random() * pool.length);
+      nextQ = pool[randomIndex];
+      nextSeen = [nextQ.id];
+    }
+
+    const nextIndex = RUTHERFORD_QUIZ_BANK.findIndex((q) => q.id === nextQ.id);
+    setCurrentQuestionIndex(nextIndex >= 0 ? nextIndex : 0);
+    setSeenQuestionIds(nextSeen);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    labSound.playGeigerClick();
   };
 
   return (
@@ -832,56 +994,105 @@ export default function RutherfordScatteringSimulation() {
           {/* TAB 4: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
             <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
-                  اختبار استنتاجات تجربة رذرفورد
-                </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                    <HelpCircle className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-emerald-300">
+                      اختبار الفهم واستنتاجات تجربة رذرفورد
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      أسئلة علمية متجددة حول تشتت جسيمات ألفا واكتشاف النواة الذرية
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {seenQuestionIds.length} من {RUTHERFORD_QUIZ_BANK.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
+                    النقاط: {quizScore}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 ml-1 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
 
               <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: ما هو الاستنتاج الفيزيائي المباشر من ارتداد نسبة ضئيلة جداً (حوالي 1 من كل 8000) من جسيمات ألفا بزوايا منفرجة أكبر من 90°؟
+                <p className="font-semibold text-slate-200 text-base leading-relaxed">
+                  سؤال: {currentQuestion.question}
                 </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'أن الشحنة الموجبة موزعة بانتظام في كامل حجم الذرة.' },
-                    { id: 1, text: 'أن معظم كتلة الذرة وشحنتها الموجبة متمركزة في حيز متناهي الصغر ذي كثافة هائلة يسمى النواة.' },
-                    { id: 2, text: 'أن جسيمات ألفا سالبة الشحنة وتنجذب للإلكترونات.' },
-                    { id: 3, text: 'أن الذرة صلبة ومصمتة بالكامل ولا يوجد فراغ بداخلها.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 1
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+
+                <div className="space-y-2.5">
+                  {currentQuestion.options.map((option, idx) => {
+                    const isSelected = quizAnswer === idx;
+                    const isCorrect = idx === currentQuestion.correctAnswer;
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={quizSubmitted}
+                        onClick={() => handleQuizSubmit(idx)}
+                        className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                          quizSubmitted
+                            ? isCorrect
+                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
+                              : isSelected
+                              ? 'bg-red-500/20 border-red-500 text-red-300'
+                              : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
+                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-300'
+                        }`}
+                      >
+                        <span className="flex-1">{option}</span>
+                        {quizSubmitted && isCorrect && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 1 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 1 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! الارتداد الخلفي مستحيل الحدوث إلا إذا واجه جسيم ألفا قوة كولومية هائلة ناجمة عن تركيز الشحنة والكتلة في نقطة بالغة الصغر (النواة).</span>
+                  <div className="space-y-4 pt-2">
+                    <div
+                      className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                        quizAnswer === currentQuestion.correctAnswer
+                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                          : 'bg-red-500/10 text-red-300 border-red-500/30'
+                      }`}
+                    >
+                      <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                        {quizAnswer === currentQuestion.correctAnswer ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <span>إجابة صحيحة ورائعة!</span>
+                          </>
+                        ) : (
+                          <span>إجابة غير صحيحة. التفسير العلمي:</span>
+                        )}
                       </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. الارتداد النادر يثبت وجود نواة شديدة الكثافة في مركز الذرة، بينما معظم حجم الذرة فراغ تعبره الجسيمات دون انحراف.</span>
-                    )}
+                      <p className="opacity-95 text-slate-300">{currentQuestion.explanation}</p>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-1">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4 ml-1" />
+                        إعادة الأسئلة
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>

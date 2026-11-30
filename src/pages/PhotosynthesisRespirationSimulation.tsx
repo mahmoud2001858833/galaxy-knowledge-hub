@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -40,25 +40,28 @@ const BIOENERGETICS_CHALLENGES = [
 
 const PhotosynthesisRespirationSimulation: React.FC = () => {
   const navigate = useNavigate();
+  const sceneContainerRef = useRef<HTMLDivElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [mode, setMode] = useState<'photosynthesis' | 'respiration' | 'cycle'>('photosynthesis');
   const [lightIntensity, setLightIntensity] = useState(75);
-  const [time, setTime] = useState(0);
   const [cameraPreset, setCameraPreset] = useState<'system' | 'chloroplast' | 'mitochondria' | 'membrane'>('system');
 
-  // Animation frame loop
+  // Prevent webpage scroll when mouse wheel is rolled over the 3D scene container.
+  // Wheel zooms in/out the 3D model only.
   useEffect(() => {
-    let animId: number;
-    const update = () => {
-      if (isPlaying) {
-        setTime((prev) => prev + 0.02);
-      }
-      animId = requestAnimationFrame(update);
+    const container = sceneContainerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
     };
-    animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying]);
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   // Derived bioenergetics metrics
   const glucoseRate = ((lightIntensity / 100) * 1.8).toFixed(2);
@@ -66,14 +69,32 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
   const atpOutput = mode === 'respiration' ? 36 : Math.round((lightIntensity / 100) * 18);
 
   const resetSimulation = () => {
-    setTime(0);
     setLightIntensity(75);
+    setIsPlaying(true);
+    setCameraPreset('system');
   };
 
+  const hudMetrics = mode === 'photosynthesis' ? [
+    { label: 'شدة الضوء', value: `${lightIntensity}%`, status: lightIntensity > 80 ? 'optimal' : 'normal' },
+    { label: 'إنتاج الجلوكوز', value: `${glucoseRate} mmol/h`, status: 'optimal' },
+    { label: 'انبعاث الأكسجين O₂', value: `${o2Rate} mL/min`, status: 'optimal' },
+    { label: 'حالة الثايلاكويد', value: 'تثبيت كالفن نشط', status: 'optimal' }
+  ] : mode === 'respiration' ? [
+    { label: 'إنتاج الطاقة (ATP)', value: `${atpOutput} ATP / glucose`, status: 'optimal' },
+    { label: 'محرك ATP Synthase', value: 'دوران 6000 RPM', status: 'optimal' },
+    { label: 'سلسلة نقل الإلكترون', value: 'تدرج بروتوني مستقر', status: 'optimal' },
+    { label: 'استهلاك O₂', value: 'أكسدة فسفورية تامة', status: 'optimal' }
+  ] : [
+    { label: 'حالة التوازن الحيوي', value: 'دورة كربون متزنة', status: 'optimal' },
+    { label: 'صافي الطاقة', value: 'موجب ومستقر', status: 'optimal' },
+    { label: 'التبادل الغازي', value: 'O₂ ⟷ CO₂ مستمر', status: 'optimal' },
+    { label: 'الكفاءة الحيوية', value: '94.2%', status: 'optimal' }
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden bg-slate-950 text-white flex flex-col">
       {/* Header Bar */}
-      <div className="h-16 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
+      <div className="h-16 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20 flex-shrink-0">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -136,43 +157,32 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
       </div>
 
       {/* Main Viewport */}
-      <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
-        {/* 3D Scene */}
-        <div className="flex-1 h-[55vh] lg:h-auto relative">
+      <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden min-h-0">
+        {/* 3D Scene Viewport */}
+        <div
+          ref={sceneContainerRef}
+          className="w-full lg:w-auto flex-1 min-w-0 h-[55vh] lg:h-full relative overflow-hidden bg-slate-950 select-none shrink-0 lg:shrink"
+        >
           <Bioenergetics3DScene
             mode={mode}
             lightIntensity={lightIntensity}
-            time={time}
-            speed={1.0}
+            isPlaying={isPlaying}
             cameraPreset={cameraPreset}
           />
 
-          {/* CyberLabHUD Floating Telemetry */}
-          <CyberLabHUD
-            title="مؤشرات الطاقة الحيوية والأيض"
-            metrics={
-              mode === 'photosynthesis' ? [
-                { label: 'شدة الضوء', value: `${lightIntensity}%`, status: lightIntensity > 80 ? 'optimal' : 'normal' },
-                { label: 'إنتاج الجلوكوز', value: `${glucoseRate} mmol/h`, status: 'optimal' },
-                { label: 'انبعاث الأكسجين O₂', value: `${o2Rate} mL/min`, status: 'optimal' },
-                { label: 'حالة الثايلاكويد', value: 'تثبيت كالفن نشط', status: 'optimal' }
-              ] : mode === 'respiration' ? [
-                { label: 'إنتاج الطاقة (ATP)', value: `${atpOutput} ATP / glucose`, status: 'optimal' },
-                { label: 'محرك ATP Synthase', value: 'دوران 6000 RPM', status: 'optimal' },
-                { label: 'سلسلة نقل الإلكترون', value: 'تدرج بروتوني مستقر', status: 'optimal' },
-                { label: 'استهلاك O₂', value: 'أكسدة فسفورية تامة', status: 'optimal' }
-              ] : [
-                { label: 'حالة التوازن الحيوي', value: 'دورة كربون متزنة', status: 'optimal' },
-                { label: 'صافي الطاقة', value: 'موجب ومستقر', status: 'optimal' },
-                { label: 'التبادل الغازي', value: 'O₂ ⟷ CO₂ مستمر', status: 'optimal' },
-                { label: 'الكفاءة الحيوية', value: '94.2%', status: 'optimal' }
-              ]
-            }
-          />
+          {/* CyberLabHUD Floating Telemetry Overlay (Desktop / Tablet) */}
+          <div className="absolute bottom-3 left-3 z-10 pointer-events-none hidden md:block max-w-sm">
+            <div className="pointer-events-auto">
+              <CyberLabHUD
+                title="مؤشرات الطاقة الحيوية والأيض"
+                metrics={hudMetrics}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Controls Sidebar */}
-        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-96 lg:flex-none shrink-0 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto h-auto lg:h-full">
           {/* Mode Switcher */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">المسار الكيميائي الحيوي:</label>
@@ -180,7 +190,6 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
               value={mode} 
               onValueChange={(v) => {
                 setMode(v as any);
-                setTime(0);
               }}
               className="w-full"
             >
@@ -199,6 +208,14 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+          </div>
+
+          {/* CyberLabHUD Telemetry (Mobile View) */}
+          <div className="block md:hidden">
+            <CyberLabHUD
+              title="مؤشرات الطاقة الحيوية والأيض"
+              metrics={hudMetrics}
+            />
           </div>
 
           {/* Controls Panel */}
@@ -283,6 +300,11 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
               lightIntensity
             }}
           />
+
+          {/* Clear ending footer */}
+          <div className="pt-3 pb-6 text-center text-xs text-slate-500 border-t border-slate-800/80">
+            نهاية لوحة التحكم • مختبر الطاقة الحيوية
+          </div>
         </div>
       </div>
     </div>
