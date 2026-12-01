@@ -1,13 +1,14 @@
 import type { MindElixirData } from 'mind-elixir';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ClipboardCheck, Download, FileText, FlaskConical, Image as ImageIcon, Share2, Table2, Workflow } from 'lucide-react';
+import { ChevronLeft, ClipboardCheck, Download, FileText, FlaskConical, Image as ImageIcon, Layers, Share2, Table2, Workflow } from 'lucide-react';
 import type { GeneratedExam } from '@/lib/examCreator/types';
 import { ExamPaperCard } from './ExamPaperCard';
 import type { PaperBook, PaperKind } from './examPaper';
 import type { ExperimentResult } from '@/components/admin-brain/experiments';
 import type { Difficulty } from '@/components/spacedRepetition/schedule';
 import { cn } from '@/lib/utils';
-import type { Quiz } from './api';
+import type { Deck, Quiz } from './api';
+import { FlashcardDeck } from './FlashcardDeck';
 import { ConceptGraph, type ConceptEdge, type ConceptNode } from './ConceptGraph';
 import { QuizCard } from './QuizCard';
 import { SmartTable, type TableArtifact } from './SmartTable';
@@ -21,6 +22,7 @@ export type Attachment =
   | { kind: 'concept_map'; title: string; nodes: ConceptNode[]; edges: ConceptEdge[] }
   | { kind: 'table'; table: TableArtifact }
   | { kind: 'quiz'; quizId: string; title: string; quiz?: Quiz }
+  | { kind: 'flashcards'; deckId: string; title: string; deck?: Deck }
   | { kind: 'exam_paper'; paperKind: PaperKind; title: string; topic: string; exam?: GeneratedExam; historyId: string | null; books: PaperBook[] }
   | { kind: 'experiment'; result: ExperimentResult }
   | { kind: 'experiment_link'; title: string; path: string };
@@ -28,6 +30,7 @@ export type Attachment =
 export function artifactMeta(a: Attachment): { icon: LucideIcon; type: string; title: string } {
   switch (a.kind) {
     case 'quiz': return { icon: ClipboardCheck, type: 'اختبار', title: a.quiz?.title ?? a.title };
+    case 'flashcards': return { icon: Layers, type: 'بطاقات تعليمية', title: a.deck?.title ?? a.title };
     case 'exam_paper': return { icon: FileText, type: a.paperKind === 'worksheet' ? 'ورقة عمل للطباعة' : 'امتحان للطباعة', title: a.exam?.title ?? a.title };
     case 'image': return { icon: ImageIcon, type: 'صورة تعليمية', title: a.prompt };
     case 'mindmap': return { icon: Workflow, type: 'خريطة ذهنية', title: a.title };
@@ -73,14 +76,17 @@ interface ArtifactViewProps {
   onOpenExperiment?: (r: ExperimentResult) => void;
   onOpenSource?: (s: { bookId: string; bookTitle: string; pageNumber: number | null }) => void;
   onNewQuiz?: (q: Quiz, difficulty: Difficulty) => void;
+  onDeckQuiz?: (d: Deck) => void;
 }
 
 export function ArtifactView({
-  attachment: a, mode, onMindMapChange, onMindMapTheme, onMindMapExpand, onOpenMap, onOpenExperiment, onOpenSource, onNewQuiz,
+  attachment: a, mode, onMindMapChange, onMindMapTheme, onMindMapExpand, onOpenMap, onOpenExperiment, onOpenSource, onNewQuiz, onDeckQuiz,
 }: ArtifactViewProps) {
   switch (a.kind) {
     case 'quiz':
       return <QuizCard quiz={a.quiz} quizId={a.quizId} onOpenSource={onOpenSource} onNewQuiz={onNewQuiz} />;
+    case 'flashcards':
+      return <FlashcardDeck deck={a.deck} deckId={a.deckId} onOpenSource={onOpenSource} onQuiz={onDeckQuiz} />;
     case 'exam_paper':
       return <ExamPaperCard kind={a.paperKind} exam={a.exam} historyId={a.historyId} books={a.books} topic={a.topic} />;
     case 'image':

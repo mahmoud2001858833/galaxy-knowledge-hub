@@ -56,7 +56,8 @@ export async function callGateway(opts: {
 
   const call = async (p: Provider) => {
     const r = await fetch(p.url, {
-      signal: AbortSignal.timeout(25_000),
+      // a long answer (a full mind map, a deck of cards) legitimately takes longer than a chat reply
+      signal: AbortSignal.timeout(maxTokens > 2000 ? 60_000 : 25_000),
       method: "POST",
       headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -93,7 +94,8 @@ export async function callGateway(opts: {
         continue;
       }
       errors.push(res.error ?? `${p.name}: unknown error`);
-      skipUntil.set(p.name, Date.now() + (res.status === 402 ? 30 * 60_000 : 60_000));
+      // 402 = out of credit (long); a 5xx is usually a passing overload (short)
+      skipUntil.set(p.name, Date.now() + (res.status === 402 ? 30 * 60_000 : (res.status ?? 0) >= 500 ? 15_000 : 60_000));
     } catch (e) {
       errors.push(`${p.name}: ${String(e).slice(0, 100)}`);
       skipUntil.set(p.name, Date.now() + 60_000);

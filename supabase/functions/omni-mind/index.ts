@@ -9,7 +9,7 @@
 //                          to a real lab page, chosen only from a list the browser actually sent
 // Conversations persist in omni_mind_sessions / omni_mind_messages so they survive a reload.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { callGateway, geminiProvider } from "../_shared/ai-gateway.ts";
+import { callGateway, geminiProvider, type Provider } from "../_shared/ai-gateway.ts";
 import { speak as speakShared } from "../_shared/tts.ts";
 import { formatReferenceContext, searchReferenceBooks } from "../_shared/reference-knowledge.ts";
 
@@ -26,11 +26,29 @@ const service = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-let CURRENT_USER: string | null = null;
-// experiment/lab pages the browser sent for this request (admin-brain/simulationPages.ts entries)
-let PAGES: { title: string; path: string }[] = [];
+// Every request carries its own user and lab list (Ctx): an edge function serves concurrent requests
+// in the same isolate, so module-level "current user" state would leak one person's request into
+// another's. Nothing request-specific lives at module level.
+type Page = { title: string; path: string };
+interface Ctx { uid: string; pages: Page[] }
 
 const normAr = (x: string) => x.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْـ]/g, "");
+// words that say nothing about WHICH lab, and the plural/singular pairs the lab titles use
+const EXP_STOP = new Set(["تجربه", "تجارب", "مختبر", "محاكاه", "تفاعليه", "عن", "في", "من", "على", "درس", "lab", "simulation"]);
+const EXP_SYN: Record<string, string> = { حموض: "حمض", احماض: "حمض", قواعد: "قاعده", دوائر: "دائره", كواكب: "كوكب", خلايا: "خليه", موجات: "موجه", عدسات: "عدسه", مرايا: "مرآه" };
+const expWords = (x: string) => normAr(x).split(/[\s/,،()-]+/).map((w) => w.replace(/^(وال|بال|كال|فال|لل|ال)(?=..)/, "")).map((w) => EXP_SYN[w] ?? w).filter((w) => w.length > 1 && !EXP_STOP.has(w));
+
+/** Gemini first; when it is down or out of quota the same key's newer Flash alias, then the
+ * platform's second pool (Groq, if configured) — an answer from a backup beats an error. */
+function chatProviders(): Provider[] {
+  const list: Provider[] = [];
+  const g = geminiProvider();
+  if (g) list.push(g, { ...g, name: "gemini-backup", model: "gemini-flash-latest" });
+  const u = Deno.env.get("ADMIN_BRAIN_LLM_URL"), k = Deno.env.get("ADMIN_BRAIN_LLM_KEY");
+  const m = (Deno.env.get("ADMIN_BRAIN_LLM_MODEL") ?? "").split(",")[0]?.trim();
+  if (u && k && m) list.push({ name: `backup-${m.split("/").pop()}`, url: u, key: k, model: m });
+  return list;
+}
 
 // ---------- tools ----------
 const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []) => ({
@@ -51,7 +69,7 @@ const TOOLS = [
     prompt: { type: "string", description: "What to draw, in detail" },
     subject: { type: "string", enum: ["physics", "chemistry", "biology", "math", "arabic", "english", "geography", "history", "islamic"] },
   }, ["prompt"]),
-  fn("generate_mindmap", "Build a hierarchical mind map (parent/child tree) of a lesson and open it in the professional mind-map editor. Aim for 4-7 main branches, 2-3 levels deep, short node labels (2-6 words; put the explanation in description). Colours come from the editor's theme, don't pick them. Ground it in the reference context you were given; do not invent facts the reference does not support.", {
+  fn("generate_mindmap", "Build a rich hierarchical mind map of a lesson and open it in the professional mind-map editor. Use it for ANY request for a mind map or concept map (خريطة ذهنية / خريطة مفاهيمية / مخطط / تلخيص بخريطة). Make it complete like a teacher's revision map: 5-7 main branches; EVERY main branch has 2-5 children; add a third level wherever the lesson has detail (types, examples, conditions, steps). Labels are short (2-6 words); put a one-sentence explanation in description on every node, and equations in formula (Unicode, e.g. HCl → H⁺ + Cl⁻). Colours come from the editor's theme. Ground every node in the reference context; do not invent facts it does not support.", {
     rootTitle: { type: "string" },
     subjectTitle: { type: "string" },
     nodes: {
@@ -66,11 +84,15 @@ const TOOLS = [
     rows: { type: "array", items: { type: "array", items: { type: "string" } }, description: "Each row: one string per column" },
     notes: { type: "string", description: "Optional one-line source note, e.g. book and pages" },
   }, ["title", "columns", "rows"]),
-  fn("generate_concept_map", "Build a relationship graph (NOT hierarchical) between concepts, e.g. \"يؤثر على\" / \"يعتمد على\" / \"يسبّب\", and show it inline. Use this when the admin asks for a relationships/connections map between several concepts, as opposed to a single lesson's outline (use generate_mindmap for that).", {
+  fn("generate_concept_map", "Build a relationship graph (NOT hierarchical) between concepts with labelled links, e.g. \"يؤثر على\" / \"يعتمد على\" / \"يسبّب\". ONLY when the admin explicitly asks for خريطة علاقات / علاقات بين / شبكة علاقات. For خريطة مفاهيمية or خريطة ذهنية always use generate_mindmap instead.", {
     title: { type: "string" },
     nodes: { type: "array", description: "Each: {id, label, color (hex)}.", items: { type: "object" } },
     edges: { type: "array", description: "Each: {from: node id, to: node id, label: relationship in Arabic, e.g. يؤثر على}.", items: { type: "object" } },
   }, ["title", "nodes", "edges"]),
+  fn("generate_flashcards", "Elegant study flashcards (بطاقات تعليمية / بطاقات مراجعة / بطاقات حفظ / flashcards) for a lesson: term or question on the front, the book's answer on the back. The app builds them ONLY from the uploaded book pages on the topic; you just pick the topic.", {
+    topic: { type: "string", description: "The lesson/topic in Arabic" },
+    count: { type: "number", description: "6-24, default 12" },
+  }, ["topic"]),
   fn("generate_quiz", "Quiz the admin on a lesson (when they say اختبرني / امتحني / بدي أسئلة / quiz me): ministry-style questions built ONLY from the book pages cited in this conversation for that topic. The app builds and grades the quiz; you just pick the topic.", {
     topic: { type: "string", description: "The lesson/topic in Arabic, e.g. نظريات الحموض والقواعد" },
     count: { type: "number", description: "3-12, default 6" },
@@ -94,19 +116,30 @@ const TOOLS = [
     path: { type: "string", description: "Required when kind=link: the exact path from find_experiment" },
   }, ["kind"]),
 ];
-const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "generate_quiz", "generate_exam_paper", "show_experiment"]);
+const CLIENT_TOOLS = new Set(["generate_image", "generate_mindmap", "generate_concept_map", "generate_table", "generate_flashcards", "generate_quiz", "generate_exam_paper", "show_experiment"]);
 
-const SERVER_TOOLS: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
+const SERVER_TOOLS: Record<string, (a: Record<string, unknown>, ctx: Ctx) => Promise<unknown>> = {
   // deno-lint-ignore require-await
-  async find_experiment({ query }) {
-    const words = normAr(String(query ?? "")).split(/[\s/,-]+/).filter((w) => w.length > 1);
-    const scored = PAGES.map((p) => {
-      const hay = normAr(`${p.title} ${p.path.replace(/[-/]/g, " ")}`);
+  async find_experiment({ query }, ctx) {
+    const words = expWords(String(query ?? ""));
+    const scored = ctx.pages.map((p) => {
+      const hay = expWords(`${p.title} ${p.path.replace(/[-/]/g, " ")}`).join(" ");
       return { ...p, score: words.reduce((n, w) => n + (hay.includes(w) ? 1 : 0), 0) };
     }).filter((p) => p.score > 0).sort((a, b) => b.score - a.score);
     return { matches: scored.slice(0, 8).map(({ title, path }) => ({ title, path })) };
   },
 };
+
+/** Why a generate_mindmap call is too thin to show (null when it is a proper revision map). */
+function mapThinness(args: Record<string, unknown>): string | null {
+  const nodes = Array.isArray(args.nodes) ? args.nodes as { children?: unknown[] }[] : [];
+  if (!nodes.length) return null; // malformed: the browser reports that itself
+  const count = (n: { children?: unknown[] }): number => 1 + (Array.isArray(n.children) ? (n.children as { children?: unknown[] }[]).reduce((s, c) => s + count(c), 0) : 0);
+  const total = nodes.reduce((s, n) => s + count(n), 0);
+  if (nodes.length < 4) return `${nodes.length} main branches`;
+  if (total < 16) return `${total} nodes in all`;
+  return null;
+}
 
 function systemPrompt(referenceContext: string, memoryNote: string, voiceMode: boolean) {
   return `أنتِ "العقل الموسوعي" لمنصة ذروة العلم: مساعد تعليمي شامل، للمدير (الأدمن) فقط حالياً كمرحلة تجربة قبل أي طرح للطلاب.
@@ -132,9 +165,10 @@ ${voiceMode ? `
 
 قدراتك الإضافية (استعمليها كل ما كانت تخدم السؤال، لا تنتظري أن يُطلب صريحاً كل مرة):
 - رسم تعليمي: generate_image.
-- خريطة ذهنية هرمية لدرس واحد (تُفتح في محرر الخرائط الاحترافي): generate_mindmap.
-- خريطة علاقات/مفاهيم (غير هرمية) بين عدة مفاهيم متصلة: generate_concept_map.
-- جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table.
+- خريطة ذهنية أو خريطة مفاهيمية لدرس (تُفتح في محرر الخرائط الاحترافي): generate_mindmap — غنية ومفصّلة، لا خريطة هزيلة.
+- خريطة علاقات (روابط مسمّاة بين مفاهيم) فقط عند طلب «خريطة علاقات» صراحةً: generate_concept_map.
+- جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table (حتى لو طُلب «جدول» بعد شرح سابق: استدعي الأداة، لا تكتبي الجدول نصاً).
+- بطاقات تعليمية للمراجعة والحفظ (عند «بطاقات» أو «فلاش كارد»): generate_flashcards.
 - اختبار على الدرس من صفحات الكتاب نفسها (عند «اختبرني» أو «امتحني» أو «بدي أسئلة»): generate_quiz.
 - أداة المعلّم: امتحان أو ورقة عمل للطباعة بنمط الوزارة مع نموذج إجابة وWord وPDF (عند «اعمل امتحان» أو «ورقة عمل»): generate_exam_paper.
 - تجربة تفاعلية: ابحثي أولاً بـ find_experiment، ثم show_experiment (inline لتجربة محسوبة فورية، أو link لمختبر كامل بالمسار الذي أعاده find_experiment حرفياً — لا تخترعي مساراً أبداً).
@@ -150,22 +184,52 @@ ${voiceMode ? `
 ${memoryNote}${referenceContext}`;
 }
 
+type HistMsg = { role: string; content?: unknown; tool_calls?: { id: string; function?: { name?: string } }[]; tool_call_id?: string };
+
 /** Keep the history short, never starting in the middle of a tool exchange. */
-function trim(history: { role: string; content?: unknown }[]) {
+function trim(history: HistMsg[]) {
   let h = history.slice(-20);
   while (h.length && h[0].role !== "user") h = h.slice(1);
   return h;
 }
 
-async function loadHistory(sessionId: string) {
+/** The model API rejects a tool call without its result (and a result without its call). A turn
+ * that broke half-way (closed tab, lost network) would otherwise poison the conversation for good:
+ * keep only complete call/result pairs, and turn a call that never got results into plain text. */
+function repairToolPairs(msgs: HistMsg[]): HistMsg[] {
+  const out: HistMsg[] = [];
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (m.role === "tool") continue; // results are re-attached right after their call below
+    if (m.role === "assistant" && m.tool_calls?.length) {
+      const results: HistMsg[] = [];
+      for (let j = i + 1; j < msgs.length && msgs[j].role === "tool"; j++) results.push(msgs[j]);
+      const answered = new Set(results.map((r) => r.tool_call_id));
+      const calls = m.tool_calls.filter((c) => answered.has(c.id));
+      if (calls.length) {
+        out.push({ ...m, tool_calls: calls });
+        out.push(...results.filter((r) => calls.some((c) => c.id === r.tool_call_id)));
+      } else if (String(m.content ?? "").trim()) {
+        out.push({ role: "assistant", content: m.content });
+      }
+      continue;
+    }
+    out.push(m);
+  }
+  return out;
+}
+
+async function loadHistory(sessionId: string): Promise<HistMsg[]> {
+  // the LATEST messages (a long conversation used to send its first 40 instead)
   const { data } = await service.from("omni_mind_messages").select("role, content, tool_calls, tool_call_id")
-    .eq("session_id", sessionId).order("created_at", { ascending: true }).limit(40);
-  return (data ?? []).map((m: { role: string; content: string; tool_calls: unknown; tool_call_id: string | null }) => ({
+    .eq("session_id", sessionId).order("created_at", { ascending: false }).limit(40);
+  const rows = (data ?? []).reverse().map((m: { role: string; content: string; tool_calls: HistMsg["tool_calls"] | null; tool_call_id: string | null }) => ({
     role: m.role,
     content: m.content,
     ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}),
     ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}),
   }));
+  return rows;
 }
 
 async function saveMessage(sessionId: string, row: { role: string; content?: string; tool_calls?: unknown; tool_call_id?: string; attachments?: unknown }) {
@@ -176,13 +240,13 @@ async function saveMessage(sessionId: string, row: { role: string; content?: str
   await service.from("omni_mind_sessions").update({ updated_at: new Date().toISOString() }).eq("id", sessionId);
 }
 
-async function ensureSession(sessionId: string | undefined, firstMessage: string) {
+async function ensureSession(uid: string, sessionId: string | undefined, firstMessage: string) {
   if (sessionId) {
-    const { data } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", CURRENT_USER).maybeSingle();
+    const { data } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", uid).maybeSingle();
     if (data) return sessionId;
   }
   const title = firstMessage.trim().slice(0, 60) || "محادثة جديدة";
-  const { data, error } = await service.from("omni_mind_sessions").insert({ user_id: CURRENT_USER, title }).select("id").single();
+  const { data, error } = await service.from("omni_mind_sessions").insert({ user_id: uid, title }).select("id").single();
   if (error) throw new Error(error.message);
   return data.id as string;
 }
@@ -219,8 +283,8 @@ function withImage(msgs: { role: string; content?: unknown }[], imageDataUrl: st
   return out;
 }
 
-async function chat(body: Record<string, unknown>) {
-  PAGES = Array.isArray(body?.pages)
+async function chat(uid: string, body: Record<string, unknown>) {
+  const pages: Page[] = Array.isArray(body?.pages)
     ? (body.pages as unknown[]).slice(0, 200).filter((p): p is { title: string; path: string } => {
         const x = p as Record<string, unknown>;
         return typeof x?.title === "string" && typeof x?.path === "string" && (x.path as string).startsWith("/");
@@ -233,9 +297,10 @@ async function chat(body: Record<string, unknown>) {
   const toolResults = Array.isArray(body.tool_results) ? body.tool_results as { tool_call_id: string; content: string }[] : [];
   if (!userMessage && !imageDataUrl && !toolResults.length) return { error: "empty turn" };
 
-  const sessionId = await ensureSession(typeof body.session_id === "string" ? body.session_id : undefined, userMessage || "صورة مرفقة");
+  const ctx: Ctx = { uid, pages };
+  const sessionId = await ensureSession(uid, typeof body.session_id === "string" ? body.session_id : undefined, userMessage || "صورة مرفقة");
   const history = trim(await loadHistory(sessionId));
-  const added: { role: string; content?: string; tool_calls?: unknown; tool_call_id?: string }[] = [];
+  const added: HistMsg[] = [];
 
   if (userMessage || imageDataUrl) {
     const displayContent = imageDataUrl ? `📎 صورة مرفقة${userMessage ? ` — ${userMessage}` : ""}` : userMessage;
@@ -254,18 +319,21 @@ async function chat(body: Record<string, unknown>) {
   const sources = toSources(refHits);
   const memoryNote = ""; // no cross-session memory yet; each session is self-contained
 
+  let thinMapRetried = false;
   const t0 = Date.now();
   for (let round = 0; round < 8 && Date.now() - t0 < 110_000; round++) {
-    const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
-    let messages: unknown[] = [{ role: "system", content: systemPrompt(referenceContext, memoryNote, voiceMode) }, ...history, ...added];
+    // repaired on the WHOLE list: a call saved last turn gets its results from this request (added)
+    let messages: unknown[] = [{ role: "system", content: systemPrompt(referenceContext, memoryNote, voiceMode) }, ...repairToolPairs([...history, ...added])];
     if (round === 0 && imageDataUrl) messages = withImage(messages as { role: string; content?: unknown }[], imageDataUrl);
+    // a full mind map / table / flashcard set is a long tool call: 900 tokens used to cut maps short
     const msg = await callGateway({
-      service, providers, fnName: "omni-mind", userId: CURRENT_USER, tools: TOOLS, messages,
-      maxTokens: voiceMode ? 260 : 900,
+      service, providers: chatProviders(), fnName: "omni-mind", userId: uid, tools: TOOLS, messages,
+      maxTokens: voiceMode ? 300 : 6000,
     });
     if (!msg) throw new Error("empty answer");
     const calls: { id: string; function: { name: string; arguments: string } }[] = (msg as { tool_calls?: typeof calls }).tool_calls ?? [];
     const assistantMsg = { role: "assistant", content: String((msg as { content?: string }).content ?? ""), ...(calls.length ? { tool_calls: calls } : {}) };
+    if (!calls.length && !assistantMsg.content.trim()) throw new Error("empty answer");
     added.push(assistantMsg);
     await saveMessage(sessionId, { ...assistantMsg, attachments: sources.length ? { sources } : undefined });
     if (!calls.length) return { reply: assistantMsg.content.trim(), session_id: sessionId, sources };
@@ -275,10 +343,19 @@ async function chat(body: Record<string, unknown>) {
       const name = c.function?.name;
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(c.function?.arguments || "{}"); } catch { /* empty */ }
+      // the model tends to draw a thin 3-branch map whatever the instructions say: send it back once
+      const thin = name === "generate_mindmap" && !thinMapRetried && mapThinness(args);
+      if (thin) {
+        thinMapRetried = true;
+        const toolMsg = { role: "tool", tool_call_id: c.id, content: JSON.stringify({ ok: false, error: `rejected, the map is too thin (${thin}). Call generate_mindmap again with the COMPLETE lesson: 5-7 main branches, every branch 2-5 children, a third level for types/examples/conditions, a one-sentence description on every node, formulas where the lesson has them.` }) };
+        added.push(toolMsg);
+        await saveMessage(sessionId, toolMsg);
+        continue;
+      }
       if (CLIENT_TOOLS.has(name)) { clientCalls.push({ id: c.id, name, args }); continue; }
       let out: unknown;
       try {
-        out = SERVER_TOOLS[name] ? await SERVER_TOOLS[name](args) : { error: `unknown tool ${name}` };
+        out = SERVER_TOOLS[name] ? await SERVER_TOOLS[name](args, ctx) : { error: `unknown tool ${name}` };
       } catch (e) { out = { error: String(e).slice(0, 200) }; }
       const toolMsg = { role: "tool", tool_call_id: c.id, content: JSON.stringify(out).slice(0, 2500) };
       added.push(toolMsg);
@@ -289,15 +366,15 @@ async function chat(body: Record<string, unknown>) {
   return { reply: "خلّيني أوقف هون، الطلب طوّل علي. شو بدك بالضبط؟", session_id: sessionId };
 }
 
-async function sessions() {
+async function sessions(uid: string) {
   const { data, error } = await service.from("omni_mind_sessions").select("id, title, updated_at")
-    .eq("user_id", CURRENT_USER).order("updated_at", { ascending: false }).limit(50);
+    .eq("user_id", uid).order("updated_at", { ascending: false }).limit(50);
   if (error) return { error: error.message };
   return { sessions: data };
 }
 
-async function sessionMessages(sessionId: string) {
-  const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", CURRENT_USER).maybeSingle();
+async function sessionMessages(uid: string, sessionId: string) {
+  const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", uid).maybeSingle();
   if (!s) return { error: "not found" };
   const { data } = await service.from("omni_mind_messages").select("role, content, tool_calls, tool_call_id, attachments, created_at")
     .eq("session_id", sessionId).order("created_at", { ascending: true }).limit(200);
@@ -305,20 +382,20 @@ async function sessionMessages(sessionId: string) {
 }
 
 // ---------- mind maps (the editor at /omni-mind/maps) ----------
-async function mapsList() {
+async function mapsList(uid: string) {
   const { data, error } = await service.from("omni_mind_maps").select("id, title, theme_id, updated_at")
-    .eq("user_id", CURRENT_USER).order("updated_at", { ascending: false }).limit(100);
+    .eq("user_id", uid).order("updated_at", { ascending: false }).limit(100);
   return error ? { error: error.message } : { maps: data ?? [] };
 }
 
-async function mapGet(id: string) {
+async function mapGet(uid: string, id: string) {
   const { data, error } = await service.from("omni_mind_maps").select("id, title, theme_id, data, updated_at")
-    .eq("id", id).eq("user_id", CURRENT_USER).maybeSingle();
+    .eq("id", id).eq("user_id", uid).maybeSingle();
   if (error) return { error: error.message };
   return data ? { map: data } : { error: "not found" };
 }
 
-async function mapSave(b: Record<string, unknown>) {
+async function mapSave(uid: string, b: Record<string, unknown>) {
   const title = String(b.title ?? "").trim().slice(0, 160) || "خريطة ذهنية";
   const themeId = String(b.theme_id ?? "zarwa").slice(0, 20);
   const data = b.data && typeof b.data === "object" ? b.data : null;
@@ -327,29 +404,29 @@ async function mapSave(b: Record<string, unknown>) {
   const row = { title, theme_id: themeId, data, updated_at: new Date().toISOString() };
   if (typeof b.id === "string" && b.id) {
     const { data: up, error } = await service.from("omni_mind_maps").update(row)
-      .eq("id", b.id).eq("user_id", CURRENT_USER).select("id").maybeSingle();
+      .eq("id", b.id).eq("user_id", uid).select("id").maybeSingle();
     if (error) return { error: error.message };
     if (up) return { id: up.id };
   }
   const sessionId = typeof b.session_id === "string" && b.session_id ? b.session_id : null;
   const { data: ins, error } = await service.from("omni_mind_maps")
-    .insert({ ...row, user_id: CURRENT_USER, session_id: sessionId }).select("id").single();
+    .insert({ ...row, user_id: uid, session_id: sessionId }).select("id").single();
   return error ? { error: error.message } : { id: ins.id };
 }
 
-async function mapDelete(id: string) {
-  const { error } = await service.from("omni_mind_maps").delete().eq("id", id).eq("user_id", CURRENT_USER);
+async function mapDelete(uid: string, id: string) {
+  const { error } = await service.from("omni_mind_maps").delete().eq("id", id).eq("user_id", uid);
   return error ? { error: error.message } : { ok: true };
 }
 
 /** "Expand with AI": sub-branches for one node, grounded in the books, as a plain JSON array. */
-async function expandNode(path: string[]) {
+async function expandNode(uid: string, path: string[]) {
   const trail = path.map((p) => String(p).slice(0, 120)).filter(Boolean).slice(0, 8);
   if (!trail.length) return { error: "no node" };
   const hits = await searchReferenceBooks(trail.slice(-2).join(" ")).catch(() => []);
-  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const providers = chatProviders();
   const msg = await callGateway({
-    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 900, temperature: 0.4,
+    service, providers, fnName: "omni-mind", userId: uid, maxTokens: 900, temperature: 0.4,
     messages: [
       {
         role: "system",
@@ -452,7 +529,7 @@ function validateQuestions(raw: unknown, sources: QuizSource[], count: number): 
   return out;
 }
 
-async function quizCreate(b: Record<string, unknown>) {
+async function quizCreate(uid: string, b: Record<string, unknown>) {
   const topic = String(b.topic ?? "").trim().slice(0, 300);
   if (!topic) return { error: "no topic" };
   const count = Math.min(12, Math.max(3, Number(b.count) || 6));
@@ -460,9 +537,9 @@ async function quizCreate(b: Record<string, unknown>) {
   const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : []);
   if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها اختباراً." };
   const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
-  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const providers = chatProviders();
   const msg = await callGateway({
-    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 3000, temperature: 0.5,
+    service, providers, fnName: "omni-mind", userId: uid, maxTokens: 3000, temperature: 0.5,
     messages: [
       {
         role: "system",
@@ -491,11 +568,11 @@ async function quizCreate(b: Record<string, unknown>) {
   const sessionId = typeof b.session_id === "string" && b.session_id ? b.session_id : null;
   let ownSession: string | null = null;
   if (sessionId) {
-    const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", CURRENT_USER).maybeSingle();
+    const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", uid).maybeSingle();
     ownSession = s ? sessionId : null;
   }
   const { data: row, error } = await service.from("omni_mind_quizzes")
-    .insert({ user_id: CURRENT_USER, session_id: ownSession, title, subject, topic, data }).select("id").single();
+    .insert({ user_id: uid, session_id: ownSession, title, subject, topic, data }).select("id").single();
   if (error) return { error: error.message };
   // the button path isn't a tool call, so record it in the conversation to come back with the history;
   // the tool path must not (an extra message between tool_calls and their results breaks the API)
@@ -505,21 +582,21 @@ async function quizCreate(b: Record<string, unknown>) {
   return { quiz: { id: row.id, title, subject, topic, ...data } };
 }
 
-async function quizGet(id: string) {
+async function quizGet(uid: string, id: string) {
   const { data, error } = await service.from("omni_mind_quizzes").select("id, title, subject, topic, data, score, answers")
-    .eq("id", id).eq("user_id", CURRENT_USER).maybeSingle();
+    .eq("id", id).eq("user_id", uid).maybeSingle();
   if (error) return { error: error.message };
   return data ? { quiz: { id: data.id, title: data.title, subject: data.subject, topic: data.topic, ...data.data, score: data.score, answers: data.answers } } : { error: "not found" };
 }
 
 /** Grades a «علّل/فسّر» answer against the book's model answer: meaning, not wording. */
-async function quizGrade(b: Record<string, unknown>) {
+async function quizGrade(uid: string, b: Record<string, unknown>) {
   const question = String(b.question ?? "").slice(0, 600), model = String(b.model_answer ?? "").slice(0, 800);
   const answer = String(b.student_answer ?? "").trim().slice(0, 1500);
   if (!answer) return { score: 0, feedback: "ما كتبت إجابة." };
-  const providers = [geminiProvider()].filter((p): p is NonNullable<typeof p> => p !== null);
+  const providers = chatProviders();
   const msg = await callGateway({
-    service, providers, fnName: "omni-mind", userId: CURRENT_USER, maxTokens: 300, temperature: 0.2,
+    service, providers, fnName: "omni-mind", userId: uid, maxTokens: 300, temperature: 0.2,
     messages: [
       {
         role: "system",
@@ -534,11 +611,104 @@ async function quizGrade(b: Record<string, unknown>) {
   return { score, feedback: String(parsed?.feedback ?? "").slice(0, 500) };
 }
 
-async function quizResult(b: Record<string, unknown>) {
+async function quizResult(uid: string, b: Record<string, unknown>) {
   const score = Math.max(0, Math.min(100, Number(b.score) || 0));
   const { error } = await service.from("omni_mind_quizzes")
     .update({ score, answers: b.answers ?? null, completed_at: new Date().toISOString() })
-    .eq("id", String(b.id ?? "")).eq("user_id", CURRENT_USER);
+    .eq("id", String(b.id ?? "")).eq("user_id", uid);
+  return error ? { error: error.message } : { ok: true };
+}
+
+// ---------- «بطاقات تعليمية»: flashcards only from the book pages ----------
+type Card = { front: string; back: string; hint: string; example: string; kind: string; page: number | null; bookId: string | null; bookTitle: string | null };
+const CARD_KINDS = ["term", "concept", "formula", "law", "example", "date", "person", "other"];
+
+function validateCards(raw: unknown, sources: QuizSource[], count: number): Card[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Card[] = [];
+  const fronts = new Set<string>();
+  for (const c of raw as Record<string, unknown>[]) {
+    const front = String(c?.front ?? "").trim().slice(0, 220);
+    const back = String(c?.back ?? "").trim().slice(0, 700);
+    if (!front || !back || front === back) continue;
+    const key = normAr(front).replace(/\s+/g, " ");
+    if (fronts.has(key)) continue; // the same card twice
+    fronts.add(key);
+    const page = Number.isInteger(Number(c.page)) && Number(c.page) > 0 ? Number(c.page) : null;
+    const src = (page && sources.find((s) => s.page === page)) || sources[0];
+    out.push({
+      front, back,
+      hint: String(c.hint ?? "").trim().slice(0, 160),
+      example: String(c.example ?? "").trim().slice(0, 300),
+      kind: CARD_KINDS.includes(String(c.kind)) ? String(c.kind) : "concept",
+      page, bookId: src?.bookId ?? null, bookTitle: src?.bookTitle ?? null,
+    });
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+async function ownSessionId(uid: string, b: Record<string, unknown>) {
+  const sessionId = typeof b.session_id === "string" && b.session_id ? b.session_id : null;
+  if (!sessionId) return null;
+  const { data: s } = await service.from("omni_mind_sessions").select("id").eq("id", sessionId).eq("user_id", uid).maybeSingle();
+  return s ? sessionId : null;
+}
+
+async function deckCreate(uid: string, b: Record<string, unknown>) {
+  const topic = String(b.topic ?? "").trim().slice(0, 300);
+  if (!topic) return { error: "no topic" };
+  const count = Math.min(24, Math.max(6, Number(b.count) || 12));
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : []);
+  if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها بطاقات." };
+  const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
+  const msg = await callGateway({
+    service, providers: chatProviders(), fnName: "omni-mind", userId: uid, maxTokens: 5000, temperature: 0.4,
+    messages: [
+      {
+        role: "system",
+        content: `أنتِ معلّمة خبيرة تصنع بطاقات مراجعة (flashcards) لطلاب المدارس الأردنية. البطاقات تُبنى حصراً من «المادة» أدناه
+(صفحات الكتاب المدرسي)، ولا معلومة من خارجها. أعيدي فقط كائن JSON واحداً بلا أي نص قبله أو بعده ولا علامات \`\`\`:
+{"title": "عنوان قصير للمجموعة", "subject": "${QUIZ_SUBJECTS.join("|")}", "cards": [ ... ]}
+عدد البطاقات ${count}، كل بطاقة:
+{"front": "مصطلح أو سؤال قصير (حتى 12 كلمة)", "back": "الإجابة كما في الكتاب، جملة إلى ثلاث جمل واضحة",
+ "hint": "تلميح قصير لا يكشف الإجابة", "example": "مثال أو معادلة من الكتاب إن وُجد، وإلا نص فارغ",
+ "kind": "${CARD_KINDS.join("|")}", "page": رقم_الصفحة}
+نوّعي: مصطلحات وتعريفات، قوانين ومعادلات، مقارنات قصيرة، أسباب «علّل»، أمثلة. لا تكرري الفكرة نفسها ببطاقتين.
+"page" هو رقم الصفحة المكتوب بجانب المقطع. الرموز العلمية بـ Unicode (H₂O، H⁺، →، x²) لا LaTeX.`,
+      },
+      { role: "user", content: `الموضوع: ${topic}\n\nالمادة:\n${material}` },
+    ],
+  });
+  const parsed = firstJsonObject(String((msg as { content?: string }).content ?? ""));
+  const cards = validateCards(parsed?.cards, sources, count);
+  if (cards.length < 3) return { error: "تعذّر بناء بطاقات صالحة من هذه الصفحات، جرّب موضوعاً أوضح." };
+  const title = String(parsed?.title ?? `بطاقات: ${topic}`).trim().slice(0, 160);
+  const subject = QUIZ_SUBJECTS.includes(String(parsed?.subject)) ? String(parsed.subject) : "other";
+  const pageRefs = [...new Map(sources.map((s) => [`${s.bookId}:${s.page}`, { bookId: s.bookId, pageNumber: s.page }])).values()].slice(0, 4);
+  const data = { cards, sources: pageRefs };
+  const session = await ownSessionId(uid, b);
+  const { data: row, error } = await service.from("omni_mind_decks")
+    .insert({ user_id: uid, session_id: session, title, subject, topic, data }).select("id").single();
+  if (error) return { error: error.message };
+  // the button path isn't a tool call: record it so it comes back with the conversation
+  if (session && b.record === true) {
+    await saveMessage(session, { role: "assistant", content: `🗂️ بطاقات: ${title} (${cards.length} بطاقة)`, attachments: { deck_id: row.id } });
+  }
+  return { deck: { id: row.id, title, subject, topic, ...data, known: [] } };
+}
+
+async function deckGet(uid: string, id: string) {
+  const { data, error } = await service.from("omni_mind_decks").select("id, title, subject, topic, data, known")
+    .eq("id", id).eq("user_id", uid).maybeSingle();
+  if (error) return { error: error.message };
+  return data ? { deck: { id: data.id, title: data.title, subject: data.subject, topic: data.topic, ...data.data, known: data.known ?? [] } } : { error: "not found" };
+}
+
+async function deckProgress(uid: string, b: Record<string, unknown>) {
+  const known = Array.isArray(b.known) ? (b.known as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 100).slice(0, 100) : [];
+  const { error } = await service.from("omni_mind_decks").update({ known, studied_at: new Date().toISOString() })
+    .eq("id", String(b.id ?? "")).eq("user_id", uid);
   return error ? { error: error.message } : { ok: true };
 }
 
@@ -549,36 +719,46 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: u, error: uErr } = await service.auth.getUser(token);
     if (uErr || !u?.user) return json({ error: "not signed in" }, 401);
-    CURRENT_USER = u.user.id;
-    const { data: isAdmin, error: aErr } = await service.rpc("is_platform_admin", { _user_id: u.user.id });
+    const uid = u.user.id;
+    const { data: isAdmin, error: aErr } = await service.rpc("is_platform_admin", { _user_id: uid });
     if (aErr || isAdmin !== true) return json({ error: "admins only" }, 403);
 
     const body = await req.json().catch(() => ({}));
     if (body?.action === "speak") {
       const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
       if (!text) return json({ error: "no text" }, 400);
-      const audio = await speakShared(text, { service, fnName: "omni-mind", userId: CURRENT_USER });
+      const audio = await speakShared(text, { service, fnName: "omni-mind", userId: uid });
       return new Response(audio as unknown as BodyInit, { headers: { ...cors, "Content-Type": "audio/wav" } });
     }
-    if (body?.action === "sessions") return json(await sessions());
-    if (body?.action === "session_messages") return json(await sessionMessages(String(body.session_id ?? "")));
-    if (body?.action === "maps_list") return json(await mapsList());
-    if (body?.action === "map_get") return json(await mapGet(String(body.id ?? "")));
-    if (body?.action === "map_save") return json(await mapSave(body));
-    if (body?.action === "map_delete") return json(await mapDelete(String(body.id ?? "")));
-    if (body?.action === "expand_node") return json(await expandNode(Array.isArray(body.path) ? body.path : []));
-    if (body?.action === "quiz") return json(await quizCreate(body));
-    // book pages for a topic when the chat hasn't cited any yet (exam papers built from the books only)
-    if (body?.action === "topic_sources") {
-      const hits = await searchReferenceBooks(String(body.topic ?? "").slice(0, 300), 10).catch(() => []);
-      return json({ sources: hits.map((h) => ({ bookId: h.bookId, bookTitle: h.bookTitle, pageNumber: h.pageNumber })) });
+    switch (body?.action) {
+      case "sessions": return json(await sessions(uid));
+      case "session_messages": return json(await sessionMessages(uid, String(body.session_id ?? "")));
+      case "maps_list": return json(await mapsList(uid));
+      case "map_get": return json(await mapGet(uid, String(body.id ?? "")));
+      case "map_save": return json(await mapSave(uid, body));
+      case "map_delete": return json(await mapDelete(uid, String(body.id ?? "")));
+      case "expand_node": return json(await expandNode(uid, Array.isArray(body.path) ? body.path : []));
+      case "quiz": return json(await quizCreate(uid, body));
+      case "quiz_get": return json(await quizGet(uid, String(body.id ?? "")));
+      case "quiz_grade": return json(await quizGrade(uid, body));
+      case "quiz_result": return json(await quizResult(uid, body));
+      case "flashcards": return json(await deckCreate(uid, body));
+      case "deck_get": return json(await deckGet(uid, String(body.id ?? "")));
+      case "deck_progress": return json(await deckProgress(uid, body));
+      // book pages for a topic when the chat hasn't cited any yet (exam papers built from the books only)
+      case "topic_sources": {
+        const hits = await searchReferenceBooks(String(body.topic ?? "").slice(0, 300), 10).catch(() => []);
+        return json({ sources: hits.map((h) => ({ bookId: h.bookId, bookTitle: h.bookTitle, pageNumber: h.pageNumber })) });
+      }
     }
-    if (body?.action === "quiz_get") return json(await quizGet(String(body.id ?? "")));
-    if (body?.action === "quiz_grade") return json(await quizGrade(body));
-    if (body?.action === "quiz_result") return json(await quizResult(body));
-    return json(await chat(body));
+    return json(await chat(uid, body));
   } catch (e) {
     console.error("omni-mind", e);
-    return json({ error: String(e).slice(0, 300) }, 500);
+    const msg = String((e as Error)?.message ?? e);
+    // the providers' raw errors mean nothing to a teacher: say what happened and what to do
+    const friendly = /حد الدقيقة|429|busy|providers|timed? ?out|503|502|500|empty answer|fetch/i.test(msg)
+      ? "الذكاء الاصطناعي مضغوط هالدقيقة؛ جرّب كمان شوي."
+      : msg.slice(0, 300);
+    return json({ error: friendly, detail: msg.slice(0, 300) }, 500);
   }
 });

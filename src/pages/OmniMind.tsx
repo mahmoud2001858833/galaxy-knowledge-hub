@@ -5,19 +5,19 @@ import remarkGfm from 'remark-gfm';
 import type { MindElixirData } from 'mind-elixir';
 import {
   Send, Sparkles, BookOpen, Image as ImageIcon, Map as MapIcon, Share2, FlaskConical, Loader2, Mic, MicOff,
-  History, Plus, X, Paperclip, FileText, Table2, Workflow, ClipboardCheck,
+  History, Plus, X, Paperclip, FileText, Table2, Workflow, ClipboardCheck, Layers, RotateCcw,
 } from 'lucide-react';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useIsPlatformAdmin } from '@/hooks/useIsPlatformAdmin';
 import type { ConceptNode, ConceptEdge } from '@/components/omniMind/ConceptGraph';
-import { normalizeTable } from '@/components/omniMind/SmartTable';
+import { normalizeTable, type TableArtifact } from '@/components/omniMind/SmartTable';
 import { ArtifactView, ResultCard, type Attachment } from '@/components/omniMind/artifacts';
 import { ResultsPanel } from '@/components/omniMind/ResultsPanel';
 import { aiToMindData, type AiMindNode } from '@/components/omniMind/mindmap/convert';
 import { DEFAULT_THEME_ID, type ArtifactThemeId } from '@/components/omniMind/themes';
-import { OMNI_MIND_URL, callOmniMind, mapsApi, omniAuth, quizApi, type Quiz } from '@/components/omniMind/api';
+import { OMNI_MIND_URL, callOmniMind, deckApi, mapsApi, omniAuth, quizApi, type Deck, type Quiz } from '@/components/omniMind/api';
 import type { Difficulty } from '@/components/spacedRepetition/schedule';
 import { buildExamPaper, type PaperBook } from '@/components/omniMind/examPaper';
 import { runExperiment, type ExperimentResult } from '@/components/admin-brain/experiments';
@@ -59,6 +59,7 @@ const SUGGESTIONS = [
   { icon: ClipboardCheck, text: 'اختبرني على درس الحموض والقواعد' },
   { icon: FileText, text: 'اعمل امتحان شهري للطباعة على درس الحموض والقواعد' },
   { icon: Workflow, text: 'اعمل خريطة ذهنية لدرس الحموض والقواعد' },
+  { icon: Layers, text: 'اعمل بطاقات تعليمية لدرس الحموض والقواعد' },
   { icon: Table2, text: 'جدول مقارنة بين نظريات الحموض والقواعد' },
   { icon: Share2, text: 'وضّح العلاقة بين القوة والكتلة والتسارع بخريطة علاقات' },
   { icon: ImageIcon, text: 'ارسم رسماً تعليمياً للدورة الدموية' },
@@ -132,12 +133,39 @@ function extractStructured(text: string): { found: Extracted; cleanedText: strin
   };
 }
 
+/** A table the model wrote as Markdown instead of calling generate_table: turned into a real,
+ * editable, exportable table (and removed from the text). */
+function extractMarkdownTables(text: string): { tables: TableArtifact[]; cleanedText: string } {
+  const lines = text.split('\n');
+  const tables: TableArtifact[] = [];
+  const keep: string[] = [];
+  const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim().replace(/\*\*/g, ''));
+  const isRow = (l: string | undefined) => !!l && /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l: string | undefined) => !!l && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  for (let i = 0; i < lines.length; i++) {
+    if (isRow(lines[i]) && isSep(lines[i + 1])) {
+      const columns = cells(lines[i]);
+      const rows: string[][] = [];
+      let j = i + 2;
+      for (; j < lines.length && isRow(lines[j]); j++) rows.push(cells(lines[j]));
+      // the line just above (a heading or a bold line) names the table
+      const prev = keep.length ? keep[keep.length - 1].trim() : '';
+      const named = /^(#{1,4}\s+|\*\*).+/.test(prev) ? prev.replace(/^#{1,4}\s+/, '').replace(/\*\*/g, '').replace(/[:：]\s*$/, '').trim() : '';
+      if (named) keep.pop();
+      const t = normalizeTable({ title: named || 'جدول مقارنة', columns, rows });
+      if (t) { tables.push(t); i = j - 1; continue; }
+    }
+    keep.push(lines[i]);
+  }
+  return { tables, cleanedText: tables.length ? keep.join('\n').replace(/\n{3,}/g, '\n\n').trim() : text };
+}
+
 type HistoryMessage = {
   role: string;
   content: string;
   tool_calls?: { id: string; function?: { name?: string; arguments?: string } }[] | null;
   tool_call_id?: string | null;
-  attachments?: { sources?: Source[]; quiz_id?: string } | null;
+  attachments?: { sources?: Source[]; quiz_id?: string; deck_id?: string } | null;
 };
 
 const parseJson = (s: string | undefined | null): Record<string, unknown> => {
@@ -158,13 +186,24 @@ function toTurns(msgs: HistoryMessage[], nextId: () => number): Turn[] {
       out.push({ id: nextId(), who: 'assistant', text: '', attachment: { kind: 'quiz', quizId: m.attachments.quiz_id, title } });
       continue;
     }
-    if (m.content) out.push({ id: nextId(), who: 'assistant', text: m.content, sources: m.attachments?.sources ?? undefined });
+    if (m.attachments?.deck_id) {
+      const title = m.content.replace(/^🗂️\s*بطاقات:\s*/, '').replace(/\s*\(\d+ بطاقة\)\s*$/, '') || 'بطاقات تعليمية';
+      out.push({ id: nextId(), who: 'assistant', text: '', attachment: { kind: 'flashcards', deckId: m.attachments.deck_id, title } });
+      continue;
+    }
+    if (m.content) {
+      const md = extractMarkdownTables(m.content);
+      if (md.cleanedText) out.push({ id: nextId(), who: 'assistant', text: md.cleanedText, sources: m.attachments?.sources ?? undefined });
+      for (const table of md.tables) out.push({ id: nextId(), who: 'assistant', text: '', attachment: { kind: 'table', table } });
+    }
     for (const c of m.tool_calls ?? []) {
       const args = parseJson(c.function?.arguments);
       const res = results.get(c.id) ?? {};
       if (res.ok === false) continue;
       let attachment: Attachment | null = null;
-      if (c.function?.name === 'generate_quiz' && typeof res.quiz_id === 'string') {
+      if (c.function?.name === 'generate_flashcards' && typeof res.deck_id === 'string') {
+        attachment = { kind: 'flashcards', deckId: res.deck_id, title: String(res.title ?? args.topic ?? 'بطاقات تعليمية') };
+      } else if (c.function?.name === 'generate_quiz' && typeof res.quiz_id === 'string') {
         attachment = { kind: 'quiz', quizId: res.quiz_id, title: String(args.topic ?? 'اختبار') };
       } else if (c.function?.name === 'generate_exam_paper' && typeof res.history_id === 'string') {
         attachment = {
@@ -330,6 +369,7 @@ function OmniMindChat() {
   };
 
   const [quizBusy, setQuizBusy] = useState(false);
+  const [deckBusy, setDeckBusy] = useState(false);
   const [paperBusy, setPaperBusy] = useState(false);
 
   /** «اختبرني على هذا» button / «اختبار أصعب»: built straight from the cited pages, no chat round-trip. */
@@ -347,6 +387,21 @@ function OmniMindChat() {
   }
 
   const onNewQuiz = (q: Quiz, difficulty: Difficulty) => void startQuiz(q.topic || q.title, q.sources ?? [], difficulty);
+  const onDeckQuiz = (d: Deck) => void startQuiz(d.topic || d.title, d.sources ?? []);
+
+  /** «بطاقات» button under a cited answer: a deck straight from those pages, no chat round-trip. */
+  async function startDeck(topic: string, sources: { bookId: string; pageNumber: number | null }[]) {
+    setDeckBusy(true);
+    stickToBottomRef.current = true;
+    try {
+      const deck = await deckApi.create({ topic, sources, count: 12, session_id: sessionIdRef.current, record: true });
+      addTurn('assistant', '', { kind: 'flashcards', deckId: deck.id, title: deck.title, deck });
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    } finally {
+      setDeckBusy(false);
+    }
+  }
 
   async function runClientTool(name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
@@ -383,6 +438,20 @@ function OmniMindChat() {
         if (!table) return { ok: false, error: 'table needs columns and at least one non-empty row with one cell per column' };
         addTurn('assistant', '', { kind: 'table', table });
         return { ok: true, shown_to_admin: true, rows: table.rows.length, columns: table.columns.length };
+      }
+      case 'generate_flashcards': {
+        setDeckBusy(true);
+        try {
+          const deck = await deckApi.create({
+            topic: String(args.topic ?? ''), sources: latestSources(), count: Number(args.count) || 12, session_id: sessionIdRef.current, record: false,
+          });
+          addTurn('assistant', '', { kind: 'flashcards', deckId: deck.id, title: deck.title, deck });
+          return { ok: true, shown_to_admin: true, deck_id: deck.id, title: deck.title, cards: deck.cards.length };
+        } catch (e) {
+          return { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) };
+        } finally {
+          setDeckBusy(false);
+        }
       }
       case 'generate_quiz': {
         try {
@@ -442,8 +511,10 @@ function OmniMindChat() {
   /** Shows assistant text, turning a map structure the model wrote as text into a real map. */
   async function showAssistantText(text: string, sources?: Source[]) {
     const ex = extractStructured(text);
-    const shown = ex ? ex.cleanedText : text;
+    const md = extractMarkdownTables(ex ? ex.cleanedText : text);
+    const shown = md.cleanedText;
     if (shown) addTurn('assistant', shown, undefined, { sources });
+    for (const table of md.tables) addTurn('assistant', '', { kind: 'table', table });
     if (ex?.found.kind === 'concept_map') addTurn('assistant', '', { kind: 'concept_map', title: ex.found.title, nodes: ex.found.nodes, edges: ex.found.edges });
     if (ex?.found.kind === 'mindmap') await addMindMap(ex.found.title, aiToMindData(ex.found.title, ex.found.nodes, ex.found.subject));
     return shown;
@@ -490,10 +561,14 @@ function OmniMindChat() {
     }
   }
 
-  async function send(text: string, viaVoice = false) {
+  const lastSendRef = useRef<{ text: string; image: string | null } | null>(null);
+
+  async function send(text: string, viaVoice = false, retryImage?: string | null) {
     const t = text.trim();
-    const image = pendingImage;
+    const image = retryImage !== undefined ? retryImage : pendingImage;
     if (!t && !image) return;
+    if (busy) return; // one turn at a time: a second send while answering used to interleave both
+    lastSendRef.current = { text: t, image };
     const gen = ++turnGenRef.current;
     setInput('');
     setPendingImage(null);
@@ -563,6 +638,7 @@ function OmniMindChat() {
       onOpenExperiment={setExperiment}
       onOpenSource={setViewingSource}
       onNewQuiz={onNewQuiz}
+      onDeckQuiz={onDeckQuiz}
     />
   );
 
@@ -650,6 +726,16 @@ function OmniMindChat() {
                   >
                     <ClipboardCheck className="h-3 w-3" /> اختبرني على هذا
                   </button>
+                  <button
+                    onClick={() => {
+                      const asked = [...turns].reverse().find((u) => u.who === 'user' && u.id < t.id)?.text;
+                      void startDeck(asked || t.text.slice(0, 120), t.sources!.map((s) => ({ bookId: s.bookId, pageNumber: s.pageNumber })));
+                    }}
+                    disabled={deckBusy}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 disabled:opacity-50"
+                  >
+                    <Layers className="h-3 w-3" /> بطاقات للمراجعة
+                  </button>
                 </div>
               )}
               {t.attachment && (isWide
@@ -679,7 +765,27 @@ function OmniMindChat() {
             </div>
           </div>
         )}
-        {error && <p className="text-center text-xs text-destructive">{error}</p>}
+        {deckBusy && (
+          <div className="flex justify-end">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-background/80 px-4 py-2 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" /> أجهّز بطاقاتك من صفحات الكتاب…
+            </div>
+          </div>
+        )}
+        {error && (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-center">
+            <p className="text-xs text-destructive">{error}</p>
+            {lastSendRef.current && !busy && (
+              <button
+                type="button"
+                onClick={() => { const l = lastSendRef.current!; setTurns((ts) => (ts.length && ts[ts.length - 1].who === 'user' ? ts.slice(0, -1) : ts)); void send(l.text, false, l.image); }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> أعد المحاولة
+              </button>
+            )}
+          </div>
+        )}
         <div ref={listEnd} />
       </div>
 
@@ -744,7 +850,7 @@ function OmniMindChat() {
     <PageShell className="max-w-[1600px] py-5 sm:py-6">
       <PageHeader
         title="العقل الموسوعي"
-        description="إجابات من الكتب المرفوعة، صور تعليمية، خرائط ذهنية وعلاقات، جداول، وتجارب تفاعلية — للمدير فقط الآن."
+        description="إجابات من الكتب المرفوعة، خرائط ذهنية، بطاقات تعليمية، اختبارات، جداول، صور، وتجارب تفاعلية — للمدير فقط الآن."
         icon={Sparkles}
         actions={
           <>
