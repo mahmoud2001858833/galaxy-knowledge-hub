@@ -455,9 +455,15 @@ type QuizSource = { bookId: string; bookTitle: string; page: number | null; text
 
 /** The text the quiz must come from: the pages the answer cited (±1 page for context), or a book
  * search on the topic when nothing was cited. Capped so the prompt stays affordable. */
-async function quizSourceText(topic: string, sources: { bookId?: string; pageNumber?: number | null }[]): Promise<QuizSource[]> {
+async function quizSourceText(topic: string, sources: { bookId?: string; pageNumber?: number | null }[], trustSources = false): Promise<QuizSource[]> {
   const parts: QuizSource[] = [];
-  const picked = sources.filter((s) => typeof s?.bookId === "string" && s.bookId).slice(0, 4);
+  let picked = sources.filter((s) => typeof s?.bookId === "string" && s.bookId).slice(0, 4);
+  // The cited pages are the conversation's LAST answer, which may be about something else entirely
+  // («بطاقات عن الحموض» right after a maths answer built maths cards). Use them only when the topic's
+  // own book search lands in the same books; otherwise the topic wins.
+  const topicHits = topic ? await searchReferenceBooks(topic, 8).catch(() => []) : [];
+  // (the «اختبرني على هذا» / «بطاقات» buttons sit under one answer and pass exactly its pages: trusted)
+  if (!trustSources && picked.length && topicHits.length && !picked.some((p) => topicHits.some((h) => h.bookId === p.bookId))) picked = [];
   if (picked.length) {
     const ids = [...new Set(picked.map((s) => s.bookId!))];
     const { data: books } = await service.from("reference_books").select("id, title").in("id", ids);
@@ -470,8 +476,7 @@ async function quizSourceText(topic: string, sources: { bookId?: string; pageNum
     }
   }
   if (!parts.length) {
-    const hits = await searchReferenceBooks(topic, 8).catch(() => []);
-    for (const h of hits) parts.push({ bookId: h.bookId, bookTitle: h.bookTitle, page: h.pageNumber, text: h.content });
+    for (const h of topicHits) parts.push({ bookId: h.bookId, bookTitle: h.bookTitle, page: h.pageNumber, text: h.content });
   }
   const seen = new Set<string>();
   const out: QuizSource[] = [];
@@ -534,7 +539,7 @@ async function quizCreate(uid: string, b: Record<string, unknown>) {
   if (!topic) return { error: "no topic" };
   const count = Math.min(12, Math.max(3, Number(b.count) || 6));
   const difficulty = ["easy", "medium", "hard"].includes(String(b.difficulty)) ? String(b.difficulty) : "medium";
-  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : []);
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true);
   if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها اختباراً." };
   const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
   const providers = chatProviders();
@@ -659,7 +664,7 @@ async function deckCreate(uid: string, b: Record<string, unknown>) {
   const topic = String(b.topic ?? "").trim().slice(0, 300);
   if (!topic) return { error: "no topic" };
   const count = Math.min(24, Math.max(6, Number(b.count) || 12));
-  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : []);
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true);
   if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها بطاقات." };
   const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
   const msg = await callGateway({
