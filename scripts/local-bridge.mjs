@@ -37,7 +37,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 const DIR = process.env.ZARWA_BRIDGE_DIR || join(homedir(), '.zarwa-bridge');
 const CONFIG = join(DIR, 'config.json');
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', 'com.zarwa.bridge.plist');
@@ -1433,7 +1433,7 @@ async function handle(baseCfg, rpc, job, state) {
     return;
   }
   const out = new Output(rpc, job.id);
-  state.current = { id: job.id, out };
+  state.running.set(job.id, { out, workdir: cfg.workdir });
   let r;
   // the model the principal chose for this agent in /admin?tab=terminal (null = the agent's default)
   if (job.kind === 'claude' || job.kind === 'antigravity') job.model = (await rpc('bridge_agent_settings', {}).catch(() => null))?.[job.kind] ?? null;
@@ -1455,7 +1455,10 @@ async function handle(baseCfg, rpc, job, state) {
   } catch (e) {
     r = { code: -1, error: e.message };
   }
-  state.current = null;
+  state.running.delete(job.id);
+  // another job still editing the same folder: its half-done files would be mixed into this request
+  // (and their fingerprint would be stale by the time it is approved), so requests wait for the last one
+  const sharedFolder = [...state.running.values()].some((x) => x.workdir === cfg.workdir);
   if (job.kind === 'claude' && r.limitsAfter) {
     // the previous reading counts as "before" only if nothing else had long to use the plan in between
     if (lastClaude && Date.now() - lastClaude.at < 15 * 60 * 1000) r.limitsBefore = lastClaude;
@@ -1472,6 +1475,12 @@ async function handle(baseCfg, rpc, job, state) {
         && (await rpc('bridge_project_mode', { p_project: job.project }).catch(() => 'per_job')) === 'batched';
       if (batched) {
         out.push('sys', `\n\x1b[33m● ${changed.length} changed file(s) saved in the project (live preview). They go to the admin in one combined approval request when the team finishes today's tasks.\x1b[0m\n`);
+      } else if (changed.length && sharedFolder) {
+        const message = job.kind === 'shell' ? commitMessageFor('', changed) : null;
+        const waiting = state.deferred.get(cfg.workdir) ?? [];
+        waiting.push({ cfg, jobId: job.id, prompt: job.input, paths: changed, message, reply: r.reply ?? null });
+        state.deferred.set(cfg.workdir, waiting);
+        out.push('sys', `\n\x1b[33m● ${changed.length} changed file(s). Another task is still running in this project, so the approval request is sent as soon as it finishes.\x1b[0m\n`);
       } else if (changed.length) {
         const message = job.kind === 'shell' ? commitMessageFor('', changed) : null;
         reportSubmitted(out, await submitChanges(cfg, rpc, { jobId: job.id, prompt: job.input, paths: changed, message, reply: r.reply ?? null }));
@@ -1479,6 +1488,19 @@ async function handle(baseCfg, rpc, job, state) {
     } catch (e) {
       log('  approval request failed:', e.message);
       out.push('err', `Could not create the approval request: ${e.message}\n`);
+    }
+  }
+  // the last job in this folder sends the requests that waited for it (they merge into the pending one)
+  if (!sharedFolder && state.deferred.has(cfg.workdir)) {
+    const waiting = state.deferred.get(cfg.workdir);
+    state.deferred.delete(cfg.workdir);
+    for (const w of waiting) {
+      try {
+        // files no longer changed drop out in describeChanges
+        await submitChanges(w.cfg, rpc, { jobId: w.jobId, prompt: w.prompt, paths: w.paths, message: w.message, reply: w.reply });
+      } catch (e) {
+        log(`  approval request for ${w.jobId.slice(0, 8)} failed:`, e.message);
+      }
     }
   }
   if (r.tokensIn != null) {
@@ -1508,7 +1530,11 @@ async function main() {
   const cfg = loadConfig();
   const api = makeApi(cfg);
   const { client, rpc } = api;
-  const state = { seen: seenJobs(), current: null, wake: null, first: true, api };
+  // running: job id → { out, workdir }. Up to maxParallel jobs run at once (default 2, so two team
+  // members' Antigravity tasks don't queue behind each other); deferred: approval requests waiting for
+  // the other job in the same folder to finish.
+  const state = { seen: seenJobs(), running: new Map(), deferred: new Map(), wake: null, kick: false, first: true, api };
+  const maxParallel = Math.max(1, Number(cfg.maxParallel ?? 2) || 1);
   const info = {
     version: VERSION,
     host: hostname(),
@@ -1550,7 +1576,7 @@ async function main() {
     const channel = client.channel(`bridge-${cfg.deviceId}`);
     channel
       .on('broadcast', { event: 'job' }, ({ payload }) => {
-        if (payload?.status === 'cancelled' && state.current?.id === payload.job) state.current.out.onCancel?.();
+        if (payload?.status === 'cancelled' && state.running.has(payload.job)) state.running.get(payload.job).out.onCancel?.();
         else state.wake?.();
       })
       .on('broadcast', { event: 'deploy' }, () => state.wake?.())
@@ -1582,13 +1608,18 @@ async function main() {
   log(`Zarwa bridge ${VERSION} · ${info.host} · ${cfg.workdir}${info.projects.length ? ` · projects: ${info.projects.join(', ')}` : ''}`);
   let delay = 5000;
   for (;;) {
+    state.kick = false;
     try {
-      const jobs = await rpc('bridge_poll', { p_info: info, p_reset: state.first });
-      if (state.first) log('online — waiting for commands from /terminal');
+      // at capacity: don't claim another job (bridge_poll marks what it returns as running)
+      const jobs = state.running.size < maxParallel ? await rpc('bridge_poll', { p_info: info, p_reset: state.first }) : null;
+      if (state.first) log(`online — waiting for commands from /terminal (up to ${maxParallel} at once)`);
       state.first = false;
       delay = 5000;
-      await processDecisions(cfg, rpc);
-      await processBatches(cfg, rpc);
+      // commits, restores and batch requests only while no agent is editing files
+      if (!state.running.size) {
+        await processDecisions(cfg, rpc);
+        await processBatches(cfg, rpc);
+      }
       try {
         await setupProjects(cfg, rpc);
         info.projects = Object.keys(cfg.projects ?? {});
@@ -1599,7 +1630,17 @@ async function main() {
         state.projectsWarned = true;
       }
       if (jobs?.length) {
-        await handle(cfg, rpc, jobs[0], state);
+        const job = jobs[0];
+        handle(cfg, rpc, job, state)
+          .catch((e) => {
+            state.running.delete(job.id);
+            log(`job ${job.id.slice(0, 8)} crashed:`, e.message);
+          })
+          .finally(() => {
+            // a free slot, and maybe approvals that waited for the agents to stop
+            state.kick = true;
+            state.wake?.();
+          });
         continue; // there may be more queued
       }
     } catch (e) {
@@ -1612,6 +1653,7 @@ async function main() {
       }
     }
     // wait for the heartbeat interval or the doorbell, whichever comes first
+    if (state.kick) continue;
     await new Promise((r) => {
       const t = setTimeout(r, delay);
       state.wake = () => {

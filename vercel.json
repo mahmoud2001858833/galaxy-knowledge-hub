@@ -16,6 +16,14 @@
   ],
   "rewrites": [
     {
+      "source": "/khuta",
+      "destination": "/khuta/index.html"
+    },
+    {
+      "source": "/khuta/",
+      "destination": "/khuta/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Handshake, Sparkles } from 'lucide-react';
+import { ArrowLeft, Footprints, Handshake, Sparkles } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { PageShell } from '@/components/layout/PageShell';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -43,8 +43,25 @@ const ClosingBand: React.FC = () => (
   </section>
 );
 
+/** The «خطى التطوع» volunteering platform: a separate app served as static files from /khuta/ (built from
+ * zarwa-projects/khuta-alhussein), so it is a full page load, not a router link. */
+const KHUTA_PATH = '/khuta/';
+
 const MoreLinks: React.FC = () => (
-  <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+  <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <a
+      href={KHUTA_PATH}
+      className="group flex items-center gap-4 rounded-[2rem] border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+    >
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-success/10 text-success">
+        <Footprints className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="flex-1">
+        <span className="block text-lg font-black">خطى التطوع</span>
+        <span className="text-sm text-muted-foreground">اكتشف مجالك، وابحث عن فرص تطوع في محافظتك، وسجّل ساعاتك.</span>
+      </span>
+      <ArrowLeft className="h-5 w-5 text-primary transition-transform group-hover:-translate-x-1" aria-hidden />
+    </a>
     <Link
       to="/institutional-partnerships"
       className="group flex items-center gap-4 rounded-[2rem] border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
