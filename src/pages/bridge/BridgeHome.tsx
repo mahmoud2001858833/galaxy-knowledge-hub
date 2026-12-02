@@ -9,17 +9,17 @@ import { useBridgeAccount } from '@/components/bridge/useBridgeAccount';
 
 const ROLES: { id: BridgeRole; icon: LucideIcon; title: string; points: string[] }[] = [
   { id: 'teacher', icon: GraduationCap, title: 'للمعلم', points: ['انشر واجباً أو امتحاناً لعدة شعب بضغطة', 'ملاحظات وإشادات تصل للطالب وأهله', 'دردشة لكل صف ومتابعة نشاطه'] },
-  { id: 'parent', icon: Users, title: 'لولي الأمر', points: ['واجبات ابنك ومواعيد تسليمها', 'ملاحظات المعلمين أولاً بأول', 'تواصل مباشر مع المعلم في دردشة الصف'] },
+  { id: 'parent', icon: Users, title: 'لولي الأمر', points: ['اربط حساب ابنك برمز من حسابه', 'أسبوعه وواجباته وحالة تسليمها وملاحظات معلميه', 'رسائل خاصة مع معلميه وتقرير أسبوعي كل جمعة'] },
   { id: 'student', icon: UserRound, title: 'للطالب', points: ['واجباتك مرتبة حسب الأقرب', 'روابط الامتحانات الإلكترونية جاهزة', 'دردشة صفك مع زملائك ومعلميك'] },
 ];
 
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: BookOpenCheck, title: 'واجبات بمواعيد', text: 'كل واجب بموعد تسليم واضح وعدّاد للأيام الباقية، مع الصور والروابط.' },
   { icon: NotebookPen, title: 'ملاحظات ثلاثة أنواع', text: 'إشادة وملاحظة وتنبيه، تصل للطالب نفسه ولولي أمره.' },
-  { icon: MessageCircle, title: 'دردشة حية للصف', text: 'رسائل وصور فورية بين المعلمين والطلاب وأولياء الأمور لكل شعبة.' },
+  { icon: MessageCircle, title: 'دردشة الصف ورسائل خاصة', text: 'دردشة حية لكل شعبة، ورسائل خاصة بين المعلم وولي الأمر لا يراها غيرهما.' },
   { icon: CalendarClock, title: 'لوحة اليوم', text: 'الأقرب موعداً، وآخر الرسائل، وآخر الملاحظات في صفحة واحدة.' },
   { icon: BellRing, title: 'من العقل الموسوعي للصف', text: 'الامتحانات وأوراق العمل المولّدة من الكتب تُرسل للصف مباشرة.' },
-  { icon: ShieldCheck, title: 'خصوصية الصف', text: 'لا يرى أحد إلا صفه: الصلاحيات مطبّقة في قاعدة البيانات نفسها.' },
+  { icon: ShieldCheck, title: 'ربط آمن لولي الأمر', text: 'لا يرى ولي الأمر إلا ابنه الذي أعطاه رمز الربط، والصلاحيات مطبّقة في قاعدة البيانات نفسها.' },
 ];
 
 export default function BridgeHome() {
@@ -42,10 +42,10 @@ export default function BridgeHome() {
           <div className="grid gap-3 sm:grid-cols-3">
             {mine.map((r) => {
               const R = ROLES.find((x) => x.id === r)!;
-              const sub = r === 'teacher' ? account!.teacher!.school_name : r === 'parent' ? `${account!.parent!.student_name} · ${account!.parent!.grade} (${account!.parent!.section})` : `${account!.student!.grade} (${account!.student!.section})`;
+              const sub = r === 'teacher' ? account!.teacher!.school_name : r === 'parent' ? (account!.children.length ? `ولي أمر ${account!.children.map((c) => c.name).join('، ')}` : 'اربط حساب ابنك') : `${account!.student!.grade} (${account!.student!.section})`;
               return (
                 <Link key={r} to={ROLE_HOME[r]} className="group flex items-center gap-4 rounded-3xl bg-gradient-to-br from-brand-from to-brand-to p-5 text-primary-foreground shadow-lg transition-transform hover:-translate-y-0.5">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/30"><R.icon className="h-6 w-6" /></span>
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-foreground/15 ring-1 ring-primary-foreground/30"><R.icon className="h-6 w-6" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-black">ادخل كـ{ROLE_LABEL[r]}</span>
                     <span className="block truncate text-sm opacity-90">{sub}</span>

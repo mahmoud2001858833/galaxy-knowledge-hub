@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BarChart3, BookOpenCheck, GraduationCap, Home, MessageCircle, NotebookPen, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpenCheck, FileBarChart, GraduationCap, Home, Mail, MessageCircle, NotebookPen, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { PageHeader, PageShell } from '@/components/layout/PageShell';
 import { cn } from '@/lib/utils';
+import { ConfirmProvider } from './Confirm';
 import { ROLE_HOME, ROLE_LABEL, type BridgeRole } from './model';
 import type { BridgeAccount } from './useBridgeAccount';
 
-export type BridgeTab = 'home' | 'assignments' | 'notes' | 'chat' | 'insights';
+export type BridgeTab = 'home' | 'assignments' | 'notes' | 'chat' | 'insights' | 'messages' | 'reports';
 
 const TABS: Record<BridgeRole, { id: BridgeTab; label: string; icon: LucideIcon; to: string }[]> = {
   teacher: [
@@ -14,13 +15,16 @@ const TABS: Record<BridgeRole, { id: BridgeTab; label: string; icon: LucideIcon;
     { id: 'assignments', label: 'الواجبات', icon: BookOpenCheck, to: '/teacher/assignments' },
     { id: 'notes', label: 'الملاحظات', icon: NotebookPen, to: '/teacher/notes' },
     { id: 'chat', label: 'دردشة الصف', icon: MessageCircle, to: '/teacher/chat' },
+    { id: 'messages', label: 'رسائل خاصة', icon: Mail, to: '/teacher/messages' },
     { id: 'insights', label: 'المتابعة', icon: BarChart3, to: '/teacher/statistics' },
   ],
   parent: [
     { id: 'home', label: 'الرئيسية', icon: Home, to: '/parent-dashboard' },
     { id: 'assignments', label: 'الواجبات', icon: BookOpenCheck, to: '/parent/assignments' },
     { id: 'notes', label: 'ملاحظات المعلمين', icon: NotebookPen, to: '/parent/notes' },
+    { id: 'messages', label: 'راسل المعلم', icon: Mail, to: '/parent/messages' },
     { id: 'chat', label: 'دردشة الصف', icon: MessageCircle, to: '/parent/chat' },
+    { id: 'reports', label: 'التقارير', icon: FileBarChart, to: '/parent/reports' },
   ],
   student: [
     { id: 'home', label: 'الرئيسية', icon: Home, to: '/student-dashboard' },
@@ -34,7 +38,7 @@ const ROLE_ICON: Record<BridgeRole, LucideIcon> = { teacher: GraduationCap, pare
 
 function subtitle(role: BridgeRole, a: BridgeAccount): string {
   if (role === 'teacher' && a.teacher) return `${a.teacher.teacher_name} · ${a.teacher.subject_taught} · ${a.teacher.school_name}`;
-  if (role === 'parent' && a.parent) return `ولي أمر ${a.parent.student_name} · ${a.parent.grade} (${a.parent.section}) · ${a.parent.school_name}`;
+  if (role === 'parent' && a.parent) return a.children.length ? `${a.parent.parent_name} · ولي أمر ${a.children.map((c) => c.name).join('، ')}` : a.parent.parent_name;
   if (role === 'student' && a.student) return `${a.student.student_name} · ${a.student.grade} (${a.student.section}) · ${a.student.school_name}`;
   return '';
 }
@@ -79,7 +83,7 @@ export function BridgeLayout({ role, tab, account, toolbar, children }: {
           {TABS[role].map(({ id, label, icon: Icon, to }) => (
             <NavLink
               key={id}
-              to={to}
+              to={role === 'parent' && account.child ? `${to}?child=${account.child.student_user_id}` : to}
               className={cn('inline-flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-all',
                 id === tab
                   ? 'border-transparent bg-gradient-to-br from-brand-from to-brand-to text-primary-foreground shadow-md shadow-brand-to/20'
@@ -92,7 +96,7 @@ export function BridgeLayout({ role, tab, account, toolbar, children }: {
         {toolbar}
       </div>
 
-      {children}
+      <ConfirmProvider>{children}</ConfirmProvider>
     </PageShell>
   );
 }

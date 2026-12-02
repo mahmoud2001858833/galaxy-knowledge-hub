@@ -16,6 +16,7 @@ import { IDEA_COMPETITION } from '@/config/ideaCompetition';
 import { openAccessibilityModal } from '@/components/accessibility/AccessibilityPanel';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import PlatformVideosModal from '@/components/videos/PlatformVideosModal';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 interface UserProfile {
   id?: string;
@@ -298,6 +299,8 @@ const Navbar = () => {
 
           <ThemeToggle />
 
+          {user && <NotificationBell userId={user.id} />}
+
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -430,6 +433,8 @@ const Navbar = () => {
           </button>
           
           <ThemeToggle />
+
+          {user && <NotificationBell userId={user.id} />}
 
           <Sheet>
             <SheetTrigger asChild>

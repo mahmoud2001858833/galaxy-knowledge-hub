@@ -11,7 +11,10 @@ export interface TeacherRow {
   id: string; user_id: string; teacher_name: string; school_name: string; subject_taught: string;
   homeroom_class: string; grades_sections: unknown;
 }
-export interface ParentRow { id: string; user_id: string; parent_name: string; student_name: string; grade: string; section: string; school_name: string }
+export interface ParentRow { id: string; user_id: string; parent_name: string; student_name: string; grade: string; section: string; school_name: string; weekly_email?: boolean }
+
+/** A child linked to the signed-in parent by the child's code (my_children()). The class is null until the child registers one. */
+export interface Child { student_user_id: string; name: string; grade: string | null; section: string | null; school_name: string | null; linked_at: string }
 export interface StudentRow { id: string; user_id: string; student_name: string; grade: string; section: string; school_name: string }
 
 export interface Assignment {
@@ -138,3 +141,40 @@ export function dueTone(due: string | null) {
   if (n <= 1) return 'border-warning/30 bg-warning/10 text-warning';
   return 'border-success/30 bg-success/10 text-success';
 }
+
+// ---------- Phase 3: links, private messages, homework status, weekly reports ----------
+export interface LinkedParent { parent_user_id: string; name: string; linked_at: string }
+export interface LinkCode { code: string; expires_at: string }
+
+export interface ChildTeacher { teacher_id: string; teacher_user_id: string; teacher_name: string; subject: string; homeroom: boolean }
+export interface ClassParent { parent_user_id: string; parent_name: string; student_user_id: string; student_name: string; grade: string; section: string }
+
+export interface Conversation {
+  id: string; my_role: 'teacher' | 'parent'; other_user_id: string; other_name: string; other_subject: string | null;
+  student_user_id: string; student_name: string; last_message_at: string | null; last_body: string | null; last_sender: string | null; unread: number;
+}
+export interface DirectMessage { id: number; conversation_id: string; sender_id: string; body: string; image_url: string | null; created_at: string; read_at: string | null }
+
+export interface AssignmentCounts { assignment_id: string; class_size: number; done: number; confirmed: number }
+export interface RosterRow { student_user_id: string; student_name: string; done_at: string | null; confirmed_at: string | null }
+export interface AssignmentState { done_at: string; confirmed_at: string | null }
+/** Kinds a student can mark as done (exams and announcements are not handed in here). */
+export const TRACKED_KINDS = new Set(['homework', 'worksheet', 'project']);
+
+export interface WeeklyData {
+  name: string; from: string; to: string; activities: number; active_days: number; minutes: number; graded: number;
+  acc: number | null; prev_acc: number | null; prev_activities: number;
+  subjects: { subject: string; n: number; g: number; acc: number | null }[];
+  exams: { title: string; pct: number | null }[];
+  assignments: { due: number; done: number } | null;
+  notes: { kind: string; teacher: string; text: string }[];
+  alerts: { kind: string; severity: string; details: Record<string, unknown> }[];
+}
+export interface WeeklyReport { id: number; student_user_id: string; week_start: string; week_end: string; data: WeeklyData; created_at: string; emailed_at: string | null }
+
+export const LINK_ERRORS: Record<string, string> = {
+  invalid: 'الرمز غير صحيح أو انتهت صلاحيته. اطلب من ابنك رمزاً جديداً.',
+  rate_limited: 'محاولات كثيرة. انتظر ساعة ثم أعد المحاولة.',
+  self: 'هذا رمز حسابك أنت. أدخله من حساب ولي الأمر.',
+  too_many: 'وصلت للحد الأعلى من الأبناء المرتبطين.',
+};

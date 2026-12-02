@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addDays, alertText, ammanToday, heatmap, rankOf, recommendations, streak, subjectStats, unitStats, weeklySeries,
+  addDays, alertText, ammanToday, heatmap, rankOf, recommendations, streak, subjectStats, unitStats, weekSummary, weeklySeries,
   type DailyRow, type UnitRow,
 } from '../../src/lib/learning/growth.ts';
 
@@ -83,4 +83,16 @@ test('rank from real score', () => {
 
 test('Amman date', () => {
   assert.equal(ammanToday(new Date('2026-12-03T22:30:00Z')), '2026-12-04');
+});
+
+test('week summary: this week against the one before', () => {
+  const w = weekSummary([row(T, 'x', 3, 2, 1, 120), row(T, 'y', 1), row(addDays(T, -6), 'x', 2, 2, 2), row(addDays(T, -7), 'x', 5, 4, 4), row(addDays(T, -20), 'x', 9)], T);
+  assert.deepEqual([w.activities, w.activeDays, w.minutes, w.g, w.acc], [6, 2, 2, 4, 75]);
+  assert.deepEqual([w.prevActivities, w.prevAcc], [5, 100]);
+});
+
+test('missed homework wording', () => {
+  const a = { kind: 'missed_assignments' as const, severity: 'warning' as const, details: { missed: 3 }, since: T };
+  assert.match(alertText(a, 'adult'), /^3 واجبات/);
+  assert.match(alertText(a, 'student'), /أنجزته/);
 });

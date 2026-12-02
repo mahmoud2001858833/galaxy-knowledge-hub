@@ -1279,6 +1279,10 @@ const router = createBrowserRouter([
         element: <AuthGuard><BridgeSpace role="teacher" tab="chat" /></AuthGuard>,
       },
       {
+        path: 'teacher/messages',
+        element: <AuthGuard><BridgeSpace role="teacher" tab="messages" /></AuthGuard>,
+      },
+      {
         path: 'parent-registration',
         element: <AuthGuard><BridgeJoin role="parent" /></AuthGuard>,
       },
@@ -1297,6 +1301,14 @@ const router = createBrowserRouter([
       {
         path: 'parent/chat',
         element: <AuthGuard><BridgeSpace role="parent" tab="chat" /></AuthGuard>,
+      },
+      {
+        path: 'parent/messages',
+        element: <AuthGuard><BridgeSpace role="parent" tab="messages" /></AuthGuard>,
+      },
+      {
+        path: 'parent/reports',
+        element: <AuthGuard><BridgeSpace role="parent" tab="reports" /></AuthGuard>,
       },
       {
         path: 'student-registration',

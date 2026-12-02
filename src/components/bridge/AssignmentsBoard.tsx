@@ -2,17 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenCheck, CalendarClock, ExternalLink, ImagePlus, Link2, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { createAssignment, deleteAssignments, listAssignments } from './api';
+import { assignmentCounts, assignmentStates, createAssignment, deleteAssignments, listAssignments } from './api';
 import { EmptyState, Panel, SkeletonRows } from './BridgeLayout';
+import { useConfirm } from './Confirm';
+import { ParentStatusBadge, StudentDoneButton, TeacherProgress } from './HomeworkStatus';
 import {
   ASSIGNMENT_KINDS, classKey, classLabel, daysUntil, dueText, dueTone, fmtDate, groupAssignments, kindLabel, splitLinks,
-  type Assignment, type AssignmentGroup, type BridgeRole, type ClassRef,
+  TRACKED_KINDS, type Assignment, type AssignmentCounts, type AssignmentGroup, type AssignmentState, type BridgeRole, type ClassRef,
 } from './model';
 import type { BridgeAccount } from './useBridgeAccount';
 
 type Filter = 'current' | 'past' | 'all';
 
-export function AssignmentCard({ g, canDelete, onDelete }: { g: AssignmentGroup; canDelete?: boolean; onDelete?: () => void }) {
+export function AssignmentCard({ g, canDelete, onDelete, extra }: { g: AssignmentGroup; canDelete?: boolean; onDelete?: () => void; extra?: React.ReactNode }) {
   const a = g.head;
   return (
     <article className="group rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/40">
@@ -38,6 +40,7 @@ export function AssignmentCard({ g, canDelete, onDelete }: { g: AssignmentGroup;
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span>{fmtDate(a.created_at)}{a.due_date ? ` · التسليم ${fmtDate(a.due_date)}` : ''}</span>
+        {extra}
         {a.link_url && (
           <a href={a.link_url} target="_blank" rel="noopener noreferrer" className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
             <ExternalLink className="h-3.5 w-3.5" /> افتح الرابط
@@ -160,9 +163,31 @@ export function AssignmentsBoard({ role, account, activeClass }: { role: BridgeR
   const [filter, setFilter] = useState<Filter>('current');
   const [composing, setComposing] = useState(() => role === 'teacher' && new URLSearchParams(window.location.search).has('new'));
   const isTeacher = role === 'teacher';
+  const confirm = useConfirm();
+
+  const [states, setStates] = useState<Map<string, AssignmentState>>(new Map());
+  const [counts, setCounts] = useState<Map<string, AssignmentCounts>>(new Map());
+  // whose homework: the student themself, or the child a parent is looking at
+  const studentId = role === 'student' ? account.userId : role === 'parent' ? account.child?.student_user_id ?? null : null;
 
   const load = () => listAssignments(role, account).then(setRows).catch((e) => { toast.error(String(e.message)); setRows([]); });
   useEffect(() => { void load(); }, [role, account]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadStatus = () => {
+    const ids = (rows ?? []).filter((r) => TRACKED_KINDS.has(r.kind)).map((r) => r.id);
+    if (isTeacher) assignmentCounts(ids).then(setCounts).catch(() => {});
+    else if (studentId) assignmentStates(studentId, ids).then(setStates).catch(() => {});
+  };
+  useEffect(loadStatus, [rows, studentId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const statusFor = (g: AssignmentGroup) => {
+    if (!TRACKED_KINDS.has(g.head.kind)) return null;
+    if (isTeacher) return <TeacherProgress group={g} counts={counts} onChanged={loadStatus} />;
+    const id = g.head.id;
+    if (role === 'student') return <StudentDoneButton assignmentId={id} studentId={account.userId} state={states.get(id)}
+      onChange={(st) => setStates((m) => { const n = new Map(m); if (st) n.set(id, st); else n.delete(id); return n; })} />;
+    return <ParentStatusBadge state={states.get(id)} due={g.head.due_date} />;
+  };
 
   const groups = useMemo(() => {
     let gs = groupAssignments(rows ?? []);
@@ -181,7 +206,7 @@ export function AssignmentsBoard({ role, account, activeClass }: { role: BridgeR
   }, [rows, filter, activeClass]);
 
   async function remove(g: AssignmentGroup) {
-    if (!window.confirm(`حذف «${g.head.assignment_name}»${g.rows.length > 1 ? ` من ${g.rows.length} صفوف` : ''}؟`)) return;
+    if (!(await confirm({ title: `حذف «${g.head.assignment_name}»؟`, text: g.rows.length > 1 ? `بينحذف من ${g.rows.length} صفوف، ومعه حالة التسليم لكل طالب.` : 'بينحذف من صفحات الطلاب وأولياء الأمور.' }))) return;
     try { await deleteAssignments(g.rows.map((r) => r.id)); setRows((rs) => rs?.filter((r) => !g.rows.includes(r)) ?? rs); toast.success('حُذف'); }
     catch (e) { toast.error(String((e as Error).message)); }
   }
@@ -221,7 +246,7 @@ export function AssignmentsBoard({ role, account, activeClass }: { role: BridgeR
             text={isTeacher ? 'انشر أول واجب أو إعلان لصفوفك من الزر بالأعلى.' : 'أول ما ينشر المعلم واجباً بيظهر هون مع موعد التسليم.'} />
         ) : (
           <div className="grid gap-3 xl:grid-cols-2">
-            {groups.map((g) => <AssignmentCard key={g.key} g={g} canDelete={isTeacher} onDelete={() => remove(g)} />)}
+            {groups.map((g) => <AssignmentCard key={g.key} g={g} canDelete={isTeacher} onDelete={() => remove(g)} extra={statusFor(g)} />)}
           </div>
         )}
       </Panel>

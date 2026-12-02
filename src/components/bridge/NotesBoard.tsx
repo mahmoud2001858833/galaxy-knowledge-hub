@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, NotebookPen, Plus, Trash2, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { createNote, deleteNote, listNotes, listRoster } from './api';
 import { EmptyState, Panel, SkeletonRows } from './BridgeLayout';
+import { useConfirm } from './Confirm';
 import {
   classKey, classLabel, classString, fmtDate, NOTE_KINDS, noteKind, parseClass, type BridgeRole, type ClassRef, type Note, type StudentRow,
 } from './model';
@@ -38,23 +40,22 @@ function Composer({ account, roster, defaultClass, onDone, onCancel }: {
 }) {
   const classes = account.teacher!.classes;
   const [cls, setCls] = useState<string>(defaultClass ? classKey(defaultClass) : classes[0] ? classKey(classes[0]) : '');
-  const [student, setStudent] = useState('');
-  const [parent, setParent] = useState('');
+  const [studentId, setStudentId] = useState('');
   const [kind, setKind] = useState('general');
   const [desc, setDesc] = useState('');
   const [busy, setBusy] = useState(false);
   const chosen = classes.find((c) => classKey(c) === cls) ?? null;
   const inClass = roster.filter((s) => chosen && classString(s) === classString(chosen));
+  const student = inClass.find((s) => s.user_id === studentId) ?? null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!chosen) { toast.message('اختر الصف'); return; }
-    if (!student.trim() || !desc.trim()) { toast.message('اكتب اسم الطالب والملاحظة'); return; }
-    const match = inClass.find((s) => s.student_name.trim() === student.trim());
+    if (!chosen || !student) { toast.message('اختر الطالب'); return; }
+    if (!desc.trim()) { toast.message('اكتب الملاحظة'); return; }
     setBusy(true);
     try {
-      await createNote(account, { cls: chosen, student_name: student, student_user_id: match?.user_id ?? null, parent_name: parent, kind, description: desc });
-      toast.success(match ? 'وصلت للطالب وولي أمره' : 'حُفظت — بتوصل لولي الأمر المسجّل بنفس اسم الطالب');
+      await createNote(account, { cls: chosen, student_name: student.student_name, student_user_id: student.user_id, parent_name: '', kind, description: desc });
+      toast.success('وصلت للطالب ولأولياء أمره المرتبطين');
       onDone();
     } catch (err) {
       toast.error(String((err as Error).message).slice(0, 140));
@@ -74,30 +75,31 @@ function Composer({ account, roster, defaultClass, onDone, onCancel }: {
           </button>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-xs font-semibold text-muted-foreground">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="text-xs font-semibold text-muted-foreground">
           الصف
-          <select value={cls} onChange={(e) => { setCls(e.target.value); setStudent(''); }} className={cn(input, 'mt-1.5')}>
-            {classes.map((c) => <option key={classKey(c)} value={classKey(c)}>{classLabel(c)}</option>)}
-          </select>
-        </label>
-        <label className="block text-xs font-semibold text-muted-foreground">
+          <Select value={cls} onValueChange={(v) => { setCls(v); setStudentId(''); }}>
+            <SelectTrigger className="mt-1.5 rounded-xl" aria-label="الصف"><SelectValue /></SelectTrigger>
+            <SelectContent dir="rtl">{classes.map((c) => <SelectItem key={classKey(c)} value={classKey(c)}>{classLabel(c)}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="text-xs font-semibold text-muted-foreground">
           الطالب
-          <input list="bridge-roster" value={student} onChange={(e) => setStudent(e.target.value)} placeholder={inClass.length ? 'اختر أو اكتب الاسم' : 'اسم الطالب'} className={cn(input, 'mt-1.5')} />
-          <datalist id="bridge-roster">{inClass.map((s) => <option key={s.id} value={s.student_name} />)}</datalist>
-        </label>
-        <label className="block text-xs font-semibold text-muted-foreground">
-          ولي الأمر (اختياري)
-          <input value={parent} onChange={(e) => setParent(e.target.value)} placeholder="اسم ولي الأمر" className={cn(input, 'mt-1.5')} />
-        </label>
+          <Select value={studentId} onValueChange={setStudentId} disabled={!inClass.length}>
+            <SelectTrigger className="mt-1.5 rounded-xl" aria-label="الطالب"><SelectValue placeholder={inClass.length ? 'اختر الطالب' : 'لا طلاب مسجّلين'} /></SelectTrigger>
+            <SelectContent dir="rtl">{inClass.map((s) => <SelectItem key={s.user_id} value={s.user_id}>{s.student_name}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
       </div>
-      {inClass.length > 0 && (
-        <p className="text-xs text-muted-foreground">مسجّل بهذا الصف {inClass.length} {inClass.length === 1 ? 'طالب' : 'طلاب'} — لما تختار اسمه من القائمة بتوصله الملاحظة على حسابه.</p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        {inClass.length
+          ? `مسجّل بهذا الصف ${inClass.length} ${inClass.length === 1 ? 'طالب' : 'طلاب'}. الملاحظة تصل للطالب على حسابه، ولكل ولي أمر ربطه الطالب برمزه.`
+          : 'لم يسجّل أي طالب من هذا الصف في جسر التواصل بعد. اطلب منهم التسجيل بصفهم وشعبتهم.'}
+      </p>
       <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} placeholder="الملاحظة أو التوجيه…" className={cn(input, 'resize-y leading-relaxed')} />
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground">إلغاء</button>
-        <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-from to-brand-to px-5 py-2 text-sm font-bold text-primary-foreground shadow disabled:opacity-60">
+        <button type="submit" disabled={busy || !student} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-from to-brand-to px-5 py-2 text-sm font-bold text-primary-foreground shadow disabled:opacity-60">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} أرسل الملاحظة
         </button>
       </div>
@@ -111,6 +113,7 @@ export function NotesBoard({ role, account, activeClass }: { role: BridgeRole; a
   const [kind, setKind] = useState<string>('all');
   const [composing, setComposing] = useState(() => role === 'teacher' && new URLSearchParams(window.location.search).has('new'));
   const isTeacher = role === 'teacher';
+  const confirm = useConfirm();
 
   const load = () => listNotes(role, account).then(setRows).catch((e) => { toast.error(String(e.message)); setRows([]); });
   useEffect(() => {
@@ -122,7 +125,7 @@ export function NotesBoard({ role, account, activeClass }: { role: BridgeRole; a
     (kind === 'all' || n.kind === kind) && (!activeClass || n.class_section === classString(activeClass))), [rows, kind, activeClass]);
 
   async function remove(n: Note) {
-    if (!window.confirm('حذف الملاحظة؟')) return;
+    if (!(await confirm({ title: 'حذف الملاحظة؟', text: 'بتنحذف من صفحة الطالب وولي أمره.' }))) return;
     try { await deleteNote(n.id); setRows((rs) => rs?.filter((r) => r.id !== n.id) ?? rs); toast.success('حُذفت'); }
     catch (e) { toast.error(String((e as Error).message)); }
   }
@@ -144,7 +147,7 @@ export function NotesBoard({ role, account, activeClass }: { role: BridgeRole; a
       )}
 
       <Panel
-        title={isTeacher ? 'ملاحظاتي' : role === 'parent' ? `ملاحظات المعلمين عن ${account.parent?.student_name ?? ''}` : 'ملاحظات المعلمين لك'}
+        title={isTeacher ? 'ملاحظاتي' : role === 'parent' ? `ملاحظات المعلمين عن ${account.child?.name ?? ''}` : 'ملاحظات المعلمين لك'}
         action={(
           <div className="flex rounded-full border border-border bg-background p-0.5 text-xs">
             {[{ id: 'all', label: 'الكل' }, ...NOTE_KINDS].map((k) => (

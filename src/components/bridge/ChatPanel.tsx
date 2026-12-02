@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { deleteMessage, listMessages, sendMessage } from './api';
 import { EmptyState } from './BridgeLayout';
+import { useConfirm } from './Confirm';
 import { classLabel, fmtDate, fmtTime, splitLinks, type BridgeRole, type ChatMessage, type ClassRef } from './model';
 
 const ROLE_BADGE: Record<string, { label: string; tone: string }> = {
@@ -17,6 +18,7 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
 const initials = (name: string) => name.replace(/^أ\.\s*/, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(' ');
 
 export function ChatPanel({ role, cls, school, userId, username }: { role: BridgeRole; cls: ClassRef; school: string; userId: string; username: string }) {
+  const confirm = useConfirm();
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState<File | null>(null);
@@ -82,7 +84,7 @@ export function ChatPanel({ role, cls, school, userId, username }: { role: Bridg
   }
 
   async function remove(m: ChatMessage) {
-    if (!window.confirm('حذف الرسالة؟')) return;
+    if (!(await confirm({ title: 'حذف الرسالة؟' }))) return;
     try { await deleteMessage(m.id); setMsgs((list) => list?.filter((x) => x.id !== m.id) ?? list); }
     catch (e) { toast.error(String((e as Error).message)); }
   }

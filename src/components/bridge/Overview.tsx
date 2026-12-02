@@ -7,6 +7,7 @@ import { listAssignments, listNotes, listRoster, ownClass } from './api';
 import { AssignmentCard } from './AssignmentsBoard';
 import { EmptyState, Panel, SkeletonRows } from './BridgeLayout';
 import { NoteCard } from './NotesBoard';
+import { StudentParentLinkCard } from './ParentLink';
 import {
   classKey, classLabel, classString, daysUntil, groupAssignments, relTime, type Assignment, type BridgeRole, type ChatMessage, type ClassRef, type Note,
 } from './model';
@@ -80,7 +81,7 @@ export function Overview({ role, account, activeClass }: { role: BridgeRole; acc
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-from to-brand-to p-6 text-primary-foreground shadow-lg">
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm opacity-85">{role === 'parent' ? `متابعة ${account.parent!.student_name}` : 'أهلاً بك'}</p>
+            <p className="text-sm opacity-85">أهلاً بك</p>
             <h2 className="mt-1 text-2xl font-black">{isTeacher ? `أهلاً أ. ${firstName}` : `أهلاً ${firstName}`}</h2>
             <p className="mt-1 text-sm opacity-90">
               {assignments === null ? '…' : upcoming.length
@@ -90,12 +91,12 @@ export function Overview({ role, account, activeClass }: { role: BridgeRole; acc
           </div>
           {isTeacher ? (
             <div className="flex flex-wrap gap-2">
-              <Link to={`${base}/assignments?new=1`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-primary shadow hover:bg-white/90"><FilePlus2 className="h-4 w-4" /> واجب جديد</Link>
-              <Link to={`${base}/notes?new=1`} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25"><NotebookPen className="h-4 w-4" /> ملاحظة</Link>
-              <Link to="/exam-creator" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25"><Sparkles className="h-4 w-4" /> أنشئ امتحاناً</Link>
+              <Link to={`${base}/assignments?new=1`} className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground px-4 py-2 text-sm font-bold text-primary shadow hover:bg-primary-foreground/90"><FilePlus2 className="h-4 w-4" /> واجب جديد</Link>
+              <Link to={`${base}/notes?new=1`} className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-4 py-2 text-sm font-semibold ring-1 ring-primary-foreground/30 hover:bg-primary-foreground/25"><NotebookPen className="h-4 w-4" /> ملاحظة</Link>
+              <Link to="/exam-creator" className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-4 py-2 text-sm font-semibold ring-1 ring-primary-foreground/30 hover:bg-primary-foreground/25"><Sparkles className="h-4 w-4" /> أنشئ امتحاناً</Link>
             </div>
           ) : (
-            <Link to={`${base}/chat`} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-primary shadow hover:bg-white/90"><MessageCircle className="h-4 w-4" /> دردشة الصف</Link>
+            <Link to={`${base}/chat`} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary-foreground px-4 py-2 text-sm font-bold text-primary shadow hover:bg-primary-foreground/90"><MessageCircle className="h-4 w-4" /> دردشة الصف</Link>
           )}
         </div>
       </section>
@@ -110,7 +111,7 @@ export function Overview({ role, account, activeClass }: { role: BridgeRole; acc
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <Panel className="lg:col-span-3" title={<span className="inline-flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" />الواجبات القادمة</span>} action={<SeeAll to={`${base}/assignments`} />}>
+        <Panel className="min-w-0 lg:col-span-3" title={<span className="inline-flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" />الواجبات القادمة</span>} action={<SeeAll to={`${base}/assignments`} />}>
           {assignments === null ? <SkeletonRows n={2} /> : upcoming.length === 0 ? (
             <EmptyState icon={BookOpenCheck} title="ما في مواعيد قادمة" text={isTeacher ? 'الواجبات اللي إلها موعد تسليم بتظهر هون مرتبة حسب الأقرب.' : 'استمتع بوقتك، أو راجع دروسك على المنصة.'} />
           ) : (
@@ -118,7 +119,8 @@ export function Overview({ role, account, activeClass }: { role: BridgeRole; acc
           )}
         </Panel>
 
-        <div className="space-y-5 lg:col-span-2">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          {role === 'student' && <StudentParentLinkCard userId={account.userId} />}
           <Panel title={<span className="inline-flex items-center gap-2"><MessageCircle className="h-4 w-4 text-primary" />آخر الرسائل</span>} action={<SeeAll to={`${base}/chat`} />}>
             {chat === null ? <SkeletonRows n={2} /> : chat.length === 0 ? (
               <p className="text-sm text-muted-foreground">ما في رسائل بعد.</p>

@@ -8,7 +8,6 @@ import './index.css';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
-import { NotificationProvider } from "@/components/NotificationProvider";
 import { ScreenRecorder } from "@/components/screenWatch/ScreenRecorder";
 import { offlineCacheService } from "@/services/offlineCacheService";
 
@@ -30,12 +29,10 @@ root.render(
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
-          <NotificationProvider>
-            <App />
-            <Toaster />
-            <ScreenRecorder />
-            <SonnerToaster richColors closeButton position="top-center" />
-          </NotificationProvider>
+          <App />
+          <Toaster />
+          <ScreenRecorder />
+          <SonnerToaster richColors closeButton position="top-center" />
         </LanguageProvider>
       </QueryClientProvider>
     </HelmetProvider>

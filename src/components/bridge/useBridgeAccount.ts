@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { parseClasses, type ClassRef, type ParentRow, type StudentRow, type TeacherRow } from './model';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { parseClasses, type Child, type ClassRef, type ParentRow, type StudentRow, type TeacherRow } from './model';
+
+const db = supabase as unknown as SupabaseClient;
 
 export interface BridgeAccount {
   userId: string;
   teacher: (TeacherRow & { classes: ClassRef[] }) | null;
   parent: ParentRow | null;
   student: StudentRow | null;
+  /** Children linked to this parent by code (empty unless the user is a parent). */
+  children: Child[];
+  /** The child the parent space is showing; set by BridgeSpace from ?child=. */
+  child: Child | null;
 }
 
 interface LegacyStudentProfile { studentName?: string; grade?: string; section?: string; schoolName?: string }
@@ -39,11 +46,14 @@ export function useBridgeAccount() {
       supabase.from('students').select('*').eq('user_id', user.id).limit(1).maybeSingle(),
     ]);
     const student = (s.data as StudentRow | null) ?? (await adoptLegacyStudent(user.id, user.user_metadata).catch(() => null));
+    const children = p.data ? (((await db.rpc('my_children')).data ?? []) as Child[]) : [];
     setAccount({
       userId: user.id,
       teacher: t.data ? { ...(t.data as TeacherRow), classes: parseClasses(t.data.grades_sections) } : null,
       parent: (p.data as ParentRow | null) ?? null,
       student,
+      children,
+      child: children[0] ?? null,
     });
   }, []);
 

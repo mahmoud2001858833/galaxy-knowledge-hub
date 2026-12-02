@@ -5,7 +5,7 @@ export type EventKind = 'exam_answer' | 'puzzle' | 'sim_quiz' | 'video' | 'revie
 
 export interface DailyRow { d: string; kind: EventKind; subject: string; n: number; g: number; c: number; secs: number }
 export interface UnitRow { subject: string; unit: string; rg: number; rc: number; pg: number; pc: number; last: string }
-export interface AlertRow { kind: 'inactive' | 'accuracy_drop' | 'low_exam'; severity: 'warning' | 'high'; details: Record<string, unknown>; since: string }
+export interface AlertRow { kind: 'inactive' | 'accuracy_drop' | 'low_exam' | 'missed_assignments'; severity: 'warning' | 'high'; details: Record<string, unknown>; since: string }
 export interface ExamRow { title: string; subject: string | null; at: string; score: number; total: number; pending: number }
 export interface RecentRow { kind: EventKind; subject: string | null; unit: string | null; correct: boolean | null; at: string; ref: string | null }
 
@@ -113,6 +113,22 @@ export function heatmap(daily: DailyRow[], today: string, days = 84): { d: strin
   return Array.from({ length: days }, (_, i) => { const d = addDays(today, i - days + 1); return { d, n: m.get(d) ?? 0 }; });
 }
 
+export interface WeekSummary { activities: number; activeDays: number; minutes: number; g: number; acc: number | null; prevActivities: number; prevAcc: number | null }
+
+/** The last 7 days (today included) against the 7 before, for the parent's "this week" card. */
+export function weekSummary(daily: DailyRow[], today: string): WeekSummary {
+  const out: WeekSummary = { activities: 0, activeDays: 0, minutes: 0, g: 0, acc: null, prevActivities: 0, prevAcc: null };
+  const days = new Set<string>();
+  let c = 0, secs = 0, pg = 0, pc = 0;
+  for (const r of daily) {
+    const age = daysBetween(r.d, today);
+    if (age < 0 || age >= 14) continue;
+    if (age < 7) { out.activities += r.n; out.g += r.g; c += r.c; secs += r.secs; if (r.n > 0) days.add(r.d); }
+    else { out.prevActivities += r.n; pg += r.g; pc += r.c; }
+  }
+  return { ...out, activeDays: days.size, minutes: Math.round(secs / 60), acc: pct(c, out.g), prevAcc: pct(pc, pg) };
+}
+
 // ───── التوصيات (حتمية: أضعف الوحدات ← أدوات المنصة) ─────
 const SUBJECT_PAGE: Record<string, string> = {
   'الفيزياء': '/physics', 'الكيمياء': '/chemistry', 'الأحياء': '/biology', 'الرياضيات': '/mathematics',
@@ -162,6 +178,9 @@ export function alertText(a: AlertRow, audience: 'student' | 'adult'): string {
   if (a.kind === 'accuracy_drop') return audience === 'student'
     ? `دقة إجاباتك نزلت من ${d.before}% إلى ${d.recent}% في الأسبوعين الأخيرين. راجع نقاط الضعف أدناه.`
     : `تراجعت الدقة من ${d.before}% إلى ${d.recent}% في الأسبوعين الأخيرين.`;
+  if (a.kind === 'missed_assignments') return audience === 'student'
+    ? `فاتك تسليم ${d.missed} واجبات في الأسبوعين الأخيرين. اضغط «أنجزته» على كل واجب تسلّمه.`
+    : `${d.missed} واجبات لم تُسلَّم في الأسبوعين الأخيرين.`;
   return audience === 'student'
     ? `علامتك في «${d.exam}» كانت ${d.pct}%. راجع أخطاءك فيه مع المساعد.`
     : `علامة ${d.pct}% في امتحان «${d.exam}».`;
