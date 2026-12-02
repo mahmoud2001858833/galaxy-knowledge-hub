@@ -1,3 +1,5 @@
+import type { Level, LevelMix } from "./specTable";
+
 export type QType = "multiple_choice" | "true_false" | "fill_blank" | "short_answer" | "essay";
 
 export const QTYPE_META: { key: QType; label: string; hint: string }[] = [
@@ -67,6 +69,8 @@ export interface ExamQuestion {
   location?: string;
   unit?: string;
   difficulty: "easy" | "medium" | "hard";
+  /** Knowledge level for the specification table (تذكّر/فهم/تطبيق/مستويات عليا). */
+  level?: Level;
   table?: TableData;
   figure?: FigureRef;
 }
@@ -97,6 +101,8 @@ export interface ExamMeta {
   grade: string;
   durationMinutes: number;
   header?: ExamHeader;
+  /** The teacher's planned level percentages (جدول المواصفات); absent = not planned. */
+  levels?: LevelMix;
 }
 
 export interface GeneratedExam {

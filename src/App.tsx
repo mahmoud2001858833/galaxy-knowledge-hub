@@ -207,6 +207,7 @@ const AIConceptMindmapStudioPage = wrap(lazy(() => import("./pages/AIConceptMind
 const LiveInteractiveExam = wrap(lazy(() => import("./pages/LiveInteractiveExam")));
 const ExamCreator = wrap(lazy(() => import("./pages/ExamCreator")));
 const OnlineExam = wrap(lazy(() => import("./pages/OnlineExam")));
+const JoinExam = wrap(lazy(() => import("./pages/JoinExam")));
 const ExamAgent = wrap(lazy(() => import("./pages/ExamAgent")));
 const ApiKeysDeveloperPortal = wrap(lazy(() => import("./pages/ApiKeysDeveloperPortal")));
 const SmartCitySection = wrap(lazy(() => import("./pages/SmartCitySection")));
@@ -637,6 +638,10 @@ const router = createBrowserRouter([
       {
         path: 'exam/:token',
         element: <PublicRoute><OnlineExam /></PublicRoute>,
+      },
+      {
+        path: 'join',
+        element: <PublicRoute><JoinExam /></PublicRoute>,
       },
       {
         path: 'live-exam/:examId',

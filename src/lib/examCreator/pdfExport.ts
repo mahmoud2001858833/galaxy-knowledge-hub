@@ -1,5 +1,6 @@
 import type { ExamQuestion, GeneratedExam, QType } from "./types";
 import { LETTERS, QTYPE_LABEL } from "./types";
+import { buildSpecTable, LEVEL_AR, LEVELS, pct } from "./specTable";
 
 // A4 بدقة 96dpi
 const PAGE_W = 794;
@@ -230,7 +231,24 @@ function keyBlocks(exam: GeneratedExam): Block[] {
       });
     });
   });
-  return blocks;
+  return [...blocks, ...specBlocks(exam)];
+}
+
+/** جدول المواصفات المحقَّق (الوحدات × مستويات المعرفة) يُلحق بنسخة المعلم. */
+function specBlocks(exam: GeneratedExam): Block[] {
+  if (!exam.meta.levels && !exam.questions.some((q) => q.level)) return [];
+  const t = buildSpecTable(exam.questions, exam.meta.levels);
+  const th = `padding:6px 8px;border:1px solid ${LINE};background:${NAVY};color:#fff;font-weight:700;font-size:12px`;
+  const td = `padding:5px 8px;border:1px solid ${LINE};text-align:center;font-size:12.5px`;
+  const cols = [...LEVELS.map((l) => LEVEL_AR[l]), ...(t.hasUnclassified ? ["غير مصنّف"] : []), "المجموع", "النسبة"];
+  const cell = (n: number) => `<td style="${td}">${n || "–"}</td>`;
+  const rows = t.rows.map((r) => `<tr><td style="${td};text-align:right">${esc(r.unit)}</td>${LEVELS.map((l) => cell(r.cells[l])).join("")}${t.hasUnclassified ? cell(r.cells.none) : ""}<td style="${td};font-weight:700">${r.total}</td><td style="${td}">${pct(r.share)}</td></tr>`).join("");
+  const foot = `<tr style="background:#eef3f8;font-weight:700"><td style="${td};text-align:right">المجموع</td>${LEVELS.map((l) => cell(t.totals[l])).join("")}${t.hasUnclassified ? cell(t.totals.none) : ""}<td style="${td}">${t.total}</td><td style="${td}">100%</td></tr>`;
+  const share = `<tr><td style="${td};text-align:right;color:${MUTED}">النسبة المحققة${exam.meta.levels ? " / المخطط لها" : ""}</td>${LEVELS.map((l) => `<td style="${td};color:${MUTED}">${pct(t.levelShare[l].actual)}${t.levelShare[l].planned !== null ? ` / ${pct(t.levelShare[l].planned!)}` : ""}</td>`).join("")}${t.hasUnclassified ? `<td style="${td}"></td>` : ""}<td style="${td}"></td><td style="${td}"></td></tr>`;
+  return [
+    { html: `<div style="font-size:17px;font-weight:800;color:${NAVY};border-bottom:2px solid ${ACCENT};padding-bottom:4px">جدول المواصفات</div>`, keepWithNext: true },
+    { html: `<table style="width:100%;border-collapse:collapse;direction:rtl"><thead><tr><th style="${th};text-align:right">الوحدة</th>${cols.map((c) => `<th style="${th}">${c}</th>`).join("")}</tr></thead><tbody>${rows}${foot}${share}</tbody></table>` },
+  ];
 }
 
 function buildPages(blocks: Block[], root: HTMLElement, pageTitle: string): HTMLElement[] {
@@ -352,16 +370,21 @@ export async function downloadExamPdf(
 
 
 // ───────── طباعة المتصفح الأصلية: PDF متجهي بنص قابل للتحديد ─────────
-export function buildPrintHtml(exam: GeneratedExam, mode: PdfMode): string {
+/** One exam, or several versions (نموذج أ/ب/…) printed back to back, each starting on a new page. */
+export function buildPrintHtml(examOrVersions: GeneratedExam | GeneratedExam[], mode: PdfMode): string {
   NATIVE = true;
   try {
+    const exams = Array.isArray(examOrVersions) ? examOrVersions : [examOrVersions];
+    const exam = exams[0];
     const parts: string[] = [];
     const render = (blocks: Block[], pageBreakBefore: boolean) =>
       blocks.map((b, i) =>
         `<div class="blk${b.keepWithNext ? " keep" : ""}${pageBreakBefore && i === 0 ? " pb" : ""}">${b.html}</div>`).join("");
-    if (mode === "bank") parts.push(render(bankBlocks(exam), false));
-    if (mode === "student" || mode === "both") parts.push(render(studentBlocks(exam), false));
-    if (mode === "key" || mode === "both") parts.push(render(keyBlocks(exam), mode === "both"));
+    exams.forEach((ex, vi) => {
+      if (mode === "bank") parts.push(render(bankBlocks(ex), vi > 0));
+      if (mode === "student" || mode === "both") parts.push(render(studentBlocks(ex), vi > 0));
+      if (mode === "key" || mode === "both") parts.push(render(keyBlocks(ex), mode === "both" || vi > 0));
+    });
     return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>${esc(exam.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -382,7 +405,7 @@ img{max-width:100%}
 }
 
 /** يجب استدعاؤها مباشرة من نقرة المستخدم (قبل أي await) حتى لا تحجب المتصفحات النافذة. */
-export function openPrintWindow(exam: GeneratedExam, mode: PdfMode): boolean {
+export function openPrintWindow(exam: GeneratedExam | GeneratedExam[], mode: PdfMode): boolean {
   const w = window.open("", "_blank");
   if (!w) return false;
   w.document.open();

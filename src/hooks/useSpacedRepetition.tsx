@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { logPractice } from '@/lib/learning/events';
 import { useToast } from '@/hooks/use-toast';
 import { SpacedLesson, SpacedReview, SpacedStats, LessonFormData, REVIEW_INTERVALS, DIFFICULTY_LEVELS } from '@/components/spacedRepetition/types';
 import { addDays, format, isToday, isBefore, startOfDay, subDays } from 'date-fns';
@@ -78,8 +79,8 @@ export const generateDefaultSeedData = (): LocalData => {
       id: 'stat-today',
       user_id: userId,
       date: format(today, 'yyyy-MM-dd'),
-      completed_reviews: 2,
-      streak_days: 5,
+      completed_reviews: 0,
+      streak_days: 0,
       created_at: new Date().toISOString()
     }
   ];
@@ -250,6 +251,12 @@ export const useSpacedRepetition = () => {
           .from('spaced_reviews')
           .update({ is_completed: true, completed_at: now, memory_retention: Math.min(100, 85 + qualityRating * 3) })
           .eq('id', reviewId);
+        const review = reviews.find(r => r.id === reviewId);
+        const lesson = lessons.find(l => l.id === review?.lesson_id);
+        void logPractice([{
+          kind: 'review', subject: lesson?.subject_name, unit: lesson?.lesson_name, item_ref: reviewId,
+          correct: qualityRating >= 3, meta: { quality: qualityRating, review_number: review?.review_number },
+        }]);
       }
 
       const localData = getLocalData();
@@ -340,10 +347,18 @@ export const useSpacedRepetition = () => {
     }).slice(0, 10);
   }, [reviews]);
 
-  // Calculate streak
+  // Streak: consecutive days with at least one completed review, ending today (or yesterday, so it
+  // does not reset before the student has had a chance to review today).
   const calculateStreak = useCallback(() => {
-    const completedToday = reviews.filter(r => r.is_completed && r.completed_at && isToday(new Date(r.completed_at))).length;
-    return Math.max(5, (completedToday > 0 ? 6 : 5));
+    const days = new Set(
+      reviews.filter(r => r.is_completed && r.completed_at)
+        .map(r => format(startOfDay(new Date(r.completed_at!)), 'yyyy-MM-dd')),
+    );
+    let day = startOfDay(new Date());
+    if (!days.has(format(day, 'yyyy-MM-dd'))) day = subDays(day, 1);
+    let streak = 0;
+    while (days.has(format(day, 'yyyy-MM-dd'))) { streak++; day = subDays(day, 1); }
+    return streak;
   }, [reviews]);
 
   return {

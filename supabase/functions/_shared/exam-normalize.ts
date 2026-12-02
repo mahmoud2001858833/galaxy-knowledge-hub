@@ -80,6 +80,8 @@ export function normalizeQuestion(q: any, ctx: NormCtx): any | null {
     unit: String(q.unit ?? "").trim().slice(0, 200),
     difficulty: ["easy", "medium", "hard"].includes(q.difficulty) ? q.difficulty : "medium",
   };
+  // مستوى المعرفة لجدول المواصفات؛ يُترك فارغاً إن لم يصنّفه النموذج بدل التخمين
+  if (["remember", "understand", "apply", "higher"].includes(q.level)) out.level = q.level;
   if (!out.evidence) return drop("no_evidence"); // بلا دليل من الملف = مرفوض
 
   const table = ctx.allowTables ? normTable(q.table) : null;

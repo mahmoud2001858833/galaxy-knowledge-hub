@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Code2,
   Cpu,
+  KeyRound,
   FlaskConical,
   Globe2,
   GraduationCap,
@@ -97,6 +98,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
     path: '/exams',
     icon: ClipboardCheck,
     pages: [
+      { title: 'ادخل امتحاناً', description: 'اكتب الرمز المكوّن من 6 أرقام الذي يعرضه معلمك', path: '/join', icon: KeyRound },
       { title: 'منشئ الامتحانات', description: 'امتحانات بنمط الوزارة من ملفاتك أو من المنهاج', path: '/exam-creator', icon: ClipboardCheck, requiresAuth: true },
       { title: 'الألغاز', description: 'ألغاز في الفيزياء والكيمياء والأحياء والرياضيات مع لوحة صدارة', path: '/subject-puzzles', icon: Puzzle, requiresAuth: true },
       { title: 'المراجعة المتباعدة', description: 'جدول مراجعة يثبّت المعلومة في الذاكرة', path: '/spaced-repetition', icon: Repeat },

@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import type { Progress as RunProgress } from "@/lib/examCreator/batchGenerate";
 import { defaultHeader, shrinkLogo } from "@/lib/examCreator/teacherProfile";
 import { jordanHeaderHtml } from "@/lib/examCreator/pdfExport";
+import { DEFAULT_MIX, LEVEL_AR, LEVEL_PRESETS, LEVELS, levelCounts, type LevelMix } from "@/lib/examCreator/specTable";
 import { MAX_BANK_QUESTIONS, MAX_EXAM_QUESTIONS, QTYPE_META, type CreatorMode, type ExamHeader, type QType } from "@/lib/examCreator/types";
 
 export interface SettingsState {
@@ -27,6 +28,8 @@ export interface SettingsState {
   includeTables: boolean;
   /** تدقيق كل سؤال مقابل الملف (أدق لكنه أبطأ) */
   verify: boolean;
+  /** Level percentages (جدول المواصفات); null = let the AI vary levels freely. */
+  levels: LevelMix | null;
   schoolName: string;
   teacherName: string;
   durationMinutes: number;
@@ -37,7 +40,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   mode: "exam", figureQuestions: 2, tableQuestions: 2,
   counts: { multiple_choice: 6, true_false: 2, fill_blank: 2, short_answer: 0, essay: 0 },
   difficulty: "mixed", language: "auto", distribution: "by_unit", grade: "", subject: "", request: "",
-  includeFigures: true, includeTables: true, verify: true, schoolName: "", teacherName: "", durationMinutes: 45, header: defaultHeader(),
+  includeFigures: true, includeTables: true, verify: true, levels: DEFAULT_MIX, schoolName: "", teacherName: "", durationMinutes: 45, header: defaultHeader(),
 };
 
 const PRESETS: Record<CreatorMode, { label: string; counts: Record<QType, number> }[]> = {
@@ -158,6 +161,8 @@ export default function StepSettings({ s, onChange, canFigures, unitsHaveFigures
           </div>
         </div>
       </Card>
+
+      <LevelsCard levels={s.levels} total={total} disabled={busy} onChange={(v) => set("levels", v)} />
 
       {filesUsed > 1 && (
         <Card className="space-y-3 p-4">
@@ -339,6 +344,45 @@ function HeaderCard({ s, onChange, total }: { s: SettingsState; onChange: (s: Se
           <div className="overflow-hidden rounded-lg border bg-white p-3 text-slate-900" dir="rtl" style={{ fontFamily: "Cairo, Tahoma, sans-serif" }}
             dangerouslySetInnerHTML={{ __html: html }} />
         </div>
+      )}
+    </Card>
+  );
+}
+
+/** جدول المواصفات: نسب مستويات المعرفة، مع معاينة عدد أسئلة كل مستوى. */
+function LevelsCard({ levels, total, disabled, onChange }: { levels: LevelMix | null; total: number; disabled: boolean; onChange: (v: LevelMix | null) => void }) {
+  const on = levels !== null;
+  const mix = levels ?? DEFAULT_MIX;
+  const sum = LEVELS.reduce((a, l) => a + (mix[l] || 0), 0);
+  const counts = levelCounts(total, mix);
+  const setLevel = (l: keyof LevelMix, v: string) => onChange({ ...mix, [l]: Math.max(0, Math.min(100, parseInt(v || "0", 10) || 0)) });
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Label className="text-base">جدول المواصفات: مستويات المعرفة</Label>
+          <p className="text-xs text-muted-foreground">يوزّع الأسئلة على التذكّر والفهم والتطبيق والمستويات العليا، ويُصدَّر الجدول مع الامتحان.</p>
+        </div>
+        <Switch checked={on} disabled={disabled} onCheckedChange={(v) => onChange(v ? DEFAULT_MIX : null)} aria-label="تفعيل جدول المواصفات" />
+      </div>
+      {on && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {LEVEL_PRESETS.map((p) => (
+              <Button key={p.label} size="sm" variant={LEVELS.every((l) => p.mix[l] === mix[l]) ? "default" : "outline"} disabled={disabled} onClick={() => onChange(p.mix)}>{p.label}</Button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {LEVELS.map((l) => (
+              <div key={l} className="space-y-1">
+                <span className="text-xs font-medium">{LEVEL_AR[l]} %</span>
+                <Input type="number" min={0} max={100} value={mix[l]} disabled={disabled} onChange={(e) => setLevel(l, e.target.value)} />
+                <span className="text-[10px] text-muted-foreground">≈ {counts[l]} سؤال</span>
+              </div>
+            ))}
+          </div>
+          {sum !== 100 && <p className="text-xs text-warning">مجموع النسب {sum}%، وستُعامل كنِسَب نسبية.</p>}
+        </>
       )}
     </Card>
   );

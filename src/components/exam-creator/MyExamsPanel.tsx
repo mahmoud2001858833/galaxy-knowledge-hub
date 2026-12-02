@@ -3,17 +3,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { BarChart3, Copy, Database, FolderOpen, Loader2, Trash2 } from "lucide-react";
+import { BarChart3, Copy, Database, FolderOpen, KeyRound, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { listMyExams, setExamActive, type MyExamRow } from "@/lib/examCreator/api";
 import { deleteBank, listMyBanks, type BankRow } from "@/lib/examCreator/history";
 import ExamResultsDialog from "./ExamResultsDialog";
+import JoinCodeDialog from "./JoinCodeDialog";
 
 export default function MyExamsPanel({ onOpenBank }: { onOpenBank?: (id: string) => void }) {
   const { toast } = useToast();
   const [rows, setRows] = useState<MyExamRow[] | null>(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<MyExamRow | null>(null);
+  const [codeFor, setCodeFor] = useState<MyExamRow | null>(null);
   const [banks, setBanks] = useState<BankRow[]>([]);
 
   useEffect(() => {
@@ -61,18 +63,27 @@ export default function MyExamsPanel({ onOpenBank }: { onOpenBank?: (id: string)
             <Badge variant={r.is_active ? "default" : "secondary"}>{r.is_active ? "مفتوح" : "مغلق"}</Badge>
             <label className="flex items-center gap-1 text-xs">
               <Switch checked={r.is_active} onCheckedChange={async (v) => {
-                try { await setExamActive(r.id, v); setRows(rows.map((x) => (x.id === r.id ? { ...x, is_active: v } : x))); }
+                try {
+                  const code = await setExamActive(r.id, v);
+                  setRows(rows.map((x) => (x.id === r.id ? { ...x, is_active: v, join_code: code } : x)));
+                }
                 catch (e: any) { toast({ title: "⚠️ تعذّر التحديث", description: e.message, variant: "destructive" }); }
               }} />
             </label>
             <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/exam/${r.token}`); toast({ title: "✅ تم نسخ الرابط" }); }}>
               <Copy className="ml-1 h-4 w-4" />الرابط
             </Button>
+            {r.is_active && (
+              <Button size="sm" variant="outline" onClick={() => setCodeFor(r)}>
+                <KeyRound className="ml-1 h-4 w-4" />{r.join_code ? <span dir="ltr" className="font-mono">{r.join_code}</span> : "الرمز"}
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setOpen(r)}><BarChart3 className="ml-1 h-4 w-4" />النتائج ({r.submissions})</Button>
           </div>
         </Card>
       ))}
-      {open && <ExamResultsDialog open onClose={() => setOpen(null)} examId={open.id} title={open.title} questions={open.exam.questions} />}
+      {open && <ExamResultsDialog open onClose={() => setOpen(null)} token={open.token} title={open.title} questions={open.exam.questions} />}
+      {codeFor && <JoinCodeDialog open onClose={() => setCodeFor(null)} title={codeFor.title} code={codeFor.join_code} token={codeFor.token} />}
     </div>
   );
 }

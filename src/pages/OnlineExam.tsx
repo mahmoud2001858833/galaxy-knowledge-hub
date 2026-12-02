@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 import { TableView } from "@/components/exam-creator/QuestionPreview";
-import { callFn } from "@/lib/examCreator/api";
+import { callExamFn } from "@/lib/examCreator/api";
 import { LETTERS, QTYPE_LABEL, type QType, type TableData } from "@/lib/examCreator/types";
 
 interface PubQuestion {
@@ -16,10 +16,13 @@ interface PubQuestion {
 }
 interface PubExam {
   title: string; subject?: string; grade?: string; schoolName?: string;
+  /** Signed-in students: the submission joins their growth profile. */
+  signedIn?: boolean; studentName?: string;
   settings: { durationMinutes: number; shuffleQuestions: boolean; shuffleOptions: boolean; requireClass: boolean; instructions: string };
   questions: PubQuestion[];
 }
 interface SubmitResult {
+  recorded?: boolean;
   showResult: "none" | "score" | "score_answers"; score?: number; total?: number; pendingManual?: number;
   review?: { id: number; grade: "correct" | "wrong" | "manual"; correctAnswer: string; explanation: string; yourAnswer: string }[];
 }
@@ -59,8 +62,9 @@ export default function OnlineExam() {
   const key = (s: string) => `exam:${token}:${s}`;
 
   useEffect(() => {
-    callFn<PubExam>("online-exam", { action: "get", token }).then((e) => {
+    callExamFn<PubExam>({ action: "get", token }).then((e) => {
       setExam(e);
+      if (e.studentName) setName((n) => n || e.studentName!);
       const savedName = ss.get(key("name")), st = Number(ss.get(key("start")) || 0);
       if (savedName && st) {
         setName(savedName); setCls(ss.get(key("cls")) ?? ""); startRef.current = st; setStarted(true);
@@ -84,7 +88,7 @@ export default function OnlineExam() {
     if (!exam || submitting) return;
     setSubmitting(true); setSubmitErr("");
     try {
-      const res = await callFn<SubmitResult>("online-exam", {
+      const res = await callExamFn<SubmitResult>({
         action: "submit", token, student: { name: name.trim(), class: cls.trim() },
         answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v])),
         timeTakenSeconds: Math.round((Date.now() - startRef.current) / 1000),
@@ -127,7 +131,7 @@ export default function OnlineExam() {
   };
 
   const shell = (children: React.ReactNode) => (
-    <div className="min-h-screen bg-[#F8FAFC] px-4 py-8 text-right text-slate-900 dark:bg-[#050714] dark:text-white" dir="rtl">
+    <div className="min-h-screen bg-background px-4 py-8 text-right text-foreground" dir="rtl">
       <div className="mx-auto max-w-3xl space-y-5">{children}</div>
     </div>
   );
@@ -140,8 +144,9 @@ export default function OnlineExam() {
     return shell(
       <>
         <Card className="space-y-3 p-8 text-center">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-green-600" />
+          <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
           <h1 className="text-2xl font-bold">تم تسليم إجاباتك</h1>
+          {result.recorded && <p className="text-sm text-muted-foreground">أُضيفت النتيجة إلى ملف نموّك.</p>}
           {result.showResult === "none" && <p className="text-muted-foreground">شكراً {name}. سيصلك المعلم بالنتيجة.</p>}
           {result.score !== undefined && (
             <>
@@ -158,11 +163,11 @@ export default function OnlineExam() {
               return (
                 <Card key={q.id} className="space-y-1 p-4 text-sm">
                   <div className="flex items-center gap-2 font-semibold">
-                    {r.grade === "correct" ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : r.grade === "wrong" ? <XCircle className="h-4 w-4 text-destructive" /> : <Clock className="h-4 w-4 text-amber-600" />}
+                    {r.grade === "correct" ? <CheckCircle2 className="h-4 w-4 text-success" /> : r.grade === "wrong" ? <XCircle className="h-4 w-4 text-destructive" /> : <Clock className="h-4 w-4 text-warning" />}
                     {i + 1}) {q.question}
                   </div>
                   <div>إجابتك: <b>{r.yourAnswer || "—"}</b></div>
-                  <div className="text-green-700 dark:text-green-400">الإجابة الصحيحة: {r.correctAnswer}</div>
+                  <div className="text-success">الإجابة الصحيحة: {r.correctAnswer}</div>
                   {r.explanation && <div className="text-muted-foreground">{r.explanation}</div>}
                 </Card>
               );
@@ -190,6 +195,9 @@ export default function OnlineExam() {
           <Input placeholder="اسمك الكامل *" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           <Input placeholder={exam.settings.requireClass ? "الصف / الشعبة *" : "الصف / الشعبة (اختياري)"} value={cls} maxLength={60} onChange={(e) => setCls(e.target.value)} />
         </div>
+        <p className="text-xs text-muted-foreground">
+          {exam.signedIn ? "أنت مسجّل الدخول: ستُضاف نتيجتك إلى ملف نموّك." : "سجّل الدخول قبل البدء إن أردت أن تُحفظ النتيجة في ملف نموّك."}
+        </p>
         {exam.settings.durationMinutes > 0 && <p className="text-xs text-muted-foreground">يبدأ العدّ التنازلي عند الضغط على «ابدأ» ويُسلَّم الامتحان تلقائياً عند انتهاء الوقت.</p>}
         <Button size="lg" className="w-full" disabled={!name.trim() || (exam.settings.requireClass && !cls.trim())} onClick={start}>ابدأ الامتحان</Button>
       </Card>,

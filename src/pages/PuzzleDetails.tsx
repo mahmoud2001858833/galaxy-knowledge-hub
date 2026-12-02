@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { supabase } from '@/integrations/supabase/client';
+import { solvePuzzle } from '@/lib/learning/events';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -224,21 +225,16 @@ const PuzzleDetails = () => {
 
     try {
       if (userId) {
-        // Persist for registered user
-        await supabase.from('user_solved_puzzles').insert({
-          user_id: userId,
-          puzzle_id: puzzle.id,
-          subject: puzzle.subject,
-          is_correct: correct
-        });
+        // Graded and scored on the server (once per puzzle); the screen above is only instant feedback.
+        const result = await solvePuzzle(puzzle.id, selectedOption, timerEnabled ? bonusPoints : 0);
 
-        if (correct) {
-          await supabase.rpc('adjust_user_score', { user_id: userId, points_adjustment: totalPoints });
-          
-          if (timerEnabled && bonusPoints > 0) {
-            toast.success(`🎉 عبقري! حصلت على ${puzzle.points} + ${bonusPoints} سرعة = ${totalPoints} نقطة!`);
+        if (result.already) {
+          toast.info('حللت هذا اللغز سابقاً، فلا تُضاف نقاط جديدة.');
+        } else if (result.correct) {
+          if (result.points > puzzle.points) {
+            toast.success(`🎉 عبقري! حصلت على ${puzzle.points} + ${result.points - puzzle.points} سرعة = ${result.points} نقطة!`);
           } else {
-            toast.success(`🎉 إجابة صحيحة! أضيفت ${puzzle.points} نقطة إلى رصيدك.`);
+            toast.success(`🎉 إجابة صحيحة! أضيفت ${result.points} نقطة إلى رصيدك.`);
           }
         } else {
           toast.error('❌ إجابة خاطئة! راجع التفسير العلمي بالأسفل للاستفادة.');

@@ -5,6 +5,7 @@ import {
 import { cleanScientificText } from '@/lib/text/cleanScientificText';
 import type { ExamQuestion, GeneratedExam, QType } from './types';
 import { LETTERS, QTYPE_LABEL } from './types';
+import { buildSpecTable, LEVEL_AR, LEVELS, pct } from './specTable';
 
 // An editable Word copy of the same paper pdfExport.ts prints: official Jordanian header, numbered
 // sections by question type, answer spaces, and a separate answer key. Real .docx (not HTML-as-doc)
@@ -160,7 +161,38 @@ function keyBody(exam: GeneratedExam): (Paragraph | Table)[] {
       if (src) out.push(para([run(src, { size: 18, color: MUTED })], { indent: { start: 360 } }));
     }
   });
-  return out;
+  return [...out, ...specTable(exam)];
+}
+
+/** جدول المواصفات المحقَّق (الوحدات × مستويات المعرفة) في نسخة المعلم. */
+function specTable(exam: GeneratedExam): (Paragraph | Table)[] {
+  if (!exam.meta.levels && !exam.questions.some((q) => q.level)) return [];
+  const t = buildSpecTable(exam.questions, exam.meta.levels);
+  const heads = ['الوحدة', ...LEVELS.map((l) => LEVEL_AR[l]), ...(t.hasUnclassified ? ['غير مصنّف'] : []), 'المجموع', 'النسبة'];
+  const w = Math.floor(100 / heads.length);
+  const c = (text: string, o: { bold?: boolean; shade?: string; color?: string; right?: boolean } = {}) =>
+    cell([para([run(text, { size: 20, bold: o.bold, color: o.color })], { alignment: o.right ? AlignmentType.RIGHT : AlignmentType.CENTER, spacing: { after: 0 } })], { width: w, shade: o.shade });
+  const n = (x: number) => (x ? String(x) : '–');
+  const rows = [
+    new TableRow({ tableHeader: true, children: heads.map((h) => c(h, { bold: true, color: 'FFFFFF', shade: NAVY })) }),
+    ...t.rows.map((r) => new TableRow({ children: [
+      c(r.unit, { right: true }), ...LEVELS.map((l) => c(n(r.cells[l]))), ...(t.hasUnclassified ? [c(n(r.cells.none))] : []), c(String(r.total), { bold: true }), c(pct(r.share)),
+    ] })),
+    new TableRow({ children: [
+      c('المجموع', { bold: true, shade: 'EEF3F8', right: true }), ...LEVELS.map((l) => c(n(t.totals[l]), { bold: true, shade: 'EEF3F8' })),
+      ...(t.hasUnclassified ? [c(n(t.totals.none), { bold: true, shade: 'EEF3F8' })] : []), c(String(t.total), { bold: true, shade: 'EEF3F8' }), c('100%', { bold: true, shade: 'EEF3F8' }),
+    ] }),
+    new TableRow({ children: [
+      c(exam.meta.levels ? 'المحققة / المخطط لها' : 'النسبة المحققة', { color: MUTED, right: true }),
+      ...LEVELS.map((l) => c(`${pct(t.levelShare[l].actual)}${t.levelShare[l].planned !== null ? ` / ${pct(t.levelShare[l].planned!)}` : ''}`, { color: MUTED })),
+      ...(t.hasUnclassified ? [c('')] : []), c(''), c(''),
+    ] }),
+  ];
+  return [
+    para([new PageBreak()]),
+    para([run('جدول المواصفات', { bold: true, size: 30, color: NAVY })], { spacing: { after: 160 } }),
+    new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: true, rows }),
+  ];
 }
 
 export async function buildExamDocx(exam: GeneratedExam, mode: WordMode): Promise<Blob> {

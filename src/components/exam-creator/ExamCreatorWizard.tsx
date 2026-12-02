@@ -250,7 +250,7 @@ export default function ExamCreatorWizard({ locked, preset }: { locked?: LockedS
       setStage(isBank ? "جارٍ بناء البنك على دفعات متوازية..." : total > 25 ? "جارٍ إنشاء الامتحان على دفعات..." : "الذكاء الاصطناعي يصيغ الأسئلة ثم يدقّقها مقابل ملفاتك (قد يستغرق دقيقة)...");
       setProgress({ batchesDone: 0, batches: Math.ceil(total / 12), questions: 0, target: total, failed: 0, concurrency: 2, waitSeconds: 0 });
 
-      const meta = { schoolName: settings.schoolName, teacherName: settings.teacherName, subject: settings.subject, grade: settings.grade, durationMinutes: settings.durationMinutes, header: settings.header };
+      const meta = { schoolName: settings.schoolName, teacherName: settings.teacherName, subject: settings.subject, grade: settings.grade, durationMinutes: settings.durationMinutes, header: settings.header, levels: settings.levels ?? undefined };
       saveProfile(uidRef.current, { schoolName: settings.schoolName, teacherName: settings.teacherName, subject: settings.subject, grade: settings.grade, durationMinutes: settings.durationMinutes, header: settings.header });
       const hs = historySources();
       const baseTitle = `${settings.subject || "بنك"} — بنك أسئلة`;
@@ -260,7 +260,7 @@ export default function ExamCreatorWizard({ locked, preset }: { locked?: LockedS
 
       const res = await runBatches({
         base: {
-          verify: settings.verify, difficulty: settings.difficulty, language: settings.language,
+          verify: settings.verify, levels: settings.levels, difficulty: settings.difficulty, language: settings.language,
           distribution: filesUsed > 1 ? settings.distribution : "by_unit", grade: settings.grade, subject: settings.subject, request: settings.request,
           includeFigures: wantFig && catalog.figures.length > 0, includeTables: wantTbl && catalog.tables.length > 0,
         },

@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowLeft, Eye, RotateCcw, ShieldCheck } from "lucide-re
 import QuestionPreview from "./QuestionPreview";
 import type { ExamDiagnostics, ExamQuestion, GeneratedExam } from "@/lib/examCreator/types";
 import DiagnosticsPanel from "./DiagnosticsPanel";
+import SpecTableCard from "./SpecTableCard";
 
 interface Props {
   exam: GeneratedExam;
@@ -39,6 +40,8 @@ export default function StepReview({ exam, requested, dropped, warnings, diagnos
       </Alert>
 
       {diagnostics && <DiagnosticsPanel d={diagnostics} />}
+
+      <SpecTableCard exam={exam} />
 
       {warnings.map((w, i) => (
         <Alert key={i} variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertDescription>{w}</AlertDescription></Alert>

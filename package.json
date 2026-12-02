@@ -13,7 +13,8 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
     "bridge": "node scripts/local-bridge.mjs",
-    "test:sign": "node --test \"scripts/sign/*.test.ts\""
+    "test:sign": "node --test \"scripts/sign/*.test.ts\"",
+    "test:exam": "node --test \"scripts/exam/*.test.ts\""
   },
   "dependencies": {
     "@capacitor/android": "^6.2.1",

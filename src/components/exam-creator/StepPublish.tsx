@@ -7,14 +7,16 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, BarChart3, Copy, ExternalLink, FileDown, Globe, Loader2, Printer, Share2 } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, ExternalLink, FileDown, Globe, KeyRound, Loader2, Printer, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadExamPdf, openPrintWindow, type PdfMode } from "@/lib/examCreator/pdfExport";
 import { downloadExamDocx, type WordMode } from "@/lib/examCreator/wordExport";
 import { publishOnlineExam } from "@/lib/examCreator/api";
 import { updateHistory } from "@/lib/examCreator/history";
-import type { GeneratedExam, OnlineSettings } from "@/lib/examCreator/types";
+import { makeVersion, VERSION_LETTERS } from "@/lib/examCreator/versions";
+import type { ExamQuestion, GeneratedExam, OnlineSettings } from "@/lib/examCreator/types";
 import ExamResultsDialog from "./ExamResultsDialog";
+import JoinCodeDialog from "./JoinCodeDialog";
 
 interface Props { exam: GeneratedExam; historyId: string | null; onBack: () => void }
 
@@ -23,7 +25,8 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
   const [pdfBusy, setPdfBusy] = useState<PdfMode | null>(null);
   const [pdfProgress, setPdfProgress] = useState("");
   const [pubBusy, setPubBusy] = useState(false);
-  const [published, setPublished] = useState<{ id: string; link: string } | null>(null);
+  const [published, setPublished] = useState<{ id: string; token: string; link: string; joinCode: string | null; questions: ExamQuestion[] } | null>(null);
+  const [codeOpen, setCodeOpen] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(false);
   const [os, setOs] = useState<OnlineSettings>({
     durationMinutes: exam.meta.durationMinutes || 45, showResult: "score", shuffleQuestions: true,
@@ -32,12 +35,24 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
 
   // نرقّم الأسئلة 1..n بعد أي حذف
   const finalExam = (): GeneratedExam => ({ ...exam, questions: exam.questions.map((q, i) => ({ ...q, id: i + 1 })) });
+  /** نماذج الورقة: 1 = الامتحان كما هو؛ أكثر = أ، ب، ج… بترتيب أسئلة وخيارات مختلف ومفتاح لكل نموذج. */
+  const [versions, setVersions] = useState(1);
+  const paperExams = (): GeneratedExam[] => {
+    const fe = finalExam();
+    if (versions <= 1) return [fe];
+    return VERSION_LETTERS.slice(0, versions).map((letter, i) =>
+      ({ ...fe, title: `${fe.title} — نموذج (${letter})`, questions: makeVersion(fe.questions, i, fe.title) }));
+  };
 
   const pdf = async (mode: PdfMode) => {
     setPdfBusy(mode); setPdfProgress("");
     try {
-      await downloadExamPdf(finalExam(), mode, (d, t) => setPdfProgress(`صفحة ${d} من ${t}`));
-      toast({ title: "✅ تم تنزيل PDF" });
+      const papers = paperExams();
+      for (const [i, paper] of papers.entries()) {
+        const tag = papers.length > 1 ? `نموذج ${VERSION_LETTERS[i]}: ` : "";
+        await downloadExamPdf(paper, mode, (d, t) => setPdfProgress(`${tag}صفحة ${d} من ${t}`));
+      }
+      toast({ title: papers.length > 1 ? `✅ تم تنزيل ${papers.length} نماذج PDF` : "✅ تم تنزيل PDF" });
     } catch (e: any) {
       console.error(e);
       toast({ title: "⚠️ تعذّر إنشاء PDF", description: e?.message, variant: "destructive" });
@@ -48,15 +63,16 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
   const word = async (mode: WordMode) => {
     setWordBusy(mode);
     try {
-      await downloadExamDocx(finalExam(), mode);
-      toast({ title: "✅ تم تنزيل ملف Word" });
+      const papers = paperExams();
+      for (const paper of papers) await downloadExamDocx(paper, mode);
+      toast({ title: papers.length > 1 ? `✅ تم تنزيل ${papers.length} نماذج Word` : "✅ تم تنزيل ملف Word" });
     } catch (e: any) {
       toast({ title: "⚠️ تعذّر إنشاء ملف Word", description: e?.message, variant: "destructive" });
     } finally { setWordBusy(null); }
   };
 
   const print = (mode: PdfMode) => {
-    if (!openPrintWindow(finalExam(), mode)) {
+    if (!openPrintWindow(paperExams(), mode)) {
       toast({ title: "⚠️ النافذة محجوبة", description: "اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة", variant: "destructive" });
     }
   };
@@ -89,6 +105,15 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
     <div className="space-y-6">
       <Card className="space-y-4 p-5">
         <div className="flex items-center gap-2 text-lg font-bold"><FileDown className="h-5 w-5 text-primary" />تنزيل PDF</div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 p-3">
+          <span className="text-sm font-semibold">عدد النماذج:</span>
+          {[1, 2, 3, 4].map((n) => (
+            <Button key={n} size="sm" variant={versions === n ? "default" : "outline"} onClick={() => setVersions(n)} aria-pressed={versions === n}>
+              {n === 1 ? "نموذج واحد" : VERSION_LETTERS.slice(0, n).join(" / ")}
+            </Button>
+          ))}
+          {versions > 1 && <span className="w-full text-xs text-muted-foreground">نفس الأسئلة بترتيب مختلف وخيارات مخلوطة، ولكل نموذج نموذج إجابة خاص به. يُنزَّل كل نموذج في ملف، والطباعة تضعها كلها في نافذة واحدة.</span>}
+        </div>
         <p className="text-sm text-muted-foreground">ورقة امتحان منسّقة بصفحات A4: رأس رسمي، أقسام مرقّمة، جداول وأشكال بجودة عالية، ونموذج إجابة منفصل للمعلم. الأزرار الأولى تنزّل الملف مباشرة (صورة لكل صفحة)، وزر «أعلى جودة» يفتح الطباعة لحفظ PDF بنص حقيقي.</p>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!!pdfBusy} onClick={() => pdf("student")}>
@@ -166,13 +191,23 @@ export default function StepPublish({ exam, historyId, onBack }: Props) {
               <Input readOnly value={published.link} dir="ltr" className="font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
               <Button variant="outline" size="icon" onClick={() => copy(published.link)} aria-label="نسخ الرابط"><Copy className="h-4 w-4" /></Button>
             </div>
+            {published.joinCode && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">أو يكتب الطلبة هذا الرمز في صفحة «ادخل امتحاناً» ({window.location.host}/join)</p>
+                  <p className="font-mono text-4xl font-black tracking-[0.25em]" dir="ltr">{published.joinCode}</p>
+                </div>
+                <Button variant="outline" onClick={() => setCodeOpen(true)}><KeyRound className="ml-2 h-4 w-4" />اعرضه على السبورة</Button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={share}><Share2 className="ml-2 h-4 w-4" />مشاركة (واتساب...)</Button>
               <Button variant="outline" onClick={() => window.open(published.link, "_blank", "noopener")}><ExternalLink className="ml-2 h-4 w-4" />فتح الامتحان</Button>
               <Button variant="outline" onClick={() => setResultsOpen(true)}><BarChart3 className="ml-2 h-4 w-4" />نتائج الطلاب</Button>
             </div>
             <p className="text-xs text-muted-foreground">تجد هذا الامتحان لاحقاً في «امتحاناتي المنشورة» بصفحة الرفع، ويمكنك إغلاقه أو إعادة فتحه.</p>
-            <ExamResultsDialog open={resultsOpen} onClose={() => setResultsOpen(false)} examId={published.id} title={exam.title} questions={finalExam().questions} />
+            <ExamResultsDialog open={resultsOpen} onClose={() => setResultsOpen(false)} token={published.token} title={exam.title} questions={published.questions} />
+            <JoinCodeDialog open={codeOpen} onClose={() => setCodeOpen(false)} title={exam.title} code={published.joinCode} token={published.token} />
           </div>
         )}
       </Card>

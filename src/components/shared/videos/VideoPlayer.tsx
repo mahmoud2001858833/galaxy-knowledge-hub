@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Maximize2, Minimize2 } from "lucide-react";
 import { supabase } from '@/integrations/supabase/client';
+import { logPractice } from '@/lib/learning/events';
 
 interface VideoPlayerProps {
   videoUrl: string;
@@ -59,7 +60,7 @@ const VideoPlayer = ({ videoUrl, title, onBack, subject = 'general' }: VideoPlay
             duration_watched: watchDuration
           });
 
-        console.log(`Video watch time saved: ${watchDuration} seconds`);
+        void logPractice([{ kind: 'video', subject, unit: title, item_ref: videoUrl, duration_s: watchDuration }]);
       }
     } catch (error) {
       console.error('Error saving watch time:', error);

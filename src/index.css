@@ -255,7 +255,7 @@ body, html, main {
 }
 
 /* Inputs, Textareas, Select triggers in Light Mode */
-.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-input-otp]),
 .light textarea,
 .light select,
 .light [data-radix-select-trigger] {

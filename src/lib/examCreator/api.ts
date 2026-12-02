@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AnalyzeResponse, Catalog, ExamQuestion, GenerateResponse, GeneratedExam, OnlineSettings, QType, UnitInfo } from "./types";
 import type { CropVerdict } from "./fileUtils";
+import type { LevelMix } from "./specTable";
 import type { FilePayload, PreparedFile } from "./fileUtils";
 
 // الجداول الجديدة غير موجودة في types.ts المولَّد؛ نستعمل عميلاً غير مُنمَّط لها.
@@ -61,6 +62,38 @@ export async function callFn<T>(name: string, body: unknown, opts: { signal?: Ab
   }
 }
 
+/**
+ * For the public exam pages: works with or without a session. Signed-in students are identified by
+ * their token (so the submission joins their growth profile); guests call with the anon key.
+ */
+export async function callExamFn<T>(body: Record<string, unknown>): Promise<T> {
+  const { data: sess } = await supabase.auth.getSession();
+  const client = supabase as unknown as { supabaseUrl: string; supabaseKey: string };
+  const key = client.supabaseKey;
+  const url = `${client.supabaseUrl}/functions/v1/online-exam`;
+  let r: Response;
+  try {
+    r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess.session?.access_token ?? key}`, apikey: key },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("تعذّر الاتصال بالخادم. تحقق من الإنترنت", "network", 0);
+  }
+  let j: (T & { error?: string }) | null = null;
+  try { j = await r.json(); } catch { /* not JSON */ }
+  if (r.ok && j && !j.error) return j as T;
+  throw new ApiError(j?.error || `خطأ ${r.status}`, r.status === 409 ? "invalid" : "internal", r.status);
+}
+
+/** The exam link token for a 6-digit join code, or null if no open exam uses it. */
+export async function resolveJoinCode(code: string): Promise<string | null> {
+  const { data, error } = await db.rpc("resolve_exam_code", { p_code: code });
+  if (error) throw new Error(error.message);
+  return (data as string | null) ?? null;
+}
+
 export const analyzeUnits = (files: PreparedFile[]) =>
   callFn<AnalyzeResponse>("analyze-file-units", { files: files.map((f) => f.payload) });
 
@@ -83,6 +116,8 @@ export interface GenerateParams {
   focus?: string;
   /** تدقيق كل سؤال مقابل الملف (افتراضي: نعم) */
   verify?: boolean;
+  /** Level percentages from the specification table. */
+  levels?: LevelMix | null;
 }
 
 const unitPayload = (units: UnitInfo[]) => units.map(({ title, summary, fileIndex, pageStart, pageEnd }) => ({ title, summary, fileIndex, pageStart, pageEnd }));
@@ -106,6 +141,7 @@ export const generateExam = (p: GenerateParams, signal?: AbortSignal) =>
     avoid: p.avoid?.length ? p.avoid : undefined,
     focus: p.focus || undefined,
     verify: p.verify === false ? false : undefined,
+    levels: p.levels || undefined,
   }, { signal });
 
 export interface DiscoverResponse { figures: Catalog["figures"]; tables: Catalog["tables"]; stats: Record<string, number> }
@@ -148,7 +184,7 @@ export async function uploadFigureImages(questions: ExamQuestion[], folder: stri
   return out;
 }
 
-export async function publishOnlineExam(exam: GeneratedExam, settings: OnlineSettings): Promise<{ id: string; token: string; link: string }> {
+export async function publishOnlineExam(exam: GeneratedExam, settings: OnlineSettings): Promise<{ id: string; token: string; link: string; joinCode: string | null; questions: ExamQuestion[] }> {
   const { data: sess } = await supabase.auth.getSession();
   const uid = sess.session?.user.id;
   if (!uid) throw new Error("سجّل الدخول لإنشاء رابط الامتحان");
@@ -164,20 +200,21 @@ export async function publishOnlineExam(exam: GeneratedExam, settings: OnlineSet
     grade: exam.meta.grade || null,
     exam: { title: exam.title, questions, meta: exam.meta },
     settings,
-  }).select("id").single();
+  }).select("id, join_code").single();
   if (error) throw new Error(`تعذّر حفظ الامتحان: ${error.message}`);
 
-  return { id: data.id, token, link: `${window.location.origin}/exam/${token}` };
+  return { id: data.id, token, link: `${window.location.origin}/exam/${token}`, joinCode: data.join_code ?? null, questions };
 }
 
 export interface MyExamRow {
-  id: string; token: string; title: string; is_active: boolean; created_at: string;
+  id: string; token: string; title: string; is_active: boolean; created_at: string; join_code: string | null;
+  subject: string | null; grade: string | null;
   exam: { questions: ExamQuestion[] }; submissions: number;
 }
 
 export async function listMyExams(): Promise<MyExamRow[]> {
   const { data, error } = await db.from("online_exams")
-    .select("id, token, title, is_active, created_at, exam").order("created_at", { ascending: false }).limit(50);
+    .select("id, token, title, is_active, created_at, join_code, subject, grade, exam").order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(error.message);
   const ids = (data ?? []).map((e: any) => e.id);
   const counts = new Map<string, number>();
@@ -189,18 +226,31 @@ export async function listMyExams(): Promise<MyExamRow[]> {
 }
 
 export async function setExamActive(id: string, active: boolean) {
-  const { error } = await db.from("online_exams").update({ is_active: active }).eq("id", id);
+  const { data, error } = await db.from("online_exams").update({ is_active: active }).eq("id", id).select("join_code").single();
   if (error) throw new Error(error.message);
+  return (data?.join_code as string | null) ?? null;
 }
+
+export type QuestionGrade = "correct" | "wrong" | "manual" | "blank";
 
 export interface SubmissionRow {
   id: string; student_name: string; student_info: { class?: string; id?: string };
+  user_id: string | null;
   answers: Record<string, string>; auto_score: number; auto_total: number;
+  /** Per question, from the server's grading. */
+  results: Record<string, QuestionGrade>;
+  /** Teacher's 0..1 scores for short-answer and essay questions. */
+  manual_scores: Record<string, number>;
+  final_score: number | null;
   manual_pending: number; time_taken_seconds: number | null; submitted_at: string;
 }
 
-export async function listSubmissions(examId: string): Promise<SubmissionRow[]> {
-  const { data, error } = await db.from("online_exam_submissions").select("*").eq("exam_id", examId).order("submitted_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return data ?? [];
+/** The exam's submissions with per-question results (owner or admin; old submissions are graded on the way). */
+export async function listSubmissions(token: string): Promise<SubmissionRow[]> {
+  return (await callExamFn<{ submissions: SubmissionRow[] }>({ action: "results", token })).submissions;
+}
+
+export async function gradeSubmission(token: string, submissionId: string, scores: Record<string, number>) {
+  return callExamFn<Pick<SubmissionRow, "manual_scores" | "manual_pending" | "final_score">>(
+    { action: "grade", token, submissionId, scores });
 }

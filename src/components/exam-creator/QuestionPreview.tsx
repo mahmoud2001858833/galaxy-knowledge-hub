@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, ImageOff, Pencil, Check, Trash2, FileSearch } from "lucide-react";
 import { ReferenceSourceDialog } from "@/components/referenceBooks/ReferenceSourceDialog";
+import { isLevel, LEVEL_AR, LEVELS } from "@/lib/examCreator/specTable";
 import { DIFFICULTY_AR, LETTERS, QTYPE_LABEL, type ExamQuestion, type TableData } from "@/lib/examCreator/types";
 
 export function TableView({ table }: { table: TableData }) {
@@ -61,6 +62,14 @@ export default function QuestionPreview({ q, index, showAnswer, onChange, onDele
           <Badge>سؤال {index + 1}</Badge>
           <Badge variant="secondary">{QTYPE_LABEL[q.type]}</Badge>
           <Badge variant="outline">{DIFFICULTY_AR[q.difficulty]}</Badge>
+          {editing ? (
+            <select value={draft.level ?? ""} aria-label="مستوى المعرفة"
+              onChange={(e) => setDraft({ ...draft, level: isLevel(e.target.value) ? e.target.value : undefined })}
+              className="h-6 rounded-md border border-border bg-background px-1 text-xs">
+              <option value="">بلا مستوى</option>
+              {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_AR[l]}</option>)}
+            </select>
+          ) : q.level && <Badge variant="outline" className="border-primary/40 text-primary">{LEVEL_AR[q.level]}</Badge>}
           {q.unit && <Badge variant="outline" className="max-w-[16rem] truncate">{q.unit}</Badge>}
         </div>
         <div className="flex gap-1">
