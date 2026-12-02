@@ -1,5 +1,5 @@
 /**
- * Data access for the Jordanian Sign Language recording corpus
+ * Data access for the Unified Arabic Sign Language recording corpus
  * (tables sign_corpus_*, private bucket "sign-corpus"; see migration 20261202090000_sign_corpus.sql).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -11,7 +11,7 @@ import { decodeSample, encodeSample, gunzip, gzip, type Sample } from './sampleF
 const db = supabase as unknown as SupabaseClient;
 const BUCKET = 'sign-corpus';
 
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 export interface CorpusWord {
   id: string;
@@ -20,6 +20,9 @@ export interface CorpusWord {
   category: string;
   sort: number;
   target_per_signer: number;
+  /** Page in the unified Arabic sign dictionary, for looking the sign up. */
+  dict_page: number | null;
+  synonyms: string[];
 }
 
 export type AgeGroup = '18-29' | '30-44' | '45-59' | '60+';
@@ -68,7 +71,7 @@ async function currentUserId(): Promise<string> {
 
 export async function listWords(): Promise<CorpusWord[]> {
   const { data, error } = await db.from('sign_corpus_words')
-    .select('id, gloss, word_ar, category, sort, target_per_signer')
+    .select('id, gloss, word_ar, category, sort, target_per_signer, dict_page, synonyms')
     .eq('active', true).order('sort');
   fail(error, 'تحميل قائمة الكلمات');
   return (data ?? []) as CorpusWord[];

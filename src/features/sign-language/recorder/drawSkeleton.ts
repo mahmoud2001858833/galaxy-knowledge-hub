@@ -63,3 +63,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, frame: Float32Array, op
     dots(at, at + 21, 3.5);
   });
 }
+
+/** Dashed line at `y` (fraction of the height): hands below it count as resting. */
+export function drawRestLine(ctx: CanvasRenderingContext2D, y: number, active: boolean) {
+  const { width: W, height: H } = ctx.canvas;
+  if (!(y > 0 && y < 1)) return;
+  ctx.save();
+  ctx.setLineDash([14, 10]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = token(active ? '--primary' : '--muted-foreground', 0.75);
+  ctx.beginPath(); ctx.moveTo(0, y * H); ctx.lineTo(W, y * H); ctx.stroke();
+  ctx.restore();
+}

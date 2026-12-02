@@ -19,7 +19,7 @@ import {
 
 const STATUS_AR = { pending: 'بانتظار المراجعة', approved: 'مقبولة', rejected: 'مرفوضة' } as const;
 
-/** /sign-language/record: collect Jordanian Sign Language takes (landmarks only) with consent. */
+/** /sign-language/record: collect Unified Arabic Sign Language takes (landmarks only) with consent. */
 const SignCorpusRecorder: React.FC = () => {
   const { isAdmin } = useIsPlatformAdmin();
   const [loading, setLoading] = useState(true);
@@ -80,8 +80,8 @@ const SignCorpusRecorder: React.FC = () => {
     <PageShell>
       <PageHeader
         icon={HandHeart}
-        title="تسجيل لغة الإشارة الأردنية"
-        description="ساعدنا نبني مترجماً حقيقياً للغة الإشارة الأردنية: سجّل كل كلمة عدة مرات أمام الكاميرا. نحفظ نقاط حركة اليدين والجسم فقط، بدون فيديو."
+        title="تسجيل لغة الإشارة العربية الموحّدة"
+        description="علّم مترجم المنصة لغة الإشارة العربية الموحّدة: اعمل إشارة كل كلمة من القاموس أمام الكاميرا، والذكاء الاصطناعي يلتقطها وينتقل للكلمة التالية وحده. نحفظ نقاط حركة اليدين والجسم فقط، بدون فيديو."
         crumbs={[{ label: 'لغة الإشارة', to: '/sign-language' }, { label: 'التسجيل' }]}
       />
 
@@ -108,7 +108,8 @@ const SignCorpusRecorder: React.FC = () => {
           <TabsContent value="record">
             {words.length ? (
               <Recorder signer={signer} words={words} counts={counts}
-                onSaved={(row) => setSamples((s) => [row, ...s])} />
+                onSaved={(row) => setSamples((s) => [row, ...s])}
+                onDeleted={(id) => setSamples((s) => s.filter((x) => x.id !== id))} />
             ) : (
               <p className="text-sm text-muted-foreground">لا توجد كلمات للتسجيل حالياً.</p>
             )}

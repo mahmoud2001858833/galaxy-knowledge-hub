@@ -687,7 +687,7 @@ const SignLanguagePage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => navigate('/sign-language/record')} className="rounded-xl">
             <HandHeart className="ml-2 h-4 w-4" />
-            ساهم بتسجيل الإشارة الأردنية
+            ساهم بتسجيل لغة الإشارة العربية
           </Button>
           <Button variant="outline" onClick={() => {
             const isGJU = sessionStorage.getItem('gju_mode') === 'true';
