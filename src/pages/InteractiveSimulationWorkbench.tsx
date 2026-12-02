@@ -10,7 +10,11 @@ import {
 import { Button } from '@/components/ui/button';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
-import { studentMasteryPassportService } from '@/services/studentMasteryPassportService';
+import { logPractice } from '@/lib/learning/events';
+
+/** The school subject a workbench simulation belongs to (its badge is a topic, e.g. «الفيزياء النووية 2.0»). */
+const subjectOfBadge = (badge: string) =>
+  /كيمياء/.test(badge) ? 'الكيمياء' : /أحياء|الأحياء|فسيولوجيا/.test(badge) ? 'الأحياء' : /الهندسة الرياضية|الرياضيات/.test(badge) ? 'الرياضيات' : 'الفيزياء';
 
 export interface SimMeta {
   id: string;
@@ -671,13 +675,11 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
     });
     setQuizScore(score);
     setQuizSubmitted(true);
-    studentMasteryPassportService.recordActivity({
-      type: 'lab',
-      title: `إتمام تجربة وتحدي: ${sim.title}`,
-      subject: sim.badge,
-      xpEarned: score === sim.quiz.length ? 65 : 40,
-      route: `/workbench/${sim.id}`,
-    });
+    // ملف النمو: التجربة نفسها + سطر لكل سؤال (تدريب ذاتي لا يمنح نقاطاً)
+    void logPractice([
+      { kind: 'lab', subject: subjectOfBadge(sim.badge), unit: sim.title, item_ref: `workbench:${sim.id}`, meta: { score, total: sim.quiz.length } },
+      ...sim.quiz.map((_, idx) => ({ kind: 'sim_quiz' as const, subject: subjectOfBadge(sim.badge), unit: sim.title, item_ref: `workbench:${sim.id}:${idx}`, correct: quizAnswers[idx] === sim.quiz[idx].correctIndex })),
+    ]);
     if (score === sim.quiz.length) {
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     }

@@ -131,7 +131,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
       { title: 'فلك المعرفة', description: 'محرك معرفة بالذكاء الاصطناعي', path: '/falak-knowledge-ai', icon: Brain, requiresAuth: true },
       { title: 'تنظيم الدراسة', description: 'خطط ومهام وتقويم دراسي', path: '/study-organization', icon: CalendarDays },
       { title: 'منشئ الجدول الدراسي', description: 'جدول أسبوعي يناسب وقتك', path: '/study-schedule', icon: CalendarDays },
-      { title: 'تقدّمي', description: 'إحصاءات تقدمك في كل مادة', path: '/student-progress', icon: LineChart },
+      { title: 'ملف نموّي', description: 'دقتك في كل مادة ووحدة، وأيامك المتتالية، وما تراجعه بعد ذلك', path: '/growth', icon: LineChart, requiresAuth: true },
       { title: 'الخرائط الذهنية', description: 'حوّل الدرس إلى خريطة ذهنية تفاعلية', path: '/lesson-mindmap-studio', icon: Map },
       { title: 'مولّد الصور', description: 'صور تعليمية بالذكاء الاصطناعي', path: '/ai-image-generator', icon: Image },
       { title: 'المرشد النفسي', description: 'دعم نفسي وإرشاد دراسي', path: '/psychological-guide', icon: HandHeart },

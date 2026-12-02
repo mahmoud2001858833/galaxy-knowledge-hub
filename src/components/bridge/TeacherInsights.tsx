@@ -3,6 +3,7 @@ import { BarChart3 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { listAssignments, listNotes, listRoster } from './api';
 import { EmptyState, Panel, SkeletonRows } from './BridgeLayout';
+import { StudentAlertsPanel } from './StudentAlertsPanel';
 import { classKey, classLabel, classString, daysUntil, groupAssignments, NOTE_KINDS, relTime, type Assignment, type Note, type StudentRow } from './model';
 import type { BridgeAccount } from './useBridgeAccount';
 
@@ -56,6 +57,7 @@ export function TeacherInsights({ account }: { account: BridgeAccount }) {
 
   return (
     <div className="space-y-5">
+      <StudentAlertsPanel />
       <Panel title="صفوفي">
         <div className="-mx-5 overflow-x-auto px-5">
           <table className="w-full min-w-[640px] text-sm">

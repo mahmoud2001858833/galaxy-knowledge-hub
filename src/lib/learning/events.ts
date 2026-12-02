@@ -7,11 +7,12 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import type { AlertRow, GrowthData } from './growth';
 
 // The new functions are not in the generated Database types yet.
 const db = supabase as unknown as SupabaseClient;
 
-export type PracticeKind = 'sim_quiz' | 'video' | 'review';
+export type PracticeKind = 'sim_quiz' | 'video' | 'review' | 'lab';
 
 export interface PracticeEvent {
   kind: PracticeKind;
@@ -68,4 +69,22 @@ export async function solvePuzzle(puzzleId: string, answer: string, bonus: numbe
   const { data, error } = await db.rpc('solve_puzzle', { p_puzzle_id: puzzleId, p_answer: answer, p_bonus: bonus });
   if (error) throw new Error(error.message);
   return data as PuzzleResult;
+}
+
+// ───── ملف النمو والإنذار المبكر (migration 20261204090000_growth_alerts.sql) ─────
+
+/** The growth profile of the signed-in student, or of `userId` for their teacher or an admin. */
+export async function fetchGrowth(userId?: string): Promise<GrowthData> {
+  const { data, error } = await db.rpc('growth_profile', userId ? { p_user: userId } : {});
+  if (error) throw new Error(error.message);
+  return data as GrowthData;
+}
+
+export interface ClassAlert extends AlertRow { user_id: string; student_name: string; grade: string; section: string }
+
+/** Open alerts of the signed-in teacher's students. */
+export async function fetchClassAlerts(): Promise<ClassAlert[]> {
+  const { data, error } = await db.rpc('class_alerts');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ClassAlert[];
 }
