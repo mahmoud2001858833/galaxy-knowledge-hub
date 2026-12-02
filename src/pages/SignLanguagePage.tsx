@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Progress } from '@/components/ui/progress';
 import { useNavigate } from 'react-router-dom';
+import { useIsPlatformAdmin } from '@/hooks/useIsPlatformAdmin';
 import { toast } from 'sonner';
 import { getCameraStream, getCameraSupport, mapCameraError, type CameraSupport } from '@/features/sign-language/camera';
 import TextToSignTab from '@/features/sign-language/TextToSignTab';
@@ -141,6 +142,7 @@ const categories = [...new Set(signDictionary.map(item => item.category))];
 
 const SignLanguagePage: React.FC = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useIsPlatformAdmin();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -685,10 +687,12 @@ const SignLanguagePage: React.FC = () => {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => navigate('/sign-language/record')} className="rounded-xl">
-            <HandHeart className="ml-2 h-4 w-4" />
-            ساهم بتسجيل لغة الإشارة العربية
-          </Button>
+          {isAdmin && (
+            <Button onClick={() => navigate('/sign-language/record')} className="rounded-xl">
+              <HandHeart className="ml-2 h-4 w-4" />
+              تسجيل لغة الإشارة العربية
+            </Button>
+          )}
           <Button variant="outline" onClick={() => {
             const isGJU = sessionStorage.getItem('gju_mode') === 'true';
             navigate(isGJU ? '/gju-competition' : '/');

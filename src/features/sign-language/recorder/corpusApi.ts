@@ -11,7 +11,8 @@ import { decodeSample, encodeSample, gunzip, gzip, type Sample } from './sampleF
 const db = supabase as unknown as SupabaseClient;
 const BUCKET = 'sign-corpus';
 
-export const CONSENT_VERSION = 2;
+/** 0 = recorded by the platform team, no volunteer consent form (migration 20261202150000). */
+export const CONSENT_VERSION = 0;
 
 export interface CorpusWord {
   id: string;
@@ -32,15 +33,14 @@ export interface Signer {
   id: string;
   user_id: string;
   display_name: string | null;
-  age_group: AgeGroup;
-  hearing_status: HearingStatus;
+  age_group: AgeGroup | null;
+  hearing_status: HearingStatus | null;
   dominant_hand: 'right' | 'left';
   region: string | null;
   allow_credit: boolean;
   consent_version: number;
   consent_at: string;
 }
-export type SignerInput = Omit<Signer, 'id' | 'user_id' | 'consent_version' | 'consent_at'>;
 
 export type SampleStatus = 'pending' | 'approved' | 'rejected';
 export interface SampleRow {
@@ -84,13 +84,15 @@ export async function getMySigner(): Promise<Signer | null> {
   return (data as Signer | null) ?? null;
 }
 
-export async function saveSigner(input: SignerInput): Promise<Signer> {
+/** The current user's signer profile, created on first use (recording is admin-only, no form). */
+export async function ensureSigner(): Promise<Signer> {
+  const existing = await getMySigner();
+  if (existing) return existing;
   const uid = await currentUserId();
   const { data, error } = await db.from('sign_corpus_signers')
-    .upsert({ ...input, user_id: uid, consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() },
-      { onConflict: 'user_id' })
+    .insert({ user_id: uid, dominant_hand: 'right', consent_version: CONSENT_VERSION })
     .select('*').single();
-  fail(error, 'حفظ الموافقة');
+  fail(error, 'إنشاء ملف المسجِّل');
   return data as Signer;
 }
 
@@ -148,7 +150,7 @@ export async function deleteSample(row: Pick<SampleRow, 'id' | 'storage_path'>):
   fail(error, 'حذف التسجيل');
 }
 
-/** Withdraws consent: removes every file, then the signer row (which cascades to the sample rows). */
+/** Removes every file, then the signer row (which cascades to the sample rows). */
 export async function deleteAllMyData(): Promise<number> {
   const rows = await mySamples();
   for (let i = 0; i < rows.length; i += 100) {
