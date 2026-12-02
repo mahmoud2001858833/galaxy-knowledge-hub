@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "comment": "Shared by the browser (features.ts) and training (ml/sign/sign_ml/features.py). Changing anything here invalidates trained models: bump version.",
+  "handPoints": 21,
+  "pose": [0, 11, 12, 13, 14, 15, 16],
+  "posePairs": [[11, 12], [13, 14], [15, 16]],
+  "shoulders": [11, 12],
+  "face": [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 70, 63, 105, 66, 107, 300, 293, 334, 296, 336, 1],
+  "facePairs": [[61, 291], [185, 409], [40, 270], [39, 269], [37, 267], [146, 375], [91, 321], [181, 405], [84, 314], [70, 300], [63, 293], [105, 334], [66, 296], [107, 336]],
+  "poseDepth": false,
+  "handScale": [0, 9],
+  "defaultScale": 0.3,
+  "minScale": 0.001
+}

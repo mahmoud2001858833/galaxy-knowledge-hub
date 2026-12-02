@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, CameraOff, Hand, Volume2, Trash2, BookOpen, Search, ArrowRight, AlertCircle, Loader2, Zap, Activity } from 'lucide-react';
+import { Camera, CameraOff, Hand, Volume2, Trash2, BookOpen, Search, ArrowRight, AlertCircle, Loader2, Zap, Activity, HandHeart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { getCameraStream, getCameraSupport, mapCameraError, type CameraSupport }
 import TextToSignTab from '@/features/sign-language/TextToSignTab';
 import { filterGesture, cleanGestureText, buildSentence, type DetectedToken } from '@/features/sign-language/gestureFilter';
 import { Type } from 'lucide-react';
+import { createHandLandmarker, VisionLoadError } from '@/features/sign-language/landmarks/visionModels';
 
 // Extended sign language dictionary with more words and detailed descriptions
 const signDictionary = [
@@ -418,61 +419,14 @@ const SignLanguagePage: React.FC = () => {
       setLoadingStep('جاري تحميل مكتبة التعرف على اليد...');
       setLoadingProgress(20);
 
-      const { HandLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-
-      setLoadingStep('جاري تهيئة نظام الرؤية...');
-      setLoadingProgress(40);
-
-      // IMPORTANT: The WASM files must match the installed @mediapipe/tasks-vision version.
-      const wasmCandidates = [
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm',
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm',
-      ];
-
-      let vision: any = null;
-      let lastErr: any = null;
-      for (const wasmBase of wasmCandidates) {
-        try {
-          vision = await FilesetResolver.forVisionTasks(wasmBase);
-          lastErr = null;
-          break;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-
-      if (!vision) {
-        throw lastErr ?? new Error('Failed to load MediaPipe WASM files');
-      }
-
-      setLoadingStep('جاري تحميل نموذج الذكاء الاصطناعي...');
-      setLoadingProgress(60);
-
-      const options = {
-        baseOptions: {
-          modelAssetPath:
-            'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU' as const,
+      const handLandmarker = await createHandLandmarker({
+        minConfidence: 0.25,
+        onStep: (s) => {
+          if (s === 'wasm') { setLoadingStep('جاري تهيئة نظام الرؤية...'); setLoadingProgress(40); }
+          else if (s === 'model') { setLoadingStep('جاري تحميل نموذج الذكاء الاصطناعي...'); setLoadingProgress(60); }
+          else setLoadingStep('جاري التبديل لمعالج CPU...');
         },
-        runningMode: 'VIDEO' as const,
-        numHands: 2,
-        minHandDetectionConfidence: 0.25,
-        minHandPresenceConfidence: 0.25,
-        minTrackingConfidence: 0.25,
-      };
-
-      let handLandmarker;
-      try {
-        handLandmarker = await HandLandmarker.createFromOptions(vision, options);
-      } catch (gpuErr) {
-        console.warn('GPU failed, falling back to CPU:', gpuErr);
-        setLoadingStep('جاري التبديل لمعالج CPU...');
-        handLandmarker = await HandLandmarker.createFromOptions(vision, {
-          ...options,
-          baseOptions: { ...options.baseOptions, delegate: 'CPU' as const },
-        });
-      }
+      });
 
       setLoadingProgress(90);
       setLoadingStep('جاهز للتعرف!');
@@ -484,8 +438,9 @@ const SignLanguagePage: React.FC = () => {
       setMediapipeReady(false);
       return {
         handLandmarker: null,
-        error:
-          'تعذر تحميل MediaPipe (ملفات WASM). جرّب تعطيل مانع الإعلانات/الجدار الناري أو افتح من متصفح آخر.',
+        error: err instanceof VisionLoadError
+          ? err.message
+          : 'تعذر تحميل MediaPipe (ملفات WASM). جرّب تعطيل مانع الإعلانات/الجدار الناري أو افتح من متصفح آخر.',
       };
     }
   }, []);
@@ -725,10 +680,15 @@ const SignLanguagePage: React.FC = () => {
               <Hand className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-900 dark:text-white">مترجم لغة الإشارة الذكي</h1>
-              <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">تحويل إشارات اليد إلى نص وكلام بالذكاء الاصطناعي</p>
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white">التعرّف على إشارات اليد</h1>
+              <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">نسخة تجريبية: إشارات يد أساسية تتحوّل إلى نص وكلام</p>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => navigate('/sign-language/record')} className="rounded-xl">
+            <HandHeart className="ml-2 h-4 w-4" />
+            ساهم بتسجيل الإشارة الأردنية
+          </Button>
           <Button variant="outline" onClick={() => {
             const isGJU = sessionStorage.getItem('gju_mode') === 'true';
             navigate(isGJU ? '/gju-competition' : '/');
@@ -736,6 +696,7 @@ const SignLanguagePage: React.FC = () => {
             <ArrowRight className="ml-2 h-4 w-4" />
             {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'رجوع'}
           </Button>
+          </div>
         </div>
       </div>
 
@@ -776,7 +737,7 @@ const SignLanguagePage: React.FC = () => {
                               <Zap className="h-3 w-3 text-white" />
                             </motion.div>
                           </div>
-                          <p className="text-slate-100 text-lg mb-2 font-bold">مترجم لغة الإشارة بالذكاء الاصطناعي</p>
+                          <p className="text-slate-100 text-lg mb-2 font-bold">التعرّف على إشارات اليد بالذكاء الاصطناعي</p>
                           <p className="text-slate-400 text-sm mb-6 max-w-xs mx-auto">يدعم 20 إشارة مختلفة مع تعرف فوري ونطق تلقائي</p>
                           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                             <Button onClick={startCamera} size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white text-lg px-8 rounded-xl">

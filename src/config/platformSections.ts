@@ -160,7 +160,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
  */
 export const FUTURE_PROJECTS: PlatformPage[] = [
   { title: 'دامج: منصة أصحاب الهمم', description: 'التوحد وفرط الحركة والبرايل ولغة الإشارة وعين الكفيف والمحاكاة السريرية', path: '/damij', icon: HandHeart },
-  { title: 'لغة الإشارة', description: 'قاموس ومترجم لغة الإشارة', path: '/sign-language', icon: HandHeart },
+  { title: 'لغة الإشارة', description: 'قاموس وتعرّف تجريبي على إشارات اليد', path: '/sign-language', icon: HandHeart },
   { title: 'مستقبل التكنولوجيا', description: 'معرض مشاريع الذكاء الاصطناعي والتقنيات الناشئة', path: '/gju-competition', icon: Rocket },
   { title: 'المدينة الذكية', description: 'التصميم المعماري والداخلي وروبوت البناء', path: '/smart-city', icon: Building2 },
   { title: 'الروبوتات والذكاء الاصطناعي', description: 'محاكاة ومولّد روبوتات', path: '/robotics-section', icon: Cpu },

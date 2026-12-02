@@ -19,6 +19,7 @@ import { useGestureVocab, gestureFromVocab } from './useGestureVocab';
 import SignSequencePlayer from './SignSequencePlayer';
 import { searchSigns } from './dictionary';
 import SignGlyph from './SignGlyph';
+import { createHandLandmarker } from './landmarks/visionModels';
 
 
 // ── Gesture vocabulary (Arabic) ──
@@ -384,32 +385,10 @@ const SignTranslatorPro: React.FC = () => {
     setModelError(null);
     setModelProgress(0.05);
     try {
-      const { HandLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-      setModelProgress(0.25);
-      const wasmCandidates = [
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm',
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
-      ];
-      let vision: any = null;
-      for (const w of wasmCandidates) {
-        try { vision = await FilesetResolver.forVisionTasks(w); break; } catch {}
-      }
-      if (!vision) throw new Error('WASM load failed');
-      setModelProgress(0.6);
-      const opts = {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU' as const,
-        },
-        runningMode: 'VIDEO' as const,
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      };
-      let hl;
-      try { hl = await HandLandmarker.createFromOptions(vision, opts); }
-      catch { hl = await HandLandmarker.createFromOptions(vision, { ...opts, baseOptions: { ...opts.baseOptions, delegate: 'CPU' as const } }); }
+      const hl = await createHandLandmarker({
+        minConfidence: 0.5,
+        onStep: (s) => setModelProgress(s === 'wasm' ? 0.25 : 0.6),
+      });
       handLandmarkerRef.current = hl;
       setMediapipeReady(true);
       setModelProgress(1);
@@ -907,8 +886,8 @@ const SignTranslatorPro: React.FC = () => {
               {!cameraActive && !isLoading && !error && !demoMode && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-6 text-center">
                   <Camera className="w-16 h-16 mb-4 opacity-70" />
-                  <p className="text-lg mb-4 font-bold">مترجم لغة الإشارة الذكي</p>
-                  <p className="text-sm text-white/70 mb-4">يدعم {SIGN_SYSTEMS.length} نظام إشارة و {SPOKEN_LANGUAGES.length}+ لغة</p>
+                  <p className="text-lg mb-4 font-bold">التعرّف على إشارات اليد (تجريبي)</p>
+                  <p className="text-sm text-white/70 mb-4">إشارات يد أساسية · النص والصوت بـ {SPOKEN_LANGUAGES.length}+ لغة</p>
                   <div className="flex gap-3 flex-wrap justify-center">
                     <button onClick={startCamera} className="px-6 py-3 rounded-xl bg-[hsl(var(--damij-primary))] text-white font-bold flex items-center gap-2">
                       <Camera className="w-5 h-5" /> تشغيل الكاميرا

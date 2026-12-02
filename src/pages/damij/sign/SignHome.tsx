@@ -17,14 +17,14 @@ const SignHome: React.FC = () => {
   return (
   <div className="px-6 pt-12 pb-16 max-w-5xl mx-auto">
     <DamijSEO
-      title="مترجم لغة الإشارة الذكي — منصة دامج"
-      description="مترجم لغة الإشارة الذكي من منصة دامج: ترجمة فورية ثنائية الاتجاه بين الإشارة والنص والصوت بأكثر من 100 لغة و19 نظام إشارة عالمي."
+      title="لغة الإشارة — منصة دامج"
+      description="أدوات لغة الإشارة من منصة دامج: تعرّف تجريبي بالكاميرا على إشارات اليد الأساسية، وتحويل النص إلى تهجئة إصبعية ورسوم يد، مع نص وصوت بأكثر من 100 لغة."
       path="/damij/sign"
       keywords="مترجم لغة الإشارة, لغة الإشارة العربية, ASL, ترجمة الإشارة, منصة دامج لغة الإشارة"
     />
-    <h1 className="text-4xl font-extrabold text-[hsl(var(--damij-primary))] mb-3">مترجم لغة الإشارة الذكي</h1>
+    <h1 className="text-4xl font-extrabold text-[hsl(var(--damij-primary))] mb-3">لغة الإشارة <span className="text-xl font-bold opacity-70">(نسخة تجريبية)</span></h1>
     <p className="text-lg text-[hsl(var(--damij-text))]/75 mb-10 max-w-3xl">
-      جسر تواصل ثنائي الاتجاه بين الصمّ والمجتمع: ترجمة فورية من الكاميرا إلى نص/صوت، ومن نص/صوت إلى تتابع إشارات احترافي. يدعم أكثر من 100 لغة منطوقة و19 نظام إشارة عالمي.
+      تتعرّف الكاميرا حالياً على إشارات يد أساسية وتحوّلها إلى نص وصوت، ويتحوّل النص إلى تهجئة بالأبجدية الإصبعية ورسوم يد، مع نص وصوت بأكثر من 100 لغة. التعرّف على لغة الإشارة الكاملة قيد التطوير.
     </p>
 
     <div className="grid md:grid-cols-2 gap-6">
@@ -37,16 +37,16 @@ const SignHome: React.FC = () => {
             <Hand className="w-7 h-7" />
           </div>
           <div className="flex-1">
-            <h3 className="text-xl font-bold text-[hsl(var(--damij-primary))] mb-2">المترجم الفوري</h3>
+            <h3 className="text-xl font-bold text-[hsl(var(--damij-primary))] mb-2">التعرّف على الإشارات (تجريبي)</h3>
             <p className="text-[hsl(var(--damij-text))]/70 leading-relaxed mb-3 text-sm">
-              اختر نظام لغة الإشارة واللغة المنطوقة، ثم ترجم في الاتجاهين فوراً مع رسوم يدّ توضيحية وتهجئة بالأبجدية الإصبعية.
+              جرّب التعرّف على إشارات اليد الأساسية بالكاميرا، وحوّل النص إلى رسوم يد توضيحية وتهجئة بالأبجدية الإصبعية.
             </p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-[hsl(var(--damij-text))]/65 mb-3">
-              <span className="inline-flex items-center gap-1"><Globe className="w-3.5 h-3.5" /> 19 نظام</span>
-              <span className="inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" /> 100+ لغة</span>
+              <span className="inline-flex items-center gap-1"><Globe className="w-3.5 h-3.5" /> إشارات أساسية</span>
+              <span className="inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" /> نص وصوت بـ 100+ لغة</span>
             </div>
             <div className="flex items-center gap-2 text-[hsl(var(--damij-accent-2))] font-semibold group-hover:gap-3 transition-all">
-              <span>افتح المترجم</span><ArrowLeft className="w-4 h-4" />
+              <span>افتح الأداة</span><ArrowLeft className="w-4 h-4" />
             </div>
           </div>
         </div>

@@ -1,0 +1,9 @@
+# Python 3.11 (TensorFlow and tensorflowjs do not support 3.14 yet):
+#   python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+mediapipe>=0.10.21
+numpy>=1.26,<2.1
+opencv-python-headless>=4.10
+tensorflow>=2.16,<2.19
+tensorflowjs>=4.22
+scikit-learn>=1.5
+tqdm>=4.66

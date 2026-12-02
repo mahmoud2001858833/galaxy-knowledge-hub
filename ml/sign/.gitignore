@@ -1,0 +1,7 @@
+# Raw datasets, extracted landmarks and training runs stay local (large, and some are licensed per user).
+data/
+runs/
+exports/
+.venv/
+__pycache__/
+*.pyc

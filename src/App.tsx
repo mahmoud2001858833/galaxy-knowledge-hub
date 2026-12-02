@@ -202,6 +202,7 @@ const PlatformSecurityReport = wrap(lazy(() => import("./pages/PlatformSecurityR
 const SpacedRepetitionSystem = wrap(lazy(() => import("./pages/SpacedRepetitionSystem")));
 const AIImageGenerator = wrap(lazy(() => import("./pages/AIImageGenerator")));
 const SignLanguagePage = wrap(lazy(() => import("./pages/SignLanguagePage")));
+const SignCorpusRecorder = wrap(lazy(() => import("./pages/SignCorpusRecorder")));
 const AIConceptMindmapStudioPage = wrap(lazy(() => import("./pages/AIConceptMindmapStudioPage")));
 const LiveInteractiveExam = wrap(lazy(() => import("./pages/LiveInteractiveExam")));
 const ExamCreator = wrap(lazy(() => import("./pages/ExamCreator")));
@@ -1422,6 +1423,10 @@ const router = createBrowserRouter([
       {
         path: 'sign-language',
         element: <PublicRoute><SignLanguagePage /></PublicRoute>,
+      },
+      {
+        path: 'sign-language/record',
+        element: <AuthGuard><SignCorpusRecorder /></AuthGuard>,
       },
       {
         path: 'smart-city',
