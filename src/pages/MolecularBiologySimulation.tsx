@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Play, Pause, RotateCcw, Dna, 
-  Microscope, Sparkles, Activity, Layers, BookOpen 
+import {
+  ArrowLeft, Play, Pause, RotateCcw, Dna,
+  Sparkles, Activity, Layers
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -40,35 +39,87 @@ const BIO_CHALLENGES = [
 
 const MolecularBiologySimulation: React.FC = () => {
   const navigate = useNavigate();
+  const sceneContainerRef = useRef<HTMLDivElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [simulationType, setSimulationType] = useState<'replication' | 'transcription' | 'translation' | 'pcr'>('replication');
   const [speed, setSpeed] = useState(1.0);
-  const [time, setTime] = useState(0);
+  const [peptideLength, setPeptideLength] = useState(6);
   const [cameraPreset, setCameraPreset] = useState<'system' | 'fork' | 'ribosome' | 'helix'>('system');
+  const [cameraTrigger, setCameraTrigger] = useState(0);
 
-  // Animation frame loop
+  // Prevent webpage scroll when mouse wheel is rolled over the 3D scene container.
+  // Wheel zooms in/out the 3D model only.
   useEffect(() => {
-    let animId: number;
-    const update = () => {
-      if (isPlaying) {
-        setTime((prev) => prev + 0.02 * speed);
-      }
-      animId = requestAnimationFrame(update);
-    };
-    animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying, speed]);
+    const container = sceneContainerRef.current;
+    if (!container) return;
 
-  const resetSimulation = () => {
-    setTime(0);
-    setSpeed(1.0);
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
+
+  // Lightweight counter for peptide elongation HUD metric (avoids 60fps full-page re-renders)
+  useEffect(() => {
+    if (!isPlaying || simulationType !== 'translation') return;
+    const intervalMs = Math.max(180, Math.round(500 / speed));
+    const timer = window.setInterval(() => {
+      setPeptideLength((prev) => (prev >= 45 ? 6 : prev + 1));
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, simulationType, speed]);
+
+  const selectCameraPreset = (preset: 'system' | 'fork' | 'ribosome' | 'helix') => {
+    setCameraPreset(preset);
+    setCameraTrigger((prev) => prev + 1);
   };
 
+  const resetSimulation = () => {
+    setPeptideLength(6);
+    setSpeed(1.0);
+    setIsPlaying(true);
+    setCameraPreset('system');
+    setCameraTrigger((prev) => prev + 1);
+  };
+
+  const hudMetrics =
+    simulationType === 'replication'
+      ? [
+          { id: 'rep-rate', label: 'معدل البلمرة', value: '1,000 bp/sec', status: 'optimal' },
+          { id: 'rep-helicase', label: 'إنزيم فك الالتواء', value: 'DNA Helicase نشط', status: 'optimal' },
+          { id: 'rep-accuracy', label: 'دقة النسخ', value: '99.999%', status: 'optimal' },
+          { id: 'rep-okazaki', label: 'أجزاء أوكازاكي', value: 'تجميع نشط', status: 'normal' }
+        ]
+      : simulationType === 'transcription'
+      ? [
+          { id: 'trans-enzyme', label: 'إنزيم النسخ', value: 'RNA Polymerase II', status: 'optimal' },
+          { id: 'trans-strand', label: 'الشريط الناتج', value: 'mRNA أحادي', status: 'optimal' },
+          { id: 'trans-uracil', label: 'قاعدة اليوراسيل (U)', value: 'نشطة مكملة لـ A', status: 'normal' },
+          { id: 'trans-speed', label: 'سرعة النسخ', value: '50 nt/sec', status: 'optimal' }
+        ]
+      : simulationType === 'pcr'
+      ? [
+          { id: 'pcr-enzyme', label: 'الإنزيم المقاوم للحرارة', value: 'Taq Polymerase', status: 'optimal' },
+          { id: 'pcr-temp', label: 'درجة التمسخ', value: '95°C', status: 'optimal' },
+          { id: 'pcr-amp', label: 'التضخيم الأسي', value: '2ⁿ نسخة', status: 'optimal' },
+          { id: 'pcr-status', label: 'حالة الدورات', value: isPlaying ? 'تضاعف مستمر' : 'متوقف', status: 'normal' }
+        ]
+      : [
+          { id: 'tr-units', label: 'وحدات الريبوسوم', value: '50S + 30S ملتحمة', status: 'optimal' },
+          { id: 'tr-codon', label: 'كودون البدء', value: 'AUG (ميثيونين)', status: 'optimal' },
+          { id: 'tr-peptide', label: 'طول الببتيد', value: `${peptideLength} أحماض أمينية`, status: 'normal' },
+          { id: 'tr-rate', label: 'معدل الترجمة', value: '20 aa/sec', status: 'optimal' }
+        ];
+
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden bg-slate-950 text-white flex flex-col">
       {/* Header bar */}
-      <div className="h-16 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
+      <div className="h-16 shrink-0 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -98,7 +149,7 @@ const MolecularBiologySimulation: React.FC = () => {
           <Button
             size="sm"
             variant={cameraPreset === 'system' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('system')}
+            onClick={() => selectCameraPreset('system')}
             className="h-7 text-xs px-2 rounded-lg"
           >
             عام
@@ -106,7 +157,7 @@ const MolecularBiologySimulation: React.FC = () => {
           <Button
             size="sm"
             variant={cameraPreset === 'fork' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('fork')}
+            onClick={() => selectCameraPreset('fork')}
             className="h-7 text-xs px-2 rounded-lg"
           >
             الشوكة
@@ -114,7 +165,7 @@ const MolecularBiologySimulation: React.FC = () => {
           <Button
             size="sm"
             variant={cameraPreset === 'ribosome' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('ribosome')}
+            onClick={() => selectCameraPreset('ribosome')}
             className="h-7 text-xs px-2 rounded-lg"
           >
             الريبوسوم
@@ -122,7 +173,7 @@ const MolecularBiologySimulation: React.FC = () => {
           <Button
             size="sm"
             variant={cameraPreset === 'helix' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('helix')}
+            onClick={() => selectCameraPreset('helix')}
             className="h-7 text-xs px-2 rounded-lg"
           >
             الحلزون
@@ -131,50 +182,41 @@ const MolecularBiologySimulation: React.FC = () => {
       </div>
 
       {/* Main Viewport */}
-      <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 relative flex flex-col lg:flex-row overflow-hidden">
         {/* 3D Scene */}
-        <div className="flex-1 h-[55vh] lg:h-auto relative">
+        <div
+          ref={sceneContainerRef}
+          className="w-full lg:w-auto flex-1 min-w-0 h-[55vh] lg:h-[calc(100vh-4rem)] relative overflow-hidden bg-slate-950 select-none shrink-0 lg:shrink"
+        >
           <MolecularBio3DScene
             simulationType={simulationType}
-            time={time}
+            isPlaying={isPlaying}
             speed={speed}
             cameraPreset={cameraPreset}
+            cameraTrigger={cameraTrigger}
           />
 
-          {/* CyberLabHUD Floating Telemetry */}
-          <CyberLabHUD
-            title="مؤشرات الديناميكا الجزيئية"
-            metrics={
-              simulationType === 'replication' ? [
-                { label: 'معدل البلمرة', value: '1,000 bp/sec', status: 'optimal' },
-                { label: 'إنزيم فك الالتواء', value: 'DNA Helicase نشط', status: 'optimal' },
-                { label: 'دقة النسخ', value: '99.999%', status: 'optimal' },
-                { label: 'أجزاء أوكازاكي', value: 'تجميع نشط', status: 'normal' }
-              ] : simulationType === 'transcription' ? [
-                { label: 'إنزيم النسخ', value: 'RNA Polymerase II', status: 'optimal' },
-                { label: 'الشريط الناتج', value: 'mRNA أحادي', status: 'optimal' },
-                { label: 'قاعدة اليوراسيل (U)', value: 'نشطة مكملة لـ A', status: 'normal' },
-                { label: 'سرعة النسخ', value: '50 nt/sec', status: 'optimal' }
-              ] : [
-                { label: 'وحدات الريبوسوم', value: '50S + 30S ملتحمة', status: 'optimal' },
-                { label: 'كودون البدء', value: 'AUG (ميثيونين)', status: 'optimal' },
-                { label: 'طول الببتيد', value: `${Math.floor((time * 3) % 40) + 6} أحماض أمينية`, status: 'normal' },
-                { label: 'معدل الترجمة', value: '20 aa/sec', status: 'optimal' }
-              ]
-            }
-          />
+          {/* CyberLabHUD Floating Telemetry (Desktop / Tablet) */}
+          <div className="absolute bottom-3 left-3 z-10 pointer-events-none hidden md:block max-w-xl">
+            <div className="pointer-events-auto">
+              <CyberLabHUD
+                title="مؤشرات الديناميكا الجزيئية"
+                metrics={hudMetrics}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Controls Sidebar */}
-        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-96 lg:flex-none shrink-0 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto h-auto lg:h-[calc(100vh-4rem)]">
           {/* Mode Switcher */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">العملية الجزيئية:</label>
-            <Tabs 
-              value={simulationType} 
+            <Tabs
+              value={simulationType}
               onValueChange={(v) => {
                 setSimulationType(v as any);
-                setTime(0);
+                setPeptideLength(6);
               }}
               className="w-full"
             >
@@ -197,6 +239,14 @@ const MolecularBiologySimulation: React.FC = () => {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+          </div>
+
+          {/* CyberLabHUD Telemetry (Mobile View) */}
+          <div className="block md:hidden">
+            <CyberLabHUD
+              title="مؤشرات الديناميكا الجزيئية"
+              metrics={hudMetrics}
+            />
           </div>
 
           {/* Speed & Playback */}
@@ -267,6 +317,8 @@ const MolecularBiologySimulation: React.FC = () => {
                 ? "يتحرك إنزيم الهيليكاز لفك الروابط الهيدروجينية بين القواعد المتتامة (A-T برابطتين، و G-C بثلاث روابط)!"
                 : simulationType === 'transcription'
                 ? "يقرأ RNA Polymerase الشريط المضاد في الاتجاه 3' إلى 5' لتصنيع mRNA في الاتجاه 5' إلى 3' مستبدلاً T بـ U!"
+                : simulationType === 'pcr'
+                ? "تُضاعف دورات التسخين والتبريد المتكررة في تفاعل PCR عدد نسخ الحمض النووي بشكل أسي باستخدام إنزيم Taq Polymerase!"
                 : "يرتبط جزيء tRNA الحامل للحمض الأميني بالكودون المطابق على mRNA داخل موقع A في الريبوسوم!"
             }
           />
@@ -279,6 +331,11 @@ const MolecularBiologySimulation: React.FC = () => {
               speed
             }}
           />
+
+          {/* Clear ending footer */}
+          <div className="pt-3 pb-4 text-center text-xs text-slate-500 border-t border-slate-800/80">
+            نهاية لوحة التحكم • مختبر البيولوجيا الجزيئية
+          </div>
         </div>
       </div>
     </div>

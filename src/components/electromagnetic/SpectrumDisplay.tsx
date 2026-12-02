@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
-import { Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 
 interface SpectrumDisplayProps {
   currentFrequency: number; // in THz
@@ -104,6 +104,12 @@ const formatWavelengthFromTHz = (freqTHz: number) => {
   return `${(wavelengthMeters * 1e12).toFixed(2)} pm`;
 };
 
+const formatFrequencyTHz = (freqTHz: number) => {
+  if (freqTHz >= 1000) return `${(freqTHz / 1000).toFixed(1)} PHz`;
+  if (freqTHz < 1) return `${(freqTHz * 1000).toFixed(0)} GHz`;
+  return `${freqTHz.toFixed(1)} THz`;
+};
+
 const SpectrumDisplay = ({ currentFrequency, onFrequencyChange }: SpectrumDisplayProps) => {
   const getPositionPercent = (freqTHz: number) => {
     const clamped = Math.min(200000, Math.max(0.01, freqTHz));
@@ -118,6 +124,12 @@ const SpectrumDisplay = ({ currentFrequency, onFrequencyChange }: SpectrumDispla
       : SPECTRUM_RANGES[SPECTRUM_RANGES.length - 1]);
 
   const indicatorLeft = getPositionPercent(currentFrequency);
+  const pillAlignmentClass =
+    indicatorLeft < 24
+      ? '-left-4'
+      : indicatorLeft > 76
+        ? '-right-4'
+        : 'left-1/2 -translate-x-1/2';
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
@@ -126,71 +138,127 @@ const SpectrumDisplay = ({ currentFrequency, onFrequencyChange }: SpectrumDispla
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-xl font-bold text-foreground">الطيف الكهرومغناطيسي الكامل</h3>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 border border-primary/30 px-3 py-1 text-xs font-bold text-primary">
-              النطاق النشط: {activeRange.name} • {currentFrequency.toFixed(2)} THz
+              النطاق النشط: {activeRange.name} • {formatFrequencyTHz(currentFrequency)}
             </span>
           </div>
 
           <p className="text-xs text-muted-foreground mb-5 flex items-center gap-1.5">
             <Info className="w-4 h-4 text-primary shrink-0" />
             <span>
-              المؤشر العمودي المضيء يحدد موقع <strong>التردد والطول الموجي الحالي</strong> بدقة على المقياس اللوغاريتمي للطيف — اضغط على أي نطاق أدناه للانتقال إليه فوراً.
+              المؤشر العمودي المسمّى يحدد موقع <strong>التردد والطول الموجي الحالي</strong> على المقياس اللوغاريتمي للطيف — اضغط على أي نطاق أدناه للانتقال إليه فوراً.
             </span>
           </p>
 
-          {/* Spectrum Bar Wrapper (outer wrapper allows the top frequency badge to show clearly without clipping) */}
-          <div className="relative pt-12 pb-7 mb-4" dir="ltr">
-            {/* Colored bands bar */}
-            <div className="relative h-20 sm:h-24 rounded-xl overflow-hidden border border-border shadow-inner flex">
-              {SPECTRUM_RANGES.map((range) => {
-                const widthPct = ((Math.log10(range.endTHz) - Math.log10(range.startTHz)) / (LOG_MAX - LOG_MIN)) * 100;
-                const isActive = activeRange.id === range.id;
-                return (
-                  <button
-                    key={range.id}
-                    type="button"
-                    title={`${range.name} (${range.labelRange})`}
-                    className={`relative h-full cursor-pointer transition-all hover:brightness-110 focus:outline-none border-r border-white/15 last:border-r-0 ${
-                      isActive ? 'ring-2 ring-inset ring-white/80 brightness-110' : 'opacity-90'
-                    }`}
-                    style={{
-                      width: `${widthPct}%`,
-                      background: range.color,
-                    }}
-                    onClick={() => onFrequencyChange(range.sampleTHz)}
-                  >
-                    <span className="hidden md:block absolute bottom-1.5 inset-x-1 text-[10px] font-bold text-white drop-shadow truncate text-center">
-                      {range.name}
-                    </span>
-                  </button>
-                );
-              })}
+          {/* Spectrum Bar Section (top padding reserves space for the attached frequency callout pill) */}
+          <div className="pt-11 pb-1 mb-5" dir="ltr">
+            {/* Bar + Cursor wrapper: strictly bounded to the colored spectrum bar height */}
+            <div className="relative h-20 sm:h-24">
+              {/* Colored bands bar */}
+              <div
+                className="h-full w-full rounded-xl overflow-hidden border border-border shadow-inner flex"
+                style={{ backgroundColor: '#0f172a' }}
+              >
+                {SPECTRUM_RANGES.map((range, idx) => {
+                  const widthPct = ((Math.log10(range.endTHz) - Math.log10(range.startTHz)) / (LOG_MAX - LOG_MIN)) * 100;
+                  const isActive = activeRange.id === range.id;
+                  const showInsideLabel = widthPct >= 7;
+                  return (
+                    <button
+                      key={range.id}
+                      type="button"
+                      aria-label={`${range.name} (${range.labelRange})`}
+                      aria-pressed={isActive}
+                      title={`${range.name} (${range.labelRange})`}
+                      className={`relative h-full min-w-0 cursor-pointer transition-all hover:brightness-110 focus:outline-none focus-visible:z-10 ${
+                        isActive ? 'brightness-110' : 'opacity-90'
+                      }`}
+                      style={{
+                        flex: `${widthPct} 1 0%`,
+                        background: range.color,
+                        borderRight: idx < SPECTRUM_RANGES.length - 1 ? '1px solid rgba(15, 23, 42, 0.22)' : 'none',
+                        boxShadow: isActive
+                          ? 'inset 0 3px 0 rgba(255, 255, 255, 0.92), inset 0 -3px 0 rgba(255, 255, 255, 0.92)'
+                          : undefined,
+                      }}
+                      onClick={() => onFrequencyChange(range.sampleTHz)}
+                    >
+                      {showInsideLabel && (
+                        <span
+                          className="hidden md:block absolute bottom-1.5 inset-x-1 text-[10px] font-bold truncate text-center"
+                          style={{ color: '#ffffff', textShadow: '0 1px 3px rgba(0, 0, 0, 0.75)' }}
+                        >
+                          {range.name}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Frequency / Wavelength Cursor — strictly aligned to bar height */}
+              <motion.div
+                className="pointer-events-none absolute inset-y-0 z-20 w-0 flex flex-col items-center"
+                initial={false}
+                animate={{ left: `${indicatorLeft}%` }}
+                transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+              >
+                {/* Connected Top Callout Pill */}
+                <div
+                  className={`absolute bottom-[calc(100%+6px)] px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-md flex items-center gap-1.5 ${pillAlignmentClass}`}
+                  style={{
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    border: '1px solid rgba(186, 230, 253, 0.65)',
+                  }}
+                  dir="rtl"
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: '#e0f2fe' }}
+                  />
+                  <span>
+                    التردد الحالي: {formatFrequencyTHz(currentFrequency)} ({formatWavelengthFromTHz(currentFrequency)})
+                  </span>
+                </div>
+                {/* Seamless Downward Pointer Triangle */}
+                <div
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 w-0 h-0"
+                  style={{
+                    borderLeft: '6px solid transparent',
+                    borderRight: '6px solid transparent',
+                    borderTop: '7px solid #0284c7',
+                  }}
+                />
+                {/* Precision Vertical Needle (bounded strictly inside the spectrum bar) */}
+                <div
+                  className="h-full w-[2px] rounded-full"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.6), 0 0 8px rgba(14, 165, 233, 0.85)',
+                  }}
+                />
+                {/* Bottom Gauge Anchor Dot */}
+                <div
+                  className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full"
+                  style={{
+                    backgroundColor: '#0284c7',
+                    border: '2px solid #ffffff',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.25), 0 2px 6px rgba(15, 23, 42, 0.25)',
+                  }}
+                />
+              </motion.div>
             </div>
 
-            {/* Functional Current Frequency / Wavelength Marker — clearly labelled & aligned */}
-            <motion.div
-              className="pointer-events-none absolute top-11 bottom-6 z-20 flex flex-col items-center"
-              style={{ left: `${indicatorLeft}%`, transform: 'translateX(-50%)' }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-            >
-              {/* Top Label Pill */}
-              <div
-                className="absolute -top-10 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-lg border border-sky-300/60"
-                style={{ backgroundColor: '#0284c7', color: '#ffffff' }}
-                dir="rtl"
-              >
-                موقع الموجة: {currentFrequency.toFixed(1)} THz ({formatWavelengthFromTHz(currentFrequency)})
-              </div>
-              {/* Downward Triangle */}
-              <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[7px] border-t-sky-500 -mt-1" />
-              {/* Crisp Vertical Line */}
-              <div className="w-1 flex-1 rounded-full bg-white shadow-[0_0_10px_rgba(56,189,248,0.95)] ring-1 ring-sky-500" />
-            </motion.div>
-
-            {/* Scale Direction Axis */}
-            <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mt-2 px-1" dir="rtl">
-              <span>← طاقة وتردد أعلى (أشعة غاما)</span>
-              <span>طول موجي أطول وتردد أقل (موجات الراديو) →</span>
+            {/* Scale Direction Axis (aligned LTR to match Radio on left -> Gamma on right) */}
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground mt-3 px-1" dir="ltr">
+              <span className="inline-flex items-center gap-1">
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span dir="rtl">طول موجي أطول وتردد أقل (موجات الراديو)</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span dir="rtl">طاقة وتردد أعلى (أشعة غاما)</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </span>
             </div>
           </div>
 

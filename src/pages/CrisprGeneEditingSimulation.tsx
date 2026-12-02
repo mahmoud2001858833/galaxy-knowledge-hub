@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
-  ArrowLeft, Scissors, Play, Pause, RotateCcw, Award, CheckCircle2, HelpCircle, 
-  Activity, BookOpen, Dna, Maximize2, Minimize2, 
+  ArrowLeft, Scissors, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
+  Activity, BookOpen, Dna, Maximize2, Minimize2, Sparkles, Trophy, ChevronLeft,
   Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +52,218 @@ const TARGET_GENES: TargetGene[] = [
     correctSequence: 'ATCATCTTTGGTGTTTCCTA',
   },
 ];
+
+interface CrisprQuizQuestion {
+  id: number;
+  topic: string;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const CRISPR_QUIZ_BANK: CrisprQuizQuestion[] = [
+  {
+    id: 1,
+    topic: 'مفهوم تقنية CRISPR-Cas9',
+    question: 'ما المبدأ الأساسي الذي تقوم عليه تقنية كريسبر-كاس9 (CRISPR-Cas9) في الهندسة الوراثية؟',
+    options: [
+      'إعادة برمجة نظام مناعة بكتيري طبيعي لاستخدامه كمقص جزيئي دقيق يقص الـ DNA ويعدّله في مواقع محددة.',
+      'تدمير جميع جزيئات الـ DNA داخل الخلية وإعادة بنائها من الصفر بشكل عشوائي.',
+      'نقل الميتوكوندريا بين الخلايا لتغيير الصبغات الوراثية دون تعديل النواة.',
+      'تحويل البروتينات الخلوية مباشرة إلى أحماض نووية دون الحاجة لإنزيمات.',
+    ],
+    correctAnswer: 0,
+    explanation: 'اكتُشفت تقنية CRISPR-Cas9 أصلاً كآلية دفاع مناعية في البكتيريا ضد الفيروسات، وأُعيدت برمجتها لتعمل كأداة تحرير جيني فائقة الدقة نالت عنها شاربنتييه وداودنا جائزة نوبل في الكيمياء لعام 2020.',
+  },
+  {
+    id: 2,
+    topic: 'وظيفة إنزيم Cas9',
+    question: 'ما الوظيفة الرئيسية لإنزيم Cas9 داخل مجمع التعديل الجيني CRISPR-Cas9؟',
+    options: [
+      'نسخ شريط mRNA ونقله إلى الرايبوسومات لتصنيع البروتين.',
+      'العمل كمقص جزيئي (إنزيم قطع نووي) يُحدث قطعاً مزدوجاً في شريطي الـ DNA عند الموقع المستهدف.',
+      'إنتاج جزيئات الطاقة ATP اللازمة لانقسام الخلية.',
+      'تغليف الخلية بغشاء دهني يمنع دخول قوالب الإصلاح الجينية.',
+    ],
+    correctAnswer: 1,
+    explanation: 'إنزيم Cas9 هو إنزيم قطع نووي داخلي (Endonuclease) يعتمد على RNA الدليل، ويقوم بقص كلا شريطي الـ DNA في الموضع المحدد بدقة.',
+  },
+  {
+    id: 3,
+    topic: 'دور RNA الدليل (gRNA)',
+    question: 'ما الدور المحوري لجزيء RNA الدليل (Guide RNA / gRNA) في عملية التعديل الجيني بكريسبر؟',
+    options: [
+      'تدمير إنزيم Cas9 قبل وصوله إلى النواة.',
+      'توفير الطاقة الكيميائية لالتحام شريطي الـ DNA بعد القطع.',
+      'التعرف على التسلسل المكمل له في الـ DNA وتوجيه إنزيم Cas9 إلى الموقع الجيني المستهدف بدقة.',
+      'تحويل طفرة الحذف إلى طفرة تضاعف تلقائياً دون الحاجة للقطع.',
+    ],
+    correctAnswer: 2,
+    explanation: 'يحتوي مرشد gRNA على تسلسل مبرمج بطول نحو 20 نيوكليوتيد يتزاوج قاعدياً مع شريط الـ DNA المستهدف، فيقود إنزيم Cas9 إلى النقطة المطلوبة تماماً.',
+  },
+  {
+    id: 4,
+    topic: 'تحديد الموقع المستهدف (PAM)',
+    question: 'ما هو الدور الحيوي لتسلسل PAM (مثل NGG) في تحديد الموقع المستهدف ضمن آلية عمل CRISPR-Cas9؟',
+    options: [
+      'يعمل كجسر لنقل البروتينات إلى خارج النواة.',
+      'يمنع ارتباط جزيء RNA الدليل بالشريط المستهدف.',
+      'إشارة تعرف ضرورية لإنزيم Cas9 للارتباط بشريط الـ DNA وفتح الحلزون المزدوج قبل بدء المطابقة والقطع.',
+      'يقوم بتفكيك قالب الإصلاح HDR بعد انتهاء التعديل.',
+    ],
+    correctAnswer: 2,
+    explanation: 'تسلسل PAM (المكون من 3 نيوكليوتيدات مثل TGG أو CGG بجوار الهدف) هو المفتاح الحاسم لتعرف إنزيم Cas9 المبدئي على الـ DNA وفك التفاف شريطيه لمطابقة مرشد gRNA.',
+  },
+  {
+    id: 5,
+    topic: 'آلية القطع المزدوج (DSB)',
+    question: 'كيف يُحدث إنزيم Cas9 قطعاً مزدوجاً (Double-Strand Break) في كلا شريطي الحلزون المزدوج للـ DNA؟',
+    options: [
+      'باستخدام نطاقين نوويين متخصصين هما HNH و RuvC، حيث يقص كل نطاق أحد شريطي الـ DNA.',
+      'برفع درجة حرارة النواة حتى ينصهر شريطا الـ DNA بالكامل.',
+      'بواسطة أشعة فوق بنفسجية يطلقها جزيء gRNA.',
+      'بقص شريط واحد فقط ثم انتظار انقسام الخلية لانفصال الشريط الآخر.',
+    ],
+    correctAnswer: 0,
+    explanation: 'يمتلك إنزيم Cas9 نطاقين للقطع النووي: يقص نطاق HNH الشريط المكمل لمرشد gRNA، بينما يقص نطاق RuvC الشريط المقابل، فينتج قطع مزدوج (DSB).',
+  },
+  {
+    id: 6,
+    topic: 'مسار الإصلاح HDR',
+    question: 'لماذا يُعتمد مسار الإصلاح الموجه بالتماثل (HDR) في التجارب العلاجية لتصحيح الطفرات الوراثية؟',
+    options: [
+      'لأنه يعطل الجين بالكامل عبر إدخالات وحذوفات عشوائية.',
+      'لأنه يستخدم قالب DNA سليماً متماثلاً لاستبدال الجزء المصاب واستعادة التسلسل الوراثي الصحيح بدقة.',
+      'لأنه لا يتطلب حدوث أي قطع في شريط الـ DNA.',
+      'لأنه يوقف عملية تضاعف الـ DNA نهائياً داخل الخلية.',
+    ],
+    correctAnswer: 1,
+    explanation: 'في مسار HDR (Homology-Directed Repair) تُزوَّد الخلية بقالب DNA سليم متماثل مع حواف القطع، فتنسخ منه التسلسل الطبيعي لتصحيح الطفرة بدقة (Knock-in).',
+  },
+  {
+    id: 7,
+    topic: 'مسار الإصلاح NHEJ',
+    question: 'ما النتيجة الأكثر شيوعاً عند إصلاح القطع المزدوج عبر مسار NHEJ (ضم النهايات غير المتماثلة) دون وجود قالب إصلاح؟',
+    options: [
+      'تصحيح الطفرة النقطية بنسبة 100% واستعادة الجين الطبيعي تماماً.',
+      'حدوث إدخالات أو حذوفات صغيرة عشوائية (Indels) تؤدي غالباً إلى تعطيل الجين (Knockout).',
+      'تحويل جزيء الـ DNA إلى جزيء RNA دائم داخل النواة.',
+      'تضاعف عدد الكروموسومات في الخلية فوراً.',
+    ],
+    correctAnswer: 1,
+    explanation: 'مسار NHEJ سريع لكنه عُرضة للأخطاء؛ إذ يضم طرفي الكسر مباشرة دون قالب مما يُحدث غالباً طفرات إدخال أو حذف (Indels) تُستخدم بحثياً لتعطيل الجينات (Knockout).',
+  },
+  {
+    id: 8,
+    topic: 'التطبيقات العلاجية (جين HBB)',
+    question: 'في تجربة تصحيح جين بيتا غلوبين (HBB) المسبب لأنيميا الخلايا المنجلية، ماذا يحقق إدخال قالب HDR بعد القطع بإنزيم Cas9؟',
+    options: [
+      'حذف جين الهيموغلوبين بالكامل من خلايا الدم الحمراء.',
+      'استبدال النيوكليوتيد المصاب في التسلسل المستهدف بالتسلسل السليم لإنتاج هيموغلوبين طبيعي.',
+      'تغيير تسلسل PAM من TGG إلى بروتين مناعي.',
+      'منع كريات الدم الحمراء من حمل الأكسجين.',
+    ],
+    correctAnswer: 1,
+    explanation: 'تنجم أنيميا الخلايا المنجلية عن طفرة نقطية في جين HBB؛ وعند قطع موقع الطفرة وتوفير قالب HDR سليم، تستبدل الخلية القاعدة الخاطئة بالصحيحة فتستعيد إنتاج بيتا غلوبين طبيعي.',
+  },
+  {
+    id: 9,
+    topic: 'التطبيقات العلاجية (جين CFTR)',
+    question: 'ما الهدف العلاجي من توجيه نظام CRISPR-Cas9 نحو جين CFTR المصاب بطفرة ΔF508؟',
+    options: [
+      'إصلاح الخلل الوراثي في قناة أيونات الكلوريد الخلوية المسبب لمرض التليف الكيسي.',
+      'إيقاف عمل جميع القنوات الأيونية في غشاء الخلية.',
+      'زيادة طول شريط gRNA إلى 1000 نيوكليوتيد.',
+      'تدمير إنزيمات التنفس الخلوي في الرئتين.',
+    ],
+    correctAnswer: 0,
+    explanation: 'يُشفّر جين CFTR لبروتين قناة الكلوريد في أغشية الخلايا الظهارية، وتؤدي طفرة ΔF508 إلى التليف الكيسي؛ لذا يستهدف كريسبر هذا الجين لاستعادة التسلسل السليم ووظيفة القناة.',
+  },
+  {
+    id: 10,
+    topic: 'دقة الاستهداف ومنع الأخطاء',
+    question: 'كيف يسهم تصميم مرشد gRNA بطول 20 نيوكليوتيد مع اشتراط وجود تسلسل PAM في رفع دقة التعديل الجيني؟',
+    options: [
+      'يجعل إنزيم Cas9 يقص كل موقع في الجينوم بشكل عشوائي لزيادة السرعة.',
+      'يقلل احتمال الارتباط والقطع في مواقع غير مقصودة (Off-target) لأن التطابق المزدوج نادر جداً في الجينوم.',
+      'يسمح بالقطع حتى في حال عدم تطابق أي قاعدة من قواعد الـ DNA.',
+      'يُلغي الحاجة إلى إنزيم Cas9 أثناء عملية القص.',
+    ],
+    correctAnswer: 1,
+    explanation: 'اشتراط تطابق 20 نيوكليوتيد مكملة في gRNA مع وجود تسلسل PAM مجاور يضاعف الانتقائية ويحدّ بشكل كبير من القطع العشوائي خارج الموقع المستهدف (Off-target effects).',
+  },
+  {
+    id: 11,
+    topic: 'بروتوكول التعديل الجيني',
+    question: 'ما الترتيب الصحيح لمراحل تنفيذ التعديل الجيني التصحيحي في مختبر كريسبر؟',
+    options: [
+      'إدخال قالب HDR ← القطع المزدوج DSB ← فحص الطفرة ← توجيه gRNA.',
+      'القطع المزدوج DSB ← توجيه gRNA ← فحص الطفرة ← إدخال قالب HDR.',
+      'فحص الطفرة وتحديد الموقع ← توجيه gRNA وارتباط Cas9 عند PAM ← القطع المزدوج DSB ← إدخال قالب الإصلاح HDR.',
+      'توجيه gRNA ← إدخال قالب HDR ← تعطيل PAM ← فحص الطفرة.',
+    ],
+    correctAnswer: 2,
+    explanation: 'يبدأ البروتوكول بتحديد الطفرة وتسلسل PAM المجاور، ثم ارتباط مجمع gRNA-Cas9 بالموقع المستهدف، يليه إحداث القطع المزدوج DSB، وأخيراً تزويد الخلية بقالب HDR لإتمام التصحيح.',
+  },
+  {
+    id: 12,
+    topic: 'تكامل القواعد النيتروجينية',
+    question: 'على أي أساس كيميائي-حيوي يتعرف جزيء gRNA على تسلسل الـ DNA المستهدف ويلتصق به؟',
+    options: [
+      'التنافر المغناطيسي بين جزيئات السكر الخماسي.',
+      'الازدواج القاعدي المكمل (Base Pairing) بين قواعد gRNA وقواعد شريط الـ DNA المستهدف.',
+      'تشابه الوزن الذري بين إنزيم Cas9 وجين HBB.',
+      'انكسار العمود الفقري السكري الفوسفاتي تلقائياً قبل وصول الإنزيم.',
+    ],
+    correctAnswer: 1,
+    explanation: 'يعتمد التهجين (Hybridization) بين مرشد gRNA وشريط الـ DNA المستهدف على مبدأ تكامل القواعد النيتروجينية (G مع C، وA في DNA مع U في RNA، وT في DNA مع A في RNA).',
+  },
+];
+
+const QUESTIONS_PER_ROUND = 4;
+const OPTION_LABELS = ['أ', 'ب', 'ج', 'د'];
+
+const shuffleArray = <T,>(items: T[]): T[] => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+const shuffleQuestionOptions = (q: CrisprQuizQuestion): CrisprQuizQuestion => {
+  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctAnswer }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...q,
+    options: shuffled.map((o) => o.text),
+    correctAnswer: shuffled.findIndex((o) => o.isCorrect),
+  };
+};
+
+const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
+  const unseen = CRISPR_QUIZ_BANK.filter((q) => !seenIds.includes(q.id));
+
+  if (unseen.length >= QUESTIONS_PER_ROUND) {
+    const picked = shuffleArray(unseen).slice(0, QUESTIONS_PER_ROUND).map(shuffleQuestionOptions);
+    return {
+      questions: picked,
+      nextSeenIds: [...seenIds, ...picked.map((q) => q.id)],
+    };
+  }
+
+  // Remaining unseen + fresh pool excluding the immediately preceding round so questions never repeat back-to-back
+  const freshPool = shuffleArray(
+    CRISPR_QUIZ_BANK.filter((q) => !unseen.some((u) => u.id === q.id) && !lastRoundIds.includes(q.id)),
+  );
+  const combined = shuffleArray([...unseen, ...freshPool].slice(0, QUESTIONS_PER_ROUND)).map(shuffleQuestionOptions);
+  return {
+    questions: combined,
+    nextSeenIds: combined.map((q) => q.id),
+  };
+};
 
 type EditingStep = 'inspect' | 'hybridize' | 'cleave' | 'repair_hdr' | 'repaired';
 
@@ -224,10 +436,25 @@ export default function CrisprGeneEditingSimulation() {
   const [mission2Completed, setMission2Completed] = useState<boolean>(false);
   const [mission3Completed, setMission3Completed] = useState<boolean>(false);
 
-  // Quiz States
+  // Dynamic Quiz States
+  const [quizRound, setQuizRound] = useState<{
+    questions: CrisprQuizQuestion[];
+    seenIds: number[];
+    roundNumber: number;
+  }>(() => {
+    const initial = pickNextQuizRound([], []);
+    return {
+      questions: initial.questions,
+      seenIds: initial.nextSeenIds,
+      roundNumber: 1,
+    };
+  });
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
+  const [isQuizComplete, setIsQuizComplete] = useState<boolean>(false);
+  const [freshRoundNotice, setFreshRoundNotice] = useState<boolean>(false);
 
   const handleNextStep = () => {
     if (step === 'inspect') {
@@ -303,14 +530,53 @@ export default function CrisprGeneEditingSimulation() {
     }
   };
 
+  const currentQuestion = quizRound.questions[currentQuestionIndex] ?? quizRound.questions[0];
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted || !currentQuestion) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 2) {
+    setFreshRoundNotice(false);
+    if (selected === currentQuestion.correctAnswer) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
+    } else {
+      labSound.playLaserPulse(260);
     }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < quizRound.questions.length - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+      setQuizAnswer(null);
+      setQuizSubmitted(false);
+      setFreshRoundNotice(false);
+      labSound.playGeigerClick();
+    } else {
+      setIsQuizComplete(true);
+      if (quizScore >= Math.ceil(quizRound.questions.length * 0.75)) {
+        labSound.playSuccessChime();
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+  };
+
+  const handleResetQuestions = () => {
+    const lastRoundIds = quizRound.questions.map((q) => q.id);
+    const next = pickNextQuizRound(quizRound.seenIds, lastRoundIds);
+    setQuizRound((prev) => ({
+      questions: next.questions,
+      seenIds: next.nextSeenIds,
+      roundNumber: prev.roundNumber + 1,
+    }));
+    setCurrentQuestionIndex(0);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    setIsQuizComplete(false);
+    setFreshRoundNotice(true);
+    labSound.playLaserPulse(720);
   };
 
   return (
@@ -709,59 +975,257 @@ export default function CrisprGeneEditingSimulation() {
           {/* TAB 4: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
             <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
-                  اختبار مفاهيم كريسبر-كاس9
-                </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
-              </div>
-
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: ما هو الدور الحيوي لتسلسل PAM (NGG) في آلية عمل نظام CRISPR-Cas9؟
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'يعمل كجسر لنقل البروتينات إلى خارج النواة.' },
-                    { id: 1, text: 'يمنع التصاق جزيء RNA بالهدف.' },
-                    { id: 2, text: 'إشارة تعرف ضرورية لإنزيم Cas9 للارتباط بشريط DNA وفتح الحلزون المزدوج قبل بدء التثبيت والقطع.' },
-                    { id: 3, text: 'يقوم بتدمير جزيء Cas9 بعد انتهاء المهمة.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 2
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                    <HelpCircle className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-lg font-bold text-emerald-300">
+                        اختبار الفهم – مفاهيم كريسبر-كاس9
+                      </h3>
+                      <Badge variant="outline" className="border-pink-500/40 text-pink-300 bg-pink-500/10 text-[11px] flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        الجولة {quizRound.roundNumber}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      بنك أسئلة متنوع ({CRISPR_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
+                    </p>
+                  </div>
                 </div>
 
-                {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 2 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 2 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! تسلسل PAM هو المفتاح الحاسم لربط Cas9 بالموقع المستهدف وفك التفاف شريطي الـ DNA لمطابقتهما مع مرشد RNA.</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. تسلسل PAM ضروري جداً لتعرف إنزيم Cas9 المبدئي على موقع القطع.</span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
+                    النقاط: {quizScore} / {quizRound.questions.length}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>تقدم الجولة الحالية</span>
+                  <span>
+                    تم استكشاف {quizRound.seenIds.length} من {CRISPR_QUIZ_BANK.length} سؤالاً في البنك
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-gradient-to-l from-emerald-400 to-pink-500"
+                    initial={false}
+                    animate={{
+                      width: `${
+                        isQuizComplete
+                          ? 100
+                          : ((currentQuestionIndex + (quizSubmitted ? 1 : 0)) / quizRound.questions.length) * 100
+                      }%`,
+                    }}
+                    transition={{ duration: 0.35 }}
+                  />
+                </div>
+              </div>
+
+              {freshRoundNotice && !isQuizComplete && (
+                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
+                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}!</span>
+                </div>
+              )}
+
+              <AnimatePresence mode="wait">
+                {!isQuizComplete && currentQuestion ? (
+                  <motion.div
+                    key={`${quizRound.roundNumber}-${currentQuestion.id}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <Badge variant="outline" className="border-purple-500/40 text-purple-300 bg-purple-500/10 text-[11px]">
+                        {currentQuestion.topic}
+                      </Badge>
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        Q#{currentQuestion.id}
+                      </span>
+                    </div>
+
+                    <p className="font-semibold text-slate-100 text-base leading-relaxed">
+                      {currentQuestion.question}
+                    </p>
+
+                    <div className="space-y-2.5">
+                      {currentQuestion.options.map((option, idx) => {
+                        const isSelected = quizAnswer === idx;
+                        const isCorrect = idx === currentQuestion.correctAnswer;
+
+                        return (
+                          <button
+                            key={idx}
+                            disabled={quizSubmitted}
+                            onClick={() => handleQuizSubmit(idx)}
+                            className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                              quizSubmitted
+                                ? isCorrect
+                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
+                                  : isSelected
+                                  ? 'bg-red-500/20 border-red-500 text-red-300'
+                                  : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
+                                : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-200 cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 flex-1">
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border ${
+                                  quizSubmitted
+                                    ? isCorrect
+                                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                                      : isSelected
+                                      ? 'bg-red-500/30 border-red-400 text-red-200'
+                                      : 'bg-slate-900 border-slate-800 text-slate-500'
+                                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                                }`}
+                              >
+                                {OPTION_LABELS[idx] ?? idx + 1}
+                              </span>
+                              <span className="flex-1 leading-relaxed">{option}</span>
+                            </div>
+                            {quizSubmitted && isCorrect && (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                            )}
+                            {quizSubmitted && isSelected && !isCorrect && (
+                              <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizSubmitted && (
+                      <div className="space-y-4 pt-2">
+                        <div
+                          className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                            quizAnswer === currentQuestion.correctAnswer
+                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                              : 'bg-red-500/10 text-red-300 border-red-500/30'
+                          }`}
+                        >
+                          <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                            {quizAnswer === currentQuestion.correctAnswer ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <span>إجابة صحيحة ورائعة!</span>
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                                <span>إجابة غير صحيحة. التفسير العلمي:</span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-slate-300 leading-relaxed">{currentQuestion.explanation}</p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                          <Button
+                            variant="outline"
+                            onClick={handleResetQuestions}
+                            className="border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs flex items-center gap-1.5"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                            إعادة الأسئلة (مجموعة جديدة)
+                          </Button>
+                          <Button
+                            onClick={handleNextQuestion}
+                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                          >
+                            <span>
+                              {currentQuestionIndex < quizRound.questions.length - 1
+                                ? 'السؤال التالي'
+                                : 'عرض نتيجة الجولة'}
+                            </span>
+                            <ChevronLeft className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`summary-${quizRound.roundNumber}`}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 text-center space-y-5"
+                  >
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-pink-500/20 border border-emerald-500/30 flex items-center justify-center">
+                      <Trophy className="w-9 h-9 text-amber-400" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h4 className="text-xl font-extrabold text-slate-100">
+                        {quizScore === quizRound.questions.length
+                          ? 'إتقان كامل لمفاهيم كريسبر-كاس9!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.75)
+                          ? 'أداء متميز جداً!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.5)
+                          ? 'أداء جيد، يمكنك تعزيز فهمك بجولة جديدة!'
+                          : 'محاولة جيدة، جرّب جولة جديدة لتثبيت المفاهيم!'}
+                      </h4>
+                      <p className="text-sm text-slate-300">
+                        حصلت على{' '}
+                        <span className="font-bold text-emerald-400">
+                          {quizScore} من {quizRound.questions.length}
+                        </span>{' '}
+                        ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {quizRound.seenIds.length < CRISPR_QUIZ_BANK.length
+                          ? `لا يزال أمامك ${CRISPR_QUIZ_BANK.length - quizRound.seenIds.length} سؤالاً جديداً لم تشاهده بعد في بنك الأسئلة.`
+                          : `أحسنت! استكشفت جميع الأسئلة الـ ${CRISPR_QUIZ_BANK.length} في بنك الأسئلة، ويمكنك بدء دورة جديدة بترتيب وخيارات متجددة.`}
+                      </p>
+                    </div>
+
+                    <div className="max-w-md mx-auto w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          quizScore === quizRound.questions.length
+                            ? 'bg-emerald-500'
+                            : quizScore >= quizRound.questions.length / 2
+                            ? 'bg-amber-500'
+                            : 'bg-pink-500'
+                        }`}
+                        style={{ width: `${(quizScore / quizRound.questions.length) * 100}%` }}
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-center">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        إعادة الأسئلة (أسئلة جديدة)
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Card>
           </TabsContent>
         </Tabs>

@@ -28,6 +28,184 @@ const AIR_DENSITY = 1.204; // kg/m³
 const AIR_VISCOSITY = 1.81e-5; // Pa·s (η)
 const PLATE_DISTANCE_M = 0.016; // 16 mm between plates
 
+interface MillikanQuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const MILLIKAN_QUIZ_BANK: MillikanQuizQuestion[] = [
+  {
+    id: 1,
+    question:
+      'إذا تم قياس شحنات 3 قطرات زيت مختلفة وكانت: 3.2 × 10⁻¹⁹ C، و 4.8 × 10⁻¹⁹ C، و 8.0 × 10⁻¹⁹ C، فما هي قيمة الشحنة الأساسية الأولية e؟',
+    options: [
+      '3.2 × 10⁻¹⁹ C',
+      '1.6 × 10⁻¹⁹ C (القاسم المشترك الأكبر)',
+      '4.8 × 10⁻¹⁹ C',
+      '0.8 × 10⁻¹⁹ C',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'القاسم المشترك الأكبر لجميع الشحنات المقاسة هو 1.6 × 10⁻¹⁹ C، إذ تمثّل القيم الثلاث 2e و 3e و 5e على التوالي، ما يثبت مبدأ تكميم الشحنة.',
+  },
+  {
+    id: 2,
+    question:
+      'ما الشرط الفيزيائي اللازم لكي تتوقف قطرة زيت مشحونة ومعلّقة بين لوحي المكثف عن الصعود والهبوط (حالة الاتزان الساكن)؟',
+    options: [
+      'أن تتساوى القوة الكهربائية للأعلى مع وزن القطرة الفعّال للأسفل (Fe = Fg)',
+      'أن ينعدم الجهد الكهربائي بين لوحي المكثف (V = 0)',
+      'أن تكون شحنة القطرة مساوية للصفر تماماً',
+      'أن تتساوى قوة اللزوجة مع الجهد الكهربائي',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'عند الاتزان الساكن تكون سرعة القطرة صفراً فتختفي قوة مقاومة الهواء (ستوكس)، وتتعادل القوة الكهربائية المتجهة للأعلى (qE = qV/d) مع الوزن الفعّال للقطرة للأسفل (mg).',
+  },
+  {
+    id: 3,
+    question:
+      'ما الوظيفة الأساسية لإطلاق ومضة من الأشعة السينية (X-Ray) داخل غرفة قطرة الزيت في تجربة ميليكان؟',
+    options: [
+      'تسخين قطرات الزيت لتقليل كثافتها',
+      'تأيين جزيئات الهواء لتوليد إلكترونات وأيونات تغيّر شحنة قطرات الزيت',
+      'قياس المسافة بين لوحي المكثف بدقة',
+      'إلغاء تأثير الجاذبية الأرضية على القطرات',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'تؤيّن الأشعة السينية الهواء داخل الغرفة، فتلتقط قطرات الزيت إلكترونات أو تفقدها، مما يغيّر شحنتها بمضاعفات صحيحة من شحنة الإلكترون e.',
+  },
+  {
+    id: 4,
+    question:
+      'لكي تدفع القوة الكهربائية قطرة زيت سالبة الشحنة إلى الأعلى لموازنة وزنها، كيف يجب أن تكون قطبية لوحي المكثف الأفقيين؟',
+    options: [
+      'اللوح العلوي موجباً (+) واللوح السفلي سالباً (−)',
+      'اللوح العلوي سالباً (−) واللوح السفلي موجباً (+)',
+      'كلا اللوحين موجباً بالجهد نفسه',
+      'لا تؤثر قطبية اللوحين في اتجاه القوة الكهربائية',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'القطرة سالبة الشحنة تنجذب نحو اللوح الموجب وتتنافر مع اللوح السالب؛ لذا يجب أن يكون اللوح العلوي موجباً والسفلي سالباً لتؤثر القوة الكهربائية نحو الأعلى عكس الجاذبية.',
+  },
+  {
+    id: 5,
+    question:
+      'إذا كانت قطرة زيت سالبة الشحنة متزنة تماماً عند جهد V = 400 V، ثم رفعنا الجهد بين اللوحين إلى V = 550 V، فماذا يحدث للقطرة؟',
+    options: [
+      'تبقى ساكنة في مكانها دون تغيير',
+      'تتحرك نحو الأعلى لأن القوة الكهربائية أصبحت أكبر من الوزن',
+      'تسقط نحو الأسفل بسرعة أكبر',
+      'تفقد شحنتها الكهربائية تلقائياً',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'رفع الجهد يزيد شدة المجال الكهربائي E = V/d، فتصبح القوة الكهربائية Fe = qE أكبر من قوة الجاذبية Fg وتندفع القطرة صعوداً نحو اللوح العلوي.',
+  },
+  {
+    id: 6,
+    question:
+      'قطرة زيت متزنة عند جهد V₁ = 600 V، وبعد تعرّضها للأشعة السينية تضاعفت شحنتها الكهربائية (أصبحت 2q) مع بقاء كتلتها ثابتة. ما جهد الاتزان الجديد V₂؟',
+    options: ['1200 V', '600 V', '300 V', '150 V'],
+    correctAnswer: 2,
+    explanation:
+      'من معادلة الاتزان qV/d = mg نجد أن V = mgd/q، أي أن جهد الاتزان يتناسب عكسياً مع الشحنة q؛ فعند مضاعفة الشحنة يقلّ الجهد اللازم للاتزان إلى النصف (300 V).',
+  },
+  {
+    id: 7,
+    question:
+      'في غرفة ميليكان إذا كانت المسافة بين اللوحين d = 16 mm (أي 0.016 m) وطُبّق فرق جهد V = 320 V، فما مقدار شدة المجال الكهربائي المنتظم E بين اللوحين؟',
+    options: ['200 V/m', '2000 V/m', '20000 V/m', '5120 V/m'],
+    correctAnswer: 2,
+    explanation:
+      'شدة المجال الكهربائي المنتظم بين لوحين متوازيين هي E = V / d = 320 / 0.016 = 20000 V/m (أي 20 kV/m).',
+  },
+  {
+    id: 8,
+    question:
+      'بناءً على مبدأ تكميم الشحنة الكهربائية (q = n·e حيث e = 1.6 × 10⁻¹⁹ C)، أيّ من القيم التالية لا يمكن أن تكون شحنة لقطرة زيت في تجربة ميليكان؟',
+    options: [
+      '1.6 × 10⁻¹⁹ C',
+      '4.8 × 10⁻¹⁹ C',
+      '2.4 × 10⁻¹⁹ C',
+      '6.4 × 10⁻¹⁹ C',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'القيمة 2.4 × 10⁻¹⁹ C تساوي 1.5e وهو عدد غير صحيح؛ بينما الشحنة الكهربائية مكممة ولا توجد في الطبيعة الحرة إلا بمضاعفات صحيحة لـ e (مثل 1e و 3e و 4e).',
+  },
+  {
+    id: 9,
+    question:
+      'كيف تمكّن ميليكان من تحديد نصف قطر قطرة الزيت وكتلتها بدقة قبل موازنتها بالمجال الكهربائي؟',
+    options: [
+      'بقياس سرعتها الحدية أثناء السقوط الحر في الهواء عند إطفاء المجال الكهربائي باستخدام قانون ستوكس',
+      'بوزن القطرة المفردة على ميزان رقمي حساس',
+      'بقياس لون الضوء المنبعث من القطرة',
+      'بتبخير القطرة وقياس ضغط البخار الناتج',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'عند إطفاء المجال الكهربائي (V = 0) تسقط القطرة وتصل سريعاً إلى سرعة حدّية ثابتة تتعادل عندها الجاذبية مع قوة لزوجة الهواء (قانون ستوكس F_d = 6πηrv)، ومنها يُحسب نصف القطر r ثم الكتلة m.',
+  },
+  {
+    id: 10,
+    question:
+      'لماذا فضّل ميليكان استخدام قطرات من الزيت منخفض الضغط البخاري بدلاً من قطرات الماء في تجربته؟',
+    options: [
+      'لأن الزيت موصل ممتاز للتيار الكهربائي',
+      'لأن قطرات الزيت لا تتبخر بسرعة فتحافظ على كتلتها ونصف قطرها ثابتين أثناء القياس',
+      'لأن كثافة الزيت أكبر بعشر مرات من كثافة الماء',
+      'لأن الماء لا يمكن شحنه كهربائياً إطلاقاً',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'استخدم ميليكان زيتاً خاصاً منخفض التبخر لأن قطرات الماء تتبخر بسرعة تحت إضاءة المجهر فتتغير كتلتها باستمرار ويتعذر قياس شحنتها بدقة.',
+  },
+  {
+    id: 11,
+    question:
+      'تتزن قطرة زيت وزنها الفعّال mg = 9.6 × 10⁻¹⁵ N في مجال كهربائي شدته E = 2.0 × 10⁴ V/m. ما شحنة القطرة q وعدد الإلكترونات الفائضة n عليها (علماً أن e = 1.6 × 10⁻¹⁹ C)؟',
+    options: [
+      'q = 4.8 × 10⁻¹⁹ C (أي 3 إلكترونات)',
+      'q = 3.2 × 10⁻¹⁹ C (أي إلكترونان)',
+      'q = 1.6 × 10⁻¹⁹ C (أي إلكترون واحد)',
+      'q = 6.4 × 10⁻¹⁹ C (أي 4 إلكترونات)',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'من شرط الاتزان q = mg / E = (9.6 × 10⁻¹⁵) / (2.0 × 10⁴) = 4.8 × 10⁻¹⁹ C، وبقسمتها على e = 1.6 × 10⁻¹⁹ C نجد n = 3 إلكترونات.',
+  },
+  {
+    id: 12,
+    question:
+      'بعد أن قاس طومسون النسبة بين شحنة الإلكترون وكتلته (e/m)، ما النتيجة العلمية الكبرى التي أتاحها قياس ميليكان لقيمة شحنة الإلكترون (e) منفردة؟',
+    options: [
+      'إمكانية حساب كتلة الإلكترون نفسه (m = e / (e/m)) بدقة عالية',
+      'إثبات أن الإلكترون لا يمتلك كتلة على الإطلاق',
+      'تحديد سرعة الضوء في الفراغ',
+      'إثبات أن البروتونات سالبة الشحنة',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'قاس ج. ج. طومسون النسبة النوعية (e/m) فقط، فلما قاس ميليكان الشحنة e بدقة أمكن مباشرة حساب كتلة الإلكترون m ≈ 9.11 × 10⁻³¹ kg.',
+  },
+];
+
+function shuffleIndices(length: number): number[] {
+  const arr = Array.from({ length }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 interface Droplet3D {
   id: number;
   radiusM: number;
@@ -211,6 +389,11 @@ export default function MillikanOilDropSimulation() {
   const [mission3Completed, setMission3Completed] = useState<boolean>(false);
 
   // Quiz states
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+  const [seenQuestionIds, setSeenQuestionIds] = useState<number[]>([MILLIKAN_QUIZ_BANK[0].id]);
+  const [optionOrder, setOptionOrder] = useState<number[]>(() =>
+    shuffleIndices(MILLIKAN_QUIZ_BANK[0].options.length)
+  );
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
@@ -340,14 +523,49 @@ export default function MillikanOilDropSimulation() {
     }
   };
 
+  const currentQuestion = MILLIKAN_QUIZ_BANK[currentQuestionIndex] ?? MILLIKAN_QUIZ_BANK[0];
+  const displayedOptions = useMemo(
+    () => optionOrder.map((originalIdx) => currentQuestion.options[originalIdx]),
+    [currentQuestion, optionOrder]
+  );
+  const displayedCorrectIndex = optionOrder.indexOf(currentQuestion.correctAnswer);
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 1) {
+    if (selected === displayedCorrectIndex) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleResetQuestions = () => {
+    const unseen = MILLIKAN_QUIZ_BANK.filter((q) => !seenQuestionIds.includes(q.id));
+
+    let nextQ: MillikanQuizQuestion;
+    let nextSeen: number[];
+
+    if (unseen.length > 0) {
+      const randomIndex = Math.floor(Math.random() * unseen.length);
+      nextQ = unseen[randomIndex];
+      nextSeen = [...seenQuestionIds, nextQ.id];
+    } else {
+      // Completed full bank: restart cycle while excluding the immediately previous question
+      const pool = MILLIKAN_QUIZ_BANK.filter((q) => q.id !== currentQuestion.id);
+      const randomIndex = Math.floor(Math.random() * pool.length);
+      nextQ = pool[randomIndex];
+      nextSeen = [nextQ.id];
+    }
+
+    const nextIndex = MILLIKAN_QUIZ_BANK.findIndex((q) => q.id === nextQ.id);
+    setCurrentQuestionIndex(nextIndex >= 0 ? nextIndex : 0);
+    setSeenQuestionIds(nextSeen);
+    setOptionOrder(shuffleIndices(nextQ.options.length));
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    labSound.playGeigerClick();
   };
 
   return (
@@ -811,57 +1029,92 @@ export default function MillikanOilDropSimulation() {
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
             <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
                   <HelpCircle className="w-5 h-5" />
                   اختبار فهم تجربة ميليكان
                 </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {seenQuestionIds.length} من {MILLIKAN_QUIZ_BANK.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 text-xs">
+                    النقاط: {quizScore}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
 
               <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: إذا تم قياس شحنات 3 قطرات زيت مختلفة وكانت: 3.2 × 10⁻¹⁹ C، 4.8 × 10⁻¹⁹ C، و 8.0 × 10⁻¹⁹ C، فما هي قيمة الشحنة الأساسية الأولية e؟
+                <p className="font-semibold text-slate-200 leading-relaxed">
+                  سؤال: {currentQuestion.question}
                 </p>
 
                 <div className="space-y-2">
-                  {[
-                    { id: 0, text: '3.2 × 10⁻¹⁹ C' },
-                    { id: 1, text: '1.6 × 10⁻¹⁹ C (القاسم المشترك الأكبر)' },
-                    { id: 2, text: '4.8 × 10⁻¹⁹ C' },
-                    { id: 3, text: '0.8 × 10⁻¹⁹ C' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 1
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+                  {displayedOptions.map((optionText, idx) => {
+                    const isCorrect = idx === displayedCorrectIndex;
+                    const isSelected = quizAnswer === idx;
+
+                    return (
+                      <button
+                        key={`${currentQuestion.id}-${idx}`}
+                        disabled={quizSubmitted}
+                        onClick={() => handleQuizSubmit(idx)}
+                        className={`w-full text-right p-3 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                          quizSubmitted
+                            ? isCorrect
+                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                              : isSelected
+                              ? 'bg-red-500/20 border-red-500 text-red-300'
+                              : 'bg-slate-900 border-slate-800 text-slate-500'
+                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <span className="flex-1">{optionText}</span>
+                        {quizSubmitted && isCorrect && (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 1 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 1 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة تماماً! القاسم المشترك الأكبر لجميع هذه الشحنات هو 1.6 × 10⁻¹⁹ C، وهي شحنة الإلكترون الواحد (2e, 3e, 5e).</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. من خلال إيجاد العامل المشترك الأصغر للقيم المعطاة نجد أن جميعها مضاعفات للعدد 1.6 × 10⁻¹⁹ C.</span>
-                    )}
+                  <div className="space-y-3">
+                    <div
+                      className={`p-3 rounded-xl text-xs leading-relaxed ${
+                        quizAnswer === displayedCorrectIndex
+                          ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-red-500/10 text-red-300 border border-red-500/30'
+                      }`}
+                    >
+                      {quizAnswer === displayedCorrectIndex ? (
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>إجابة صحيحة تماماً! {currentQuestion.explanation}</span>
+                        </div>
+                      ) : (
+                        <span>إجابة غير صحيحة. {currentQuestion.explanation}</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        إعادة الأسئلة
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
