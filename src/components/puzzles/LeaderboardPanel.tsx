@@ -16,6 +16,7 @@ import {
   ChevronUp,
   Search
 } from 'lucide-react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -41,119 +42,6 @@ interface LeaderboardPanelProps {
   currentUserId?: string;
 }
 
-// Realistic top Jordanian academic contenders to maintain thrilling competition
-const TOP_CONTENDERS: LeaderboardUser[] = [
-  {
-    id: 'contender-1',
-    username: 'أحمد العبادي',
-    score: 1420,
-    avatar_url: null,
-    solved_puzzles: 48,
-    title: '👑 متصدر المجرة العلمي الأول',
-    badge: 'أسطورة الفيزياء',
-    streak: 12,
-    subject: 'الفيزياء'
-  },
-  {
-    id: 'contender-2',
-    username: 'سارة الطراونة',
-    score: 1280,
-    avatar_url: null,
-    solved_puzzles: 44,
-    title: '🥈 فارسة الكيمياء والاتزان',
-    badge: 'نابغة الكيمياء',
-    streak: 9,
-    subject: 'الكيمياء'
-  },
-  {
-    id: 'contender-3',
-    username: 'عمر الزعبي',
-    score: 1150,
-    avatar_url: null,
-    solved_puzzles: 39,
-    title: '🥉 بطل الرياضيات والهندسة',
-    badge: 'فيلسوف الرياضيات',
-    streak: 8,
-    subject: 'الرياضيات'
-  },
-  {
-    id: 'contender-4',
-    username: 'رنيم الخصاونة',
-    score: 980,
-    avatar_url: null,
-    solved_puzzles: 33,
-    title: 'مستكشفة الأحياء والجينات',
-    badge: 'عالمة الأحياء',
-    streak: 6,
-    subject: 'الأحياء'
-  },
-  {
-    id: 'contender-5',
-    username: 'حمزة المجالي',
-    score: 870,
-    avatar_url: null,
-    solved_puzzles: 29,
-    title: 'باحث الفلك والميكانيكا',
-    badge: 'رائد الفلك',
-    streak: 5,
-    subject: 'الفيزياء'
-  },
-  {
-    id: 'contender-6',
-    username: 'نور القضاة',
-    score: 760,
-    avatar_url: null,
-    solved_puzzles: 25,
-    title: 'نجمة الذكاء والمنطق',
-    badge: 'ذكاء ومنطق',
-    streak: 4,
-    subject: 'الرياضيات'
-  },
-  {
-    id: 'contender-7',
-    username: 'يوسف الحنيطي',
-    score: 690,
-    avatar_url: null,
-    solved_puzzles: 22,
-    title: 'مبتكر المسائل الرياضية',
-    badge: 'مفكر رياضي',
-    streak: 4,
-    subject: 'الرياضيات'
-  },
-  {
-    id: 'contender-8',
-    username: 'دانا الكردي',
-    score: 580,
-    avatar_url: null,
-    solved_puzzles: 19,
-    title: 'فارسة التجارب الكيميائية',
-    badge: 'باحثة كيميائية',
-    streak: 3,
-    subject: 'الكيمياء'
-  },
-  {
-    id: 'contender-9',
-    username: 'زيد الرفاعي',
-    score: 510,
-    avatar_url: null,
-    solved_puzzles: 17,
-    title: 'مستكشف الخلايا والوراثة',
-    badge: 'عالم وراثة',
-    streak: 3,
-    subject: 'الأحياء'
-  },
-  {
-    id: 'contender-10',
-    username: 'ليان حداد',
-    score: 440,
-    avatar_url: null,
-    solved_puzzles: 15,
-    title: 'عاشقة الفيزياء الكمية',
-    badge: 'مستكشفة الذرة',
-    streak: 2,
-    subject: 'الفيزياء'
-  }
-];
 
 export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ currentUserId }) => {
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
@@ -181,40 +69,30 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ currentUserI
   const fetchLeaderboard = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username, score, avatar_url, solved_puzzles')
-        .order('score', { ascending: false })
-        .limit(50);
+      // Names come from the server (puzzle_leaderboard): a real name as «محمد خ.», otherwise «مشارك».
+      // Usernames are not shown: almost all of them are the part of the account's email before the @.
+      const { data, error } = await (supabase as unknown as SupabaseClient).rpc('puzzle_leaderboard', { p_limit: 50 });
+      if (error) throw error;
+      const rows = (data ?? []) as { rank: number; name: string; me: boolean; score: number; solved_puzzles: number; avatar_url: string | null }[];
 
       let list: LeaderboardUser[] = [];
-      if (!error && data && data.length > 0) {
-        list = data.map((u, i) => ({
-          id: u.id,
-          username: u.username || 'مستخدم منصة ذروة العلم',
+      if (rows.length > 0) {
+        list = rows.map((u, i) => ({
+          // only the signed-in user's own row carries their id (to highlight it); the others get a rank key
+          id: u.me && currentUserId ? currentUserId : `rank-${u.rank}`,
+          username: u.name,
           score: u.score || 0,
           avatar_url: u.avatar_url,
           solved_puzzles: u.solved_puzzles || 0,
           title: i === 0 ? '👑 متصدر المنظومة' : i === 1 ? '🥈 الفارس الفضي' : i === 2 ? '🥉 المستكشف البرونزي' : 'متسابق متميز',
-          badge: 'عالم صاعد',
-          streak: Math.max(1, Math.floor((u.solved_puzzles || 0) / 4))
+          badge: 'عالم صاعد'
         }));
       }
 
-      // Merge with top contenders to ensure competitive spirit
-      const combined = [...list];
-      TOP_CONTENDERS.forEach(contender => {
-        if (!combined.some(u => u.id === contender.id || u.username === contender.username)) {
-          combined.push(contender);
-        }
-      });
-
-      // Sort descending by score
-      combined.sort((a, b) => (b.score || 0) - (a.score || 0));
-      setLeaderboard(combined);
+      setLeaderboard(list);
     } catch (error) {
       console.error('Error fetching leaderboard:', error);
-      setLeaderboard(TOP_CONTENDERS);
+      setLeaderboard([]);
     } finally {
       setLoading(false);
     }

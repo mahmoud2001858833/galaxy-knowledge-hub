@@ -22,25 +22,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 
-interface LeaderboardEntry {
-  rank: number;
-  botName: string;
-  studentName: string;
-  algorithm: string;
-  timeMs: number;
-  steps: number;
-  efficiency: number;
-  score: number;
-}
-
-const ARENA_LEADERBOARD: LeaderboardEntry[] = [
-  { rank: 1, botName: 'Falcon_A_Star_v3', studentName: 'أحمد القضاة', algorithm: 'A* Heuristic (Manhattan)', timeMs: 420, steps: 38, efficiency: 98.4, score: 2950 },
-  { rank: 2, botName: 'OptiRover_BFS', studentName: 'سارة الزعبي', algorithm: 'Bi-directional BFS', timeMs: 480, steps: 41, efficiency: 96.1, score: 2840 },
-  { rank: 3, botName: 'WallClimber_Right', studentName: 'عمر النجار', algorithm: 'Modified Wall-Follower', timeMs: 680, steps: 58, efficiency: 89.2, score: 2510 },
-  { rank: 4, botName: 'CyberAnt_Micro', studentName: 'ليان الحنيطي', algorithm: 'Dijkstra Grid Search', timeMs: 710, steps: 62, efficiency: 87.5, score: 2420 },
-  { rank: 5, botName: 'Nexus_Reactive', studentName: 'محمد البشير', algorithm: 'Dynamic Reactive Bounce', timeMs: 950, steps: 84, efficiency: 78.0, score: 2100 },
-];
-
 const MAZE_SIZE = 16;
 
 export const CodeArenaMaze: React.FC = () => {
@@ -412,56 +393,13 @@ export const CodeArenaMaze: React.FC = () => {
             </div>
           </div>
 
-          {/* Arena Leaderboard Table */}
-          <div className="bg-white dark:bg-slate-900/80 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-500" />
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                  لوحة الشرف لأفضل خوارزميات الحلبة (Leaderboard)
-                </h4>
-              </div>
-              <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30">
-                مباشر
-              </Badge>
+          {/* Arena results: no shared leaderboard yet, so none is shown */}
+          <div className="rounded-3xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
+            <div className="mb-2 flex items-center gap-2 font-bold text-foreground">
+              <Trophy className="h-5 w-5 text-warning" />
+              لوحة الشرف
             </div>
-
-            <div className="space-y-2.5">
-              {ARENA_LEADERBOARD.map(entry => (
-                <div
-                  key={entry.rank}
-                  className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${
-                      entry.rank === 1 ? 'bg-amber-400 text-slate-950' :
-                      entry.rank === 2 ? 'bg-slate-300 text-slate-900' :
-                      entry.rank === 3 ? 'bg-amber-700 text-white' :
-                      'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                    }`}>
-                      {entry.rank}
-                    </span>
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-white block font-mono text-[11px]">
-                        {entry.botName}
-                      </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                        {entry.studentName} • {entry.algorithm}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="text-left font-mono">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold block">
-                      {entry.score} pts
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {entry.steps} steps ({entry.timeMs}ms)
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            لا توجد نتائج محفوظة لخوارزميات الحلبة بعد. جرّب خوارزميتك وقارن عدد الخطوات والوقت في أعلى الصفحة؛ وللمنافسة الحقيقية بين الطلاب افتح صفحة التحديات.
           </div>
         </div>
       </div>
