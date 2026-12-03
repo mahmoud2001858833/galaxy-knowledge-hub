@@ -60,7 +60,8 @@ import {
   Bot,
   Coffee,
   CheckSquare,
-  Trophy
+  Trophy,
+  Library
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -81,6 +82,7 @@ import SupervisorCommHub from '@/components/team/SupervisorCommHub';
 import PageManagerFilesHub from '@/components/team/PageManagerFilesHub';
 import IdeaCompetitionAdmin from '@/components/admin/IdeaCompetitionAdmin';
 import OmniMindAdminPanel from '@/components/admin/OmniMindAdminPanel';
+import OmniMindLibraryPanel from '@/components/admin/OmniMindLibraryPanel';
 import RoleTasksIntelligenceHub from '@/components/team/RoleTasksIntelligenceHub';
 import DayOffAdminPanel from '@/components/team/DayOffControls';
 import TerminalAdminPanel from '@/components/admin/TerminalAdminPanel';
@@ -110,6 +112,7 @@ import { supabase } from '@/integrations/supabase/client';
 export type AdminTab = 
   | 'overview'
   | 'omni-mind'
+  | 'omni-library'
   | 'team'
   | 'supervisor-hub'
   | 'role-tasks-ai'
@@ -660,6 +663,7 @@ export const SuperAdminControlHub: React.FC = () => {
       title: 'الرؤية والقيادة والمؤشرات الحية',
       tabs: [
         { id: 'omni-mind', label: 'العقل الموسوعي', icon: BrainCircuit, badge: 'AI', description: 'المساعد التعليمي الموحّد: افتحه، آخر المحادثات والخرائط، والملف التعريفي PDF' },
+        { id: 'omni-library', label: 'كتب العقل الموسوعي', icon: Library, badge: 'المكتبة', description: 'كل الكتب والملفات المرفوعة التي يقرأ منها العقل الموسوعي، حسب الصف والمادة مع البحث والتفاصيل' },
         { id: 'role-tasks-ai', label: 'المهام حسب المسمى الوظيفي + AI', icon: Layers, badge: 'AI شامل', description: 'كل المهام مقسّمة على المسميات الوظيفية والأشخاص بالتفصيل + شات AI عبقري للتقييم والمتابعة' },
         { id: 'supervisor-hub', label: 'لوحة التواصل مع المشرف', icon: UserCheck, badge: 'مباشر', description: 'شات مباشر مع المشرف، مهام المشرف، والذكاء الاصطناعي المسؤول عن المهام' },
         { id: 'page-files', label: 'مكان الملفات (مسؤول الصفحة)', icon: FolderOpen, badge: 'Drive', description: 'إعطاء الملفات والفيديوهات لمسؤول الصفحة بالوصف ورابط Google Drive (بصلاحية للمشرف أيضاً)' },
@@ -1112,6 +1116,12 @@ export const SuperAdminControlHub: React.FC = () => {
             {currentTab === 'omni-mind' && (
               <SafeBoundary name="OmniMindAdminPanel">
                 <OmniMindAdminPanel />
+              </SafeBoundary>
+            )}
+
+            {currentTab === 'omni-library' && (
+              <SafeBoundary name="OmniMindLibraryPanel">
+                <OmniMindLibraryPanel />
               </SafeBoundary>
             )}
 

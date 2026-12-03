@@ -13,7 +13,7 @@ export async function omniAuth() {
 }
 
 // reads and saves are safe to send twice; a chat turn or a new quiz/deck is not (it would run twice)
-const RETRYABLE = new Set(['sessions', 'session_messages', 'maps_list', 'map_get', 'map_save', 'quiz_get', 'deck_get', 'deck_progress', 'quiz_result', 'topic_sources']);
+const RETRYABLE = new Set(['sessions', 'session_messages', 'maps_list', 'map_get', 'map_save', 'quiz_get', 'deck_get', 'deck_progress', 'quiz_result', 'topic_sources', 'library']);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function callOmniMind(body: Record<string, unknown>): Promise<any> {

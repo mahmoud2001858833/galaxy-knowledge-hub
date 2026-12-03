@@ -9,7 +9,7 @@
 //                          to a real lab page, chosen only from a list the browser actually sent
 // Conversations persist in omni_mind_sessions / omni_mind_messages so they survive a reload.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { callGateway, geminiProvider, type Provider } from "../_shared/ai-gateway.ts";
+import { callGateway, callGatewayMeta, geminiProvider, type Provider } from "../_shared/ai-gateway.ts";
 import { speak as speakShared } from "../_shared/tts.ts";
 import { formatReferenceContext, searchReferenceBooks } from "../_shared/reference-knowledge.ts";
 
@@ -141,6 +141,12 @@ function mapThinness(args: Record<string, unknown>): string | null {
   return null;
 }
 
+const COMPACT_NOTE = `تنبيه: المحاولة السابقة لهذا الرد طالت حتى انقطعت قبل أن تكتمل. أعيدي الرد نفسه الآن بشكل مختصر:
+إن كان جدولاً (جدول دراسة/مراجعة/خطة) فاستدعي generate_table بأعمدة لا تزيد عن 4، وصف واحد لكل يوم أو جلسة (حتى 31 صفاً)،
+وكل خلية لا تزيد عن 12 كلمة، بلا تكرار. لا تكتبي الجدول نصاً.`;
+const PLAIN_TABLE_NOTE = `تنبيه: المحاولتان السابقتان انقطعتا. اكتبي الجواب الآن نصاً فقط (بلا أي استدعاء أدوات): سطر تمهيدي قصير ثم
+جدول Markdown واحد مختصر (حتى 4 أعمدة، صف لكل يوم أو جلسة، كل خلية حتى 10 كلمات)، ثم نصيحة واحدة قصيرة.`;
+
 function systemPrompt(referenceContext: string, memoryNote: string, voiceMode: boolean) {
   return `أنتِ "العقل الموسوعي" لمنصة ذروة العلم: مساعد تعليمي شامل، للمدير (الأدمن) فقط حالياً كمرحلة تجربة قبل أي طرح للطلاب.
 الشخصية: دقيقة، صبورة، تشرح كمعلّمة محترفة. عربية فصيحة مبسطة قريبة من الأردنية عند الحديث العادي.
@@ -168,6 +174,9 @@ ${voiceMode ? `
 - خريطة ذهنية أو خريطة مفاهيمية لدرس (تُفتح في محرر الخرائط الاحترافي): generate_mindmap — غنية ومفصّلة، لا خريطة هزيلة.
 - خريطة علاقات (روابط مسمّاة بين مفاهيم) فقط عند طلب «خريطة علاقات» صراحةً: generate_concept_map.
 - جدول مقارنة/تصنيف/جدول زمني صحيح وقابل للتصدير: generate_table (حتى لو طُلب «جدول» بعد شرح سابق: استدعي الأداة، لا تكتبي الجدول نصاً).
+- جدول دراسة أو مراجعة أو خطة مذاكرة (عند «جدول دراسة/مراجعة» أو «خطة لمدة … أيام»): اعمليه فوراً بلا أسئلة استيضاح،
+  عبر generate_table: الأعمدة «اليوم | الدروس/الموضوع | المهام | المدة»، صف واحد لكل يوم (أو جلسة)، كل خلية قصيرة (حتى 12 كلمة).
+  وزّعي دروس المادة المذكورة في المحادثة أو المراجع، واتركي آخر يوم أو يومين لمراجعة شاملة وحل أسئلة. إن لم تُذكر المدة افترضي 7 أيام.
 - بطاقات تعليمية للمراجعة والحفظ (عند «بطاقات» أو «فلاش كارد»): generate_flashcards.
 - اختبار على الدرس من صفحات الكتاب نفسها (عند «اختبرني» أو «امتحني» أو «بدي أسئلة»): generate_quiz.
 - أداة المعلّم: امتحان أو ورقة عمل للطباعة بنمط الوزارة مع نموذج إجابة وWord وPDF (عند «اعمل امتحان» أو «ورقة عمل»): generate_exam_paper.
@@ -320,20 +329,40 @@ async function chat(uid: string, body: Record<string, unknown>) {
   const memoryNote = ""; // no cross-session memory yet; each session is self-contained
 
   let thinMapRetried = false;
+  // A long schedule/table can run the model to its token cap (seen: a 10-day study plan stopped at
+  // 5999/6000 tokens inside generate_table): the cut-off call is unusable, which used to surface as
+  // "AI busy". Recover instead: once more with a compactness note, then as a plain Markdown table
+  // with no tools (the page turns Markdown tables into real editable tables).
+  let cutRetries = 0;
   const t0 = Date.now();
   for (let round = 0; round < 8 && Date.now() - t0 < 110_000; round++) {
     // repaired on the WHOLE list: a call saved last turn gets its results from this request (added)
-    let messages: unknown[] = [{ role: "system", content: systemPrompt(referenceContext, memoryNote, voiceMode) }, ...repairToolPairs([...history, ...added])];
+    const retryNote = cutRetries === 1 ? `\n\n${COMPACT_NOTE}` : cutRetries === 2 ? `\n\n${PLAIN_TABLE_NOTE}` : "";
+    let messages: unknown[] = [{ role: "system", content: systemPrompt(referenceContext, memoryNote, voiceMode) + retryNote }, ...repairToolPairs([...history, ...added])];
     if (round === 0 && imageDataUrl) messages = withImage(messages as { role: string; content?: unknown }[], imageDataUrl);
     // a full mind map / table / flashcard set is a long tool call: 900 tokens used to cut maps short
-    const msg = await callGateway({
-      service, providers: chatProviders(), fnName: "omni-mind", userId: uid, tools: TOOLS, messages,
+    const { msg, finishReason } = await callGatewayMeta({
+      service, providers: chatProviders(), fnName: "omni-mind", userId: uid, messages, tools: TOOLS,
+      toolChoice: cutRetries < 2 ? "auto" : "none",
       maxTokens: voiceMode ? 300 : 6000,
+      temperature: cutRetries ? 0.2 : 0.6,
     });
-    if (!msg) throw new Error("empty answer");
-    const calls: { id: string; function: { name: string; arguments: string } }[] = (msg as { tool_calls?: typeof calls }).tool_calls ?? [];
-    const assistantMsg = { role: "assistant", content: String((msg as { content?: string }).content ?? ""), ...(calls.length ? { tool_calls: calls } : {}) };
-    if (!calls.length && !assistantMsg.content.trim()) throw new Error("empty answer");
+    const calls: { id: string; function: { name: string; arguments: string } }[] = (msg as { tool_calls?: typeof calls })?.tool_calls ?? [];
+    const assistantMsg = { role: "assistant", content: String((msg as { content?: string })?.content ?? ""), ...(calls.length ? { tool_calls: calls } : {}) };
+    const brokenCall = calls.some((c) => { try { JSON.parse(c.function?.arguments || "{}"); return false; } catch { return true; } });
+    const empty = !calls.length && !assistantMsg.content.trim();
+    const cutOff = finishReason === "length" && !voiceMode;
+    if ((empty || brokenCall || cutOff) && cutRetries < 2 && Date.now() - t0 < 80_000) {
+      console.warn("omni-mind: unusable answer, retrying", { finishReason, empty, brokenCall, calls: calls.map((c) => c.function?.name), cutRetries });
+      cutRetries++;
+      round--; // a retry is not a tool round
+      continue;
+    }
+    if (empty) throw new Error("empty answer");
+    if (brokenCall) {
+      // still cut off after both retries: say so plainly instead of saving a half-written call
+      return { reply: "الجدول طلع أطول من اللازم وانقطع. جرّب تطلبه لمدة أقصر أو قسّمه (مثلاً: أول 5 أيام).", session_id: sessionId, sources };
+    }
     added.push(assistantMsg);
     await saveMessage(sessionId, { ...assistantMsg, attachments: sources.length ? { sources } : undefined });
     if (!calls.length) return { reply: assistantMsg.content.trim(), session_id: sessionId, sources };
@@ -717,6 +746,26 @@ async function deckProgress(uid: string, b: Record<string, unknown>) {
   return error ? { error: error.message } : { ok: true };
 }
 
+// ---------- the admin's view of every book the assistant can read ----------
+/** Every uploaded reference book (what the answers are grounded in) plus the exam-library files,
+ * with uploader names. Admin-only like the rest of this function; storage keys never leave it. */
+async function library() {
+  const [books, files] = await Promise.all([
+    service.from("reference_books").select("id, title, original_filename, mime_type, size_bytes, status, extraction_method, total_pages, processed_pages, extracted_chars, error_message, created_at, processed_at, grade, subject, semester, uploaded_by")
+      .order("created_at", { ascending: false }).limit(1000),
+    service.from("exam_library_files").select("id, title, description, file_name, mime_type, size_bytes, page_count, is_published, created_at, grade, subject, created_by")
+      .order("created_at", { ascending: false }).limit(1000),
+  ]);
+  if (books.error) return { error: books.error.message };
+  const ids = [...new Set([...(books.data ?? []).map((b: { uploaded_by: string | null }) => b.uploaded_by), ...(files.data ?? []).map((f: { created_by: string | null }) => f.created_by)].filter(Boolean))] as string[];
+  const names: Record<string, string> = {};
+  if (ids.length) {
+    const { data: people } = await service.from("profiles").select("id, username, full_name").in("id", ids);
+    for (const p of people ?? []) names[p.id] = p.full_name || p.username || "";
+  }
+  return { books: books.data ?? [], files: files.error ? [] : files.data ?? [], names };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -750,6 +799,7 @@ Deno.serve(async (req) => {
       case "flashcards": return json(await deckCreate(uid, body));
       case "deck_get": return json(await deckGet(uid, String(body.id ?? "")));
       case "deck_progress": return json(await deckProgress(uid, body));
+      case "library": return json(await library());
       // book pages for a topic when the chat hasn't cited any yet (exam papers built from the books only)
       case "topic_sources": {
         const hits = await searchReferenceBooks(String(body.topic ?? "").slice(0, 300), 10).catch(() => []);
@@ -761,7 +811,9 @@ Deno.serve(async (req) => {
     console.error("omni-mind", e);
     const msg = String((e as Error)?.message ?? e);
     // the providers' raw errors mean nothing to a teacher: say what happened and what to do
-    const friendly = /حد الدقيقة|429|busy|providers|timed? ?out|503|502|500|empty answer|fetch/i.test(msg)
+    const friendly = /empty answer/i.test(msg)
+      ? "ما طلع جواب كامل هالمرة؛ أعد صياغة الطلب بشكل أقصر وجرّب مرة ثانية."
+      : /حد الدقيقة|429|busy|providers|timed? ?out|503|502|500|fetch/i.test(msg)
       ? "الذكاء الاصطناعي مضغوط هالدقيقة؛ جرّب كمان شوي."
       : msg.slice(0, 300);
     return json({ error: friendly, detail: msg.slice(0, 300) }, 500);

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { Menu, User, ChevronDown, LogOut, Settings, ArrowRight, Atom, Sparkles, HeartHandshake, Accessibility, BookOpen, Layers, Bot, Cpu, MessageSquare, ShieldCheck, FileText, Key, Terminal } from 'lucide-react';
+import { Menu, User, ChevronDown, LogOut, Settings, ArrowRight, Atom, Sparkles, HeartHandshake, Accessibility, BookOpen, Layers, Bot, Cpu, MessageSquare, ShieldCheck, FileText, Key, Terminal, BrainCircuit } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useTeamRoles } from '@/components/team/teamApi';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -17,6 +17,7 @@ import { openAccessibilityModal } from '@/components/accessibility/Accessibility
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import PlatformVideosModal from '@/components/videos/PlatformVideosModal';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { useIsPlatformAdmin } from '@/hooks/useIsPlatformAdmin';
 
 interface UserProfile {
   id?: string;
@@ -34,6 +35,8 @@ const Navbar = () => {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const { roles: teamRoles, userId: teamUserId } = useTeamRoles();
+  // «العقل الموسوعي» is admin-only: same server-side check (is_platform_admin) as the page and its edge function
+  const { isAdmin: isPlatformAdmin } = useIsPlatformAdmin();
   // Terminal link for accounts the principal granted access to (own row is readable through RLS)
   const [hasTerminal, setHasTerminal] = useState(false);
   useEffect(() => {
@@ -273,6 +276,23 @@ const Navbar = () => {
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
               <span>لوحة الأدمن</span>
+            </Link>
+          )}
+
+          {isPlatformAdmin && (
+            <Link
+              to="/omni-mind"
+              title="العقل الموسوعي"
+              aria-label="العقل الموسوعي"
+              className={cn(
+                "px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border flex items-center gap-1.5 whitespace-nowrap",
+                location.pathname.startsWith('/omni-mind')
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
+              )}
+            >
+              <BrainCircuit className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">العقل الموسوعي</span>
             </Link>
           )}
         </div>
@@ -543,6 +563,18 @@ const Navbar = () => {
                   </button>
                 </div>
                 
+                {isPlatformAdmin && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <Link to="/omni-mind" className="px-3 py-2.5 rounded-xl text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/30 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <BrainCircuit className="w-4 h-4" />
+                        <span>العقل الموسوعي</span>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 font-bold">AI</span>
+                    </Link>
+                  </div>
+                )}
+
                 {isSuperAdmin && (
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                     <Link to="/super-admin-control-hub" className="px-3 py-2.5 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 flex items-center justify-between">

@@ -37,7 +37,7 @@ export function geminiProvider(opts: { modelEnvVar?: string; defaultModel?: stri
 
 const skipUntil = new Map<string, number>();
 
-export async function callGateway(opts: {
+type GatewayOpts = {
   service: ServiceClient;
   providers: Provider[];
   messages: unknown[];
@@ -46,8 +46,19 @@ export async function callGateway(opts: {
   userId: string | null;
   maxTokens?: number;
   temperature?: number;
-}): Promise<{ content?: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }> {
-  const { service, providers: list, messages, tools, fnName, userId, maxTokens = 900, temperature = 0.6 } = opts;
+  /** "none" keeps the tool list (history may hold tool calls) but makes the model answer in text */
+  toolChoice?: "auto" | "none";
+};
+type GatewayMsg = { content?: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[] };
+
+export async function callGateway(opts: GatewayOpts): Promise<GatewayMsg> {
+  return (await callGatewayMeta(opts)).msg;
+}
+
+/** Same as callGateway, plus why the model stopped: "length" means the answer hit maxTokens and is
+ * cut off (a half-written tool call's arguments are not valid JSON), so the caller can retry. */
+export async function callGatewayMeta(opts: GatewayOpts): Promise<{ msg: GatewayMsg; finishReason: string; provider: string }> {
+  const { service, providers: list, messages, tools, fnName, userId, maxTokens = 900, temperature = 0.6, toolChoice = "auto" } = opts;
   if (!list.length) throw new Error("ما في أي مزوّد ذكاء اصطناعي مضبوط");
   const errors: string[] = [];
   const now = Date.now();
@@ -61,7 +72,7 @@ export async function callGateway(opts: {
       method: "POST",
       headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: p.model, messages, ...(tools ? { tools, tool_choice: "auto" } : {}), max_tokens: maxTokens, temperature,
+        model: p.model, messages, ...(tools ? { tools, tool_choice: toolChoice } : {}), max_tokens: maxTokens, temperature,
         ...(/gpt-oss/.test(p.model) ? { reasoning_effort: "low" } : {}),
       }),
     });
@@ -76,17 +87,18 @@ export async function callGateway(opts: {
     }
     const j = await r.json();
     const msg = j?.choices?.[0]?.message;
+    const finish = String(j?.choices?.[0]?.finish_reason ?? "stop").toLowerCase();
     if (!msg) return { error: `${p.name}: رد فاضي` };
     const tin = Number(j?.usage?.prompt_tokens ?? 0), tout = Number(j?.usage?.completion_tokens ?? 0);
     logAiUsage(service, fnName, userId, { kind: "chat", provider: p.name, model: p.model, tokens_in: tin, tokens_out: tout, cost_usd: chatCost(p.model, tin, tout) });
-    return { msg };
+    return { msg, finish };
   };
 
   let soonest: { p: Provider; wait: number } | null = null;
   for (const p of ordered) {
     try {
-      const res: { msg?: unknown; wait?: number; error?: string; status?: number } = await call(p);
-      if (res.msg) { skipUntil.delete(p.name); return res.msg as { content?: string }; }
+      const res: { msg?: unknown; finish?: string; wait?: number; error?: string; status?: number } = await call(p);
+      if (res.msg) { skipUntil.delete(p.name); return { msg: res.msg as GatewayMsg, finishReason: res.finish ?? "stop", provider: p.name }; }
       if (res.wait) {
         errors.push(`${p.name}: حد الدقيقة (بعد ${Math.ceil(res.wait)}ث)`);
         skipUntil.set(p.name, Date.now() + res.wait * 1000);
@@ -105,8 +117,8 @@ export async function callGateway(opts: {
   if (soonest && soonest.wait <= 20) {
     await new Promise((s) => setTimeout(s, soonest!.wait * 1000 + 300));
     try {
-      const res: { msg?: unknown } = await call(soonest.p);
-      if (res.msg) { skipUntil.delete(soonest.p.name); return res.msg as { content?: string }; }
+      const res: { msg?: unknown; finish?: string } = await call(soonest.p);
+      if (res.msg) { skipUntil.delete(soonest.p.name); return { msg: res.msg as GatewayMsg, finishReason: res.finish ?? "stop", provider: soonest.p.name }; }
     } catch { /* fall through */ }
   }
   console.warn(`${fnName} providers failed`, errors);
