@@ -445,12 +445,16 @@ export const jobPayload = (j: { id: string; device_id: string; kind: string; inp
   [j.id, j.device_id, j.kind, j.input, j.resume_session ?? '', j.is_principal ? '1' : '0', String(j.issued_at), j.user_email, ...(j.project && j.project !== 'main' ? [j.project] : [])].join('\n');
 const PROJECT_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
+// The bridge polls every 5s, but a flaky route to Supabase can make it miss a few polls in a row.
+// 90s keeps a briefly unreachable computer "online": the job waits in the queue (kept for 60 minutes)
+// and starts as soon as the bridge gets through, instead of failing at once with "Bridge offline".
+const BRIDGE_ONLINE_MS = 90_000;
 const onlineDevice = async (service: SupabaseClient) => {
   const { data } = await service
     .from('bridge_devices')
     .select('id, name, last_seen_at, info')
     .eq('revoked', false)
-    .gt('last_seen_at', new Date(Date.now() - 20000).toISOString())
+    .gt('last_seen_at', new Date(Date.now() - BRIDGE_ONLINE_MS).toISOString())
     .order('last_seen_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -465,7 +469,7 @@ COMMANDS.bridge = {
     const { data } = await service.from('bridge_devices').select('name, last_seen_at, info, revoked').eq('revoked', false).order('last_seen_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
     if (!masterKey()) out(c.yellow('Bridge signing key is not configured on the server (BRIDGE_MASTER_KEY).'));
     if (!data) return out(c.yellow('No computer is paired. The principal pairs one from /admin?tab=terminal.'));
-    const online = !!data.last_seen_at && Date.now() - new Date(data.last_seen_at).getTime() < 20000;
+    const online = !!data.last_seen_at && Date.now() - new Date(data.last_seen_at).getTime() < BRIDGE_ONLINE_MS;
     out(`${pad('status', 10)} ${online ? c.green('● online') : c.red('● offline')}`);
     out(`${pad('device', 10)} ${data.name}${data.info?.host ? ' · ' + data.info.host : ''}`);
     if (isPrincipal && data.info?.workdir) out(`${pad('workdir', 10)} ${data.info.workdir}`);

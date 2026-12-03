@@ -37,7 +37,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 const DIR = process.env.ZARWA_BRIDGE_DIR || join(homedir(), '.zarwa-bridge');
 const CONFIG = join(DIR, 'config.json');
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', 'com.zarwa.bridge.plist');
@@ -130,18 +130,25 @@ function pair(code) {
   console.log('Start it with: npm run bridge');
 }
 
-// A flaky network (seen on mobile-carrier links) can hang a request well past the 5s/30s poll
-// backoff instead of failing it fast, so bound every request here and retry once immediately —
-// that alone recovers most single blips without waiting for the next full poll cycle.
+// A flaky network (seen on mobile-carrier links, and on routes to Cloudflare that drop about one
+// connection in three) hangs a request instead of failing it fast. Bound each attempt at 8s and try
+// up to 3 times (storage uploads get 60s): a fresh connection usually gets through, so one bad route costs seconds, not the
+// 20-30s that made the platform think this computer was offline.
+const FETCH_ATTEMPTS = 3;
+const FETCH_TIMEOUT_MS = 8000;
 async function resilientFetch(url, opts = {}) {
-  for (let attempt = 0; ; attempt++) {
+  // image uploads (up to 10 MB) legitimately take longer than an RPC
+  const href = typeof url === 'string' ? url : String(url?.url ?? url);
+  const timeoutMs = href.includes('/storage/v1/') ? 60000 : FETCH_TIMEOUT_MS;
+  for (let attempt = 1; ; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       return await fetch(url, { ...opts, signal: opts.signal ?? controller.signal });
     } catch (e) {
-      if (attempt > 0) throw e;
-      await sleep(1000);
+      // a caller's own abort (Ctrl+C, shutdown) is final
+      if (attempt >= FETCH_ATTEMPTS || opts.signal?.aborted) throw e;
+      await sleep(500 * attempt);
     } finally {
       clearTimeout(timer);
     }
@@ -1607,6 +1614,7 @@ async function main() {
   }
   log(`Zarwa bridge ${VERSION} · ${info.host} · ${cfg.workdir}${info.projects.length ? ` · projects: ${info.projects.join(', ')}` : ''}`);
   let delay = 5000;
+  let failures = 0; // connection errors in a row
   for (;;) {
     state.kick = false;
     try {
@@ -1615,6 +1623,8 @@ async function main() {
       if (state.first) log(`online — waiting for commands from /terminal (up to ${maxParallel} at once)`);
       state.first = false;
       delay = 5000;
+      if (failures) log(`connection back after ${failures} failed poll(s)`);
+      failures = 0;
       // commits, restores and batch requests only while no agent is editing files
       if (!state.running.size) {
         await processDecisions(cfg, rpc);
@@ -1648,8 +1658,12 @@ async function main() {
         log('This computer is not authorized (unpaired or revoked). Pair again from /admin?tab=terminal.');
         delay = 30000;
       } else {
-        log('connection error:', e.message);
-        delay = Math.min(delay * 2, 30000);
+        failures++;
+        // log the first failures and then one in ten, so a long outage doesn't flood bridge.log
+        if (failures <= 3 || failures % 10 === 0) log(`connection error (#${failures}):`, e.message);
+        // retry soon (2s, 4s, then every 8s): the platform counts this computer as online only while
+        // it keeps polling, so a long backoff turns a short network blip into "Bridge offline"
+        delay = Math.min(2000 * 2 ** (failures - 1), 8000);
       }
     }
     // wait for the heartbeat interval or the doorbell, whichever comes first
