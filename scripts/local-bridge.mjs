@@ -37,7 +37,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-const VERSION = '2.4.1';
+const VERSION = '2.4.2';
 const DIR = process.env.ZARWA_BRIDGE_DIR || join(homedir(), '.zarwa-bridge');
 const CONFIG = join(DIR, 'config.json');
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', 'com.zarwa.bridge.plist');
@@ -48,6 +48,9 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_AGE_MS = 70 * 60 * 1000;
 const SEEN = join(DIR, 'seen-jobs.json');
 const SEEN_KEEP_MS = 3 * 60 * 60 * 1000;
+// approval requests that could not reach the platform (flaky network); resent from the main loop
+const RETRY_FILE = join(DIR, 'pending-approvals.json');
+const RETRY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('en-GB'), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -139,7 +142,9 @@ const FETCH_TIMEOUT_MS = 8000;
 async function resilientFetch(url, opts = {}) {
   // image uploads (up to 10 MB) legitimately take longer than an RPC
   const href = typeof url === 'string' ? url : String(url?.url ?? url);
-  const timeoutMs = href.includes('/storage/v1/') ? 60000 : FETCH_TIMEOUT_MS;
+  // so do large RPC bodies (an approval request carries the diff, up to 500 KB) on a slow link
+  const bigBody = typeof opts.body === 'string' && opts.body.length > 20000;
+  const timeoutMs = href.includes('/storage/v1/') ? 60000 : bigBody ? 45000 : FETCH_TIMEOUT_MS;
   for (let attempt = 1; ; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -543,8 +548,63 @@ async function submitChanges(cfg, rpc, { jobId = null, prompt = '', paths = null
   return { ...res, paths: d.paths };
 }
 
+// Approval requests must not be lost to a network blip: the agent's work stays on disk, and without a
+// request the admin never sees it. Try a few times now; if the platform is still unreachable, save
+// the request (not the config: no secrets) and resend it from the main loop until it gets through.
+function loadRetries() {
+  try {
+    const now = Date.now();
+    return JSON.parse(readFileSync(RETRY_FILE, 'utf8')).filter((r) => r && Array.isArray(r.paths) && now - Number(r.at) < RETRY_KEEP_MS);
+  } catch {
+    return [];
+  }
+}
+function saveRetries(list) {
+  try {
+    writeFileSync(RETRY_FILE, JSON.stringify(list, null, 2));
+    chmodSync(RETRY_FILE, 0o600);
+  } catch (e) {
+    log('could not save pending approvals:', e.message);
+  }
+}
+async function submitOrQueue(cfg, rpc, args) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await submitChanges(cfg, rpc, args);
+    } catch (e) {
+      if (e.unauthorized || attempt >= 3) {
+        const list = loadRetries();
+        list.push({ at: Date.now(), project: cfg.project ?? 'main', jobId: args.jobId ?? null, prompt: args.prompt ?? '', paths: args.paths ?? null, message: args.message ?? null, reply: args.reply ?? null });
+        saveRetries(list);
+        log(`  approval request queued for retry (${e.message})`);
+        return { queued: true, error: e.message };
+      }
+      await sleep(attempt * 5000);
+    }
+  }
+}
+async function processRetries(baseCfg, rpc) {
+  const list = loadRetries();
+  if (!list.length) return;
+  const left = [];
+  for (const r of list) {
+    try {
+      const sub = await submitChanges(projectCfg(baseCfg, r.project), rpc, r);
+      log(`  queued approval request${r.jobId ? ` for ${String(r.jobId).slice(0, 8)}` : ''} sent: ${sub ? `${sub.paths.length} file(s)` : 'no changes left'}`);
+    } catch (e) {
+      if (/is not set up on this computer/.test(e.message)) log(`  dropped queued approval: ${e.message}`);
+      else left.push(r);
+    }
+  }
+  saveRetries(left);
+}
+
 function reportSubmitted(out, sub) {
   if (!sub) return;
+  if (sub.queued) {
+    out.push('sys', `\n\x1b[33m● The changes are saved on the computer, but the network dropped while sending the approval request. The bridge resends it automatically as soon as the connection is back; nothing is lost.\x1b[0m\n`);
+    return;
+  }
   out.push('sys', `\n\x1b[33m● ${sub.paths.length} changed file(s): ${sub.paths.slice(0, 6).join(', ')}${sub.paths.length > 6 ? ', …' : ''}\x1b[0m\n`);
   out.push(
     'sys',
@@ -1490,7 +1550,7 @@ async function handle(baseCfg, rpc, job, state) {
         out.push('sys', `\n\x1b[33m● ${changed.length} changed file(s). Another task is still running in this project, so the approval request is sent as soon as it finishes.\x1b[0m\n`);
       } else if (changed.length) {
         const message = job.kind === 'shell' ? commitMessageFor('', changed) : null;
-        reportSubmitted(out, await submitChanges(cfg, rpc, { jobId: job.id, prompt: job.input, paths: changed, message, reply: r.reply ?? null }));
+        reportSubmitted(out, await submitOrQueue(cfg, rpc, { jobId: job.id, prompt: job.input, paths: changed, message, reply: r.reply ?? null }));
       }
     } catch (e) {
       log('  approval request failed:', e.message);
@@ -1502,12 +1562,8 @@ async function handle(baseCfg, rpc, job, state) {
     const waiting = state.deferred.get(cfg.workdir);
     state.deferred.delete(cfg.workdir);
     for (const w of waiting) {
-      try {
-        // files no longer changed drop out in describeChanges
-        await submitChanges(w.cfg, rpc, { jobId: w.jobId, prompt: w.prompt, paths: w.paths, message: w.message, reply: w.reply });
-      } catch (e) {
-        log(`  approval request for ${w.jobId.slice(0, 8)} failed:`, e.message);
-      }
+      // files no longer changed drop out in describeChanges; a failure is queued for retry
+      await submitOrQueue(w.cfg, rpc, { jobId: w.jobId, prompt: w.prompt, paths: w.paths, message: w.message, reply: w.reply });
     }
   }
   if (r.tokensIn != null) {
@@ -1629,6 +1685,7 @@ async function main() {
       if (!state.running.size) {
         await processDecisions(cfg, rpc);
         await processBatches(cfg, rpc);
+        await processRetries(cfg, rpc);
       }
       try {
         await setupProjects(cfg, rpc);
