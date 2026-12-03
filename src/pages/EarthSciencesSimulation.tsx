@@ -112,9 +112,9 @@ const EarthSciencesSimulation: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-slate-950 text-white flex flex-col">
       {/* Header Bar */}
-      <div className="h-16 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
+      <div className="h-16 shrink-0 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -177,44 +177,48 @@ const EarthSciencesSimulation: React.FC = () => {
       </div>
 
       {/* Main Simulation Layout */}
-      <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 relative flex flex-col lg:flex-row lg:overflow-hidden">
         {/* 3D Viewport */}
-        <div className="flex-1 h-[55vh] lg:h-auto relative">
-          <EarthSciences3DScene
-            simulationType={simulationType}
-            magnitude={magnitude}
-            time={time}
-            showWaveforms={showWaveforms}
-            cutawayView={true}
-            cameraPreset={cameraPreset}
-          />
+        <div className="flex-1 min-w-0 lg:h-[calc(100vh-4rem)] flex flex-col relative overflow-hidden">
+          <div className="h-[55vh] lg:h-auto lg:flex-1 min-h-0 relative overflow-hidden">
+            <EarthSciences3DScene
+              simulationType={simulationType}
+              magnitude={magnitude}
+              time={time}
+              showWaveforms={showWaveforms}
+              cutawayView={true}
+              cameraPreset={cameraPreset}
+            />
+          </div>
 
-          {/* CyberLabHUD Floating Physical Telemetry */}
-          <CyberLabHUD
-            title="مؤشرات الرصد الجيوفيزيائي"
-            metrics={
-              simulationType === 'earthquake' ? [
-                { label: 'شدة ريختر (Richter)', value: `${magnitude.toFixed(1)} M`, status: magnitude > 7.0 ? 'warning' : 'optimal' },
-                { label: 'الطاقة المحررة', value: `${energyTJ} TJ`, status: 'normal' },
-                { label: 'سرعة موجات P', value: `${pWaveSpeed} km/s`, status: 'optimal' },
-                { label: 'سرعة موجات S', value: `${sWaveSpeed} km/s`, status: 'normal' }
-              ] : simulationType === 'volcano' ? [
-                { label: 'درجة حرارة الصهارة', value: '1150 °C', status: 'warning' },
-                { label: 'الضغط الجوفي', value: '420 MPa', status: 'optimal' },
-                { label: 'نوع الثوران', value: 'بيليه/طبقي', status: 'normal' },
-                { label: 'ارتفاع عمود الرماد', value: '8.4 km', status: 'warning' }
-              ] : [
-                { label: 'معدل الانغراز', value: '7.2 cm/year', status: 'optimal' },
-                { label: 'زاوية الغوص', value: '45°', status: 'normal' },
-                { label: 'عمق الانصهار', value: '120 km', status: 'warning' },
-                { label: 'حالة الصفيحة', value: 'انغراز محيطي نشط', status: 'optimal' }
-              ]
-            }
-          />
+          {/* CyberLabHUD Physical Telemetry */}
+          <div className="shrink-0 p-2 sm:p-3 bg-slate-950/95 border-t border-slate-800/80">
+            <CyberLabHUD
+              title="مؤشرات الرصد الجيوفيزيائي"
+              metrics={
+                simulationType === 'earthquake' ? [
+                  { id: 'richter', label: 'شدة ريختر (Richter)', value: `${magnitude.toFixed(1)} M`, status: magnitude > 7.0 ? 'warning' : 'optimal' },
+                  { id: 'energy', label: 'الطاقة المحررة', value: `${energyTJ} TJ`, status: 'normal' },
+                  { id: 'p-wave', label: 'سرعة موجات P', value: `${pWaveSpeed} km/s`, status: 'optimal' },
+                  { id: 's-wave', label: 'سرعة موجات S', value: `${sWaveSpeed} km/s`, status: 'normal' }
+                ] : simulationType === 'volcano' ? [
+                  { id: 'magma-temp', label: 'درجة حرارة الصهارة', value: '1150 °C', status: 'warning' },
+                  { id: 'pressure', label: 'الضغط الجوفي', value: '420 MPa', status: 'optimal' },
+                  { id: 'eruption-type', label: 'نوع الثوران', value: 'بيليه/طبقي', status: 'normal' },
+                  { id: 'ash-column', label: 'ارتفاع عمود الرماد', value: '8.4 km', status: 'warning' }
+                ] : [
+                  { id: 'subduction-rate', label: 'معدل الانغراز', value: '7.2 cm/year', status: 'optimal' },
+                  { id: 'dip-angle', label: 'زاوية الغوص', value: '45°', status: 'normal' },
+                  { id: 'melt-depth', label: 'عمق الانصهار', value: '120 km', status: 'warning' },
+                  { id: 'plate-state', label: 'حالة الصفيحة', value: 'انغراز محيطي نشط', status: 'optimal' }
+                ]
+              }
+            />
+          </div>
         </div>
 
         {/* Sidebar Controls and Lab Instruments */}
-        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-96 lg:h-[calc(100vh-4rem)] shrink-0 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto">
           {/* Simulation Type Tabs */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">الظاهرة الجيولوجية:</label>

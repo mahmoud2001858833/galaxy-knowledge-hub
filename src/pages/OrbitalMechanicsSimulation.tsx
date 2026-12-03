@@ -2,10 +2,12 @@ import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  ArrowLeft, Rocket, Play, Pause, RotateCcw, Award, CheckCircle2, HelpCircle, 
+  ArrowLeft, Rocket, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
   Activity, BookOpen, Globe2, Maximize2, Minimize2, 
-  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare, Zap 
+  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare, Zap,
+  Trophy, ChevronLeft, Sparkles
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -74,6 +76,230 @@ const orbitalChallenges: Challenge[] = [
   },
 ];
 
+interface OrbitalQuizQuestion {
+  id: number;
+  topic: string;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const ORBITAL_QUIZ_BANK: OrbitalQuizQuestion[] = [
+  {
+    id: 1,
+    topic: 'قانون كبلر الثاني',
+    question: 'في مدار إهليلجي حول الأرض، أين تبلغ السرعة المدارية للقمر الصناعي أعلى قيمة لها؟',
+    options: [
+      'عند نقطة الأوج (Apogee - أبعد نقطة عن الأرض).',
+      'عند نقطة الحضيض (Perigee - أقرب نقطة إلى الأرض).',
+      'تبقى السرعة ثابتة تماماً في جميع نقاط المدار الإهليلجي.',
+      'عند منتصف المسافة تماماً بين الحضيض والأوج.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'وفقاً لقانون كبلر الثاني (حفظ الزخم الزاوي)، يمسح نصف القطر مساحات متساوية في أزمنة متساوية؛ فتصل السرعة المدارية إلى ذروتها عند الحضيض حيث تكون المسافة r عن مركز الأرض أصغر ما يمكن.',
+  },
+  {
+    id: 2,
+    topic: 'مناورة نقل هوهمان',
+    question: 'كم دفعة صاروخية (إشعال محرك Δv) تتطلب مناورة نقل هوهمان القياسية لنقل قمر صناعي من مدار دائري منخفض (LEO) إلى مدار دائري أعلى (GEO)؟',
+    options: [
+      'دفعة واحدة مستمرة طوال الرحلة دون توقف.',
+      'دفعتان رئيسيتان: الأولى عند الحضيض للدخول في مدار النقل الإهليلجي، والثانية عند الأوج لتدوير المدار العلوي.',
+      'أربع دفعات متساوية عند أربع زوايا قائمة.',
+      'لا تحتاج إلى أي دفعة صاروخية بل تعتمد على الرياح الشمسية فقط.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'تتكون مناورة هوهمان القياسية من نبضتين: الدفعة الأولى (Δv₁) ترفع الأوج لإدخال القمر في مدار النقل الإهليلجي (GTO)، والدفعة الثانية (Δv₂) عند الأوج ترفع الحضيض لتثبيت المدار الدائري العلوي (GEO).',
+  },
+  {
+    id: 3,
+    topic: 'المدار الجغرافي الثابت (GEO)',
+    question: 'لماذا يبدو القمر الصناعي في المدار الجغرافي الثابت (GEO) على ارتفاع 35,786 km فوق خط الاستواء وكأنه متوقف في نقطة ثابتة في السماء؟',
+    options: [
+      'لأنه يقع خارج نطاق الجاذبية الأرضية تماماً.',
+      'لأن زمن دورته المدارية يساوي زمن دوران الأرض حول محورها (حوالي 24 ساعة فلكية) وبنفس الاتجاه.',
+      'لأن سرعته المدارية تساوي صفراً بالنسبة لمركز الأرض.',
+      'لأنه يثبت نفسه في مكانه بتشغيل محركاته الصاروخية باستمرار.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'عند ارتفاع 35,786 km فوق خط الاستواء يصبح الزمن الدوري للقمر مساوياً لفترة دوران الأرض حول نفسها (نحو 23 ساعة و56 دقيقة)، فيدور متزامناً مع سطح الأرض ويظهر ثابتاً للراصد الأرضي.',
+  },
+  {
+    id: 4,
+    topic: 'معامل الإهليلجية (e)',
+    question: 'ما قيمة معامل الإهليلجية (e) لمدار دائري تام يتساوى فيه ارتفاع الحضيض مع ارتفاع الأوج (r_p = r_a)؟',
+    options: [
+      'e = 0',
+      'e = 0.5',
+      'e = 1',
+      'e > 1',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'يُحسب معامل الإهليلجية من العلاقة e = (r_a - r_p) / (r_a + r_p)؛ وعندما يكون المدار دائرياً (r_a = r_p) يساوي البسط صفراً فتكون e = 0، بينما تتراوح بين 0 و1 للمدارات الإهليلجية المغلقة.',
+  },
+  {
+    id: 5,
+    topic: 'قانون كبلر الثالث',
+    question: 'وفقاً لقانون كبلر الثالث (T = 2π√(a³/μ))، ماذا يحدث لزمن الدورة الكاملة (T) لقمر صناعي عندما يزداد نصف المحور الأكبر لمداره (a)؟',
+    options: [
+      'يقل زمن الدورة لأن القمر يصبح أبعد عن الغلاف الجوي.',
+      'يبقى زمن الدورة ثابتاً ولا يتأثر بأبعاد المدار.',
+      'يزداد زمن الدورة المدارية، حيث يتناسب مربع الزمن الدوري طردياً مع مكعب نصف المحور الأكبر (T² ∝ a³).',
+      'يتناقص زمن الدورة عكسياً مع مربع نصف المحور الأكبر.',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'ينص قانون كبلر الثالث على أن T² ∝ a³؛ لذلك يستغرق قمر LEO المنخفض نحو 93 دقيقة لإتمام دورة واحدة، بينما يحتاج قمر GEO الأعلى منه بكثير إلى نحو 24 ساعة.',
+  },
+  {
+    id: 6,
+    topic: 'السرعة المدارية في LEO وGEO',
+    question: 'عند مقارنة قمر صناعي في مدار دائري منخفض (LEO بارتفاع 420 km) بآخر في مدار جغرافي ثابت (GEO بارتفاع 35,786 km)، أيهما يدور بسرعة خطية أكبر؟',
+    options: [
+      'القمر في المدار المنخفض (LEO) يدور بسرعة أكبر (نحو 7.66 km/s مقابل 3.07 km/s في GEO).',
+      'القمر في المدار الجغرافي الثابت (GEO) يدور بسرعة أكبر لأن محيط مداره أطول.',
+      'يدور القمران بالسرعة الخطية نفسها تماماً.',
+      'تعتمد السرعة المدارية على كتلة القمر الصناعي فقط وليس على ارتفاعه.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'في المدارات الدائرية تُعطى السرعة بالعلاقة v = √(μ / r)، أي أنها تتناسب عكسياً مع الجذر التربيعي للمسافة عن مركز الأرض؛ لذا تكون السرعة المدارية أعلى كلما اقترب المدار من الأرض.',
+  },
+  {
+    id: 7,
+    topic: 'معادلة فيس-فيفا (Vis-Viva)',
+    question: 'وفقاً لمعادلة فيس-فيفا v² = μ(2/r - 1/a)، ماذا يحدث لسرعة قمر صناعي في مدار إهليلجي أثناء انتقاله من الحضيض نحو الأوج مع ثبات a؟',
+    options: [
+      'تزداد سرعته لأن المسافة r عن مركز الأرض تزداد.',
+      'تقل سرعته لأن الحد (2/r) يصغر مع ازدياد المسافة r عن مركز الأرض.',
+      'تبقى سرعته ثابتة لأن a وμ ثابتان.',
+      'تنخفض سرعته إلى الصفر تماماً عند وصوله إلى الأوج.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'مع صعود القمر من الحضيض نحو الأوج تزداد المسافة r فيصغر المقدار (2/r - 1/a) في معادلة فيس-فيفا، حيث يتحول جزء من الطاقة الحركية إلى طاقة وضع ثقالية فتتناقص السرعة المدارية.',
+  },
+  {
+    id: 8,
+    topic: 'اتجاه الدفع في مناورة هوهمان',
+    question: 'لإجراء الدفعة الصاروخية الأولى (Δv₁) التي ترفع ارتفاع الأوج وتدخل القمر في مدار نقل هوهمان من مدار دائري منخفض، في أي اتجاه يجب توجيه الدفع؟',
+    options: [
+      'باتجاه معاكس تماماً لاتجاه الحركة المدارية (Retrograde).',
+      'بزاوية عمودية متجهة نحو مركز الأرض مباشرة.',
+      'بنفس اتجاه الحركة المدارية (Prograde) لزيادة السرعة عند نقطة الإشعال.',
+      'بشكل عمودي على مستوى المدار نحو القطب الشمالي.',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'الدفع في اتجاه الحركة المدارية (Prograde) يزيد السرعة والطاقة المدارية عند نقطة الإشعال، فترتفع النقطة المقابلة في المدار (الأوج) لتصل إلى ارتفاع المدار المستهدف.',
+  },
+  {
+    id: 9,
+    topic: 'مدار مولنيا (Molniya)',
+    question: 'لماذا يُصمَّم مدار مولنيا بمعامل إهليلجية مرتفع (e ≈ 0.74) مع جعل نقطة الأوج فوق نصف الكرة الشمالي؟',
+    options: [
+      'لأن القمر يتحرك ببطء قرب الأوج فيقضي معظم زمن دورته فوق المناطق الشمالية عالية العرض لتوفير تغطية اتصالات طويلة.',
+      'لتقليل المسافة بين القمر وسطح الأرض عند الأوج إلى أقل من 100 km.',
+      'لأن الأقمار الصناعية لا تستطيع الدوران في مدارات دائرية حول الأرض.',
+      'لجعل القمر يغادر جاذبية الأرض ويتجه نحو الكواكب الخارجية.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'حسب قانون كبلر الثاني يتباطأ القمر بشدة قرب الأوج؛ وبوضع أوج مدار مولنيا فوق المناطق الشمالية يقضي القمر معظم دورته (نحو 8 ساعات من أصل 12 ساعة) في تغطية خطوط العرض العليا التي يصعب تغطيتها من GEO.',
+  },
+  {
+    id: 10,
+    topic: 'حساب نصف المحور الأكبر (a)',
+    question: 'إذا كان نصف قطر مدار قمر صناعي عند الحضيض r_p = 7,000 km وعند الأوج r_a = 13,000 km (مقاسين من مركز الأرض)، فكم يبلغ نصف المحور الأكبر (a)؟',
+    options: [
+      '6,000 km',
+      '10,000 km',
+      '20,000 km',
+      '9,500 km',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'نصف المحور الأكبر هو المتوسط الحسابي لنصفي قطري الحضيض والأوج: a = (r_p + r_a) / 2 = (7,000 + 13,000) / 2 = 10,000 km.',
+  },
+  {
+    id: 11,
+    topic: 'الدفعة الثانية عند الأوج (Δv₂)',
+    question: 'إذا نفّذ قمر صناعي الدفعة الأولى (Δv₁) بنجاح من مدار LEO فوصل إلى ارتفاع أوج GEO، لكنه فشل في تنفيذ الدفعة الثانية (Δv₂) عند الأوج، فما مصير مداره؟',
+    options: [
+      'يثبت تلقائياً في المدار الجغرافي الدائري GEO.',
+      'يبقى في مدار النقل الإهليلجي (GTO) ويهبط مجدداً نحو ارتفاع الحضيض الأول.',
+      'يتوقف في الفضاء ويسقط عمودياً نحو مركز الأرض فوراً.',
+      'يفلت من جاذبية الأرض نهائياً نحو الفضاء السحيق.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'عند الوصول إلى الأوج تكون سرعة القمر أقل من السرعة المطلوبة لمدار دائري على ذلك الارتفاع؛ وبدون الدفعة الثانية (Δv₂) لتسريعه وتدوير المدار، يستمر في مسار النقل الإهليلجي ويعود إلى الحضيض.',
+  },
+  {
+    id: 12,
+    topic: 'كتلة القمر والسرعة المدارية',
+    question: 'إذا وُضع قمران صناعيان في المدار الدائري نفسه حول الأرض وكانت كتلة الأول تساوي 10 أضعاف كتلة الثاني (وكلاهما مهمل الكتلة أمام الأرض)، فكيف تقارن سرعتهما المدارية؟',
+    options: [
+      'سرعة القمر الأثقل تساوي 10 أضعاف سرعة القمر الأخف.',
+      'سرعة القمر الأخف أكبر بـ 10 أضعاف.',
+      'تكون سرعتهما المدارية متساوية تماماً لأن كتلة القمر تُختصر من معادلة الحركة المدارية.',
+      'لا يمكن للقمر الأثقل البقاء في المدار نفسه.',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'من تعادل قوة الجذب المركزي مع الجاذبية (m·v²/r = G·M·m/r²) تُختصر كتلة القمر (m) من الطرفين فتصبح v = √(GM/r) مستقلة عن كتلة القمر ما دامت مهملة أمام كتلة الأرض.',
+  },
+];
+
+const QUESTIONS_PER_ROUND = 3;
+const OPTION_LABELS = ['أ', 'ب', 'ج', 'د'];
+
+const shuffleArray = <T,>(items: T[]): T[] => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+const shuffleQuestionOptions = (q: OrbitalQuizQuestion): OrbitalQuizQuestion => {
+  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctAnswer }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...q,
+    options: shuffled.map((o) => o.text),
+    correctAnswer: shuffled.findIndex((o) => o.isCorrect),
+  };
+};
+
+const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
+  const unseen = ORBITAL_QUIZ_BANK.filter((q) => !seenIds.includes(q.id));
+
+  if (unseen.length >= QUESTIONS_PER_ROUND) {
+    const picked = shuffleArray(unseen).slice(0, QUESTIONS_PER_ROUND).map(shuffleQuestionOptions);
+    return {
+      questions: picked,
+      nextSeenIds: [...seenIds, ...picked.map((q) => q.id)],
+    };
+  }
+
+  // Remaining unseen + fresh pool excluding the immediately preceding round so questions never repeat back-to-back
+  const freshPool = shuffleArray(
+    ORBITAL_QUIZ_BANK.filter((q) => !unseen.some((u) => u.id === q.id) && !lastRoundIds.includes(q.id)),
+  );
+  const combined = shuffleArray([...unseen, ...freshPool].slice(0, QUESTIONS_PER_ROUND)).map(shuffleQuestionOptions);
+  return {
+    questions: combined,
+    nextSeenIds: combined.map((q) => q.id),
+  };
+};
+
 export default function OrbitalMechanicsSimulation() {
   const navigate = useNavigate();
   const controlsRef = useRef<any>(null);
@@ -89,10 +315,25 @@ export default function OrbitalMechanicsSimulation() {
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [trueAnomalyDeg, setTrueAnomalyDeg] = useState<number>(0);
 
-  // Quiz state
+  // Quiz state (multi-round question bank with unseen-first rotation)
+  const [quizRound, setQuizRound] = useState<{
+    questions: OrbitalQuizQuestion[];
+    seenIds: number[];
+    roundNumber: number;
+  }>(() => {
+    const initial = pickNextQuizRound([], []);
+    return {
+      questions: initial.questions,
+      seenIds: initial.nextSeenIds,
+      roundNumber: 1,
+    };
+  });
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
+  const [isQuizComplete, setIsQuizComplete] = useState<boolean>(false);
+  const [freshRoundNotice, setFreshRoundNotice] = useState<boolean>(false);
 
   // Physics Calculations
   const rPerigeeKm = R_EARTH_KM + perigeeAltKm;
@@ -198,14 +439,53 @@ export default function OrbitalMechanicsSimulation() {
     }
   };
 
+  const currentQuestion = quizRound.questions[currentQuestionIndex] ?? quizRound.questions[0];
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted || !currentQuestion) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 1) {
+    setFreshRoundNotice(false);
+    if (selected === currentQuestion.correctAnswer) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
+    } else {
+      labSound.playLaserPulse(260);
     }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < quizRound.questions.length - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+      setQuizAnswer(null);
+      setQuizSubmitted(false);
+      setFreshRoundNotice(false);
+      labSound.playLaserPulse(520);
+    } else {
+      setIsQuizComplete(true);
+      if (quizScore >= Math.ceil(quizRound.questions.length * 0.75)) {
+        labSound.playSuccessChime();
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+  };
+
+  const handleResetQuestions = () => {
+    const lastRoundIds = quizRound.questions.map((q) => q.id);
+    const next = pickNextQuizRound(quizRound.seenIds, lastRoundIds);
+    setQuizRound((prev) => ({
+      questions: next.questions,
+      seenIds: next.nextSeenIds,
+      roundNumber: prev.roundNumber + 1,
+    }));
+    setCurrentQuestionIndex(0);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    setIsQuizComplete(false);
+    setFreshRoundNotice(true);
+    labSound.playLaserPulse(720);
   };
 
   return (
@@ -572,59 +852,257 @@ export default function OrbitalMechanicsSimulation() {
           {/* TAB 4: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
             <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
-                  اختبار مفاهيم الميكانيكا المدارية
-                </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
-              </div>
-
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: في مدار إهليلجي حول الأرض، أين تكون السرعة المدارية للقمر الصناعي في أعلى قيمة لها؟
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'عند نقطة الأوج (Apogee - أبعد نقطة عن الأرض).' },
-                    { id: 1, text: 'عند نقطة الحضيض (Perigee - أقرب نقطة إلى الأرض).' },
-                    { id: 2, text: 'السرعة ثابتة في جميع نقاط المدار.' },
-                    { id: 3, text: 'عند القطب الشمالي فقط.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 1
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                    <HelpCircle className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-lg font-bold text-emerald-300">
+                        اختبار الفهم – مفاهيم الميكانيكا المدارية ومناورة هوهمان
+                      </h3>
+                      <Badge variant="outline" className="border-cyan-500/40 text-cyan-300 bg-cyan-500/10 text-[11px] flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        الجولة {quizRound.roundNumber}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      بنك أسئلة متنوع ({ORBITAL_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
+                    </p>
+                  </div>
                 </div>
 
-                {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 1 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 1 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة! وفقاً لقانون كبلر الثاني (حفظ الزخم الزاوي)، يقطع نصف القطر مساحات متساوية في أزمنة متساوية، فتصل السرعة إلى ذروتها القصوى عند الحضيض (Perigee).</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. السرعة تبلغ أعلى قيمة عند الحضيض (Perigee) بسبب قرب القمر من مركز الجاذبية.</span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
+                    النقاط: {quizScore} / {quizRound.questions.length}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>تقدم الجولة الحالية</span>
+                  <span>
+                    تم استكشاف {quizRound.seenIds.length} من {ORBITAL_QUIZ_BANK.length} سؤالاً في البنك
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-gradient-to-l from-emerald-400 to-cyan-500"
+                    initial={false}
+                    animate={{
+                      width: `${
+                        isQuizComplete
+                          ? 100
+                          : ((currentQuestionIndex + (quizSubmitted ? 1 : 0)) / quizRound.questions.length) * 100
+                      }%`,
+                    }}
+                    transition={{ duration: 0.35 }}
+                  />
+                </div>
+              </div>
+
+              {freshRoundNotice && !isQuizComplete && (
+                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
+                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}!</span>
+                </div>
+              )}
+
+              <AnimatePresence mode="wait">
+                {!isQuizComplete && currentQuestion ? (
+                  <motion.div
+                    key={`${quizRound.roundNumber}-${currentQuestion.id}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <Badge variant="outline" className="border-sky-500/40 text-sky-300 bg-sky-500/10 text-[11px]">
+                        {currentQuestion.topic}
+                      </Badge>
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        Q#{currentQuestion.id}
+                      </span>
+                    </div>
+
+                    <p className="font-semibold text-slate-100 text-base leading-relaxed">
+                      {currentQuestion.question}
+                    </p>
+
+                    <div className="space-y-2.5">
+                      {currentQuestion.options.map((option, idx) => {
+                        const isSelected = quizAnswer === idx;
+                        const isCorrect = idx === currentQuestion.correctAnswer;
+
+                        return (
+                          <button
+                            key={idx}
+                            disabled={quizSubmitted}
+                            onClick={() => handleQuizSubmit(idx)}
+                            className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                              quizSubmitted
+                                ? isCorrect
+                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
+                                  : isSelected
+                                  ? 'bg-red-500/20 border-red-500 text-red-300'
+                                  : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
+                                : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-200 cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 flex-1">
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border ${
+                                  quizSubmitted
+                                    ? isCorrect
+                                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                                      : isSelected
+                                      ? 'bg-red-500/30 border-red-400 text-red-200'
+                                      : 'bg-slate-900 border-slate-800 text-slate-500'
+                                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                                }`}
+                              >
+                                {OPTION_LABELS[idx] ?? idx + 1}
+                              </span>
+                              <span className="flex-1 leading-relaxed">{option}</span>
+                            </div>
+                            {quizSubmitted && isCorrect && (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                            )}
+                            {quizSubmitted && isSelected && !isCorrect && (
+                              <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizSubmitted && (
+                      <div className="space-y-4 pt-2">
+                        <div
+                          className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                            quizAnswer === currentQuestion.correctAnswer
+                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                              : 'bg-red-500/10 text-red-300 border-red-500/30'
+                          }`}
+                        >
+                          <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                            {quizAnswer === currentQuestion.correctAnswer ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <span>إجابة صحيحة ورائعة!</span>
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                                <span>إجابة غير صحيحة. التفسير العلمي:</span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-slate-300 leading-relaxed">{currentQuestion.explanation}</p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                          <Button
+                            variant="outline"
+                            onClick={handleResetQuestions}
+                            className="border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs flex items-center gap-1.5"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                            إعادة الأسئلة (مجموعة جديدة)
+                          </Button>
+                          <Button
+                            onClick={handleNextQuestion}
+                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                          >
+                            <span>
+                              {currentQuestionIndex < quizRound.questions.length - 1
+                                ? 'السؤال التالي'
+                                : 'عرض نتيجة الجولة'}
+                            </span>
+                            <ChevronLeft className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`summary-${quizRound.roundNumber}`}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 text-center space-y-5"
+                  >
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center">
+                      <Trophy className="w-9 h-9 text-amber-400" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h4 className="text-xl font-extrabold text-slate-100">
+                        {quizScore === quizRound.questions.length
+                          ? 'إتقان كامل لمفاهيم الميكانيكا المدارية ومناورة هوهمان!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.75)
+                          ? 'أداء متميز جداً!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.5)
+                          ? 'أداء جيد، يمكنك تعزيز فهمك بجولة جديدة!'
+                          : 'محاولة جيدة، جرّب جولة جديدة لتثبيت المفاهيم!'}
+                      </h4>
+                      <p className="text-sm text-slate-300">
+                        حصلت على{' '}
+                        <span className="font-bold text-emerald-400">
+                          {quizScore} من {quizRound.questions.length}
+                        </span>{' '}
+                        ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {quizRound.seenIds.length < ORBITAL_QUIZ_BANK.length
+                          ? `لا يزال أمامك ${ORBITAL_QUIZ_BANK.length - quizRound.seenIds.length} سؤالاً جديداً لم تشاهده بعد في بنك الأسئلة.`
+                          : `أحسنت! استكشفت جميع الأسئلة الـ ${ORBITAL_QUIZ_BANK.length} في بنك الأسئلة، ويمكنك بدء دورة جديدة بترتيب وخيارات متجددة.`}
+                      </p>
+                    </div>
+
+                    <div className="max-w-md mx-auto w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          quizScore === quizRound.questions.length
+                            ? 'bg-emerald-500'
+                            : quizScore >= quizRound.questions.length / 2
+                            ? 'bg-amber-500'
+                            : 'bg-cyan-500'
+                        }`}
+                        style={{ width: `${(quizScore / quizRound.questions.length) * 100}%` }}
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-center">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        إعادة الأسئلة (أسئلة جديدة)
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Card>
           </TabsContent>
         </Tabs>

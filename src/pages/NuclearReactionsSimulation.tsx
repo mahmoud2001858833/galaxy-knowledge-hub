@@ -346,10 +346,11 @@ const NuclearReactionsSimulation = () => {
                 <Radio className="w-8 h-8 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-400 bg-clip-text text-transparent">
-                  مختبر الفيزياء النووية والمفاعلات ثلاثي الأبعاد (3D Pro)
+                <h1 className="text-3xl md:text-4xl font-extrabold leading-normal py-1 bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-400 bg-clip-text text-transparent">
+                  مختبر الفيزياء النووية والمفاعلات ثلاثي الأبعاد{' '}
+                  <span dir="ltr" className="inline-block">(3D Pro)</span>
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-400 mt-1">
                   انشطار اليورانيوم، اندماج البلازما المغناطيسية، والتحكم بحرجية قلب المفاعل الذري
                 </p>
               </div>
@@ -394,7 +395,7 @@ const NuclearReactionsSimulation = () => {
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">طاقة التفاعل (E = mc²)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">
+              <p dir="ltr" className="text-lg font-bold text-amber-600 dark:text-amber-400 font-mono">
                 {activeTab === 'fusion' ? (isFusing ? '17.6 MeV' : '0.0 MeV') : '200.0 MeV'}
               </p>
               <span className="text-[10px] text-slate-500">نقص الكتلة المتكافئ</span>
@@ -403,7 +404,7 @@ const NuclearReactionsSimulation = () => {
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">معامل الحرجية (k_eff)</span>
-              <p className={`text-lg font-bold font-mono ${Math.abs(kEff - 1.0) < 0.03 ? 'text-emerald-400' : kEff > 1 ? 'text-amber-400' : 'text-sky-400'}`}>
+              <p dir="ltr" className={`text-lg font-bold font-mono ${Math.abs(kEff - 1.0) < 0.03 ? 'text-emerald-600 dark:text-emerald-400' : kEff > 1 ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'}`}>
                 {kEff.toFixed(3)}
               </p>
               <span className="text-[10px] text-slate-500">
@@ -414,14 +415,14 @@ const NuclearReactionsSimulation = () => {
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">القدرة الحرارية الناتجة</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{thermalPowerMW} MWth</p>
+              <p dir="ltr" className="text-lg font-bold text-cyan-600 dark:text-cyan-400 font-mono">{thermalPowerMW} MWth</p>
               <span className="text-[10px] text-slate-500">طاقة بخار التوربينات</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">حرارة قلب المفاعل / البلازما</span>
-              <p className={`text-lg font-bold font-mono ${coreTempC > 650 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}`}>
+              <p dir="ltr" className={`text-lg font-bold font-mono ${coreTempC > 650 ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-emerald-600 dark:text-emerald-400'}`}>
                 {activeTab === 'fusion' ? `${plasmaTempMillionK} M K` : `${coreTempC} °C`}
               </p>
               <span className="text-[10px] text-slate-500">
@@ -432,34 +433,38 @@ const NuclearReactionsSimulation = () => {
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">حالة تشيرينكوف الزرقاء</span>
-              <p className="text-xs font-bold text-sky-400 mt-1">✓ إشعاع تشيرينكوف نشط</p>
-              <span className="text-[10px] text-slate-500">سرعة جسيمات {'>'} سرعة الضوء بالماء</span>
+              <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-1">✓ إشعاع تشيرينكوف نشط</p>
+              <span className="text-[10px] text-slate-500">سرعة الجسيمات تفوق سرعة الضوء في الماء</span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl grid grid-cols-2 md:grid-cols-5 gap-1">
-            <TabsTrigger value="fission" className="flex items-center gap-1.5 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Radio className="w-4 h-4" />
-              انشطار الذرة (²³⁵U)
+        <Tabs dir="rtl" value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
+          <TabsList className="bg-slate-900/90 border border-slate-800 p-1.5 mb-6 rounded-xl h-auto w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+            <TabsTrigger value="fission" className="h-auto py-2 px-2.5 text-xs sm:text-sm whitespace-normal text-center flex items-center justify-center gap-1.5 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
+              <Radio className="w-4 h-4 shrink-0" />
+              <span>
+                انشطار الذرة (<span dir="ltr" className="inline-block">²³⁵U</span>)
+              </span>
             </TabsTrigger>
-            <TabsTrigger value="fusion" className="flex items-center gap-1.5 data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-300">
-              <Flame className="w-4 h-4" />
-              اندماج التوكاماك (D-T)
+            <TabsTrigger value="fusion" className="h-auto py-2 px-2.5 text-xs sm:text-sm whitespace-normal text-center flex items-center justify-center gap-1.5 data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-300">
+              <Flame className="w-4 h-4 shrink-0" />
+              <span>
+                اندماج التوكاماك (<span dir="ltr" className="inline-block">D-T</span>)
+              </span>
             </TabsTrigger>
-            <TabsTrigger value="reactor" className="flex items-center gap-1.5 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300">
-              <Zap className="w-4 h-4" />
-              قلب المفاعل والتحكم
+            <TabsTrigger value="reactor" className="h-auto py-2 px-2.5 text-xs sm:text-sm whitespace-normal text-center flex items-center justify-center gap-1.5 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300">
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>قلب المفاعل والتحكم</span>
             </TabsTrigger>
-            <TabsTrigger value="energy" className="flex items-center gap-1.5 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300">
-              <Activity className="w-4 h-4" />
-              مقارنة الطاقة النووية
+            <TabsTrigger value="energy" className="h-auto py-2 px-2.5 text-xs sm:text-sm whitespace-normal text-center flex items-center justify-center gap-1.5 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300">
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>مقارنة الطاقة النووية</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-1.5 data-[state=active]:bg-rose-500/20 data-[state=active]:text-rose-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger value="quiz" className="h-auto py-2 px-2.5 text-xs sm:text-sm whitespace-normal text-center flex items-center justify-center gap-1.5 data-[state=active]:bg-rose-500/20 data-[state=active]:text-rose-300">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
@@ -471,7 +476,7 @@ const NuclearReactionsSimulation = () => {
                 <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
                   <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                     <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <Sparkles className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
                       <span>
                         {activeTab === 'fission' && 'الغرفة النووية ثلاثية الأبعاد: انشطار اليورانيوم-235'}
                         {activeTab === 'fusion' && 'مفاعل الاندماج الحلقي توكاماك ثلاثي الأبعاد (Tokamak 3D)'}
@@ -479,10 +484,14 @@ const NuclearReactionsSimulation = () => {
                       </span>
                     </CardTitle>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-emerald-500/50 text-emerald-400 bg-emerald-500/10">
-                        {activeTab === 'fission' && 'حساب كتل ويغنر-ويلر'}
+                      <Badge variant="outline" className="border-emerald-600/40 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10">
+                        {activeTab === 'fission' && 'نموذج بور-ويلر للانشطار'}
                         {activeTab === 'fusion' && 'حصر مغناطيسي حلقي'}
-                        {activeTab === 'reactor' && `الحرجية k=${kEff.toFixed(2)}`}
+                        {activeTab === 'reactor' && (
+                          <span>
+                            الحرجية <span dir="ltr" className="inline-block">k={kEff.toFixed(2)}</span>
+                          </span>
+                        )}
                       </Badge>
                       <button
                         type="button"
@@ -606,7 +615,8 @@ const NuclearReactionsSimulation = () => {
                     </CardHeader>
                     <CardContent className="p-4 space-y-4">
                       <p className="text-xs text-slate-400 leading-relaxed">
-                        أطلق نيوتروناً بطيئاً (Thermal Neutron) نحو نواة اليورانيوم ²³⁵U لمراقبة تفكك النواة عبر نموذج قطرة السائل وظهور النوى الوليدة.
+                        أطلق نيوتروناً بطيئاً (<span dir="ltr" className="inline-block">Thermal Neutron</span>) نحو نواة اليورانيوم{' '}
+                        <span dir="ltr" className="inline-block">²³⁵U</span> لمراقبة تفكك النواة عبر نموذج قطرة السائل وظهور النوى الوليدة.
                       </p>
 
                       <div className="flex gap-2">
@@ -630,17 +640,17 @@ const NuclearReactionsSimulation = () => {
                       </div>
 
                       <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2 text-xs">
-                        <div className="flex justify-between text-slate-300">
+                        <div className="flex justify-between gap-2 text-slate-300">
                           <span>معادلة الانشطار:</span>
-                          <span className="font-mono text-emerald-400 font-bold">¹n + ²³⁵U → ¹⁴¹Ba + ⁹²Kr + 3¹n</span>
+                          <span dir="ltr" className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">¹n + ²³⁵U → ¹⁴¹Ba + ⁹²Kr + 3¹n</span>
                         </div>
-                        <div className="flex justify-between text-slate-300">
+                        <div className="flex justify-between gap-2 text-slate-300">
                           <span>طاقة الربط النووي المنطلقة:</span>
-                          <span className="font-mono text-amber-400 font-bold">200 MeV (3.2 × 10⁻¹¹ J)</span>
+                          <span dir="ltr" className="font-mono text-amber-600 dark:text-amber-400 font-bold">200 MeV (3.2 × 10⁻¹¹ J)</span>
                         </div>
-                        <div className="flex justify-between text-slate-300">
+                        <div className="flex justify-between gap-2 text-slate-300">
                           <span>نواة المركب الوسيط:</span>
-                          <span className="font-mono text-sky-400 font-bold">²³⁶U* (T½ ≈ 10⁻¹² s)</span>
+                          <span dir="ltr" className="font-mono text-sky-600 dark:text-sky-400 font-bold">²³⁶U* (T½ ≈ 10⁻¹² s)</span>
                         </div>
                       </div>
                     </CardContent>

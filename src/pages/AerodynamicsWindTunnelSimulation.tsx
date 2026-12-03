@@ -2,11 +2,12 @@ import React, { useState, useRef, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowLeft, Wind, Play, Pause, RotateCcw, Award, 
   Activity, BookOpen, Gauge, Maximize2, Minimize2, 
-  Volume2, VolumeX, Download, Target, HelpCircle, CheckCircle2,
-  Sliders, Compass
+  Volume2, VolumeX, Download, Target, HelpCircle, CheckCircle2, XCircle,
+  Sliders, Compass, Trophy, ChevronLeft, Sparkles
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -102,6 +103,230 @@ const aeroChallenges: Challenge[] = [
   },
 ];
 
+interface AeroQuizQuestion {
+  id: number;
+  topic: string;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const AERO_QUIZ_BANK: AeroQuizQuestion[] = [
+  {
+    id: 1,
+    topic: 'الانهيار الهوائي (Stall)',
+    question: 'ماذا يحدث لتدفق الهواء وقوة الرفع عندما تتجاوز زاوية الهجوم (α) زاوية الانهيار الحرجة للجناح؟',
+    options: [
+      'تتضاعف قوة الرفع وتصل الطائرة إلى أقصى سرعة ممكنة.',
+      'ينعدم السحب الهوائي تماماً خلف الجناح.',
+      'ينفصل تدفق الهواء عن السطح العلوي للجناح مشكلاً دوامات مضطربة، فتهبط قوة الرفع فجأة ويزداد السحب بشدة.',
+      'يتوقف الهواء تماماً عن الحركة أسفل الجناح فقط.',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'عند تجاوز زاوية الهجوم الحرجة تعجز الطبقة المتاخمة عن الالتصاق بالسطح العلوي للجناح، فينفصل الجريان وتتكوّن دوامات مضطربة تؤدي إلى هبوط حاد في قوة الرفع وارتفاع كبير في السحب (Stall).',
+  },
+  {
+    id: 2,
+    topic: 'مبدأ برنولي وتفاضل الضغط',
+    question: 'وفقاً لمبدأ برنولي، كيف يساهم اختلاف سرعة تدفق الهواء حول مقطع الجناح في توليد قوة الرفع إلى الأعلى؟',
+    options: [
+      'تزداد سرعة الهواء فوق السطح العلوي للجناح فينخفض ضغطه مقارنةً بالضغط الأعلى أسفل الجناح.',
+      'تزداد سرعة الهواء أسفل الجناح فينخفض الضغط أسفله ويرفعه للأعلى.',
+      'يتساوى الضغط والسرعة تماماً على السطحين العلوي والسفلي.',
+      'تقل سرعة الهواء فوق الجناح فيرتفع الضغط فوقه ويدفعه للأعلى.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'بحسب مبدأ برنولي يتناسب الضغط السكوني عكسياً مع مربع سرعة المائع على خط الانسياب؛ لذا يؤدي تسارع الهواء فوق السطح العلوي المحدب إلى انخفاض الضغط فوق الجناح مقارنةً بأسفله، فتتولد محصلة قوة رفع نحو الأعلى.',
+  },
+  {
+    id: 3,
+    topic: 'معادلة الرفع وسرعة الرياح',
+    question: 'وفقاً لمعادلة الرفع الديناميكي L = ½ · ρ · v² · S · Cl، ماذا يحدث لقوة الرفع (L) إذا تضاعفت سرعة الهواء (أصبحت 2v) مع ثبات كثافة الهواء ومساحة الجناح وزاوية الهجوم؟',
+    options: [
+      'تتضاعف قوة الرفع إلى الضعف (2L).',
+      'تزداد قوة الرفع إلى أربعة أضعاف قيمتها (4L).',
+      'تبقى قوة الرفع ثابتة لا تتغير.',
+      'تقل قوة الرفع إلى النصف (0.5L).',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'تتناسب قوة الرفع طردياً مع مربع سرعة الجريان (v²) عبر الضغط الديناميكي ½ρv²؛ لذلك فإن مضاعفة السرعة (2v) ترفع القوة بمقدار 2² = 4 أضعاف.',
+  },
+  {
+    id: 4,
+    topic: 'المقطع المتماثل (NACA 0012)',
+    question: 'ما مقدار قوة الرفع النظرية التي يولّدها مقطع جناح متماثل تماماً مثل (NACA 0012 ذي انحناء 0%) عندما تكون زاوية الهجوم صفراً (α = 0°)؟',
+    options: [
+      'قوة رفع عظمى لأن الجناح يكون أفقياً تماماً.',
+      'صفر، لأن الجريان والضغط يتماثلان تماماً على السطحين العلوي والسفلي عند α = 0°.',
+      'قوة رفع سالبة كبيرة تدفع الجناح للأسفل.',
+      'تساوي قوة السحب تماماً في جميع الظروف.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'في المقطع المتماثل (Camber = 0%) يكون توزيع السرعة والضغط متماثلاً على السطحين العلوي والسفلي عند زاوية هجوم صفرية (α = 0°)، فلا يتولد فرق ضغط صافي وتكون قوة الرفع صفراً حتى تُعطى زاوية هجوم موجبة.',
+  },
+  {
+    id: 5,
+    topic: 'زاوية الهجوم (Angle of Attack)',
+    question: 'كيف تُعرَّف «زاوية الهجوم» (Angle of Attack α) في الديناميكا الهوائية لمقطع الجناح؟',
+    options: [
+      'الزاوية بين محور جسم الطائرة وخط الأفق الأرضي دائماً.',
+      'الزاوية المحصورة بين خط الوتر (Chord Line) للجناح واتجاه تدفق الهواء النسبي القادم.',
+      'الزاوية بين الجناحين الأيمن والأيسر للطائرة.',
+      'الزاوية بين اتجاه الرياح ومركز الأرض.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'زاوية الهجوم α هي الزاوية بين خط الوتر الواصل من الحافة الأمامية إلى الحافة الخلفية للجناح وبين متجه سرعة الهواء النسبي، وهي العامل الأساسي في التحكم بمعامل الرفع Cl والاقتراب من الانهيار.',
+  },
+  {
+    id: 6,
+    topic: 'الكفاءة الإيروديناميكية (L/D)',
+    question: 'ماذا تمثل النسبة بين قوة الرفع وقوة السحب (L/D = Cl/Cd) في تصميم أجنحة الطائرات؟',
+    options: [
+      'مقياس الكفاءة الإيروديناميكية للجناح، وكلما ارتفعت أمكن توليد رفع أكبر مقابل سحب واستهلاك وقود أقل.',
+      'سرعة الصوت المحلية داخل نفق الرياح.',
+      'الزاوية التي يتوقف عندها المحرك النفاث عن العمل.',
+      'كثافة الهواء مقسومة على سماكة الجناح.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'تُعد نسبة الرفع إلى السحب (L/D) المؤشر الأهم لكفاءة الجناح (وتساوي أيضاً نسبة الانزلاق للطائرات الشراعية)؛ فارتفاعها يعني الحصول على أقصى رفع بأقل مقاومة هوائية ممكنة.',
+  },
+  {
+    id: 7,
+    topic: 'المقطع فوق الحرج (Supercritical)',
+    question: 'ما الميزة الأساسية لتصميم المقطع فوق الحرج (Supercritical) المستخدم في طائرات الركاب النفاثة عند السرعات القريبة من سرعة الصوت (Mach > 0.75)؟',
+    options: [
+      'زيادة شدة موجات الصدمة فوق الجناح لإبطاء الطائرة.',
+      'تأخير تكوّن موجات الصدمة القوية وتقليل سحب الموجة (Wave Drag) بفضل سطحه العلوي الأكثر تسطحاً.',
+      'جعل الطائرة قادرة على الطيران في الفراغ خارج الغلاف الجوي.',
+      'إلغاء الحاجة إلى أي سرعة أمامية لتوليد الرفع.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'يتميز المقطع فوق الحرج بسطح علوي أكثر تسطحاً يحدّ من تسارع الهواء الموضعي فوق سرعة الصوت، مما يؤخر نشوء موجة الصدمة ويضعفها فيخفض سحب الموجة ويزيد كفاءة الطيران السريع.',
+  },
+  {
+    id: 8,
+    topic: 'رقم ماخ (Mach Number)',
+    question: 'إذا كانت سرعة الهواء في نفق الرياح هي 68 m/s وكانت سرعة الصوت المحلية تساوي 340 m/s، فكم يبلغ رقم ماخ (Mach Number)؟',
+    options: [
+      'Mach 0.20',
+      'Mach 0.50',
+      'Mach 2.00',
+      'Mach 5.00',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'رقم ماخ هو نسبة سرعة الجريان إلى سرعة الصوت في الوسط نفسه: M = v / a = 68 / 340 = 0.20، وهو جريان تحت صوتي غير قابل للانضغاط تقريباً.',
+  },
+  {
+    id: 9,
+    topic: 'السحب المستحث (Induced Drag)',
+    question: 'كيف يرتبط «السحب المستحث» (Induced Drag) بمعامل الرفع (Cl) في الأجنحة ثلاثية الأبعاد محدودة الباع؟',
+    options: [
+      'يتناسب طردياً مع مربع معامل الرفع (Cd,i ∝ Cl²)، ويزداد عند زوايا الهجوم العالية نتيجة دوامات أطراف الأجنحة.',
+      'يتناسب عكسياً مع معامل الرفع وينخفض كلما زادت قوة الرفع.',
+      'لا يعتمد إطلاقاً على قوة الرفع أو شكل أطراف الجناح.',
+      'يحدث فقط عندما تكون الطائرة متوقفة على المدرج.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'يتولد السحب المستحث بسبب تسرّب الهواء عالي الضغط من أسفل الجناح نحو الضغط المنخفض أعلاه عند طرفَي الجناح مكوناً دوامات طرفية، ويُعطى تقريبياً بالعلاقة Cd,i = Cl² / (π · AR · e) فيتناسب مع Cl².',
+  },
+  {
+    id: 10,
+    topic: 'انحناء الجناح (Camber)',
+    question: 'لماذا يولّد الجناح ذو الانحناء العالي مثل (NACA 4415 بانحناء 4%) معامل رفع أكبر عند نفس زاوية الهجوم مقارنةً بالمقطع المتماثل (NACA 0012)؟',
+    options: [
+      'لأن زيادة الانحناء تزيد تسارع الهواء فوق السطح العلوي وحرف الجريان نحو الأسفل فتولّد رفعاً أعلى حتى عند α = 0°.',
+      'لأن زيادة الانحناء تقلل كثافة الهواء داخل نفق الرياح.',
+      'لأن المقاطع المنحنية لا تتعرض أبداً لظاهرة الانهيار الهوائي.',
+      'لأن الانحناء يضاعف سرعة الصوت المحيطة بالجناح.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'يخلق انحناء خط المنتصف (Camber) عدم تماثل هندسياً يزيد سرعة الجريان فوق السطح العلوي ويحرّف الهواء للأسفل (Downwash)، مما يرفع معامل الرفع Cl ويسمح بتوليد رفع موجب حتى عند زاوية هجوم صفرية.',
+  },
+  {
+    id: 11,
+    topic: 'تأثير كثافة الهواء (ρ)',
+    question: 'كيف يؤثر انخفاض كثافة الهواء (ρ) عند الارتفاعات الشاهقة على قوة الرفع المتولدة عند نفس السرعة الحقيقية ونفس زاوية الهجوم؟',
+    options: [
+      'تزداد قوة الرفع لأن الهواء الأخف يمر أسرع عبر الجناح.',
+      'تقل قوة الرفع طردياً مع انخفاض كثافة الهواء ρ، ما يتطلب زيادة السرعة الحقيقية أو زاوية الهجوم لتعويضها.',
+      'لا تتأثر قوة الرفع بكثافة الهواء على الإطلاق.',
+      'تنقلب قوة الرفع لتصبح باتجاه الأسفل دائماً.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'في معادلة الرفع L = ½ · ρ · v² · S · Cl تتناسب قوة الرفع طردياً مع كثافة الهواء ρ؛ لذلك عند الارتفاعات العالية حيث تقل الكثافة تحتاج الطائرة إلى سرعة حقيقية أكبر أو زاوية هجوم أعلى للحفاظ على نفس الرفع.',
+  },
+  {
+    id: 12,
+    topic: 'تسمية مقاطع NACA الرباعية',
+    question: 'في نظام تسمية مقاطع NACA رباعية الأرقام مثل (NACA 2412)، ماذا يمثل الرقمان الأخيران (12) في هذا الرمز؟',
+    options: [
+      'أقصى سماكة لمقطع الجناح كنسبة مئوية من طول الوتر (12% من طول الوتر).',
+      'زاوية الانهيار الحرجة للجناح بالدرجات (12°).',
+      'السرعة القصوى للطائرة بمضاعفات سرعة الصوت.',
+      'وزن الجناح بالكيلوغرام لكل متر مربع.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'في تسمية NACA رباعية الأرقام، يدل الرقم الأول على نسبة الانحناء الأعظمي (2%)، والثاني على موقعه بأعشار الوتر (40%)، بينما يدل الرقمان الأخيران على أقصى سماكة للجناح كنسبة من طول الوتر (12%).',
+  },
+];
+
+const QUESTIONS_PER_ROUND = 3;
+const OPTION_LABELS = ['أ', 'ب', 'ج', 'د'];
+
+const shuffleArray = <T,>(items: T[]): T[] => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+const shuffleQuestionOptions = (q: AeroQuizQuestion): AeroQuizQuestion => {
+  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctAnswer }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...q,
+    options: shuffled.map((o) => o.text),
+    correctAnswer: shuffled.findIndex((o) => o.isCorrect),
+  };
+};
+
+const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
+  const unseen = AERO_QUIZ_BANK.filter((q) => !seenIds.includes(q.id));
+
+  if (unseen.length >= QUESTIONS_PER_ROUND) {
+    const picked = shuffleArray(unseen).slice(0, QUESTIONS_PER_ROUND).map(shuffleQuestionOptions);
+    return {
+      questions: picked,
+      nextSeenIds: [...seenIds, ...picked.map((q) => q.id)],
+    };
+  }
+
+  // Remaining unseen + fresh pool excluding the immediately preceding round so questions never repeat back-to-back
+  const freshPool = shuffleArray(
+    AERO_QUIZ_BANK.filter((q) => !unseen.some((u) => u.id === q.id) && !lastRoundIds.includes(q.id)),
+  );
+  const combined = shuffleArray([...unseen, ...freshPool].slice(0, QUESTIONS_PER_ROUND)).map(shuffleQuestionOptions);
+  return {
+    questions: combined,
+    nextSeenIds: combined.map((q) => q.id),
+  };
+};
+
 export default function AerodynamicsWindTunnelSimulation() {
   const navigate = useNavigate();
   const controlsRef = useRef<any>(null);
@@ -118,10 +343,25 @@ export default function AerodynamicsWindTunnelSimulation() {
   const [showPressureVectors, setShowPressureVectors] = useState<boolean>(true);
   const [showShockwave, setShowShockwave] = useState<boolean>(true);
 
-  // Quiz States
+  // Quiz States (multi-round question bank with unseen-first rotation)
+  const [quizRound, setQuizRound] = useState<{
+    questions: AeroQuizQuestion[];
+    seenIds: number[];
+    roundNumber: number;
+  }>(() => {
+    const initial = pickNextQuizRound([], []);
+    return {
+      questions: initial.questions,
+      seenIds: initial.nextSeenIds,
+      roundNumber: 1,
+    };
+  });
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
+  const [isQuizComplete, setIsQuizComplete] = useState<boolean>(false);
+  const [freshRoundNotice, setFreshRoundNotice] = useState<boolean>(false);
 
   const isStalled = alphaDeg >= selectedAirfoil.stallAngleDeg;
 
@@ -196,14 +436,53 @@ export default function AerodynamicsWindTunnelSimulation() {
     }
   };
 
+  const currentQuestion = quizRound.questions[currentQuestionIndex] ?? quizRound.questions[0];
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted || !currentQuestion) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 2) {
+    setFreshRoundNotice(false);
+    if (selected === currentQuestion.correctAnswer) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
+    } else {
+      labSound.playLaserPulse(260);
     }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < quizRound.questions.length - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+      setQuizAnswer(null);
+      setQuizSubmitted(false);
+      setFreshRoundNotice(false);
+      labSound.playLaserPulse(520);
+    } else {
+      setIsQuizComplete(true);
+      if (quizScore >= Math.ceil(quizRound.questions.length * 0.75)) {
+        labSound.playSuccessChime();
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+  };
+
+  const handleResetQuestions = () => {
+    const lastRoundIds = quizRound.questions.map((q) => q.id);
+    const next = pickNextQuizRound(quizRound.seenIds, lastRoundIds);
+    setQuizRound((prev) => ({
+      questions: next.questions,
+      seenIds: next.nextSeenIds,
+      roundNumber: prev.roundNumber + 1,
+    }));
+    setCurrentQuestionIndex(0);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    setIsQuizComplete(false);
+    setFreshRoundNotice(true);
+    labSound.playLaserPulse(720);
   };
 
   return (
@@ -554,59 +833,257 @@ export default function AerodynamicsWindTunnelSimulation() {
           {/* TAB 4: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
             <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
-                  اختبار مفاهيم الديناميكا الهوائية
-                </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
-              </div>
-
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: ماذا يحدث لتدفق الهواء وقوة الرفع عندما تزيد زاوية الهجوم (α) عن زاوية الانهيار الحرجة للجناح؟
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'تتضاعف قوة الرفع وتصل الطائرة لأعلى سرعة.' },
-                    { id: 1, text: 'ينعدم السحب تماماً.' },
-                    { id: 2, text: 'ينفصل تدفق الهواء عن السطح العلوي للجناح مشكلاً دوامات مضطربة، فتهبط قوة الرفع فجأة ويزداد السحب بشدة (Stall).' },
-                    { id: 3, text: 'تتحول الطائرة إلى طائرة عمودية.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 2
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                    <HelpCircle className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-lg font-bold text-emerald-300">
+                        اختبار الفهم – مفاهيم نفق الرياح والديناميكا الهوائية
+                      </h3>
+                      <Badge variant="outline" className="border-cyan-500/40 text-cyan-300 bg-cyan-500/10 text-[11px] flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        الجولة {quizRound.roundNumber}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      بنك أسئلة متنوع ({AERO_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
+                    </p>
+                  </div>
                 </div>
 
-                {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 2 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 2 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! الانهيار الهوائي (Stall) يحدث بسبب انفصال تدفق الهواء عن السطح العلوي عند الزوايا العالية، مما يفقد الجناح قدرته على توليد الرفع.</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. تجاوز الزاوية الحرجة يؤدي إلى انفصال الهواء وانهيار الرفع (Stall).</span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
+                    النقاط: {quizScore} / {quizRound.questions.length}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>تقدم الجولة الحالية</span>
+                  <span>
+                    تم استكشاف {quizRound.seenIds.length} من {AERO_QUIZ_BANK.length} سؤالاً في البنك
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-gradient-to-l from-emerald-400 to-cyan-500"
+                    initial={false}
+                    animate={{
+                      width: `${
+                        isQuizComplete
+                          ? 100
+                          : ((currentQuestionIndex + (quizSubmitted ? 1 : 0)) / quizRound.questions.length) * 100
+                      }%`,
+                    }}
+                    transition={{ duration: 0.35 }}
+                  />
+                </div>
+              </div>
+
+              {freshRoundNotice && !isQuizComplete && (
+                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
+                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}!</span>
+                </div>
+              )}
+
+              <AnimatePresence mode="wait">
+                {!isQuizComplete && currentQuestion ? (
+                  <motion.div
+                    key={`${quizRound.roundNumber}-${currentQuestion.id}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <Badge variant="outline" className="border-sky-500/40 text-sky-300 bg-sky-500/10 text-[11px]">
+                        {currentQuestion.topic}
+                      </Badge>
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        Q#{currentQuestion.id}
+                      </span>
+                    </div>
+
+                    <p className="font-semibold text-slate-100 text-base leading-relaxed">
+                      {currentQuestion.question}
+                    </p>
+
+                    <div className="space-y-2.5">
+                      {currentQuestion.options.map((option, idx) => {
+                        const isSelected = quizAnswer === idx;
+                        const isCorrect = idx === currentQuestion.correctAnswer;
+
+                        return (
+                          <button
+                            key={idx}
+                            disabled={quizSubmitted}
+                            onClick={() => handleQuizSubmit(idx)}
+                            className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                              quizSubmitted
+                                ? isCorrect
+                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
+                                  : isSelected
+                                  ? 'bg-red-500/20 border-red-500 text-red-300'
+                                  : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
+                                : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-200 cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 flex-1">
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border ${
+                                  quizSubmitted
+                                    ? isCorrect
+                                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                                      : isSelected
+                                      ? 'bg-red-500/30 border-red-400 text-red-200'
+                                      : 'bg-slate-900 border-slate-800 text-slate-500'
+                                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                                }`}
+                              >
+                                {OPTION_LABELS[idx] ?? idx + 1}
+                              </span>
+                              <span className="flex-1 leading-relaxed">{option}</span>
+                            </div>
+                            {quizSubmitted && isCorrect && (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                            )}
+                            {quizSubmitted && isSelected && !isCorrect && (
+                              <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizSubmitted && (
+                      <div className="space-y-4 pt-2">
+                        <div
+                          className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                            quizAnswer === currentQuestion.correctAnswer
+                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                              : 'bg-red-500/10 text-red-300 border-red-500/30'
+                          }`}
+                        >
+                          <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                            {quizAnswer === currentQuestion.correctAnswer ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <span>إجابة صحيحة ورائعة!</span>
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                                <span>إجابة غير صحيحة. التفسير العلمي:</span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-slate-300 leading-relaxed">{currentQuestion.explanation}</p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                          <Button
+                            variant="outline"
+                            onClick={handleResetQuestions}
+                            className="border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs flex items-center gap-1.5"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                            إعادة الأسئلة (مجموعة جديدة)
+                          </Button>
+                          <Button
+                            onClick={handleNextQuestion}
+                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                          >
+                            <span>
+                              {currentQuestionIndex < quizRound.questions.length - 1
+                                ? 'السؤال التالي'
+                                : 'عرض نتيجة الجولة'}
+                            </span>
+                            <ChevronLeft className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`summary-${quizRound.roundNumber}`}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 text-center space-y-5"
+                  >
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center">
+                      <Trophy className="w-9 h-9 text-amber-400" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h4 className="text-xl font-extrabold text-slate-100">
+                        {quizScore === quizRound.questions.length
+                          ? 'إتقان كامل لمفاهيم نفق الرياح والديناميكا الهوائية!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.75)
+                          ? 'أداء متميز جداً!'
+                          : quizScore >= Math.ceil(quizRound.questions.length * 0.5)
+                          ? 'أداء جيد، يمكنك تعزيز فهمك بجولة جديدة!'
+                          : 'محاولة جيدة، جرّب جولة جديدة لتثبيت المفاهيم!'}
+                      </h4>
+                      <p className="text-sm text-slate-300">
+                        حصلت على{' '}
+                        <span className="font-bold text-emerald-400">
+                          {quizScore} من {quizRound.questions.length}
+                        </span>{' '}
+                        ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {quizRound.seenIds.length < AERO_QUIZ_BANK.length
+                          ? `لا يزال أمامك ${AERO_QUIZ_BANK.length - quizRound.seenIds.length} سؤالاً جديداً لم تشاهده بعد في بنك الأسئلة.`
+                          : `أحسنت! استكشفت جميع الأسئلة الـ ${AERO_QUIZ_BANK.length} في بنك الأسئلة، ويمكنك بدء دورة جديدة بترتيب وخيارات متجددة.`}
+                      </p>
+                    </div>
+
+                    <div className="max-w-md mx-auto w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          quizScore === quizRound.questions.length
+                            ? 'bg-emerald-500'
+                            : quizScore >= quizRound.questions.length / 2
+                            ? 'bg-amber-500'
+                            : 'bg-cyan-500'
+                        }`}
+                        style={{ width: `${(quizScore / quizRound.questions.length) * 100}%` }}
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-center">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        إعادة الأسئلة (أسئلة جديدة)
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Card>
           </TabsContent>
         </Tabs>
