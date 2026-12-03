@@ -50,6 +50,7 @@ const wrap = <P extends object>(Comp: React.LazyExoticComponent<ComponentType<P>
 // ===== Code-split lazy loaded platform pages =====
 const StudyScheduleCreator = wrap(lazy(() => import("./pages/StudyScheduleCreator")));
 const Growth = wrap(lazy(() => import("./pages/Growth")));
+const Challenges = wrap(lazy(() => import("./pages/Challenges")));
 const NotFound = wrap(lazy(() => import("./pages/NotFound")));
 const SectionHubPage = wrap(lazy(() => import("./pages/sections/SectionHubPage")));
 const IdeaCompetition = wrap(lazy(() => import("./pages/IdeaCompetition")));
@@ -1205,6 +1206,14 @@ const router = createBrowserRouter([
       {
         path: 'growth',
         element: <AuthGuard><Growth /></AuthGuard>,
+      },
+      {
+        path: 'challenges',
+        element: <AuthGuard><Challenges /></AuthGuard>,
+      },
+      {
+        path: 'challenges/:id',
+        element: <AuthGuard><Challenges /></AuthGuard>,
       },
       {
         path: 'student-progress',

@@ -689,7 +689,9 @@ body, html, main {
 [data-accessibility-mode="motor"] .btn {
   min-height: 48px;
   min-width: 48px;
-  padding: 12px 24px;
+  /* vertical padding only: icon buttons stay 48px wide instead of 66px+, so phone toolbars fit */
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
 [data-accessibility-mode="motor"] input,

@@ -35,6 +35,7 @@ import {
   Sigma,
   Sparkles,
   Store,
+  Trophy,
   Users,
   Video,
 } from 'lucide-react';
@@ -100,6 +101,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
     pages: [
       { title: 'ادخل امتحاناً', description: 'اكتب الرمز المكوّن من 6 أرقام الذي يعرضه معلمك', path: '/join', icon: KeyRound },
       { title: 'منشئ الامتحانات', description: 'امتحانات بنمط الوزارة من ملفاتك أو من المنهاج', path: '/exam-creator', icon: ClipboardCheck, requiresAuth: true },
+      { title: 'التحديات', description: 'تحدّي الأسبوع لكل مادة، مبارزات الشعب، ودوري المدارس بلوحة صدارة حيّة', path: '/challenges', icon: Trophy, requiresAuth: true },
       { title: 'الألغاز', description: 'ألغاز في الفيزياء والكيمياء والأحياء والرياضيات مع لوحة صدارة', path: '/subject-puzzles', icon: Puzzle, requiresAuth: true },
       { title: 'المراجعة المتباعدة', description: 'جدول مراجعة يثبّت المعلومة في الذاكرة', path: '/spaced-repetition', icon: Repeat },
     ],

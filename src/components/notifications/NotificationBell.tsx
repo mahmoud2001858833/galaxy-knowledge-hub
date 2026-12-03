@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Bell, BookOpenCheck, CheckCheck, FileBarChart, Link2, Mail, NotebookPen, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Bell, BookOpenCheck, CheckCheck, FileBarChart, Link2, Mail, NotebookPen, Trophy, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,7 +12,7 @@ const db = supabase as unknown as SupabaseClient;
 interface Item { id: number; kind: string; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null }
 
 const ICON: Record<string, LucideIcon> = {
-  assignment: BookOpenCheck, note: NotebookPen, message: Mail, alert: AlertTriangle, weekly_report: FileBarChart, parent_link: Link2,
+  assignment: BookOpenCheck, note: NotebookPen, message: Mail, alert: AlertTriangle, weekly_report: FileBarChart, parent_link: Link2, challenge: Trophy,
 };
 
 function ago(iso: string): string {

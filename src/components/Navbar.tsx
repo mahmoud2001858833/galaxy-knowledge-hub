@@ -430,10 +430,12 @@ const Navbar = () => {
               competitionClass,
               isNavActive(IDEA_COMPETITION.path) && "ring-4"
             )}
+            aria-label={IDEA_COMPETITION.navLabel}
           >
             <span className="pointer-events-none absolute inset-0 rounded-full bg-warning/40 motion-safe:animate-ping [animation-duration:2.5s]" />
             <Trophy className="relative h-3.5 w-3.5" />
-            <span className="relative">المسابقة</span>
+            {/* icon only on the narrowest phones so the menu button stays on screen */}
+            <span className="relative hidden min-[400px]:inline">المسابقة</span>
           </Link>
           {/* Mobile Accessibility Button */}
           <button
@@ -451,8 +453,9 @@ const Navbar = () => {
               <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-cyan-400" />
             )}
           </button>
-          
-          <ThemeToggle />
+
+          {/* on phones the theme switch lives in the menu drawer, to keep this row on screen */}
+          <ThemeToggle className="hidden sm:inline-flex" />
 
           {user && <NotificationBell userId={user.id} />}
 
@@ -480,7 +483,12 @@ const Navbar = () => {
                   </div>
                 </div>
               )}
-              
+
+              <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2 sm:hidden">
+                <span className="text-xs font-semibold text-muted-foreground">مظهر المنصة</span>
+                <ThemeToggle />
+              </div>
+
               <div className="flex flex-col space-y-6 mt-4">
                 {/* Section 1: Main Platform Products */}
                 <div className="space-y-1">
