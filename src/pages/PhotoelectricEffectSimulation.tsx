@@ -38,6 +38,166 @@ interface MetalTarget {
   color: string;
 }
 
+interface PhotoelectricQuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const PHOTOELECTRIC_QUIZ_BANK: PhotoelectricQuizQuestion[] = [
+  {
+    id: 1,
+    question:
+      'إذا قمنا بمضاعفة شدة الضوء الساقط (Intensity) مع تثبيت تردده فوق تردد العتبة، فماذا يحدث لأقصى طاقة حركية للإلكترونات ولعدد الإلكترونات المنبعثة في الثانية؟',
+    options: [
+      'تتضاعف أقصى طاقة حركية ويبقى عدد الإلكترونات ثابتاً.',
+      'تبقى أقصى طاقة حركية ثابتة، بينما يتضاعف عدد الإلكترونات المنبعثة (يتضاعف شدة التيار).',
+      'يتضاعف كل من الطاقة الحركية وعدد الإلكترونات معاً.',
+      'يتوقف انبعاث الإلكترونات تماماً.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'زيادة شدة الضوء تعني زيادة عدد الفوتونات الساقطة في الثانية دون تغيير طاقة الفوتون الواحد (E = hf)، لذا يزيد عدد الإلكترونات المتحررة (التيار) بينما تبقى أقصى طاقة حركية للإلكترون ثابتة.',
+  },
+  {
+    id: 2,
+    question:
+      'ما الشرط الأساسي لتحرر الإلكترونات الضوئية من سطح معدن دالة شغله (Φ)؟',
+    options: [
+      'أن تكون طاقة الفوتون الساقط (E = hf) مساوية لدالة الشغل (Φ) أو أكبر منها.',
+      'أن تكون شدة الإضاءة عالية جداً مهما كان تردد الضوء منخفضاً.',
+      'أن يكون الطول الموجي للضوء أكبر من طول موجة العتبة (λ > λ₀).',
+      'أن يكون جهد البطارية موجباً وكبيراً فقط.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'لا يتحرر الإلكترون إلا إذا امتلك الفوتون الواحد طاقة لا تقل عن دالة الشغل (hf ≥ Φ)، أي بتردد يساوي أو يفوق تردد العتبة f₀، أو بطول موجي أقصر من أو يساوي طول موجة العتبة λ₀.',
+  },
+  {
+    id: 3,
+    question:
+      'سقط ضوء طاقة فوتوناته \u200EE = 4.5 eV على مهبط من الصوديوم دالة شغله \u200EΦ = 2.75 eV. ما أقصى طاقة حركية (K_max) للإلكترونات المتحررة؟',
+    options: [
+      '\u200E7.25 eV',
+      '\u200E2.75 eV',
+      '\u200E1.75 eV',
+      '\u200E0 eV (لا تتحرر إلكترونات)',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'بحسب معادلة أينشتاين الكهروضوئية: \u200EK_max = E − Φ = 4.5 − 2.75 = 1.75 eV.',
+  },
+  {
+    id: 4,
+    question:
+      'ما المقصود بجهد الإيقاف (Stopping Voltage V₀) في الخلية الكهروضوئية؟',
+    options: [
+      'الجهد الموجب اللازم لمضاعفة سرعة الإلكترونات نحو الأنود.',
+      'أقل جهد عكسي (سالب) يوقف أسرع الإلكترونات الضوئية عن الوصول إلى المصعد فينعدم التيار.',
+      'الجهد اللازم لتسخين معدن الكاثود وإصدار الضوء.',
+      'فرق الجهد الذي يغيّر دالة الشغل للمعدن.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'يعادل الشغل الكهربائي المبذول عند جهد الإيقاف أقصى طاقة حركية للإلكترونات المتحررة (e·V₀ = K_max)، وعند بلوغه لا يتمكن أي إلكترون من الوصول إلى المصعد.',
+  },
+  {
+    id: 5,
+    question:
+      'عند تسليط ضوء أزرق ثابت التردد فوق تردد العتبة على معدن البوتاسيوم ثم رفع شدة الإضاءة من 40% إلى 100%، ماذا يحدث لقيمة جهد الإيقاف (V₀)؟',
+    options: [
+      'تزداد قيمة جهد الإيقاف إلى الضعف تقريباً.',
+      'تقل قيمة جهد الإيقاف إلى النصف.',
+      'تبقى قيمة جهد الإيقاف ثابتة لا تتغير.',
+      'تصبح قيمة جهد الإيقاف مساوية للصفر.',
+    ],
+    correctAnswer: 2,
+    explanation:
+      'يعتمد جهد الإيقاف على أقصى طاقة حركية للإلكترونات (eV₀ = hf − Φ)، وهذه تعتمد فقط على تردد الضوء الساقط ونوع المعدن ولا تتأثر بشدة الإضاءة.',
+  },
+  {
+    id: 6,
+    question:
+      'في الرسم البياني بين أقصى طاقة حركية للإلكترونات (K_max) على المحور الرأسي وتردد الضوء (f) على المحور الأفقي، ماذا يمثل ميل الخط المستقيم؟',
+    options: [
+      'دالة الشغل للمعدن (Φ).',
+      'ثابت بلانك (h)، وهو ثابت كوني متساوٍ لجميع المعادن.',
+      'سرعة الضوء في الفراغ (c).',
+      'تردد العتبة للمعدن (f₀).',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'من المعادلة الخطية K_max = h·f − Φ نجد أن ميل المستقيم يساوي ثابت بلانك (h) لجميع الفلزات، بينما يختلف كل معدن في تردد العتبة f₀ ودالة الشغل Φ.',
+  },
+  {
+    id: 7,
+    question:
+      'طول موجة العتبة للسيزيوم 579 nm وللزنك 288 nm. إذا سقط ضوء أخضر طول موجته 510 nm على المعدنين معاً، فماذا يحدث؟',
+    options: [
+      'تتحرر إلكترونات من السيزيوم فقط ولا تتحرر من الزنك.',
+      'تتحرر إلكترونات من الزنك فقط ولا تتحرر من السيزيوم.',
+      'تتحرر إلكترونات من كلا المعدنين بالطاقة نفسها.',
+      'لا تتحرر إلكترونات من أي منهما.',
+    ],
+    correctAnswer: 0,
+    explanation:
+      'الطول الموجي 510 nm أقصر من عتبة السيزيوم (579 nm) فتكفي طاقته (~2.43 eV) لتحرير إلكتروناته، لكنه أطول من عتبة الزنك (288 nm) فلا يكفي لتحرير إلكترونات الزنك.',
+  },
+  {
+    id: 8,
+    question:
+      'ما العلاقة الفيزيائية الصحيحة بين طاقة الفوتون الساقط (E) وطوله الموجي (λ)؟',
+    options: [
+      'علاقة طردية؛ فكلما زاد الطول الموجي زادت طاقة الفوتون.',
+      'علاقة عكسية؛ فكلما قصر الطول الموجي زادت طاقة الفوتون (E = hc / λ).',
+      'طاقة الفوتون ثابتة لا تعتمد على الطول الموجي.',
+      'طاقة الفوتون تساوي حاصل ضرب الطول الموجي في ثابت بلانك (E = hλ).',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'بما أن التردد f = c / λ فإن طاقة الفوتون E = hc / λ؛ لذلك تحمل الأشعة فوق البنفسجية ذات الطول الموجي القصير طاقة أعلى من الضوء الأحمر.',
+  },
+  {
+    id: 9,
+    question:
+      'ما الملاحظة التجريبية التي عجزت الفيزياء الموجية الكلاسيكية عن تفسيرها وفسّرها أينشتاين بفرضية تكميم الضوء (الفوتونات)؟',
+    options: [
+      'انعكاس الضوء عن سطح المعدن المصقول.',
+      'وجود تردد عتبة محدد للانبعاث والتحرر الفوري للإلكترونات دون تأخير زمني حتى عند الإضاءة الخافتة.',
+      'تسخين الصفائح المعدنية عند تعرضها لأشعة الشمس.',
+      'تغير لون المعدن عند تطبيق جهد كهربائي.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'توقعت الفيزياء الكلاسيكية حدوث الانبعاث عند أي تردد بعد تراكم الطاقة زمنياً، لكن التجربة أثبتت أن التحرر فوري ويعتمد على تجاوز تردد العتبة لتصادم فوتون واحد بإلكترون واحد.',
+  },
+  {
+    id: 10,
+    question:
+      'عند تسليط ضوء فوق بنفسجي طاقة فوتوناته E = 5.0 eV على السيزيوم (Φ = 2.14 eV) والنحاس (Φ = 4.65 eV)، فأيهما يحرر إلكترونات بأقصى طاقة حركية أكبر؟',
+    options: [
+      'النحاس، لأن دالة شغله أكبر.',
+      'السيزيوم، لأن دالة شغله أصغر فيتبقى للإلكترون فائض طاقة حركية أكبر.',
+      'يتساوى المعدنان تماماً لأن طاقة الفوتون الساقط واحدة.',
+      'لا تتحرر أي إلكترونات من السيزيوم.',
+    ],
+    correctAnswer: 1,
+    explanation:
+      'وفق علاقة K_max = E − Φ، تبلغ الطاقة الحركية القصوى في السيزيوم 2.86 eV مقابل 0.35 eV فقط في النحاس؛ فكلما صغرت دالة الشغل زادت الطاقة المتبقية للإلكترون.',
+  },
+];
+
+function shuffleIndices(length: number): number[] {
+  const arr = Array.from({ length }, (_, idx) => idx);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 const METALS: MetalTarget[] = [
   { id: 'cesium', nameAr: 'السيزيوم (Cs)', nameEn: 'Cesium', workFunctionEV: 2.14, thresholdWlNm: 579, color: '#fef08a' },
   { id: 'potassium', nameAr: 'البوتاسيوم (K)', nameEn: 'Potassium', workFunctionEV: 2.30, thresholdWlNm: 539, color: '#e2e8f0' },
@@ -265,7 +425,7 @@ function PhotocellChamber3D({
 
 export default function PhotoelectricEffectSimulation() {
   const navigate = useNavigate();
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // States
@@ -284,6 +444,11 @@ export default function PhotoelectricEffectSimulation() {
   const [mission3Completed, setMission3Completed] = useState<boolean>(false);
 
   // Quiz States
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+  const [seenQuestionIds, setSeenQuestionIds] = useState<number[]>([PHOTOELECTRIC_QUIZ_BANK[0].id]);
+  const [optionOrder, setOptionOrder] = useState<number[]>(() =>
+    shuffleIndices(PHOTOELECTRIC_QUIZ_BANK[0].options.length)
+  );
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
@@ -475,14 +640,52 @@ export default function PhotoelectricEffectSimulation() {
     }
   };
 
+  const currentQuestion =
+    PHOTOELECTRIC_QUIZ_BANK[currentQuestionIndex] ?? PHOTOELECTRIC_QUIZ_BANK[0];
+  const displayedOptions = useMemo(
+    () => optionOrder.map((originalIdx) => currentQuestion.options[originalIdx]),
+    [currentQuestion, optionOrder]
+  );
+  const displayedCorrectIndex = optionOrder.indexOf(currentQuestion.correctAnswer);
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 1) {
+    if (selected === displayedCorrectIndex) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleResetQuestions = () => {
+    const unseen = PHOTOELECTRIC_QUIZ_BANK.filter(
+      (q) => !seenQuestionIds.includes(q.id)
+    );
+
+    let nextQ: PhotoelectricQuizQuestion;
+    let nextSeen: number[];
+
+    if (unseen.length > 0) {
+      const randomIndex = Math.floor(Math.random() * unseen.length);
+      nextQ = unseen[randomIndex];
+      nextSeen = [...seenQuestionIds, nextQ.id];
+    } else {
+      // Completed full bank: start a fresh cycle excluding the immediately shown question
+      const pool = PHOTOELECTRIC_QUIZ_BANK.filter((q) => q.id !== currentQuestion.id);
+      const randomIndex = Math.floor(Math.random() * pool.length);
+      nextQ = pool[randomIndex];
+      nextSeen = [nextQ.id];
+    }
+
+    const nextIndex = PHOTOELECTRIC_QUIZ_BANK.findIndex((q) => q.id === nextQ.id);
+    setCurrentQuestionIndex(nextIndex >= 0 ? nextIndex : 0);
+    setSeenQuestionIds(nextSeen);
+    setOptionOrder(shuffleIndices(nextQ.options.length));
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    labSound.playGeigerClick();
   };
 
   return (
@@ -608,7 +811,7 @@ export default function PhotoelectricEffectSimulation() {
         </div>
 
         {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="w-full">
           <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
             <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300">
               <Activity className="w-4 h-4" />
@@ -963,58 +1166,93 @@ export default function PhotoelectricEffectSimulation() {
           </TabsContent>
 
           {/* TAB 5: Quiz */}
-          <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
+          <TabsContent value="quiz" dir="rtl" className="space-y-4">
+            <Card dir="rtl" className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
                   <HelpCircle className="w-5 h-5" />
                   اختبار استيعاب الظاهرة الكهروضوئية
                 </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                    السؤال {seenQuestionIds.length} من {PHOTOELECTRIC_QUIZ_BANK.length}
+                  </Badge>
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 text-xs">
+                    النقاط: {quizScore}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetQuestions}
+                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
 
               <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: إذا قمنا بمضاعفة شدة الضوء الساقط (Intensity) مع تثبيت تردده فوق تردد العتبة، فماذا يحدث لأقصى طاقة حركية للإلكترونات ولعدد الإلكترونات المنبعثة في الثانية؟
+                <p className="font-semibold text-slate-200 leading-relaxed">
+                  سؤال: {currentQuestion.question}
                 </p>
                 <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'تتضاعف الطاقة الحركية ويبقى عدد الإلكترونات ثابتاً.' },
-                    { id: 1, text: 'تبقى أقصى طاقة حركية ثابتة، بينما يتضاعف عدد الإلكترونات المنبعثة (يتضاعف شدة التيار).' },
-                    { id: 2, text: 'يتضاعف كلاهما.' },
-                    { id: 3, text: 'يتوقف انبعاث الإلكترونات.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 1
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+                  {displayedOptions.map((optionText, idx) => {
+                    const isCorrect = idx === displayedCorrectIndex;
+                    const isSelected = quizAnswer === idx;
+
+                    return (
+                      <button
+                        key={`${currentQuestion.id}-${idx}`}
+                        disabled={quizSubmitted}
+                        onClick={() => handleQuizSubmit(idx)}
+                        className={`w-full text-right p-3 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                          quizSubmitted
+                            ? isCorrect
+                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                              : isSelected
+                              ? 'bg-red-500/20 border-red-500 text-red-300'
+                              : 'bg-slate-900 border-slate-800 text-slate-500'
+                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <span className="flex-1">{optionText}</span>
+                        {quizSubmitted && isCorrect && (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 1 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 1 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! شدة الضوء تعني عدد الفوتونات الساقطة، وبالتالي تزيد عدد الإلكترونات المتحررة (التيار) دون التأثير على طاقة الإلكترون الواحد التي يحددها التردد حصراً.</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. زيادة شدة الضوء تزيد عدد الإلكترونات المتحررة (التيار)، لكن طاقة الإلكترون تعتمد فقط على تردد الضوء.</span>
-                    )}
+                  <div className="space-y-3">
+                    <div
+                      className={`p-3 rounded-xl text-xs leading-relaxed ${
+                        quizAnswer === displayedCorrectIndex
+                          ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-red-500/10 text-red-300 border border-red-500/30'
+                      }`}
+                    >
+                      {quizAnswer === displayedCorrectIndex ? (
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>إجابة صحيحة ورائعة! {currentQuestion.explanation}</span>
+                        </div>
+                      ) : (
+                        <span>إجابة غير صحيحة. {currentQuestion.explanation}</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                      <Button
+                        onClick={handleResetQuestions}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        إعادة الأسئلة
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
