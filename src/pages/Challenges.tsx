@@ -250,10 +250,17 @@ function ChallengeDetail({ id }: { id: string }) {
     getReview(id).then(setReview).catch(() => {});
   }, [id, refreshBoard]);
 
-  // live board: someone submitted → reload (at most once a second)
+  // live board: someone submitted → reload, at most once every ~6s per open page with random jitter,
+  // so a busy challenge (many viewers × many submissions) costs viewers/6 board queries a second,
+  // not viewers × submissions, and pages don't all hit the database in the same instant
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
-    const off = onChallengeActivity(id, () => { clearTimeout(t); t = setTimeout(refreshBoard, 1000); });
+    let last = 0;
+    const off = onChallengeActivity(id, () => {
+      if (t) return; // a reload is already scheduled; it will include this submission
+      const wait = Math.max(0, last + 6000 - Date.now()) + 500 + Math.random() * 2500;
+      t = setTimeout(() => { t = undefined; last = Date.now(); refreshBoard(); }, wait);
+    });
     return () => { clearTimeout(t); off(); };
   }, [id, refreshBoard]);
 
