@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Play, Pause, RotateCcw, Shield, 
-  ShieldAlert, Activity, Sparkles, Plus, Minus, Layers 
+import {
+  ArrowLeft, Play, Pause, RotateCcw, Shield,
+  ShieldAlert, Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -19,70 +18,104 @@ const IMMUNE_CHALLENGES = [
     id: 'antibody-neutralization',
     title: 'تحدي تحييد الفيروس بالأجسام المضادة',
     description: 'قم بزيادة عيار الأجسام المضادة (Antibody Titer) إلى 8 أو أكثر لمشاهدة ارتباط مواقع الارتباط (Paratopes) بأشواك الفيروس وشل حركته بالكامل.',
-    targetCondition: (params: Record<string, any>) => params.mode === 'adaptive' && params.antibodyCount >= 8,
+    targetCondition: (params: Record<string, unknown>) =>
+      params.mode === 'adaptive' && Number(params.antibodyCount) >= 8,
     hint: 'اختر المناعة التكيفية وارفع عدد الأجسام المضادة إلى 8 على الأقل.'
   },
   {
     id: 'macrophage-engulfment',
     title: 'تحدي البلعمة الفطرية (Phagocytosis)',
     description: 'انتقل للمناعة الفطرية وراقب كيف يمد البلعم الكبير أقدامه الكاذبة المحيطة بالميكروب لابتلاعه وهضمه بواسطة الإنزيمات المحللة.',
-    targetCondition: (params: Record<string, any>) => params.mode === 'innate',
+    targetCondition: (params: Record<string, unknown>) => params.mode === 'innate',
     hint: 'اختر وضع المناعة الفطرية من القائمة.'
   },
   {
     id: 'memory-response',
     title: 'تحدي الذاكرة المناعية واللقاحات (Secondary Response)',
     description: 'استكشف وضع الذاكرة المناعية لمعاينة سرعة وتضاعف إنتاج الأجسام المضادة عند تعرض الجسم لنفس الممرض مرة أخرى.',
-    targetCondition: (params: Record<string, any>) => params.mode === 'memory',
+    targetCondition: (params: Record<string, unknown>) => params.mode === 'memory',
     hint: 'اختر وضع الذاكرة المناعية.'
   }
 ];
 
 const ImmuneSystemSimulation: React.FC = () => {
   const navigate = useNavigate();
+  const sceneContainerRef = useRef<HTMLDivElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [mode, setMode] = useState<'innate' | 'adaptive' | 'memory'>('adaptive');
   const [antibodyCount, setAntibodyCount] = useState(6);
-  const [time, setTime] = useState(0);
   const [cameraPreset, setCameraPreset] = useState<'system' | 'macrophage' | 'antibody' | 'virus'>('system');
+  const [cameraTrigger, setCameraTrigger] = useState(0);
 
-  // Animation frame loop
+  // Prevent webpage scrolling when mouse wheel is rolled over the 3D scene frame.
+  // Mouse wheel zooms in/out the 3D scene exclusively.
   useEffect(() => {
-    let animId: number;
-    const update = () => {
-      if (isPlaying) {
-        setTime((prev) => prev + 0.02);
-      }
-      animId = requestAnimationFrame(update);
+    const container = sceneContainerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
     };
-    animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying]);
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   const isNeutralized = mode === 'adaptive' && antibodyCount >= 8;
 
-  const resetSimulation = () => {
-    setTime(0);
-    setAntibodyCount(6);
+  const selectCameraPreset = (preset: 'system' | 'macrophage' | 'antibody' | 'virus') => {
+    setCameraPreset(preset);
+    setCameraTrigger((prev) => prev + 1);
   };
 
+  const resetSimulation = () => {
+    setAntibodyCount(6);
+    setIsPlaying(true);
+    setCameraPreset('system');
+    setCameraTrigger((prev) => prev + 1);
+  };
+
+  const hudMetrics =
+    mode === 'adaptive'
+      ? [
+          { id: 'adp-titer', label: 'عيار الأجسام المضادة', value: `${antibodyCount} أذرع IgG`, status: antibodyCount >= 8 ? 'optimal' : 'normal' },
+          { id: 'adp-virus', label: 'حالة الفيروس', value: isNeutralized ? 'مُحيَّد تماماً' : 'نشط مهاجم', status: isNeutralized ? 'optimal' : 'warning' },
+          { id: 'adp-spec', label: 'كفاءة التعرف', value: '100% نوعي للأشواك', status: 'optimal' },
+          { id: 'adp-cells', label: 'الخلايا المفرزة', value: 'خلايا بلازمية B-Cells', status: 'optimal' }
+        ]
+      : mode === 'innate'
+      ? [
+          { id: 'inn-macro', label: 'نشاط البلعم', value: 'بلعمة وتفكيك نشط', status: 'optimal' },
+          { id: 'inn-spec', label: 'النوعية', value: 'غير متخصصة عامة', status: 'normal' },
+          { id: 'inn-time', label: 'زمن الاستجابة', value: 'فوري (دقائق)', status: 'optimal' },
+          { id: 'inn-cyto', label: 'إفراز السيتوكينات', value: 'إشارة استغاثة نشطة', status: 'warning' }
+        ]
+      : [
+          { id: 'mem-cells', label: 'الذاكرة المناعية', value: 'Memory B & T Cells', status: 'optimal' },
+          { id: 'mem-speed', label: 'سرعة الاستجابة', value: 'أسرع بـ 10 أضعاف', status: 'optimal' },
+          { id: 'mem-conc', label: 'تركيز الأجسام المضادة', value: 'أعلى وأطول بقاءً', status: 'optimal' },
+          { id: 'mem-prot', label: 'الحماية المكتسبة', value: 'مناعة قطيع / تطعيم', status: 'optimal' }
+        ];
+
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden overflow-x-hidden bg-slate-950 text-white flex flex-col">
       {/* Header Bar */}
-      <div className="h-16 px-4 sm:px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between z-20">
-        <div className="flex items-center gap-3">
+      <div className="min-h-16 lg:h-16 shrink-0 px-3 sm:px-6 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 z-20">
+        <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate('/scientific-simulations')}
-            className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl"
+            className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-black text-rose-400">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-sm sm:text-lg font-black text-rose-400 truncate">
                 الجهاز المناعي والأجسام المضادة 3D
               </h1>
               <Badge variant="outline" className="border-rose-500/40 text-rose-300 text-[10px] bg-rose-950/30">
@@ -96,36 +129,36 @@ const ImmuneSystemSimulation: React.FC = () => {
         </div>
 
         {/* Camera Presets */}
-        <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+        <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800 max-w-full overflow-x-auto">
           <Button
             size="sm"
             variant={cameraPreset === 'system' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('system')}
-            className="h-7 text-xs px-2 rounded-lg"
+            onClick={() => selectCameraPreset('system')}
+            className="h-7 text-xs px-2 rounded-lg shrink-0"
           >
             شامل
           </Button>
           <Button
             size="sm"
             variant={cameraPreset === 'macrophage' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('macrophage')}
-            className="h-7 text-xs px-2 rounded-lg"
+            onClick={() => selectCameraPreset('macrophage')}
+            className="h-7 text-xs px-2 rounded-lg shrink-0"
           >
             البلعم
           </Button>
           <Button
             size="sm"
             variant={cameraPreset === 'antibody' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('antibody')}
-            className="h-7 text-xs px-2 rounded-lg"
+            onClick={() => selectCameraPreset('antibody')}
+            className="h-7 text-xs px-2 rounded-lg shrink-0"
           >
             الأجسام المضادة
           </Button>
           <Button
             size="sm"
             variant={cameraPreset === 'virus' ? 'secondary' : 'ghost'}
-            onClick={() => setCameraPreset('virus')}
-            className="h-7 text-xs px-2 rounded-lg"
+            onClick={() => selectCameraPreset('virus')}
+            className="h-7 text-xs px-2 rounded-lg shrink-0"
           >
             الفيروس
           </Button>
@@ -133,50 +166,54 @@ const ImmuneSystemSimulation: React.FC = () => {
       </div>
 
       {/* Main Viewport */}
-      <div className="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
-        {/* 3D Scene */}
-        <div className="flex-1 h-[55vh] lg:h-auto relative">
-          <ImmuneSystem3DScene
-            mode={mode}
-            antibodyCount={antibodyCount}
-            time={time}
-            cameraPreset={cameraPreset}
-          />
+      <div className="flex-1 min-h-0 relative flex flex-col lg:flex-row lg:overflow-hidden">
+        {/* 3D Scene Column */}
+        <div className="w-full lg:flex-1 min-w-0 min-h-0 lg:h-full flex flex-col bg-slate-950">
+          {/* Dedicated Framed 3D Viewport */}
+          <div className="w-full p-2 sm:p-3 lg:flex-1 min-h-0 flex flex-col">
+            <div
+              ref={sceneContainerRef}
+              className="w-full h-[46vh] min-h-[290px] max-h-[440px] sm:h-[52vh] lg:h-full lg:max-h-none lg:flex-1 min-h-0 relative rounded-2xl border border-slate-800/90 bg-slate-950 overflow-hidden select-none overscroll-none shadow-inner"
+            >
+              <ImmuneSystem3DScene
+                mode={mode}
+                antibodyCount={antibodyCount}
+                isPlaying={isPlaying}
+                cameraPreset={cameraPreset}
+                cameraTrigger={cameraTrigger}
+              />
 
-          {/* CyberLabHUD Floating Telemetry */}
-          <CyberLabHUD
-            title="مؤشرات الاستجابة المناعية"
-            metrics={
-              mode === 'adaptive' ? [
-                { label: 'عيار الأجسام المضادة', value: `${antibodyCount} أذرع IgG`, status: antibodyCount >= 8 ? 'optimal' : 'normal' },
-                { label: 'حالة الفيروس', value: isNeutralized ? 'مُحيَّد تماماً' : 'نشط مهاجم', status: isNeutralized ? 'optimal' : 'warning' },
-                { label: 'كفاءة التعرف', value: '100% نوعي للأشواك', status: 'optimal' },
-                { label: 'الخلايا المفرزة', value: 'خلايا بلازمية B-Cells', status: 'optimal' }
-              ] : mode === 'innate' ? [
-                { label: 'نشاط البلعم', value: 'بلعمة وتفكيك نشط', status: 'optimal' },
-                { label: 'النوعية', value: 'غير متخصصة عامة', status: 'normal' },
-                { label: 'زمن الاستجابة', value: 'فوري (دقائق)', status: 'optimal' },
-                { label: 'إفراز السيتوكينات', value: 'إشارة استغاثة نشطة', status: 'warning' }
-              ] : [
-                { label: 'الذاكرة المناعية', value: 'Memory B & T Cells', status: 'optimal' },
-                { label: 'سرعة الاستجابة', value: 'أسرع بـ 10 أضعاف', status: 'optimal' },
-                { label: 'تركيز الأجسام المضادة', value: 'أعلى وأطول بقاءً', status: 'optimal' },
-                { label: 'الحماية المكتسبة', value: 'مناعة قطيع / تطعيم', status: 'optimal' }
-              ]
-            }
-          />
+              {/* Subtle Interaction Hints */}
+              <div className="pointer-events-none absolute top-3 right-3 z-10 hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
+                <span>عجلة الماوس: تقريب / تبعيد • السحب: تدوير المشهد</span>
+              </div>
+              <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 flex sm:hidden items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
+                <span>اسحب للتدوير • بإصبعين للتكبير</span>
+              </div>
+            </div>
+          </div>
+
+          {/* CyberLabHUD Telemetry (Desktop / Tablet — dedicated non-overlapping bottom bar) */}
+          <div className="hidden md:block shrink-0 px-3 pb-3">
+            <CyberLabHUD
+              title="مؤشرات الاستجابة المناعية"
+              metrics={hudMetrics}
+              className="p-3"
+            />
+          </div>
         </div>
 
         {/* Controls Sidebar */}
-        <div className="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 overflow-y-auto max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-96 lg:flex-none shrink-0 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 h-auto lg:h-full lg:overflow-y-auto overscroll-contain">
           {/* Mode Switcher */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">نوع الاستجابة المناعية:</label>
-            <Tabs 
-              value={mode} 
+            <Tabs
+              value={mode}
               onValueChange={(v) => {
-                setMode(v as any);
-                setTime(0);
+                setMode(v as 'innate' | 'adaptive' | 'memory');
+                setCameraPreset('system');
+                setCameraTrigger((prev) => prev + 1);
               }}
               className="w-full"
             >
@@ -195,6 +232,14 @@ const ImmuneSystemSimulation: React.FC = () => {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+          </div>
+
+          {/* CyberLabHUD Telemetry (Mobile View) */}
+          <div className="block md:hidden">
+            <CyberLabHUD
+              title="مؤشرات الاستجابة المناعية"
+              metrics={hudMetrics}
+            />
           </div>
 
           {/* Controls Panel */}
@@ -278,6 +323,11 @@ const ImmuneSystemSimulation: React.FC = () => {
               antibodyCount
             }}
           />
+
+          {/* Clear ending footer */}
+          <div className="pt-3 pb-4 text-center text-xs text-slate-500 border-t border-slate-800/80">
+            نهاية لوحة التحكم • مختبر الجهاز المناعي والأجسام المضادة
+          </div>
         </div>
       </div>
     </div>
