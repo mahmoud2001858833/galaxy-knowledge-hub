@@ -49,7 +49,6 @@ const ImmuneSystemSimulation: React.FC = () => {
   const [cameraTrigger, setCameraTrigger] = useState(0);
 
   // Prevent webpage scrolling when mouse wheel is rolled over the 3D scene frame.
-  // Mouse wheel zooms in/out the 3D scene exclusively.
   useEffect(() => {
     const container = sceneContainerRef.current;
     if (!container) return;
@@ -101,110 +100,121 @@ const ImmuneSystemSimulation: React.FC = () => {
         ];
 
   return (
-    <div className="min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden overflow-x-hidden bg-slate-950 text-white flex flex-col">
+    <div data-preserve-dark className="min-h-screen bg-slate-950 text-white flex flex-col">
       {/* Header Bar */}
-      <div className="min-h-16 lg:h-16 shrink-0 px-3 sm:px-6 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 z-20">
-        <div className="flex items-center gap-3 min-w-0">
+      <div
+        data-preserve-dark
+        className="min-h-16 shrink-0 px-3 sm:px-6 py-2 lg:py-0 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 backdrop-blur-md"
+        style={{ backgroundColor: 'rgba(15, 23, 42, 0.94)', color: '#FFFFFF' }}
+      >
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate('/scientific-simulations')}
-            className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl shrink-0"
+            className="hover:bg-slate-800 rounded-xl shrink-0"
+            style={{ color: '#E2E8F0' }}
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-lg font-black text-rose-400 truncate">
+              <h1 className="text-sm sm:text-lg font-black truncate" style={{ color: '#FB7185' }}>
                 الجهاز المناعي والأجسام المضادة 3D
               </h1>
-              <Badge variant="outline" className="border-rose-500/40 text-rose-300 text-[10px] bg-rose-950/30">
+              <Badge
+                variant="outline"
+                className="text-[10px] hidden sm:inline-flex shrink-0"
+                style={{
+                  borderColor: 'rgba(244, 63, 94, 0.45)',
+                  color: '#FDA4AF',
+                  backgroundColor: 'rgba(76, 5, 25, 0.45)',
+                }}
+              >
                 Immunology 3D
               </Badge>
             </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">
+            <p className="text-[11px] hidden sm:block truncate" style={{ color: '#94A3B8' }}>
               محاكاة ثلاثية الأبعاد للبلعمة الفطرية، إفراز الأجسام المضادة Y-shaped، والتحييد الفيروسي
             </p>
           </div>
         </div>
 
         {/* Camera Presets */}
-        <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800 max-w-full overflow-x-auto">
-          <Button
-            size="sm"
-            variant={cameraPreset === 'system' ? 'secondary' : 'ghost'}
-            onClick={() => selectCameraPreset('system')}
-            className="h-7 text-xs px-2 rounded-lg shrink-0"
-          >
-            شامل
-          </Button>
-          <Button
-            size="sm"
-            variant={cameraPreset === 'macrophage' ? 'secondary' : 'ghost'}
-            onClick={() => selectCameraPreset('macrophage')}
-            className="h-7 text-xs px-2 rounded-lg shrink-0"
-          >
-            البلعم
-          </Button>
-          <Button
-            size="sm"
-            variant={cameraPreset === 'antibody' ? 'secondary' : 'ghost'}
-            onClick={() => selectCameraPreset('antibody')}
-            className="h-7 text-xs px-2 rounded-lg shrink-0"
-          >
-            الأجسام المضادة
-          </Button>
-          <Button
-            size="sm"
-            variant={cameraPreset === 'virus' ? 'secondary' : 'ghost'}
-            onClick={() => selectCameraPreset('virus')}
-            className="h-7 text-xs px-2 rounded-lg shrink-0"
-          >
-            الفيروس
-          </Button>
+        <div
+          className="flex items-center gap-1 p-1 rounded-xl border border-slate-700 max-w-full overflow-x-auto"
+          style={{ backgroundColor: 'rgba(2, 6, 23, 0.85)' }}
+        >
+          {(
+            [
+              { id: 'system', label: 'شامل' },
+              { id: 'macrophage', label: 'البلعم' },
+              { id: 'antibody', label: 'الأجسام المضادة' },
+              { id: 'virus', label: 'الفيروس' },
+            ] as const
+          ).map((item) => {
+            const active = cameraPreset === item.id;
+            return (
+              <Button
+                key={item.id}
+                size="sm"
+                variant="ghost"
+                onClick={() => selectCameraPreset(item.id)}
+                className="h-7 text-xs px-2.5 rounded-lg font-semibold shrink-0"
+                style={{
+                  backgroundColor: active ? '#1E293B' : 'transparent',
+                  color: active ? '#FFFFFF' : '#CBD5E1',
+                  border: active ? '1px solid #38BDF8' : '1px solid transparent',
+                }}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
         </div>
       </div>
 
       {/* Main Viewport */}
-      <div className="flex-1 min-h-0 relative flex flex-col lg:flex-row lg:overflow-hidden">
-        {/* 3D Scene Column */}
-        <div className="w-full lg:flex-1 min-w-0 min-h-0 lg:h-full flex flex-col bg-slate-950">
-          {/* Dedicated Framed 3D Viewport */}
-          <div className="w-full p-2 sm:p-3 lg:flex-1 min-h-0 flex flex-col">
-            <div
-              ref={sceneContainerRef}
-              className="w-full h-[46vh] min-h-[290px] max-h-[440px] sm:h-[52vh] lg:h-full lg:max-h-none lg:flex-1 min-h-0 relative rounded-2xl border border-slate-800/90 bg-slate-950 overflow-hidden select-none overscroll-none shadow-inner"
-            >
-              <ImmuneSystem3DScene
-                mode={mode}
-                antibodyCount={antibodyCount}
-                isPlaying={isPlaying}
-                cameraPreset={cameraPreset}
-                cameraTrigger={cameraTrigger}
-              />
+      <div className="flex-1 relative flex flex-col lg:flex-row">
+        {/* 3D Scene + Telemetry Column */}
+        <div className="flex-1 min-w-0 flex flex-col gap-4 p-0 lg:p-4">
+          {/* Bounded 3D Scene Container: fixed 55% height on mobile, fixed viewport height on desktop */}
+          <div
+            ref={sceneContainerRef}
+            className="w-full h-[55vh] lg:h-[calc(100vh-8rem)] lg:min-h-[600px] lg:max-h-[820px] shrink-0 relative overflow-hidden lg:rounded-2xl border-b lg:border border-slate-800 bg-slate-950 select-none overscroll-contain"
+          >
+            <ImmuneSystem3DScene
+              mode={mode}
+              antibodyCount={antibodyCount}
+              isPlaying={isPlaying}
+              cameraPreset={cameraPreset}
+              cameraTrigger={cameraTrigger}
+            />
 
-              {/* Subtle Interaction Hints */}
-              <div className="pointer-events-none absolute top-3 right-3 z-10 hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
-                <span>عجلة الماوس: تقريب / تبعيد • السحب: تدوير المشهد</span>
-              </div>
-              <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 flex sm:hidden items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
-                <span>اسحب للتدوير • بإصبعين للتكبير</span>
-              </div>
+            {/* Subtle Interaction Hints */}
+            <div className="pointer-events-none absolute top-3 right-3 z-10 hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
+              <span>عجلة الماوس: تقريب / تبعيد • السحب: تدوير المشهد</span>
+            </div>
+            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 flex sm:hidden items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/70 text-[10px] text-slate-300 backdrop-blur-sm">
+              <span>اسحب للتدوير • بإصبعين للتكبير</span>
             </div>
           </div>
 
-          {/* CyberLabHUD Telemetry (Desktop / Tablet — dedicated non-overlapping bottom bar) */}
-          <div className="hidden md:block shrink-0 px-3 pb-3">
+          {/* CyberLabHUD Telemetry placed cleanly outside the 3D scene box */}
+          <div className="px-3 sm:px-4 lg:px-0">
             <CyberLabHUD
               title="مؤشرات الاستجابة المناعية"
               metrics={hudMetrics}
-              className="p-3"
             />
           </div>
         </div>
 
         {/* Controls Sidebar */}
-        <div className="w-full lg:w-96 lg:flex-none shrink-0 bg-slate-900/95 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 h-auto lg:h-full lg:overflow-y-auto overscroll-contain">
+        <div
+          data-preserve-dark
+          className="w-full lg:w-96 shrink-0 border-t lg:border-t-0 lg:border-r border-slate-800 p-4 space-y-4 lg:h-[calc(100vh-4rem)] lg:sticky lg:top-16 overflow-y-auto overscroll-contain"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.96)' }}
+        >
           {/* Mode Switcher */}
           <div>
             <label className="text-xs font-bold text-slate-300 mb-2 block">نوع الاستجابة المناعية:</label>
@@ -232,14 +242,6 @@ const ImmuneSystemSimulation: React.FC = () => {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </div>
-
-          {/* CyberLabHUD Telemetry (Mobile View) */}
-          <div className="block md:hidden">
-            <CyberLabHUD
-              title="مؤشرات الاستجابة المناعية"
-              metrics={hudMetrics}
-            />
           </div>
 
           {/* Controls Panel */}

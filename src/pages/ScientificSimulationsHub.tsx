@@ -384,6 +384,16 @@ const ScientificSimulationsHub = () => {
       category: 'astronomy',
       features: ['مناورة هوهمان Δv', 'معادلة فيس-فيفا', 'مدارات LEO إلى GEO']
     },
+    {
+      id: 'laser-physics',
+      title: 'فيزياء الليزر والتجويف الرنيني 3D',
+      description: 'محاكاة الانبعاث المستحث، معكوس التعداد، والتضخيم الضوئي في أوساط الليزر',
+      icon: <Zap className="w-8 h-8" />,
+      color: 'from-rose-500 to-cyan-500',
+      route: '/simulation/laser-physics',
+      category: 'physics',
+      features: ['تجويف رنيني 3D', 'مستويات الطاقة الكمية', 'عتبة التضخيم']
+    },
   ];
 
   const filteredSimulations = activeCategory === 'all' 

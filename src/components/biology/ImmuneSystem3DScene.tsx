@@ -1,6 +1,7 @@
-import React, { useRef, useMemo, useEffect } from 'react';
+import React, { useRef, useMemo, useEffect, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 
 interface ImmuneSystem3DSceneProps {
@@ -57,6 +58,7 @@ const Virus3D: React.FC<{
   isPlaying?: boolean;
   bobbing?: boolean;
 }> = ({ position, isNeutralized, isPlaying = true, bobbing = false }) => {
+  const outerGroupRef = useRef<THREE.Group>(null);
   const virusRef = useRef<THREE.Group>(null);
   const elapsedRef = useRef(0);
 
@@ -66,60 +68,68 @@ const Virus3D: React.FC<{
     if (virusRef.current) {
       virusRef.current.rotation.y += delta * 0.48;
       virusRef.current.rotation.x += delta * 0.3;
-      if (bobbing) {
-        virusRef.current.position.y = position[1] + Math.sin(elapsedRef.current * 2) * 0.4;
-      }
+    }
+    if (outerGroupRef.current && bobbing) {
+      outerGroupRef.current.position.y = position[1] + Math.sin(elapsedRef.current * 2) * 0.4;
     }
   });
 
   // 12 Spikes on dodecahedron vertices
   const spikes = useMemo(() => {
-    const s = [];
+    const s: Array<[number, number, number]> = [];
     const phi = (1 + Math.sqrt(5)) / 2;
     const v = [
       [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1],
       [1, 1, -1], [-1, 1, -1], [1, -1, -1], [-1, -1, -1],
-      [0, 1/phi, phi], [0, -1/phi, phi], [0, 1/phi, -phi], [0, -1/phi, -phi]
+      [0, 1 / phi, phi], [0, -1 / phi, phi], [0, 1 / phi, -phi], [0, -1 / phi, -phi]
     ];
     for (const p of v) {
       const vec = new THREE.Vector3(p[0], p[1], p[2]).normalize().multiplyScalar(1.3);
-      s.push([vec.x, vec.y, vec.z] as [number, number, number]);
+      s.push([vec.x, vec.y, vec.z]);
     }
     return s;
   }, []);
 
   return (
-    <group ref={virusRef} position={position}>
-      {/* Central Viral Capsid */}
-      <mesh>
-        <dodecahedronGeometry args={[0.9, 1]} />
-        <meshStandardMaterial
-          color={isNeutralized ? "#64748b" : "#ef4444"}
-          roughness={0.4}
-          metalness={0.1}
-          emissive={isNeutralized ? "#334155" : "#b91c1c"}
-          emissiveIntensity={0.3}
-        />
-      </mesh>
-
-      {/* Surface Spikes (Antigens) */}
-      {spikes.map((pos, i) => (
-        <mesh key={i} position={pos}>
-          <sphereGeometry args={[0.16, 8, 8]} />
+    <group ref={outerGroupRef} position={position}>
+      <group ref={virusRef}>
+        {/* Central Viral Capsid */}
+        <mesh>
+          <dodecahedronGeometry args={[0.9, 1]} />
           <meshStandardMaterial
-            color={isNeutralized ? "#94a3b8" : "#f97316"}
-            emissive={isNeutralized ? "#475569" : "#ea580c"}
-            emissiveIntensity={0.5}
+            color={isNeutralized ? '#64748b' : '#ef4444'}
+            roughness={0.35}
+            metalness={0.1}
+            emissive={isNeutralized ? '#334155' : '#b91c1c'}
+            emissiveIntensity={0.35}
           />
         </mesh>
-      ))}
 
-      <Html position={[0, 1.8, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
-        <div className={`px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap shadow-md select-none ${
-          isNeutralized
-            ? 'bg-slate-900/90 border-slate-600 text-slate-400'
-            : 'bg-red-950/90 border-red-500 text-red-200 animate-pulse'
-        }`}>
+        {/* Surface Spikes (Antigens) */}
+        {spikes.map((pos, i) => (
+          <mesh key={i} position={pos}>
+            <sphereGeometry args={[0.16, 8, 8]} />
+            <meshStandardMaterial
+              color={isNeutralized ? '#94a3b8' : '#f97316'}
+              emissive={isNeutralized ? '#475569' : '#ea580c'}
+              emissiveIntensity={0.55}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      <Html position={[0, 1.9, 0]} center distanceFactor={14} zIndexRange={[10, 0]}>
+        <div
+          dir="rtl"
+          data-preserve-dark
+          className={`pointer-events-none select-none px-2.5 py-0.5 rounded-full border text-[11px] font-bold whitespace-nowrap shadow-md ${
+            isNeutralized ? 'border-slate-500' : 'border-red-400 animate-pulse'
+          }`}
+          style={{
+            backgroundColor: isNeutralized ? 'rgba(15, 23, 42, 0.92)' : 'rgba(127, 29, 29, 0.94)',
+            color: '#FFFFFF',
+          }}
+        >
           {isNeutralized ? '🛡️ فيروس تم تحييده (Neutralized)' : '🦠 مستضد فيروسي نشط (Pathogen)'}
         </div>
       </Html>
@@ -171,8 +181,13 @@ const Macrophage3D: React.FC<{ isPlaying?: boolean }> = ({ isPlaying = true }) =
         <meshStandardMaterial color="#b45309" roughness={0.5} />
       </mesh>
 
-      <Html position={[0, 2.5, 0]} center distanceFactor={14} style={{ pointerEvents: 'none' }}>
-        <div className="px-2.5 py-1 rounded-xl bg-amber-950/90 border border-amber-500 text-xs font-bold text-amber-200 shadow-lg whitespace-nowrap select-none">
+      <Html position={[0, 2.5, 0]} center distanceFactor={14} zIndexRange={[10, 0]}>
+        <div
+          dir="rtl"
+          data-preserve-dark
+          className="pointer-events-none select-none px-2.5 py-1 rounded-xl border border-amber-500 text-xs font-bold shadow-lg whitespace-nowrap"
+          style={{ backgroundColor: 'rgba(69, 26, 3, 0.94)', color: '#FEF3C7' }}
+        >
           🧫 البلعم الكبير (Macrophage)
         </div>
       </Html>
@@ -215,40 +230,42 @@ function getCameraPresetVectors(
       target: [0, 0, 0],
     };
   }
-  // Default 'system' overview: full natural framing of the entire scene
   return {
     pos: [0, 1.8, isNarrowViewport ? 14.5 : 11.5],
     target: [0, 0, 0],
   };
 }
 
-// Camera Controller — transitions ONLY on explicit preset change/trigger,
-// and immediately yields control on any user gesture (wheel, drag, touch).
+// Camera Controller — transitions ONLY on explicit preset change/trigger and yields immediately to user mouse wheel/drag
 const CameraPresetController: React.FC<{
   preset: 'system' | 'macrophage' | 'antibody' | 'virus';
   mode: 'innate' | 'adaptive' | 'memory';
   trigger?: number;
-}> = ({ preset, mode, trigger = 0 }) => {
-  const { camera, gl, size } = useThree();
+  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+  isTransitioningRef: React.MutableRefObject<boolean>;
+}> = ({ preset, mode, trigger = 0, controlsRef, isTransitioningRef }) => {
+  const { camera, size } = useThree();
   const initializedRef = useRef<boolean>(false);
   const prevKeyRef = useRef<string>(`${preset}:${trigger}`);
-  const isTransitioningRef = useRef<boolean>(false);
   const targetPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.8, 11.5));
   const lookTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
 
-  // Set natural initial framing once on mount without fighting future user zoom
   useEffect(() => {
     if (initializedRef.current || size.width === 0 || size.height === 0) return;
     initializedRef.current = true;
     const isNarrow = size.width / Math.max(size.height, 1) < 1.15;
     const { pos, target } = getCameraPresetVectors(preset, mode, isNarrow);
     camera.position.set(pos[0], pos[1], pos[2]);
-    camera.lookAt(target[0], target[1], target[2]);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(target[0], target[1], target[2]);
+      controlsRef.current.update();
+    } else {
+      camera.lookAt(target[0], target[1], target[2]);
+    }
     targetPosRef.current.set(pos[0], pos[1], pos[2]);
     lookTargetRef.current.set(target[0], target[1], target[2]);
-  }, [camera, mode, preset, size.height, size.width]);
+  }, [camera, controlsRef, mode, preset, size.height, size.width]);
 
-  // Smoothly transition ONLY when the user explicitly selects a camera preset or clicks Reset
   useEffect(() => {
     const key = `${preset}:${trigger}`;
     if (prevKeyRef.current !== key) {
@@ -259,55 +276,26 @@ const CameraPresetController: React.FC<{
       lookTargetRef.current.set(target[0], target[1], target[2]);
       isTransitioningRef.current = true;
     }
-  }, [preset, trigger, mode, size.width, size.height]);
+  }, [preset, trigger, mode, size.width, size.height, isTransitioningRef]);
 
-  // Cancel programmatic camera transition immediately on any user gesture
-  useEffect(() => {
-    const dom = gl.domElement;
-    const cancelTransition = () => {
-      isTransitioningRef.current = false;
-    };
-
-    dom.addEventListener('wheel', cancelTransition, { passive: true });
-    dom.addEventListener('pointerdown', cancelTransition, { passive: true });
-    dom.addEventListener('touchstart', cancelTransition, { passive: true });
-
-    return () => {
-      dom.removeEventListener('wheel', cancelTransition);
-      dom.removeEventListener('pointerdown', cancelTransition);
-      dom.removeEventListener('touchstart', cancelTransition);
-    };
-  }, [gl]);
-
-  useFrame((state) => {
-    const orbitControls = state.controls as unknown as {
-      state?: number;
-      target?: THREE.Vector3;
-      update?: () => void;
-    } | null;
-    if (orbitControls && orbitControls.state !== undefined && orbitControls.state !== -1) {
-      isTransitioningRef.current = false;
-    }
-
+  useFrame(({ camera: activeCamera }) => {
     if (!isTransitioningRef.current) return;
 
-    camera.position.lerp(targetPosRef.current, 0.08);
-
-    if (orbitControls?.target) {
-      orbitControls.target.lerp(lookTargetRef.current, 0.08);
-      orbitControls.update?.();
+    activeCamera.position.lerp(targetPosRef.current, 0.08);
+    if (controlsRef.current) {
+      controlsRef.current.target.lerp(lookTargetRef.current, 0.08);
+      controlsRef.current.update();
     } else {
-      camera.lookAt(lookTargetRef.current);
+      activeCamera.lookAt(lookTargetRef.current);
     }
 
-    const posDone = camera.position.distanceTo(targetPosRef.current) < 0.05;
-    const targetDone = !orbitControls?.target || orbitControls.target.distanceTo(lookTargetRef.current) < 0.05;
-
+    const posDone = activeCamera.position.distanceTo(targetPosRef.current) < 0.05;
+    const targetDone = !controlsRef.current || controlsRef.current.target.distanceTo(lookTargetRef.current) < 0.05;
     if (posDone && targetDone) {
-      camera.position.copy(targetPosRef.current);
-      if (orbitControls?.target) {
-        orbitControls.target.copy(lookTargetRef.current);
-        orbitControls.update?.();
+      activeCamera.position.copy(targetPosRef.current);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(lookTargetRef.current);
+        controlsRef.current.update();
       }
       isTransitioningRef.current = false;
     }
@@ -323,7 +311,13 @@ export const ImmuneSystem3DScene: React.FC<ImmuneSystem3DSceneProps> = ({
   cameraPreset,
   cameraTrigger = 0,
 }) => {
-  // Antibodies dynamic positions symmetrically centered around the active pathogens
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const isTransitioningRef = useRef<boolean>(false);
+
+  const handleControlsStart = useCallback(() => {
+    isTransitioningRef.current = false;
+  }, []);
+
   const antibodies = useMemo(() => {
     const list = [];
     const count = mode === 'innate' ? 2 : antibodyCount;
@@ -332,7 +326,7 @@ export const ImmuneSystem3DScene: React.FC<ImmuneSystem3DSceneProps> = ({
       const angle = (i / count) * Math.PI * 2;
       const rad = baseRadius + (i % 2) * 0.65;
       list.push({
-        pos: [Math.cos(angle) * rad, Math.sin(angle) * 1.6, Math.sin(angle * 2) * 1.1] as [number, number, number],
+        pos: [Math.cos(angle) * rad, Math.sin(angle) * 1.5, Math.sin(angle * 2) * 1.1] as [number, number, number],
         rot: [0, 0, angle + Math.PI / 2] as [number, number, number]
       });
     }
@@ -340,27 +334,40 @@ export const ImmuneSystem3DScene: React.FC<ImmuneSystem3DSceneProps> = ({
   }, [antibodyCount, mode]);
 
   return (
-    <div className="w-full h-full relative bg-slate-950 overflow-hidden">
+    <div
+      dir="ltr"
+      data-preserve-dark
+      className="w-full h-full relative bg-slate-950 overflow-hidden overscroll-contain touch-none"
+    >
       <Canvas
         camera={{ position: [0, 1.8, 11.5], fov: 46 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+        style={{ width: '100%', height: '100%', display: 'block' }}
       >
         <color attach="background" args={['#0a0814']} />
 
-        <ambientLight intensity={0.45} />
-        <pointLight position={[10, 10, 10]} intensity={1.3} color="#ffffff" />
-        <pointLight position={[-10, -5, -5]} intensity={0.6} color="#38bdf8" />
+        <ambientLight intensity={0.75} />
+        <pointLight position={[10, 10, 10]} intensity={1.4} color="#ffffff" />
+        <pointLight position={[-10, -5, -5]} intensity={0.8} color="#38bdf8" />
 
-        <CameraPresetController preset={cameraPreset} mode={mode} trigger={cameraTrigger} />
+        <CameraPresetController
+          preset={cameraPreset}
+          mode={mode}
+          trigger={cameraTrigger}
+          controlsRef={controlsRef}
+          isTransitioningRef={isTransitioningRef}
+        />
         <OrbitControls
+          ref={controlsRef}
           makeDefault
           enableDamping
           dampingFactor={0.06}
-          enableZoom={true}
+          enableZoom
           zoomSpeed={0.9}
-          maxDistance={24}
-          minDistance={3.5}
+          maxDistance={25}
+          minDistance={3}
+          onStart={handleControlsStart}
         />
 
         {/* Mode 1: Innate Immunity (Macrophage Phagocytosis) */}

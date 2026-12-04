@@ -232,20 +232,38 @@ const BlackbodyRadiationSimulation = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 text-white">
+    <div
+      data-preserve-dark
+      className="min-h-screen"
+      style={{
+        background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 48%, #1E3A5F 100%)',
+        color: '#FFFFFF',
+      }}
+    >
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-800/50 to-purple-800/50 backdrop-blur-sm border-b border-blue-500/20">
+      <div
+        data-preserve-dark
+        className="backdrop-blur-sm"
+        style={{
+          background: 'linear-gradient(90deg, rgba(30, 41, 59, 0.92) 0%, rgba(30, 58, 95, 0.92) 100%)',
+          borderBottom: '1px solid rgba(56, 189, 248, 0.35)',
+        }}
+      >
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Button
               variant="ghost"
               onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
-              className="text-white hover:bg-white/10"
+              className="hover:bg-sky-400/15"
+              style={{ color: '#FFFFFF', border: '1px solid rgba(56, 189, 248, 0.35)' }}
             >
               <ArrowLeft className="w-5 h-5 mr-2" />
               {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة للمحاكاة'}
             </Button>
-            <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+            <h1
+              className="text-2xl md:text-3xl font-bold"
+              style={{ color: '#FFFFFF', textShadow: '0 0 18px rgba(56, 189, 248, 0.45)' }}
+            >
               محاكاة إشعاع الجسم الأسود المتطورة
             </h1>
             <div className="w-20" />
@@ -256,16 +274,47 @@ const BlackbodyRadiationSimulation = () => {
       <div className="container mx-auto px-4 py-6">
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="graph" className="flex items-center gap-2">
+          <TabsList
+            data-preserve-dark
+            className="grid w-full grid-cols-3 mb-6 p-1 rounded-xl"
+            style={{
+              backgroundColor: '#1E293B',
+              border: '1px solid rgba(56, 189, 248, 0.45)',
+            }}
+          >
+            <TabsTrigger
+              value="graph"
+              className="flex items-center gap-2 rounded-lg font-semibold"
+              style={
+                activeTab === 'graph'
+                  ? { backgroundColor: '#0284C7', color: '#FFFFFF' }
+                  : { backgroundColor: 'transparent', color: '#E2E8F0' }
+              }
+            >
               <Eye className="w-4 h-4" />
               التمثيل البياني
             </TabsTrigger>
-            <TabsTrigger value="calculations" className="flex items-center gap-2">
+            <TabsTrigger
+              value="calculations"
+              className="flex items-center gap-2 rounded-lg font-semibold"
+              style={
+                activeTab === 'calculations'
+                  ? { backgroundColor: '#0284C7', color: '#FFFFFF' }
+                  : { backgroundColor: 'transparent', color: '#E2E8F0' }
+              }
+            >
               <Calculator className="w-4 h-4" />
               الحسابات
             </TabsTrigger>
-            <TabsTrigger value="assistant" className="flex items-center gap-2">
+            <TabsTrigger
+              value="assistant"
+              className="flex items-center gap-2 rounded-lg font-semibold"
+              style={
+                activeTab === 'assistant'
+                  ? { backgroundColor: '#0284C7', color: '#FFFFFF' }
+                  : { backgroundColor: 'transparent', color: '#E2E8F0' }
+              }
+            >
               <MessageCircle className="w-4 h-4" />
               المساعد الذكي
             </TabsTrigger>
@@ -276,18 +325,35 @@ const BlackbodyRadiationSimulation = () => {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
               {/* Temperature Control */}
               <div className="lg:col-span-1 space-y-4">
-                <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+                <Card
+                  data-preserve-dark
+                  className="backdrop-blur-md"
+                  style={{
+                    background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                    border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+                    color: '#FFFFFF',
+                  }}
+                >
                   <CardHeader>
-                    <CardTitle className="text-orange-300 flex items-center">
-                      <Thermometer className="w-5 h-5 mr-2" />
+                    <CardTitle className="flex items-center" style={{ color: '#7DD3FC' }}>
+                      <Thermometer className="w-5 h-5 mr-2" style={{ color: '#38BDF8' }} />
                       التحكم في درجة الحرارة
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <Label className="text-white font-medium">درجة الحرارة (°C)</Label>
-                        <Badge variant="outline" className="text-orange-300 border-orange-300">
+                        <Label className="font-medium" style={{ color: '#FFFFFF' }}>درجة الحرارة (°C)</Label>
+                        <Badge
+                          variant="outline"
+                          className="font-mono font-bold"
+                          style={{
+                            color: '#FFFFFF',
+                            borderColor: '#38BDF8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                          }}
+                        >
                           {tempDisplayValue}°C
                         </Badge>
                       </div>
@@ -299,30 +365,36 @@ const BlackbodyRadiationSimulation = () => {
                         step={1}
                         className="w-full"
                       />
-                      <div className="flex justify-between text-xs text-gray-300">
+                      <div className="flex justify-between text-xs font-mono" style={{ color: '#E2E8F0' }}>
                         <span>27°C</span>
                         <span>10000°C</span>
                       </div>
                     </div>
 
-                    <div className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 p-4 rounded-lg space-y-3">
-                      <div className="flex justify-between">
-                        <span className="text-gray-300">درجة الحرارة (كلفن):</span>
-                        <span className="text-white font-mono">{temperatureKelvin.toFixed(1)}K</span>
+                    <div
+                      className="p-4 rounded-xl space-y-3"
+                      style={{
+                        backgroundColor: 'rgba(30, 58, 95, 0.55)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                      }}
+                    >
+                      <div className="flex justify-between text-sm">
+                        <span style={{ color: '#CBD5E1' }}>درجة الحرارة (كلفن):</span>
+                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>{temperatureKelvin.toFixed(1)}K</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-300">طول موجة الذروة:</span>
-                        <span className="text-white font-mono">{wienDisplacement.toFixed(1)} nm</span>
+                      <div className="flex justify-between text-sm">
+                        <span style={{ color: '#CBD5E1' }}>طول موجة الذروة:</span>
+                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>{wienDisplacement.toFixed(1)} nm</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-300">الشدة القصوى:</span>
-                        <span className="text-white font-mono">
+                      <div className="flex justify-between text-sm">
+                        <span style={{ color: '#CBD5E1' }}>الشدة القصوى:</span>
+                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>
                           {(plotData.reduce((max, point) => Math.max(max, point.intensity), 0)).toFixed(2)}
                         </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-300">منطقة الطيف:</span>
-                        <span className="text-white">
+                      <div className="flex justify-between text-sm">
+                        <span style={{ color: '#CBD5E1' }}>منطقة الطيف:</span>
+                        <span className="font-semibold" style={{ color: '#7DD3FC' }}>
                           {wienDisplacement < 380 ? 'فوق البنفسجي' : 
                            wienDisplacement > 750 ? 'تحت الأحمر' : 'مرئي'}
                         </span>
@@ -330,16 +402,16 @@ const BlackbodyRadiationSimulation = () => {
                     </div>
 
                     <div className="space-y-3">
-                      <Label className="text-white">إعدادات العرض</Label>
+                      <Label style={{ color: '#FFFFFF' }}>إعدادات العرض</Label>
                       <div className="flex items-center space-x-2">
                         <input
                           type="checkbox"
                           id="showSpectrum"
                           checked={showVisibleSpectrum}
                           onChange={(e) => setShowVisibleSpectrum(e.target.checked)}
-                          className="rounded"
+                          className="rounded accent-sky-400"
                         />
-                        <Label htmlFor="showSpectrum" className="text-sm text-gray-300">
+                        <Label htmlFor="showSpectrum" className="text-sm" style={{ color: '#F1F5F9' }}>
                           إظهار الطيف المرئي
                         </Label>
                       </div>
@@ -347,7 +419,7 @@ const BlackbodyRadiationSimulation = () => {
 
                     {/* Star Examples */}
                     <div className="space-y-3">
-                      <Label className="text-white">أمثلة من النجوم</Label>
+                      <Label style={{ color: '#FFFFFF' }}>أمثلة من النجوم</Label>
                       <div className="grid grid-cols-2 gap-2">
                         {starExamples.map((star) => (
                           <Button
@@ -358,14 +430,18 @@ const BlackbodyRadiationSimulation = () => {
                               setTempDisplayValue(star.temp);
                               setTemperatureCelsius(star.temp);
                             }}
-                            className="text-xs flex items-center justify-between w-full"
-                            style={{ borderColor: star.color + '60' }}
+                            className="text-[11px] flex flex-col items-start justify-center gap-0.5 w-full h-auto py-1.5 px-2.5 overflow-hidden"
+                            style={{
+                              backgroundColor: 'rgba(30, 41, 59, 0.85)',
+                              borderColor: star.color + '80',
+                              color: '#FFFFFF',
+                            }}
                           >
-                            <span className="flex items-center">
-                              <span className="mr-1" style={{ color: star.color }}>{star.icon}</span>
-                              {star.name}
+                            <span className="flex items-center gap-1 font-semibold truncate w-full" style={{ color: '#FFFFFF' }}>
+                              <span className="shrink-0" style={{ color: star.color }}>{star.icon}</span>
+                              <span className="truncate">{star.name}</span>
                             </span>
-                            <span className="text-gray-400">{star.temp}°C</span>
+                            <span className="font-mono text-[10px]" style={{ color: '#7DD3FC' }}>{star.temp}°C</span>
                           </Button>
                         ))}
                       </div>
@@ -376,84 +452,120 @@ const BlackbodyRadiationSimulation = () => {
 
               {/* Main Graph Area */}
               <div className="lg:col-span-3 space-y-4">
-                <Card className="bg-white/10 backdrop-blur-md border-white/20 overflow-hidden flex flex-col">
+                <Card
+                  data-preserve-dark
+                  className="backdrop-blur-md overflow-hidden flex flex-col"
+                  style={{
+                    background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                    border: '1.5px solid #38BDF8',
+                    boxShadow: '0 0 28px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(125, 211, 252, 0.25)',
+                    color: '#FFFFFF',
+                  }}
+                >
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-blue-200 flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <Eye className="w-5 h-5 shrink-0" />
+                    <CardTitle
+                      className="flex flex-wrap items-center justify-between gap-2"
+                      style={{ color: '#FFFFFF' }}
+                    >
+                      <span className="flex items-center gap-2" style={{ color: '#FFFFFF' }}>
+                        <Eye className="w-5 h-5 shrink-0" style={{ color: '#38BDF8' }} />
                         منحنى بلانك للإشعاع
                       </span>
-                      <Badge variant="outline" className="text-blue-200 border-blue-300/60 bg-blue-950/30">
+                      <Badge
+                        variant="outline"
+                        className="font-mono font-bold"
+                        style={{
+                          color: '#FFFFFF',
+                          borderColor: '#38BDF8',
+                          backgroundColor: 'rgba(56, 189, 248, 0.22)',
+                        }}
+                      >
                         T = {temperatureCelsius}°C ({temperatureKelvin.toFixed(0)} K)
                       </Badge>
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-3 sm:p-5 pt-0 space-y-4">
-                    {/* Clean seamless chart surface — no harsh black corners or clipping artifacts */}
-                    <div className="w-full h-[320px] sm:h-[400px] lg:h-[450px] bg-slate-900/45 rounded-2xl p-2 sm:p-4 border border-white/15 overflow-hidden">
+                    {/* High-contrast luminous chart container (#1E293B + #38BDF8 glowing border, zero #000000 / rgba(0,0,0)) */}
+                    <div
+                      data-preserve-dark
+                      className="w-full h-[340px] sm:h-[410px] lg:h-[460px] rounded-2xl p-3 sm:p-4 overflow-hidden"
+                      style={{
+                        background: 'linear-gradient(180deg, #1E293B 0%, #263854 55%, #1E293B 100%)',
+                        border: '1.5px solid #38BDF8',
+                        boxShadow: '0 0 22px rgba(56, 189, 248, 0.24), inset 0 0 20px rgba(56, 189, 248, 0.1)',
+                      }}
+                    >
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart
                           data={plotData}
-                          margin={{ top: 24, right: 18, left: 10, bottom: 26 }}
+                          margin={{ top: 28, right: 24, left: 16, bottom: 34 }}
                         >
                           <defs>
                             <linearGradient id="planckCurveFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#34d399" stopOpacity={0.42} />
-                              <stop offset="85%" stopColor="#38bdf8" stopOpacity={0.08} />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#34D399" stopOpacity={0.5} />
+                              <stop offset="65%" stopColor="#38BDF8" stopOpacity={0.2} />
+                              <stop offset="100%" stopColor="#38BDF8" stopOpacity={0.04} />
                             </linearGradient>
                             <linearGradient id="visibleSpectrumBand" x1="0" y1="0" x2="1" y2="0">
-                              <stop offset="0%" stopColor="#7c3aed" stopOpacity={0.28} />
-                              <stop offset="22%" stopColor="#3b82f6" stopOpacity={0.28} />
-                              <stop offset="45%" stopColor="#22c55e" stopOpacity={0.28} />
-                              <stop offset="68%" stopColor="#eab308" stopOpacity={0.28} />
-                              <stop offset="85%" stopColor="#f97316" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="#ef4444" stopOpacity={0.28} />
+                              <stop offset="0%" stopColor="#7C3AED" stopOpacity={0.34} />
+                              <stop offset="22%" stopColor="#3B82F6" stopOpacity={0.34} />
+                              <stop offset="45%" stopColor="#22C55E" stopOpacity={0.34} />
+                              <stop offset="68%" stopColor="#EAB308" stopOpacity={0.34} />
+                              <stop offset="85%" stopColor="#F97316" stopOpacity={0.34} />
+                              <stop offset="100%" stopColor="#EF4444" stopOpacity={0.34} />
                             </linearGradient>
                           </defs>
 
-                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.12)" vertical={true} />
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(125, 211, 252, 0.24)"
+                            vertical={true}
+                          />
 
                           <XAxis
                             dataKey="wavelength"
                             type="number"
                             domain={[100, 3000]}
                             ticks={[100, 380, 750, 1200, 1800, 2400, 3000]}
-                            stroke="rgba(226,232,240,0.75)"
-                            tickLine={{ stroke: 'rgba(226,232,240,0.4)' }}
-                            axisLine={{ stroke: 'rgba(226,232,240,0.45)' }}
-                            tick={{ fill: '#e2e8f0', fontSize: 11 }}
+                            stroke="#38BDF8"
+                            tickLine={{ stroke: '#7DD3FC' }}
+                            axisLine={{ stroke: '#38BDF8', strokeWidth: 1.5 }}
+                            tick={{ fill: '#FFFFFF', fontSize: 12, fontWeight: 600 }}
                             label={{
                               value: 'الطول الموجي (نانومتر)',
                               position: 'insideBottom',
-                              offset: -14,
-                              style: { textAnchor: 'middle', fill: '#cbd5e1', fontSize: 12, fontWeight: 600 },
+                              offset: -20,
+                              style: { textAnchor: 'middle', fill: '#FFFFFF', fontSize: 13, fontWeight: 700 },
                             }}
                           />
                           <YAxis
                             domain={[0, 'auto']}
-                            stroke="rgba(226,232,240,0.75)"
-                            tickLine={{ stroke: 'rgba(226,232,240,0.4)' }}
-                            axisLine={{ stroke: 'rgba(226,232,240,0.45)' }}
-                            tick={{ fill: '#e2e8f0', fontSize: 11 }}
-                            width={52}
+                            stroke="#38BDF8"
+                            tickLine={{ stroke: '#7DD3FC' }}
+                            axisLine={{ stroke: '#38BDF8', strokeWidth: 1.5 }}
+                            tick={{ fill: '#FFFFFF', fontSize: 12, fontWeight: 600 }}
+                            width={58}
                             label={{
                               value: 'الشدة النسبية',
                               angle: -90,
                               position: 'insideLeft',
-                              offset: 4,
-                              style: { textAnchor: 'middle', fill: '#cbd5e1', fontSize: 12, fontWeight: 600 },
+                              offset: 6,
+                              style: { textAnchor: 'middle', fill: '#FFFFFF', fontSize: 13, fontWeight: 700 },
                             }}
                           />
 
                           <Tooltip
+                            cursor={{ stroke: '#38BDF8', strokeWidth: 1.5, strokeDasharray: '4 4' }}
                             contentStyle={{
-                              backgroundColor: 'rgba(15, 23, 42, 0.92)',
-                              border: '1px solid rgba(148, 163, 184, 0.25)',
+                              backgroundColor: '#1E293B',
+                              border: '1.5px solid #38BDF8',
                               borderRadius: '12px',
-                              color: '#f8fafc',
-                              fontSize: '12px',
+                              color: '#FFFFFF',
+                              fontSize: '13px',
+                              boxShadow: '0 8px 24px rgba(56, 189, 248, 0.28)',
                             }}
+                            itemStyle={{ color: '#7DD3FC', fontWeight: 700 }}
+                            labelStyle={{ color: '#FFFFFF', fontWeight: 700 }}
                             formatter={(value: number) => [Number(value).toFixed(3), 'الشدة النسبية']}
                             labelFormatter={(label) => `الطول الموجي: ${Math.round(Number(label))} nm`}
                           />
@@ -464,7 +576,8 @@ const BlackbodyRadiationSimulation = () => {
                               x1={380}
                               x2={750}
                               fill="url(#visibleSpectrumBand)"
-                              stroke="rgba(255,255,255,0.22)"
+                              stroke="#7DD3FC"
+                              strokeOpacity={0.55}
                               strokeDasharray="3 3"
                               ifOverflow="hidden"
                             />
@@ -474,28 +587,28 @@ const BlackbodyRadiationSimulation = () => {
                           {wienDisplacement >= 100 && wienDisplacement <= 3000 && (
                             <ReferenceLine
                               x={wienDisplacement}
-                              stroke="#facc15"
+                              stroke="#FDE047"
                               strokeWidth={2.5}
                               strokeDasharray="5 5"
                               label={{
                                 value: `الذروة ${wienDisplacement.toFixed(0)} nm`,
                                 position: 'top',
-                                fill: '#fde047',
+                                fill: '#FFFFFF',
                                 fontSize: 12,
                                 fontWeight: 700,
                               }}
                             />
                           )}
 
-                          {/* Clean anti-aliased Planck curve with gradient fill (no black SVG filter artifacts) */}
+                          {/* Clean high-contrast Planck curve with luminous cyan-emerald gradient */}
                           <Area
                             type="monotone"
                             dataKey="intensity"
-                            stroke="#34d399"
-                            strokeWidth={3}
+                            stroke="#34D399"
+                            strokeWidth={3.5}
                             fill="url(#planckCurveFill)"
                             dot={false}
-                            activeDot={{ r: 5, fill: '#34d399', stroke: '#ffffff', strokeWidth: 2 }}
+                            activeDot={{ r: 5.5, fill: '#38BDF8', stroke: '#FFFFFF', strokeWidth: 2 }}
                             isAnimationActive={false}
                             baseValue={0}
                           />
@@ -503,26 +616,49 @@ const BlackbodyRadiationSimulation = () => {
                       </ResponsiveContainer>
                     </div>
 
-                    {/* Clean Responsive Visible Spectrum Bar directly beneath chart — zero black edge blocks */}
+                    {/* High-contrast Bottom Legend & Visible Spectrum Bar (#1E293B + #38BDF8 + pure #FFFFFF text) */}
                     {showVisibleSpectrum && (
-                      <div className="rounded-xl bg-slate-900/35 border border-white/15 p-3 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200 font-medium">
-                          <span>نطاق الطيف المرئي (380 – 750 نانومتر)</span>
-                          <span className="text-amber-300 font-mono">
+                      <div
+                        data-preserve-dark
+                        className="rounded-xl p-3.5 sm:p-4 space-y-2.5"
+                        style={{
+                          background: 'linear-gradient(135deg, #1E293B 0%, #263854 100%)',
+                          border: '1.5px solid #38BDF8',
+                          boxShadow: '0 0 16px rgba(56, 189, 248, 0.2)',
+                        }}
+                      >
+                        <div
+                          className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold"
+                          style={{ color: '#FFFFFF' }}
+                        >
+                          <span style={{ color: '#FFFFFF' }}>نطاق الطيف المرئي (380 – 750 نانومتر)</span>
+                          <span
+                            className="font-mono font-bold px-2.5 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: 'rgba(56, 189, 248, 0.22)',
+                              border: '1px solid #38BDF8',
+                              color: '#FFFFFF',
+                            }}
+                          >
                             ذروة فين: {wienDisplacement.toFixed(1)} nm ({getColorFromWavelength(wienDisplacement)})
                           </span>
                         </div>
                         <div
-                          className="h-4 sm:h-5 w-full rounded-full border border-white/25 overflow-hidden shadow-inner"
+                          className="h-4 sm:h-5 w-full rounded-full overflow-hidden"
                           style={{
+                            border: '1.5px solid #38BDF8',
+                            boxShadow: '0 0 12px rgba(56, 189, 248, 0.28)',
                             background:
-                              'linear-gradient(90deg, #6d28d9 0%, #4f46e5 14%, #2563eb 28%, #06b6d4 42%, #22c55e 56%, #eab308 72%, #f97316 86%, #ef4444 100%)',
+                              'linear-gradient(90deg, #7C3AED 0%, #4F46E5 14%, #2563EB 28%, #06B6D4 42%, #22C55E 56%, #EAB308 72%, #F97316 86%, #EF4444 100%)',
                           }}
                         />
-                        <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 px-0.5">
-                          <span>380 nm (بنفسجي)</span>
-                          <span className="hidden sm:inline">550 nm (أخضر)</span>
-                          <span>750 nm (أحمر)</span>
+                        <div
+                          className="flex items-center justify-between text-xs font-mono font-semibold px-0.5"
+                          style={{ color: '#FFFFFF' }}
+                        >
+                          <span style={{ color: '#FFFFFF' }}>380 nm (بنفسجي)</span>
+                          <span className="hidden sm:inline" style={{ color: '#7DD3FC' }}>550 nm (أخضر)</span>
+                          <span style={{ color: '#FFFFFF' }}>750 nm (أحمر)</span>
                         </div>
                       </div>
                     )}
@@ -530,17 +666,44 @@ const BlackbodyRadiationSimulation = () => {
                 </Card>
 
                 {/* Physics Information */}
-                <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+                <Card
+                  data-preserve-dark
+                  className="backdrop-blur-md"
+                  style={{
+                    background: 'linear-gradient(135deg, #1E293B 0%, #263854 100%)',
+                    border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                    boxShadow: '0 0 16px rgba(56, 189, 248, 0.14)',
+                    color: '#FFFFFF',
+                  }}
+                >
                   <CardContent className="p-4">
-                    <h3 className="text-lg font-bold text-blue-300 mb-3">معلومات فيزيائية مهمة</h3>
+                    <h3 className="text-lg font-bold mb-3" style={{ color: '#38BDF8' }}>
+                      معلومات فيزيائية مهمة
+                    </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                      <div className="space-y-2">
-                        <h4 className="font-bold text-white">قانون بلانك:</h4>
-                        <p className="text-gray-300">I(λ,T) = (2hc²/λ⁵) × 1/(e^(hc/λkT) - 1)</p>
+                      <div
+                        className="space-y-1.5 p-3 rounded-lg"
+                        style={{
+                          backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                          border: '1px solid rgba(56, 189, 248, 0.35)',
+                        }}
+                      >
+                        <h4 className="font-bold" style={{ color: '#FFFFFF' }}>قانون بلانك:</h4>
+                        <p className="font-mono" style={{ color: '#E0F2FE' }}>
+                          I(λ,T) = (2hc²/λ⁵) × 1/(e^(hc/λkT) - 1)
+                        </p>
                       </div>
-                      <div className="space-y-2">
-                        <h4 className="font-bold text-white">قانون فين:</h4>
-                        <p className="text-gray-300">λmax = 2.898×10⁻³ / T</p>
+                      <div
+                        className="space-y-1.5 p-3 rounded-lg"
+                        style={{
+                          backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                          border: '1px solid rgba(56, 189, 248, 0.35)',
+                        }}
+                      >
+                        <h4 className="font-bold" style={{ color: '#FFFFFF' }}>قانون فين:</h4>
+                        <p className="font-mono" style={{ color: '#E0F2FE' }}>
+                          λmax = 2.898×10⁻³ / T
+                        </p>
                       </div>
                     </div>
                   </CardContent>
@@ -553,20 +716,32 @@ const BlackbodyRadiationSimulation = () => {
           <TabsContent value="calculations" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Wavelength Calculations */}
-              <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <Card
+                data-preserve-dark
+                className="backdrop-blur-md"
+                style={{
+                  background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                  border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                  color: '#FFFFFF',
+                }}
+              >
                 <CardHeader>
-                  <CardTitle className="text-blue-300">حسابات الطول الموجي</CardTitle>
+                  <CardTitle style={{ color: '#7DD3FC' }}>حسابات الطول الموجي</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="wavelength">طول الموجة (نانومتر)</Label>
+                    <Label htmlFor="wavelength" style={{ color: '#FFFFFF' }}>طول الموجة (نانومتر)</Label>
                     <Input
                       id="wavelength"
                       type="number"
                       value={wavelengthInput}
                       onChange={(e) => setWavelengthInput(e.target.value)}
                       placeholder="أدخل طول الموجة..."
-                      className="bg-white/10 border-gray-600"
+                      style={{
+                        backgroundColor: '#1E293B',
+                        borderColor: '#38BDF8',
+                        color: '#FFFFFF',
+                      }}
                     />
                   </div>
                   
@@ -578,33 +753,58 @@ const BlackbodyRadiationSimulation = () => {
                         setEnergyInput(calculateEnergy(wavelength).toFixed(4));
                       }
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 w-full"
+                    className="w-full font-bold"
+                    style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: '1px solid #38BDF8' }}
                   >
                     حساب التردد والطاقة
                   </Button>
                   
-                  <div className="grid grid-cols-2 gap-4 bg-gradient-to-br from-blue-900/30 to-purple-900/30 p-4 rounded-lg">
+                  <div
+                    className="grid grid-cols-2 gap-4 p-4 rounded-xl"
+                    style={{
+                      backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                    }}
+                  >
                     <div>
-                      <Label>التردد (تيراهرتز)</Label>
-                      <div className="text-white font-mono text-lg bg-black/30 p-2 rounded mt-1 text-center">
+                      <Label style={{ color: '#E2E8F0' }}>التردد (تيراهرتز)</Label>
+                      <div
+                        className="font-mono text-lg p-2 rounded-lg mt-1 text-center font-bold"
+                        style={{
+                          backgroundColor: '#1E293B',
+                          border: '1px solid #38BDF8',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {frequencyInput || '—'}
                       </div>
                     </div>
                     <div>
-                      <Label>الطاقة (إلكترون فولت)</Label>
-                      <div className="text-white font-mono text-lg bg-black/30 p-2 rounded mt-1 text-center">
+                      <Label style={{ color: '#E2E8F0' }}>الطاقة (إلكترون فولت)</Label>
+                      <div
+                        className="font-mono text-lg p-2 rounded-lg mt-1 text-center font-bold"
+                        style={{
+                          backgroundColor: '#1E293B',
+                          border: '1px solid #38BDF8',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {energyInput || '—'}
                       </div>
                     </div>
                     
                     {wavelengthInput && !isNaN(parseFloat(wavelengthInput)) && (
                       <div className="col-span-2">
-                        <Label>اللون المقابل</Label>
-                        <div 
-                          className="text-white font-mono text-lg bg-black/30 p-2 rounded mt-1 text-center"
+                        <Label style={{ color: '#E2E8F0' }}>اللون المقابل</Label>
+                        <div
+                          className="font-mono text-lg p-2 rounded-lg mt-1 text-center font-bold"
                           style={{
-                            backgroundColor: parseFloat(wavelengthInput) >= 380 && parseFloat(wavelengthInput) <= 750 ? 
-                              getWavelengthColor(parseFloat(wavelengthInput)) : 'transparent'
+                            backgroundColor:
+                              parseFloat(wavelengthInput) >= 380 && parseFloat(wavelengthInput) <= 750
+                                ? getWavelengthColor(parseFloat(wavelengthInput))
+                                : '#1E293B',
+                            border: '1px solid #38BDF8',
+                            color: '#FFFFFF',
                           }}
                         >
                           {getColorFromWavelength(parseFloat(wavelengthInput))}
@@ -616,20 +816,32 @@ const BlackbodyRadiationSimulation = () => {
               </Card>
 
               {/* Energy Level Calculations */}
-              <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <Card
+                data-preserve-dark
+                className="backdrop-blur-md"
+                style={{
+                  background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                  border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                  color: '#FFFFFF',
+                }}
+              >
                 <CardHeader>
-                  <CardTitle className="text-green-300">حسابات مستويات الطاقة</CardTitle>
+                  <CardTitle style={{ color: '#6EE7B7' }}>حسابات مستويات الطاقة</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="level">رقم المستوى الطاقي (n)</Label>
+                    <Label htmlFor="level" style={{ color: '#FFFFFF' }}>رقم المستوى الطاقي (n)</Label>
                     <Input
                       id="level"
                       type="number"
                       value={levelInput}
                       onChange={(e) => setLevelInput(e.target.value)}
                       placeholder="أدخل رقم المستوى..."
-                      className="bg-white/10 border-gray-600"
+                      style={{
+                        backgroundColor: '#1E293B',
+                        borderColor: '#38BDF8',
+                        color: '#FFFFFF',
+                      }}
                       min="1"
                       max="10"
                     />
@@ -639,23 +851,44 @@ const BlackbodyRadiationSimulation = () => {
                     onClick={() => {
                       // Just for showing
                     }}
-                    className="bg-green-600 hover:bg-green-700 w-full"
+                    className="w-full font-bold"
+                    style={{ backgroundColor: '#059669', color: '#FFFFFF', border: '1px solid #34D399' }}
                   >
                     حساب طاقة المستوى
                   </Button>
                   
-                  <div className="space-y-4 bg-gradient-to-br from-green-900/30 to-blue-900/30 p-4 rounded-lg">
+                  <div
+                    className="space-y-4 p-4 rounded-xl"
+                    style={{
+                      backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                    }}
+                  >
                     <div>
-                      <Label>طاقة المستوى (إلكترون فولت)</Label>
-                      <div className="text-white font-mono text-lg bg-black/30 p-2 rounded mt-1 text-center">
+                      <Label style={{ color: '#E2E8F0' }}>طاقة المستوى (إلكترون فولت)</Label>
+                      <div
+                        className="font-mono text-lg p-2 rounded-lg mt-1 text-center font-bold"
+                        style={{
+                          backgroundColor: '#1E293B',
+                          border: '1px solid #38BDF8',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {levelInput && !isNaN(parseInt(levelInput)) ? 
                           (-13.6 / Math.pow(parseInt(levelInput), 2)).toFixed(3) : '—'}
                       </div>
                     </div>
                     
                     <div>
-                      <Label>الطول الموجي للانتقال إلى المستوى n=1 (نانومتر)</Label>
-                      <div className="text-white font-mono text-lg bg-black/30 p-2 rounded mt-1 text-center">
+                      <Label style={{ color: '#E2E8F0' }}>الطول الموجي للانتقال إلى المستوى n=1 (نانومتر)</Label>
+                      <div
+                        className="font-mono text-lg p-2 rounded-lg mt-1 text-center font-bold"
+                        style={{
+                          backgroundColor: '#1E293B',
+                          border: '1px solid #38BDF8',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {levelInput && !isNaN(parseInt(levelInput)) && parseInt(levelInput) > 1 ? 
                           (91.2 / (1 - 1 / Math.pow(parseInt(levelInput), 2))).toFixed(1) : '—'}
                       </div>
@@ -665,34 +898,60 @@ const BlackbodyRadiationSimulation = () => {
               </Card>
 
               {/* Applications */}
-              <Card className="bg-white/10 backdrop-blur-sm border-white/20 lg:col-span-2">
+              <Card
+                data-preserve-dark
+                className="backdrop-blur-md lg:col-span-2"
+                style={{
+                  background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                  border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                  color: '#FFFFFF',
+                }}
+              >
                 <CardHeader>
-                  <CardTitle className="text-purple-300">تطبيقات إشعاع الجسم الأسود</CardTitle>
+                  <CardTitle style={{ color: '#7DD3FC' }}>تطبيقات إشعاع الجسم الأسود</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-gradient-to-br from-purple-900/30 to-blue-900/30 p-4 rounded-lg">
-                      <h4 className="text-white font-bold mb-2 flex items-center">
+                    <div
+                      className="p-4 rounded-xl"
+                      style={{
+                        backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                      }}
+                    >
+                      <h4 className="font-bold mb-2 flex items-center" style={{ color: '#FFFFFF' }}>
                         <Star className="w-5 h-5 mr-2 text-yellow-300" />
                         الفلك والنجوم
                       </h4>
-                      <p className="text-gray-300 text-sm">يستخدم لتحديد درجة حرارة النجوم وتصنيفها بناءً على لون وشدة الإشعاع.</p>
+                      <p className="text-sm" style={{ color: '#E2E8F0' }}>يستخدم لتحديد درجة حرارة النجوم وتصنيفها بناءً على لون وشدة الإشعاع.</p>
                     </div>
                     
-                    <div className="bg-gradient-to-br from-blue-900/30 to-green-900/30 p-4 rounded-lg">
-                      <h4 className="text-white font-bold mb-2 flex items-center">
+                    <div
+                      className="p-4 rounded-xl"
+                      style={{
+                        backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                      }}
+                    >
+                      <h4 className="font-bold mb-2 flex items-center" style={{ color: '#FFFFFF' }}>
                         <Thermometer className="w-5 h-5 mr-2 text-red-300" />
                         قياس درجات الحرارة
                       </h4>
-                      <p className="text-gray-300 text-sm">موازين حرارة بالأشعة تحت الحمراء تعتمد على مبادئ إشعاع الجسم الأسود.</p>
+                      <p className="text-sm" style={{ color: '#E2E8F0' }}>موازين حرارة بالأشعة تحت الحمراء تعتمد على مبادئ إشعاع الجسم الأسود.</p>
                     </div>
                     
-                    <div className="bg-gradient-to-br from-green-900/30 to-yellow-900/30 p-4 rounded-lg">
-                      <h4 className="text-white font-bold mb-2 flex items-center">
+                    <div
+                      className="p-4 rounded-xl"
+                      style={{
+                        backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                      }}
+                    >
+                      <h4 className="font-bold mb-2 flex items-center" style={{ color: '#FFFFFF' }}>
                         <Lightbulb className="w-5 h-5 mr-2 text-yellow-300" />
                         الإضاءة والتصوير
                       </h4>
-                      <p className="text-gray-300 text-sm">تصميم مصادر الإضاءة والكاميرات الحرارية يعتمد على فهم خصائص إشعاع الجسم الأسود.</p>
+                      <p className="text-sm" style={{ color: '#E2E8F0' }}>تصميم مصادر الإضاءة والكاميرات الحرارية يعتمد على فهم خصائص إشعاع الجسم الأسود.</p>
                     </div>
                   </div>
                 </CardContent>
@@ -702,16 +961,30 @@ const BlackbodyRadiationSimulation = () => {
 
           {/* Assistant Tab */}
           <TabsContent value="assistant" className="space-y-6">
-            <Card className="bg-purple-900/30 backdrop-blur-sm border-purple-500/50">
+            <Card
+              data-preserve-dark
+              className="backdrop-blur-md"
+              style={{
+                background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+                border: '1.5px solid #38BDF8',
+                color: '#FFFFFF',
+              }}
+            >
               <CardHeader>
-                <CardTitle className="text-purple-300 flex items-center">
-                  <MessageCircle className="w-5 h-5 mr-2" />
+                <CardTitle className="flex items-center" style={{ color: '#7DD3FC' }}>
+                  <MessageCircle className="w-5 h-5 mr-2" style={{ color: '#38BDF8' }} />
                   المساعد الذكي للفيزياء
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-gradient-to-br from-blue-900/30 to-purple-900/30 p-4 rounded-lg">
-                  <p className="text-white">
+                <div
+                  className="p-4 rounded-xl"
+                  style={{
+                    backgroundColor: 'rgba(30, 58, 95, 0.55)',
+                    border: '1px solid rgba(56, 189, 248, 0.35)',
+                  }}
+                >
+                  <p style={{ color: '#FFFFFF' }}>
                     اسأل أي سؤال عن إشعاع الجسم الأسود، قانون بلانك، قانون فين، أو أي مفهوم فيزيائي متعلق بالإشعاع الحراري والكهرومغناطيسي.
                   </p>
                 </div>
@@ -721,7 +994,12 @@ const BlackbodyRadiationSimulation = () => {
                     value={assistantQuery}
                     onChange={(e) => setAssistantQuery(e.target.value)}
                     placeholder="اسأل عن إشعاع الجسم الأسود..."
-                    className="flex-1 bg-purple-800/50 border-purple-500/50"
+                    className="flex-1"
+                    style={{
+                      backgroundColor: '#1E293B',
+                      borderColor: '#38BDF8',
+                      color: '#FFFFFF',
+                    }}
                     onKeyPress={(e) => {
                       if (e.key === 'Enter' && assistantQuery.trim()) {
                         queryGeminiAPI(assistantQuery);
@@ -731,15 +1009,22 @@ const BlackbodyRadiationSimulation = () => {
                   <Button
                     onClick={() => assistantQuery.trim() && queryGeminiAPI(assistantQuery)}
                     disabled={isLoadingResponse || !assistantQuery.trim()}
-                    className="bg-purple-600 hover:bg-purple-700"
+                    className="font-bold"
+                    style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: '1px solid #38BDF8' }}
                   >
                     {isLoadingResponse ? '...' : 'سؤال'}
                   </Button>
                 </div>
                 
                 {assistantResponse && (
-                  <div className="bg-purple-800/30 p-5 rounded-lg max-h-96 overflow-y-auto">
-                    <p className="text-white leading-relaxed whitespace-pre-wrap">
+                  <div
+                    className="p-5 rounded-xl max-h-96 overflow-y-auto"
+                    style={{
+                      backgroundColor: 'rgba(30, 58, 95, 0.6)',
+                      border: '1px solid rgba(56, 189, 248, 0.4)',
+                    }}
+                  >
+                    <p className="leading-relaxed whitespace-pre-wrap" style={{ color: '#FFFFFF' }}>
                       {assistantResponse}
                     </p>
                   </div>
@@ -758,7 +1043,12 @@ const BlackbodyRadiationSimulation = () => {
                       <Button
                         key={index}
                         variant="outline"
-                        className="text-xs justify-start text-left bg-purple-900/30 border-purple-500/50 hover:bg-purple-800/50"
+                        className="text-xs justify-start text-left"
+                        style={{
+                          backgroundColor: 'rgba(30, 58, 95, 0.5)',
+                          borderColor: 'rgba(56, 189, 248, 0.45)',
+                          color: '#FFFFFF',
+                        }}
                         onClick={() => {
                           setAssistantQuery(question);
                           queryGeminiAPI(question);
@@ -792,12 +1082,16 @@ const BlackbodyRadiationSimulation = () => {
           whileTap={{ scale: 0.95 }}
         >
           <motion.div
-            className="w-12 h-12 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center shadow-lg border-2 border-white/30"
+            className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg"
+            style={{
+              background: 'linear-gradient(135deg, #0284C7 0%, #7C3AED 100%)',
+              border: '2px solid #38BDF8',
+            }}
             onClick={() => setShowAssistant(true)}
-            animate={{ boxShadow: ['0 0 0 rgba(139, 92, 246, 0.5)', '0 0 20px rgba(139, 92, 246, 0.8)', '0 0 0 rgba(139, 92, 246, 0.5)'] }}
+            animate={{ boxShadow: ['0 0 0 rgba(56, 189, 248, 0.45)', '0 0 20px rgba(56, 189, 248, 0.85)', '0 0 0 rgba(56, 189, 248, 0.45)'] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            <MessageCircle className="w-6 h-6 text-white" />
+            <MessageCircle className="w-6 h-6" style={{ color: '#FFFFFF' }} />
           </motion.div>
         </motion.div>
       )}
@@ -817,20 +1111,29 @@ const BlackbodyRadiationSimulation = () => {
           className="w-96 max-w-[90vw]"
           whileDrag={{ scale: 1.05 }}
         >
-          <Card className="bg-purple-900/95 backdrop-blur-sm border-purple-500/50 shadow-2xl">
+          <Card
+            data-preserve-dark
+            className="backdrop-blur-md shadow-2xl"
+            style={{
+              background: 'linear-gradient(180deg, #1E293B 0%, #24344D 100%)',
+              border: '1.5px solid #38BDF8',
+              color: '#FFFFFF',
+            }}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-purple-300 flex items-center text-sm">
-                  <MessageCircle className="w-4 h-4 mr-2" />
+                <CardTitle className="flex items-center text-sm" style={{ color: '#7DD3FC' }}>
+                  <MessageCircle className="w-4 h-4 mr-2" style={{ color: '#38BDF8' }} />
                   المساعد الذكي للفيزياء
                 </CardTitle>
                 <div className="flex items-center gap-2">
-                  <Move className="w-4 h-4 text-gray-400 cursor-move" />
+                  <Move className="w-4 h-4 cursor-move" style={{ color: '#CBD5E1' }} />
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowAssistant(false)}
-                    className="text-gray-400 hover:text-white p-1"
+                    className="p-1"
+                    style={{ color: '#E2E8F0' }}
                   >
                     <X className="w-4 h-4" />
                   </Button>
@@ -843,7 +1146,12 @@ const BlackbodyRadiationSimulation = () => {
                   value={assistantQuery}
                   onChange={(e) => setAssistantQuery(e.target.value)}
                   placeholder="اسأل عن إشعاع الجسم الأسود..."
-                  className="flex-1 bg-purple-800/50 border-purple-500/50"
+                  className="flex-1"
+                  style={{
+                    backgroundColor: '#1E293B',
+                    borderColor: '#38BDF8',
+                    color: '#FFFFFF',
+                  }}
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && assistantQuery.trim()) {
                       queryGeminiAPI(assistantQuery);
@@ -854,22 +1162,28 @@ const BlackbodyRadiationSimulation = () => {
                   onClick={() => assistantQuery.trim() && queryGeminiAPI(assistantQuery)}
                   disabled={isLoadingResponse || !assistantQuery.trim()}
                   size="sm"
-                  className="bg-purple-600 hover:bg-purple-700"
+                  style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: '1px solid #38BDF8' }}
                 >
                   {isLoadingResponse ? '...' : 'سؤال'}
                 </Button>
               </div>
               
               {assistantResponse && (
-                <div className="bg-purple-800/30 p-3 rounded-lg max-h-64 overflow-y-auto">
-                  <p className="text-white text-sm leading-relaxed whitespace-pre-wrap">
+                <div
+                  className="p-3 rounded-lg max-h-64 overflow-y-auto"
+                  style={{
+                    backgroundColor: 'rgba(30, 58, 95, 0.55)',
+                    border: '1px solid rgba(56, 189, 248, 0.4)',
+                  }}
+                >
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: '#FFFFFF' }}>
                     {assistantResponse}
                   </p>
                 </div>
               )}
               
               {!assistantResponse && !isLoadingResponse && (
-                <div className="text-center text-purple-300 text-sm">
+                <div className="text-center text-sm" style={{ color: '#CBD5E1' }}>
                   مرحباً! اسألني أي سؤال عن إشعاع الجسم الأسود والفيزياء
                 </div>
               )}

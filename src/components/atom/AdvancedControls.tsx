@@ -62,30 +62,45 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
   };
 
   return (
-    <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+    <Card
+      data-preserve-dark
+      className="backdrop-blur-md"
+      style={{
+        background: 'linear-gradient(180deg, #1E293B 0%, #1E293B 100%)',
+        border: '1.5px solid rgba(56, 189, 248, 0.45)',
+        color: '#FFFFFF',
+      }}
+    >
       <CardHeader>
-        <CardTitle className="text-cyan-300 flex items-center">
-          <Zap className="w-5 h-5 mr-2" />
+        <CardTitle className="flex items-center" style={{ color: '#67E8F9' }}>
+          <Zap className="w-5 h-5 mr-2" style={{ color: '#38BDF8' }} />
           التحكم المتقدم
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         
         {/* حالة التوزيع */}
-        <div className="flex items-center justify-between p-3 bg-gray-900/30 rounded-lg">
-          <span className="text-sm text-gray-300">حالة التوزيع:</span>
-          <Badge 
+        <div
+          className="flex items-center justify-between p-3 rounded-lg"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', border: '1px solid rgba(148, 163, 184, 0.3)' }}
+        >
+          <span className="text-sm font-medium" style={{ color: '#E2E8F0' }}>حالة التوزيع:</span>
+          <Badge
             variant={atomData.isValid ? "default" : "destructive"}
-            className={atomData.isValid ? "bg-green-600" : "bg-red-600"}
+            className="border-0 font-bold"
+            style={{
+              backgroundColor: atomData.isValid ? '#16A34A' : '#DC2626',
+              color: '#FFFFFF',
+            }}
           >
             {atomData.isValid ? (
               <>
-                <CheckCircle className="w-3 h-3 mr-1" />
+                <CheckCircle className="w-3 h-3 mr-1" style={{ color: '#FFFFFF' }} />
                 صحيح
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3 h-3 mr-1" />
+                <AlertTriangle className="w-3 h-3 mr-1" style={{ color: '#FFFFFF' }} />
                 خاطئ
               </>
             )}
@@ -94,10 +109,10 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
 
         {/* التحذيرات */}
         {atomData.warnings.length > 0 && (
-          <Alert className="bg-yellow-900/30 border-yellow-500/50">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription className="text-yellow-200">
-              <div className="font-bold mb-1">تحذيرات:</div>
+          <Alert style={{ backgroundColor: 'rgba(133, 77, 14, 0.35)', border: '1px solid #FACC15' }}>
+            <AlertTriangle className="h-4 w-4" style={{ color: '#FACC15' }} />
+            <AlertDescription style={{ color: '#FEF08A' }}>
+              <div className="font-bold mb-1" style={{ color: '#FACC15' }}>تحذيرات:</div>
               <ul className="text-xs space-y-1">
                 {atomData.warnings.map((warning, index) => (
                   <li key={index}>• {warning}</li>
@@ -113,10 +128,15 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
             <Button
               onClick={handleAutoDistribute}
               disabled={atomData.protons === 0}
-              className="w-full bg-green-600 hover:bg-green-700 text-white"
+              className="w-full font-bold transition-all hover:brightness-110 disabled:opacity-50"
+              style={{
+                backgroundColor: '#16A34A',
+                color: '#FFFFFF',
+                border: '1.5px solid #86EFAC',
+              }}
             >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              توزيع تلقائي للعنصر ({atomData.symbol})
+              <RefreshCw className="w-4 h-4 mr-2" style={{ color: '#FFFFFF' }} />
+              <span style={{ color: '#FFFFFF' }}>توزيع تلقائي للعنصر ({atomData.symbol})</span>
             </Button>
           </motion.div>
 
@@ -124,45 +144,56 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
             <Button
               onClick={handleRedistributeElectrons}
               disabled={atomData.electrons === 0}
-              variant="outline"
-              className="w-full bg-blue-600/20 hover:bg-blue-600/30 border-blue-500/50"
+              className="w-full font-bold transition-all hover:brightness-115 disabled:opacity-50"
+              style={{
+                backgroundColor: '#1D4ED8',
+                color: '#FFFFFF',
+                border: '1.5px solid #93C5FD',
+              }}
             >
-              <Zap className="w-4 h-4 mr-2" />
-              إعادة توزيع الإلكترونات فقط
+              <Zap className="w-4 h-4 mr-2" style={{ color: '#FFFFFF' }} />
+              <span style={{ color: '#FFFFFF' }}>إعادة توزيع الإلكترونات فقط</span>
             </Button>
           </motion.div>
         </div>
 
         {/* معلومات سريعة */}
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="bg-red-900/30 p-2 rounded border border-red-500/30">
-            <div className="text-red-300 font-bold">البروتونات</div>
-            <div className="text-white">{atomData.protons}</div>
+          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(127, 29, 29, 0.35)', border: '1px solid rgba(248, 113, 113, 0.45)' }}>
+            <div className="font-bold" style={{ color: '#FECACA' }}>البروتونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.protons}</div>
           </div>
-          <div className="bg-gray-900/30 p-2 rounded border border-gray-500/30">
-            <div className="text-gray-300 font-bold">النيوترونات</div>
-            <div className="text-white">{atomData.neutrons}</div>
+          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(51, 65, 85, 0.5)', border: '1px solid rgba(148, 163, 184, 0.45)' }}>
+            <div className="font-bold" style={{ color: '#E2E8F0' }}>النيوترونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.neutrons}</div>
           </div>
-          <div className="bg-blue-900/30 p-2 rounded border border-blue-500/30">
-            <div className="text-blue-300 font-bold">الإلكترونات</div>
-            <div className="text-white">{atomData.electrons}</div>
+          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(30, 58, 138, 0.45)', border: '1px solid rgba(96, 165, 250, 0.5)' }}>
+            <div className="font-bold" style={{ color: '#BFDBFE' }}>الإلكترونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.electrons}</div>
           </div>
-          <div className={`p-2 rounded border ${
-            atomData.charge === 0 ? 'bg-green-900/30 border-green-500/30' : 'bg-red-900/30 border-red-500/30'
-          }`}>
-            <div className={`font-bold ${atomData.charge === 0 ? 'text-green-300' : 'text-red-300'}`}>
+          <div
+            className="p-2.5 rounded-lg"
+            style={{
+              backgroundColor: atomData.charge === 0 ? 'rgba(20, 83, 45, 0.4)' : 'rgba(127, 29, 29, 0.35)',
+              border: atomData.charge === 0 ? '1px solid rgba(74, 222, 128, 0.5)' : '1px solid rgba(248, 113, 113, 0.5)',
+            }}
+          >
+            <div className="font-bold" style={{ color: atomData.charge === 0 ? '#86EFAC' : '#FECACA' }}>
               الشحنة
             </div>
-            <div className="text-white">
+            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>
               {atomData.charge > 0 ? `+${atomData.charge}` : atomData.charge}
             </div>
           </div>
         </div>
 
         {/* نصائح */}
-        <div className="bg-purple-900/20 p-3 rounded-lg border border-purple-500/30">
-          <div className="text-purple-300 font-bold text-xs mb-2">💡 نصائح:</div>
-          <ul className="text-xs text-purple-200 space-y-1">
+        <div
+          className="p-3 rounded-lg"
+          style={{ backgroundColor: 'rgba(88, 28, 135, 0.32)', border: '1px solid rgba(192, 132, 252, 0.45)' }}
+        >
+          <div className="font-bold text-xs mb-2" style={{ color: '#E9D5FF' }}>💡 نصائح:</div>
+          <ul className="text-xs space-y-1" style={{ color: '#F3E8FF' }}>
             <li>• المستوى الأول يتسع لـ 2 إلكترون</li>
             <li>• المستوى الثاني يتسع لـ 8 إلكترونات</li>
             <li>• المستوى الثالث يتسع لـ 18 إلكترون</li>

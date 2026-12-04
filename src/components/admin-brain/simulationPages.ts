@@ -71,4 +71,5 @@ export const SIMULATION_PAGES: { title: string; path: string }[] = [
   { title: 'تجربة: النقل عبر الغشاء (Membrane Transport)', path: '/simulation/membrane-transport' },
   { title: 'تجربة: نماذج ذرة الهيدروجين (Models Of Hydrogen Atom)', path: '/simulation/models-of-the-hydrogen-atom' },
   { title: 'تجربة: نماذج ذرة الهيدروجين (Models Of Hydrogen Atom)', path: '/simulation/hydrogen-atom-models' },
+  { title: 'تجربة: فيزياء الليزر والتجويف الرنيني (Laser Physics 3D)', path: '/simulation/laser-physics' },
 ];

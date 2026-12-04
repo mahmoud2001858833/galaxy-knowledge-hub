@@ -160,6 +160,7 @@ const XRayDiffractionSimulation = wrap(lazy(() => import("./pages/XRayDiffractio
 const AerodynamicsWindTunnelSimulation = wrap(lazy(() => import("./pages/AerodynamicsWindTunnelSimulation")));
 const SuperconductivitySimulation = wrap(lazy(() => import("./pages/SuperconductivitySimulation")));
 const OrbitalMechanicsSimulation = wrap(lazy(() => import("./pages/OrbitalMechanicsSimulation")));
+const LaserPhysicsSimulation = wrap(lazy(() => import("./pages/LaserPhysicsSimulation")));
 const QuantumWaveInterferenceSimulation = wrap(lazy(() => import("./pages/QuantumWaveInterferenceSimulation")));
 const EnergySkateParkSimulation = wrap(lazy(() => import("./pages/EnergySkateParkSimulation")));
 const CircuitConstructionKitDcSimulation = wrap(lazy(() => import("./pages/CircuitConstructionKitDcSimulation")));
@@ -1073,6 +1074,10 @@ const router = createBrowserRouter([
       {
         path: 'orbital-mechanics',
         element: <PublicRoute><OrbitalMechanicsSimulation /></PublicRoute>,
+      },
+      {
+        path: 'simulation/laser-physics',
+        element: <PublicRoute><LaserPhysicsSimulation /></PublicRoute>,
       },
       {
         path: 'simulation/quantum-wave-interference',

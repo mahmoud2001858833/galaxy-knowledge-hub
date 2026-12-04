@@ -451,6 +451,15 @@ const ScientificSimulations = () => {
       color: 'from-sky-500 via-amber-500 to-indigo-600',
       route: '/simulation/orbital-mechanics',
       features: ['مناورة هوهمان Δv', 'معادلة فيس-فيفا', 'مدارات LEO إلى GEO', 'حساب زمن الرحلة']
+    },
+    {
+      id: 'laser-physics',
+      title: 'فيزياء الليزر والتجويف الرنيني 3D Pro',
+      description: 'محاكاة ثلاثية الأبعاد للانبعاث المستحث، معكوس التعداد، والتضخيم داخل التجويف البصري',
+      icon: <Zap className="w-12 h-12" />,
+      color: 'from-rose-500 via-emerald-500 to-cyan-500',
+      route: '/simulation/laser-physics',
+      features: ['تجويف رنيني ثلاثي الأبعاد', 'مخطط مستويات الطاقة الكمية', 'أوساط الياقوت وHe-Ne وNd:YAG', 'اختبار معرفي متجدد']
     }
   ];
 

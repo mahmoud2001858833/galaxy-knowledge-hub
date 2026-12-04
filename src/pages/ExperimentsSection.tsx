@@ -1349,6 +1349,22 @@ const ExperimentsSection = () => {
       concept: 'الاحتمالات ومبرهنة النهاية المركزية',
       badge: 'ذروة العلم المطورة'
     },
+    { 
+      id: 'laser-physics', 
+      title: 'فيزياء الليزر والتجويف الرنيني 3D', 
+      description: 'محاكاة تفاعلية للانبعاث المستحث، معكوس التعداد الذري، وعتبة التضخيم الليزري في الياقوت والهيليوم-نيون وNd:YAG', 
+      icon: <Zap className="w-6 h-6" />, 
+      color: 'from-rose-500 to-cyan-500', 
+      route: '/simulation/laser-physics', 
+      features: ['تجويف رنيني 3D تفاعلي', 'مخطط مستويات الطاقة الكمية', 'عتبة التضخيم وقدرة الشعاع'], 
+      category: 'physics',
+      grade: 'التوجيهي (12)',
+      gradeId: 'grade-12',
+      difficulty: 'متقدم',
+      duration: '20 دقيقة',
+      concept: 'الانبعاث المستحث ومعكوس التعداد',
+      badge: 'جديد 3D Pro'
+    },
   ];
 
   // Filtering & Sorting

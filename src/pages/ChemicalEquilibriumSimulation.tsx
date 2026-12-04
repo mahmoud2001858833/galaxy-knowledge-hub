@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
-  ArrowLeft, Beaker, Play, Pause, RotateCcw, Award, CheckCircle2, HelpCircle, 
+  ArrowLeft, Beaker, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
   Activity, BookOpen, Layers, Gauge, Thermometer,
-  Volume2, VolumeX, Download, Maximize2, Minimize2, Lightbulb, Target, CheckSquare 
+  Volume2, VolumeX, Download, Maximize2, Minimize2, Lightbulb, Target, CheckSquare, RefreshCw 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,197 @@ import { CyberLabHUD } from '@/components/simulations/CyberLabHUD';
 import { LiveAILabCoPilot } from '@/components/simulations/LiveAILabCoPilot';
 import { CinematicCameraController, CameraPreset } from '@/components/simulations/CinematicCameraController';
 import { LabChallengeEngine } from '@/components/simulations/LabChallengeEngine';
+
+interface EquilibriumQuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+const EQUILIBRIUM_QUIZ_BANK: EquilibriumQuizQuestion[] = [
+  {
+    id: 1,
+    question: 'في تفاعل تكوين الأمونيا الطارد للحرارة (N₂ + 3H₂ ⇌ 2NH₃ ، ΔH = -92.4 kJ)، ما هي الظروف التي تزيد من إنتاج غاز الأمونيا عند الاتزان؟',
+    options: [
+      'زيادة الضغط وخفض درجة الحرارة.',
+      'خفض الضغط ورفع درجة الحرارة.',
+      'سحب غاز النيتروجين من وعاء التفاعل.',
+      'زيادة حجم الوعاء مع التسخين المستمر.',
+    ],
+    correctIndex: 0,
+    explanation: 'عدد مولات الغاز الناتج (2 مول) أقل من المتفاعل (4 مول)، لذا زيادة الضغط تزيح الاتزان طردياً، ولأن التفاعل طارد للحرارة فخفض الحرارة يزيحه نحو تكوين الأمونيا.',
+  },
+  {
+    id: 2,
+    question: 'ماذا يُقصد بوصول التفاعل الكيميائي المنعكس إلى حالة «الاتزان الكيميائي الديناميكي»؟',
+    options: [
+      'توقف التفاعلين الطردي والعكسي تماماً عن الحدوث.',
+      'تساوي سرعة التفاعل الطردي مع سرعة التفاعل العكسي وثبات التراكيز.',
+      'تساوي تركيز المتفاعلات مع تركيز النواتج دائماً.',
+      'استهلاك جميع المواد المتفاعلة وتحولها الكامل إلى نواتج.',
+    ],
+    correctIndex: 1,
+    explanation: 'الاتزان الديناميكي يعني استمرار التفاعلين الطردي والعكسي بالسرعة نفسها، ما يحافظ على ثبات تراكيز جميع المواد دون اشتراط تساويها.',
+  },
+  {
+    id: 3,
+    question: 'إذا كان حاصل التفاعل اللحظي Q = 0.25 وكانت قيمة ثابت الاتزان Kc = 1.80 عند درجة الحرارة نفسها، فإلى أين ينزاح التفاعل للوصول إلى الاتزان؟',
+    options: [
+      'ينزاح عكسياً نحو المتفاعلات لتقليل النواتج.',
+      'ينزاح طردياً نحو النواتج حتى ترتفع قيمة Q وتساوي Kc.',
+      'يبقى النظام ساكناً دون تغيير في التراكيز.',
+      'تتناقص قيمة ثابت الاتزان Kc تلقائياً لتصبح 0.25.',
+    ],
+    correctIndex: 1,
+    explanation: 'عندما يكون Q < Kc تكون نسبة النواتج أقل من موضع الاتزان، لذا يتجه التفاعل طردياً نحو النواتج لزيادة البسط حتى يتساوى Q مع Kc.',
+  },
+  {
+    id: 4,
+    question: 'في النظام المتزن: 2NO₂(g) [بني محمر] ⇌ N₂O₄(g) [عديم اللون] (ΔH = -57.2 kJ)، ماذا نلاحظ عند تبريد وعاء التفاعل؟',
+    options: [
+      'يصبح اللون البني أغمق لزيادة تكوّن NO₂.',
+      'يبهت اللون البني ويميل الخليط للشفافية لزيادة تكوّن N₂O₄.',
+      'لا يتأثر اللون لأن جميع المواد في الحالة الغازية.',
+      'يتوقف التفاعل ويتبخر N₂O₄ فقط.',
+    ],
+    correctIndex: 1,
+    explanation: 'لأن التفاعل طارد للحرارة، فإن التبريد يسحب حرارة فيزيح التفاعل طردياً نحو تكوين غاز N₂O₄ عديم اللون فيخف اللون البني المحمر.',
+  },
+  {
+    id: 5,
+    question: 'في تفاعل تكوين يوديد الهيدروجين: H₂(g) + I₂(g) ⇌ 2HI(g)، كيف يؤثر زيادة الضغط (تقليل حجم الوعاء) عند ثبوت درجة الحرارة؟',
+    options: [
+      'يزاح الاتزان طردياً نحو تكوين HI.',
+      'يزاح الاتزان عكسياً نحو H₂ و I₂.',
+      'لا ينزاح موضع الاتزان لأن عدد مولات الغاز متساوٍ في الطرفين (Δn = 0).',
+      'تتضاعف قيمة ثابت الاتزان Kc.',
+    ],
+    correctIndex: 2,
+    explanation: 'يوجد 2 مول غاز في المتفاعلات و2 مول غاز في النواتج (Δn = 0)، لذا فإن تغيير الضغط أو الحجم يؤثر في الطرفين بالتساوي ولا يزيح موضع الاتزان.',
+  },
+  {
+    id: 6,
+    question: 'في التفاعل الماص للحرارة: H₂(g) + I₂(g) ⇌ 2HI(g) (ΔH = +53.0 kJ)، ما أثر رفع درجة الحرارة على قيمة ثابت الاتزان Kc؟',
+    options: [
+      'تزداد قيمة Kc لأن رفع الحرارة يزيح التفاعل الماص طردياً نحو النواتج.',
+      'تقل قيمة Kc لأن التسخين يزيح التفاعل نحو المتفاعلات.',
+      'تبقى قيمة Kc ثابتة لا تتغير.',
+      'تهبط قيمة Kc إلى الصفر.',
+    ],
+    correctIndex: 0,
+    explanation: 'في التفاعلات الماصة للحرارة (ΔH > 0) تُعامل الحرارة كأنها مع المتفاعلات، فيزيح التسخينُ الاتزانَ نحو النواتج وتزداد القيمة العددية لـ Kc.',
+  },
+  {
+    id: 7,
+    question: 'ما التأثير العلمي الصحيح لإضافة عامل حفّاز (مثل الحديد في عملية هابر) إلى نظام كيميائي في حالة اتزان؟',
+    options: [
+      'يزيح الاتزان نحو النواتج ويزيد من قيمة Kc.',
+      'يزيد حصيلة النواتج النهائية فقط.',
+      'يسرّع التفاعلين الطردي والعكسي بالتساوي فيقصر زمن الوصول للاتزان دون إزاحته.',
+      'يزيد الضغط الجزئي للغازات الناتجة.',
+    ],
+    correctIndex: 2,
+    explanation: 'العامل الحفاز يخفض طاقة التنشيط للتفاعلين الطردي والعكسي بالمقدار نفسه، فلا يغيّر موضع الاتزان ولا Kc بل يسرّع الوصول إليه فقط.',
+  },
+  {
+    id: 8,
+    question: 'وفقاً لمبدأ لوشاتلييه، ماذا يحدث عند سحب غاز الأمونيا (NH₃) باستمرار من وعاء التفاعل المتزن؟',
+    options: [
+      'ينزاح التفاعل عكسياً لتعويض المتفاعلات.',
+      'ينزاح التفاعل طردياً نحو النواتج لتعويض النقص في الأمونيا.',
+      'تزداد قيمة ثابت الاتزان Kc مباشرة.',
+      'يتوقف تفاعل النيتروجين مع الهيدروجين.',
+    ],
+    correctIndex: 1,
+    explanation: 'إزالة أحد النواتج تجعل Q < Kc مؤقتاً، فيستجيب النظام بإزاحة التفاعل طردياً لإنتاج أمونيا جديدة وتعويض النقص مع بقاء Kc ثابتاً.',
+  },
+  {
+    id: 9,
+    question: 'أيّ من العوامل التالية هو العامل الوحيد القادر على تغيير القيمة العددية لثابت الاتزان (Kc) لتفاعل كيميائي معين؟',
+    options: [
+      'إضافة كمية جديدة من إحدى المواد المتفاعلة.',
+      'تغيير حجم الوعاء أو الضغط الكلي.',
+      'تغيير درجة حرارة النظام.',
+      'إضافة عامل حفاز مناسب للتفاعل.',
+    ],
+    correctIndex: 2,
+    explanation: 'تغيّر التراكيز أو الضغط أو الحفاز يعيد التفاعل لنفس نسبة Kc، بينما درجة الحرارة هي العامل الوحيد الذي يغيّر ثابت الاتزان Kc نفسه.',
+  },
+  {
+    id: 10,
+    question: 'إذا أُضيفت كمية إضافية من غاز الهيدروجين (H₂) إلى خليط متزن من (N₂ + 3H₂ ⇌ 2NH₃) عند حرارة ثابتة، فما النتيجة عند الاتزان الجديد؟',
+    options: [
+      'ينخفض تركيز النيتروجين N₂ ويزداد تركيز NH₃ مع ثبات Kc.',
+      'يزداد تركيز النيتروجين N₂ وينخفض تركيز NH₃.',
+      'تزداد قيمة ثابت الاتزان Kc بزيادة الهيدروجين.',
+      'ينزاح التفاعل عكسياً لاستهلاك الأمونيا.',
+    ],
+    correctIndex: 0,
+    explanation: 'زيادة [H₂] تزيح الاتزان طردياً لاستهلاك جزء من الهيدروجين المضاف مع النيتروجين، مما يخفض [N₂] ويرفع [NH₃] وتبقى Kc ثابتة.',
+  },
+  {
+    id: 11,
+    question: 'إذا كانت قيمة ثابت الاتزان لتفاعل ما كبيرة جداً (مثل Kc = 50 عند درجة حرارة معينة)، فعلى ماذا يدل ذلك؟',
+    options: [
+      'أن المواد المتفاعلة هي السائدة في خليط الاتزان والنواتج ضئيلة.',
+      'أن التفاعل يميل بقوة نحو تكوين النواتج ويكون تركيزها هو الغالب عند الاتزان.',
+      'أن التفاعل لا يصل إلى حالة الاتزان الديناميكي.',
+      'أن التفاعل طارد للحرارة بالضرورة.',
+    ],
+    correctIndex: 1,
+    explanation: 'بما أن Kc يساوي تراكيز النواتج مقسومة على تراكيز المتفاعلات، فإن كبر قيمة Kc (أكبر بكثير من 1) يدل على غلبة النواتج عند الاتزان.',
+  },
+  {
+    id: 12,
+    question: 'في وعاء مغلق ثابت الحجم يحتوي على غازات في حالة اتزان، ماذا يحدث لموضع الاتزان عند ضخ غاز خامل (مثل الأرجون Ar) لا يشارك في التفاعل؟',
+    options: [
+      'ينزاح الاتزان نحو الطرف ذي عدد المولات الأقل.',
+      'ينزاح الاتزان نحو الطرف ذي عدد المولات الأكبر.',
+      'لا يتأثر موضع الاتزان لأن التراكيز والضغوط الجزئية لغازات التفاعل لم تتغير.',
+      'ترتفع قيمة ثابت الاتزان Kc فوراً.',
+    ],
+    correctIndex: 2,
+    explanation: 'عند ثبوت الحجم لا يغير الغاز الخامل عدد مولات أو حجوم الغازات المتفاعلة أو الناتجة، فتظل ضغوطها الجزئية وتراكيزها ثابتة ولا ينزاح الاتزان.',
+  },
+];
+
+const QUIZ_ROUND_SIZE = 4;
+
+function selectNextQuizRound(
+  previousRoundIds: number[],
+  alreadySeenIds: number[],
+  excludedStartId: number | null,
+): { nextQuestions: EquilibriumQuizQuestion[]; nextSeenIds: number[] } {
+  const unseen = EQUILIBRIUM_QUIZ_BANK.filter((q) => !alreadySeenIds.includes(q.id));
+  if (unseen.length >= QUIZ_ROUND_SIZE) {
+    const batch = unseen.slice(0, QUIZ_ROUND_SIZE);
+    return {
+      nextQuestions: batch,
+      nextSeenIds: [...alreadySeenIds, ...batch.map((q) => q.id)],
+    };
+  }
+
+  // All questions were seen: build a fresh non-repeating round starting with an unseen/different first question
+  const pool = [...EQUILIBRIUM_QUIZ_BANK];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  // Prefer questions not in the immediately preceding round, and never repeat excludedStartId as the first question
+  const notInPrev = pool.filter((q) => !previousRoundIds.includes(q.id) && q.id !== excludedStartId);
+  const inPrevOther = pool.filter((q) => previousRoundIds.includes(q.id) && q.id !== excludedStartId);
+  const fallbackStart = pool.filter((q) => q.id === excludedStartId);
+  const ordered = [...notInPrev, ...inPrevOther, ...fallbackStart];
+  const batch = ordered.slice(0, QUIZ_ROUND_SIZE);
+
+  return {
+    nextQuestions: batch,
+    nextSeenIds: batch.map((q) => q.id),
+  };
+}
 
 interface ReactionSystem {
   id: string;
@@ -249,10 +440,19 @@ export default function ChemicalEquilibriumSimulation() {
   const [concC, setConcC] = useState<number>(1.5);
   const [historyData, setHistoryData] = useState<Array<{ time: number; reactants: number; products: number }>>([]);
 
-  // Quiz States
+  // Quiz States (12-question rotating bank, non-repeating rounds on "إعادة الأسئلة")
+  const [quizRoundQuestions, setQuizRoundQuestions] = useState<EquilibriumQuizQuestion[]>(() =>
+    EQUILIBRIUM_QUIZ_BANK.slice(0, QUIZ_ROUND_SIZE),
+  );
+  const [seenQuizIds, setSeenQuizIds] = useState<number[]>(() =>
+    EQUILIBRIUM_QUIZ_BANK.slice(0, QUIZ_ROUND_SIZE).map((q) => q.id),
+  );
+  const [quizRoundNumber, setQuizRoundNumber] = useState<number>(1);
+  const [quizQuestionIndex, setQuizQuestionIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizCompleted, setQuizCompleted] = useState<boolean>(false);
 
   const currentKc = useMemo(() => {
     const R_GAS = 8.314;
@@ -375,14 +575,42 @@ export default function ChemicalEquilibriumSimulation() {
     }
   };
 
+  const currentQuizQuestion = quizRoundQuestions[quizQuestionIndex] ?? EQUILIBRIUM_QUIZ_BANK[0];
+
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted || quizCompleted) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 0) {
+    if (selected === currentQuizQuestion.correctIndex) {
       setQuizScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleNextQuizQuestion = () => {
+    if (quizQuestionIndex < quizRoundQuestions.length - 1) {
+      setQuizQuestionIndex((prev) => prev + 1);
+      setQuizAnswer(null);
+      setQuizSubmitted(false);
+    } else {
+      setQuizCompleted(true);
+    }
+  };
+
+  const handleResetQuiz = () => {
+    const prevRoundIds = quizRoundQuestions.map((q) => q.id);
+    const currentStartId = quizRoundQuestions[quizQuestionIndex]?.id ?? quizRoundQuestions[0]?.id ?? null;
+    const { nextQuestions, nextSeenIds } = selectNextQuizRound(prevRoundIds, seenQuizIds, currentStartId);
+
+    setQuizRoundQuestions(nextQuestions);
+    setSeenQuizIds(nextSeenIds);
+    setQuizRoundNumber((prev) => prev + 1);
+    setQuizQuestionIndex(0);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    setQuizCompleted(false);
   };
 
   return (
@@ -921,60 +1149,220 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
-                  اختبار مفاهيم مبدأ لوشاتيليه
-                </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
-                </Badge>
-              </div>
-
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: في تفاعل تكوين الأمونيا الطارد للحرارة (N₂ + 3H₂ ⇌ 2NH₃ + حرارة)، ما هي الظروف التي تزيد من إنتاج غاز الأمونيا (NH₃)؟
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'زيادة الضغط وخفض درجة الحرارة.' },
-                    { id: 1, text: 'خفض الضغط ورفع درجة الحرارة.' },
-                    { id: 2, text: 'سحب غاز النيتروجين من الوعاء.' },
-                    { id: 3, text: 'زيادة حجم الوعاء مع التسخين.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 0
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+            <Card
+              data-preserve-dark
+              className="border-slate-800 p-6 space-y-6"
+              style={{ backgroundColor: 'rgba(15, 23, 42, 0.92)', color: '#F8FAFC' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold flex items-center gap-2" style={{ color: '#6EE7B7' }}>
+                    <HelpCircle className="w-5 h-5" style={{ color: '#34D399' }} />
+                    اختبار مفاهيم مبدأ لوشاتيليه والاتزان الكيميائي
+                  </h3>
+                  <p className="text-xs" style={{ color: '#94A3B8' }}>
+                    بنك الأسئلة: {EQUILIBRIUM_QUIZ_BANK.length} سؤالاً علمياً • الجولة {quizRoundNumber} •{' '}
+                    {!quizCompleted
+                      ? `السؤال ${quizQuestionIndex + 1} من ${quizRoundQuestions.length}`
+                      : 'اكتملت الجولة'}
+                  </p>
                 </div>
-
-                {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 0 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 0 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! زيادة الضغط تزيح التفاعل نحو المولات الأقل، وخفض الحرارة يزيح التفاعل الطارد للأمام.</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. لزيادة إنتاج تفاعل طارد بمولات ناتجة أقل يجب زيادة الضغط وخفض درجة الحرارة.</span>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className="font-mono font-bold"
+                    style={{
+                      color: '#6EE7B7',
+                      borderColor: 'rgba(52, 211, 153, 0.45)',
+                      backgroundColor: 'rgba(6, 78, 59, 0.35)',
+                    }}
+                  >
+                    النتيجة: {quizScore} / {quizRoundQuestions.length}
+                  </Badge>
+                  <Button
+                    size="sm"
+                    onClick={handleResetQuiz}
+                    className="gap-1.5 font-bold"
+                    style={{
+                      backgroundColor: '#0284C7',
+                      color: '#FFFFFF',
+                      border: '1px solid #38BDF8',
+                    }}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" style={{ color: '#FFFFFF' }} />
+                    إعادة الأسئلة
+                  </Button>
+                </div>
               </div>
+
+              {!quizCompleted ? (
+                <div
+                  className="p-5 rounded-xl border border-slate-800 space-y-4"
+                  style={{ backgroundColor: 'rgba(2, 6, 23, 0.78)' }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-semibold leading-relaxed" style={{ color: '#F8FAFC' }}>
+                      سؤال ({quizQuestionIndex + 1}/{quizRoundQuestions.length}): {currentQuizQuestion.question}
+                    </p>
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 font-mono text-[11px]"
+                      style={{ color: '#7DD3FC', borderColor: 'rgba(56, 189, 248, 0.4)' }}
+                    >
+                      #{currentQuizQuestion.id}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {currentQuizQuestion.options.map((optionText, optIdx) => {
+                      const isCorrectOption = optIdx === currentQuizQuestion.correctIndex;
+                      const isSelected = quizAnswer === optIdx;
+
+                      let bgColor = 'rgba(15, 23, 42, 0.85)';
+                      let borderColor = 'rgba(51, 65, 85, 0.85)';
+                      let textColor = '#E2E8F0';
+
+                      if (quizSubmitted) {
+                        if (isCorrectOption) {
+                          bgColor = 'rgba(16, 185, 129, 0.2)';
+                          borderColor = '#10B981';
+                          textColor = '#6EE7B7';
+                        } else if (isSelected) {
+                          bgColor = 'rgba(239, 68, 68, 0.2)';
+                          borderColor = '#EF4444';
+                          textColor = '#FCA5A5';
+                        } else {
+                          bgColor = 'rgba(15, 23, 42, 0.5)';
+                          textColor = '#64748B';
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={optIdx}
+                          disabled={quizSubmitted}
+                          onClick={() => handleQuizSubmit(optIdx)}
+                          className="w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-2 hover:brightness-110"
+                          style={{
+                            backgroundColor: bgColor,
+                            borderColor,
+                            color: textColor,
+                            fontWeight: quizSubmitted && isCorrectOption ? 700 : 500,
+                          }}
+                        >
+                          <span>{optionText}</span>
+                          {quizSubmitted && isCorrectOption && (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: '#34D399' }} />
+                          )}
+                          {quizSubmitted && isSelected && !isCorrectOption && (
+                            <XCircle className="w-4 h-4 shrink-0" style={{ color: '#F87171' }} />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {quizSubmitted && (
+                    <div className="space-y-3">
+                      <div
+                        className="p-3.5 rounded-xl text-xs leading-relaxed border"
+                        style={
+                          quizAnswer === currentQuizQuestion.correctIndex
+                            ? {
+                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                borderColor: 'rgba(16, 185, 129, 0.4)',
+                                color: '#A7F3D0',
+                              }
+                            : {
+                                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                borderColor: 'rgba(239, 68, 68, 0.4)',
+                                color: '#FECACA',
+                              }
+                        }
+                      >
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="w-4 h-4 shrink-0 mt-0.5"
+                            style={{
+                              color:
+                                quizAnswer === currentQuizQuestion.correctIndex ? '#34D399' : '#F87171',
+                            }}
+                          />
+                          <div>
+                            <strong className="block mb-1" style={{ color: '#FFFFFF' }}>
+                              {quizAnswer === currentQuizQuestion.correctIndex
+                                ? 'إجابة صحيحة ورائعة!'
+                                : `إجابة غير صحيحة — الإجابة الصحيحة: ${currentQuizQuestion.options[currentQuizQuestion.correctIndex]}`}
+                            </strong>
+                            <span>{currentQuizQuestion.explanation}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={handleNextQuizQuestion}
+                          className="flex-1 font-bold"
+                          style={{
+                            backgroundColor: '#059669',
+                            color: '#FFFFFF',
+                            border: '1px solid #34D399',
+                          }}
+                        >
+                          {quizQuestionIndex < quizRoundQuestions.length - 1
+                            ? 'السؤال التالي'
+                            : 'عرض نتيجة الجولة'}
+                        </Button>
+                        <Button
+                          onClick={handleResetQuiz}
+                          variant="outline"
+                          className="gap-1.5 font-semibold"
+                          style={{
+                            backgroundColor: '#1E293B',
+                            color: '#7DD3FC',
+                            border: '1px solid #38BDF8',
+                          }}
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          إعادة الأسئلة
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="p-6 rounded-xl border border-emerald-500/35 text-center space-y-4"
+                  style={{ backgroundColor: 'rgba(2, 6, 23, 0.82)' }}
+                >
+                  <Award className="w-12 h-12 mx-auto" style={{ color: '#FACC15' }} />
+                  <h4 className="text-xl font-bold" style={{ color: '#FFFFFF' }}>
+                    أتممت الجولة {quizRoundNumber} من اختبار الاتزان الكيميائي!
+                  </h4>
+                  <p className="text-sm" style={{ color: '#CBD5E1' }}>
+                    النتيجة النهائية:{' '}
+                    <span className="font-mono font-bold text-lg" style={{ color: '#34D399' }}>
+                      {quizScore} / {quizRoundQuestions.length}
+                    </span>
+                  </p>
+                  <p className="text-xs" style={{ color: '#94A3B8' }}>
+                    اضغط على زر «إعادة الأسئلة» للحصول على مجموعة أسئلة جديدة ومختلفة من بنك الـ{' '}
+                    {EQUILIBRIUM_QUIZ_BANK.length} سؤالاً.
+                  </p>
+                  <Button
+                    onClick={handleResetQuiz}
+                    className="gap-2 font-bold px-6"
+                    style={{
+                      backgroundColor: '#0284C7',
+                      color: '#FFFFFF',
+                      border: '1px solid #38BDF8',
+                    }}
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    إعادة الأسئلة (مجموعة جديدة)
+                  </Button>
+                </div>
+              )}
             </Card>
           </TabsContent>
         </Tabs>

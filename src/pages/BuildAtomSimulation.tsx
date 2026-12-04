@@ -134,41 +134,77 @@ const BuildAtomSimulation = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 text-white">
+    <div
+      data-preserve-dark
+      className="min-h-screen"
+      style={{
+        background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 48%, #312E81 100%)',
+        color: '#FFFFFF',
+      }}
+    >
       {/* الرأس */}
-      <div className="bg-gradient-to-r from-blue-800/50 to-purple-800/50 backdrop-blur-sm border-b border-blue-500/20">
+      <div
+        data-preserve-dark
+        className="backdrop-blur-md"
+        style={{
+          background: 'linear-gradient(90deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 27, 75, 0.94) 100%)',
+          borderBottom: '1.5px solid rgba(99, 102, 241, 0.4)',
+        }}
+      >
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Button
               variant="ghost"
               onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
-              className="text-white hover:bg-white/10"
+              className="font-semibold transition-all hover:brightness-115"
+              style={{
+                backgroundColor: 'rgba(30, 41, 59, 0.85)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(148, 163, 184, 0.4)',
+              }}
             >
-              <ArrowLeft className="w-5 h-5 mr-2" />
-              {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة للمحاكاة'}
+              <ArrowLeft className="w-5 h-5 mr-2" style={{ color: '#FFFFFF' }} />
+              <span style={{ color: '#FFFFFF' }}>
+                {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة للمحاكاة'}
+              </span>
             </Button>
-            <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+            <h1
+              className="text-xl sm:text-2xl md:text-3xl font-bold text-center"
+              style={{ color: '#FFFFFF', textShadow: '0 0 18px rgba(56, 189, 248, 0.45)' }}
+            >
               مختبر بناء الذرة والفيزياء الذرية ثلاثي الأبعاد 3D
             </h1>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <Button
+                data-preserve-dark
                 onClick={() => setShowAssistant(!showAssistant)}
-                className="bg-violet-800 hover:bg-violet-900 font-bold shadow-md border border-violet-400/40"
-                style={{ backgroundColor: '#5b21b6', color: '#ffffff' }}
+                className="font-extrabold shadow-lg transition-all duration-150 hover:brightness-125 hover:scale-[1.03] active:scale-[0.98]"
+                style={{
+                  background: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%)',
+                  color: '#FACC15',
+                  fontWeight: 800,
+                  border: '2px solid #FACC15',
+                  boxShadow: '0 0 16px rgba(250, 204, 21, 0.35)',
+                }}
               >
-                <MessageCircle className="w-5 h-5 mr-2" />
-                المساعد الذكي
+                <MessageCircle className="w-5 h-5 mr-2" style={{ color: '#FACC15' }} />
+                <span style={{ color: '#FACC15', fontWeight: 800 }}>المساعد الذكي</span>
               </Button>
               <Button
-                variant="outline"
+                data-preserve-dark
                 size="sm"
                 onClick={clearAll}
-                className="bg-red-600 hover:bg-red-700 font-bold border-red-400/40"
-                style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
+                className="font-bold shadow-md transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
+                style={{
+                  backgroundColor: '#DC2626',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  border: '1.5px solid #FCA5A5',
+                }}
               >
-                <RotateCcw className="w-4 h-4 mr-1" />
-                مسح الكل
+                <RotateCcw className="w-4 h-4 mr-1" style={{ color: '#FFFFFF' }} />
+                <span style={{ color: '#FFFFFF', fontWeight: 700 }}>مسح الكل</span>
               </Button>
             </div>
           </div>
