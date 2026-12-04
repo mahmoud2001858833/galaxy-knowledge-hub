@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Award, Crown, Medal, School, Sparkles, Star, Swords, Target, type LucideIcon } from 'lucide-react';
+import { Award, Crown, Flame, Medal, School, Sparkles, Star, Swords, Target, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { BadgeId, ChallengeKind } from './api';
 
@@ -8,6 +8,7 @@ export const KIND: Record<ChallengeKind, { label: string; icon: LucideIcon; hint
   weekly: { label: 'تحدّي الأسبوع', icon: Target, hint: 'عشرة أسئلة مؤقتة، يتجدد كل سبت' },
   school_league: { label: 'دوري المدارس', icon: School, hint: 'ترتيب المدارس بمتوسط أفضل خمسة طلاب' },
   class_duel: { label: 'مبارزة الشعب', icon: Swords, hint: 'من معلمك: الشعب تتنافس بمتوسط أفضل طلابها' },
+  special: { label: 'تحدٍّ خاص', icon: Flame, hint: 'من إدارة المنصة، مفتوح لكل الطلاب' },
 };
 
 export const BADGES: Record<BadgeId, { label: string; text: string; icon: LucideIcon }> = {

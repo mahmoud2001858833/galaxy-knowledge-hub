@@ -184,7 +184,7 @@ function ChallengeList() {
             </section>
           )}
 
-          <section className="grid gap-3 rounded-3xl border border-border bg-muted/30 p-5 text-sm sm:grid-cols-3">
+          <section className="grid gap-3 rounded-3xl border border-border bg-muted/30 p-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
             {(Object.keys(KIND) as (keyof typeof KIND)[]).map((k) => {
               const K = KIND[k];
               return <div key={k} className="flex gap-3"><K.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><p className="font-bold">{K.label}</p><p className="text-muted-foreground">{K.hint}</p></div></div>;
@@ -269,7 +269,7 @@ function ChallengeDetail({ id }: { id: string }) {
     try {
       const r = await startChallenge(id);
       if (r.ok) setGame(r as Extract<StartResult, { ok: true }>);
-      else setMsg({ not_allowed: 'هذا التحدي لشعب محددة في مدرستك فقط.', done: 'أنهيت هذا التحدي من قبل.', not_started: 'لم يبدأ التحدي بعد.', ended: 'انتهى وقت التحدي.' }[(r as Extract<StartResult, { ok: false }>).reason]);
+      else setMsg({ not_allowed: 'هذا التحدي لشعب محددة في مدرستك فقط.', done: 'أنهيت هذا التحدي من قبل.', not_started: 'لم يبدأ التحدي بعد.', ended: 'انتهى وقت التحدي.', paused: 'التحديات متوقفة مؤقتاً من إدارة المنصة. جرّب لاحقاً.' }[(r as Extract<StartResult, { ok: false }>).reason]);
     } catch { setMsg('تعذّر بدء التحدي. حاول مجدداً.'); }
     finally { setStarting(false); }
   }

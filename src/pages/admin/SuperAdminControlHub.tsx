@@ -81,6 +81,7 @@ import EmployeesControlCenter from '@/components/team/EmployeesControlCenter';
 import SupervisorCommHub from '@/components/team/SupervisorCommHub';
 import PageManagerFilesHub from '@/components/team/PageManagerFilesHub';
 import IdeaCompetitionAdmin from '@/components/admin/IdeaCompetitionAdmin';
+import ChallengesAdmin from '@/features/challenges/admin/ChallengesAdmin';
 import OmniMindAdminPanel from '@/components/admin/OmniMindAdminPanel';
 import OmniMindLibraryPanel from '@/components/admin/OmniMindLibraryPanel';
 import RoleTasksIntelligenceHub from '@/components/team/RoleTasksIntelligenceHub';
@@ -118,6 +119,7 @@ export type AdminTab =
   | 'role-tasks-ai'
   | 'page-files'
   | 'idea-competition'
+  | 'challenges'
   | 'tasks-hub'
   | 'collective-tasks'
   | 'points'
@@ -681,6 +683,7 @@ export const SuperAdminControlHub: React.FC = () => {
         { id: 'lcm', label: 'إدارة المحتوى والمناهج LCM', icon: BookOpen, badge: '32 مقرر', description: 'إدارة الوحدات، الدروس، المناهج ومسارات BTEC' },
         { id: 'faculty', label: 'الكوادر والصلاحيات الأكاديمية', icon: GraduationCap, badge: `${realFacultyCount}`, description: 'إدارة المعلمين، المشرفين، ورتب التدريس' },
         { id: 'simulations', label: 'إدارة المحاكيات العلمية 3D', icon: Atom, badge: '49 تجربة', description: 'الفهرس المتكامل لكافة المختبرات ثلاثية الأبعاد' },
+        { id: 'challenges', label: 'التحديات والمسابقات', icon: Trophy, badge: 'تحكم كامل', description: 'تحديات الأسبوع، دوري المدارس، مبارزات الشعب والتحديات الخاصة: الأسئلة والإجابات، المشاركون، الاستبعاد، الشارات، الموسم، والتشغيل التلقائي' },
         { id: 'puzzles', label: 'إدارة الألغاز والذكاء الاصطناعي', icon: HelpCircle, badge: `${realPuzzlesCount} لغز`, description: 'بنك الألغاز التفاعلية ومسائل التفكير الناقد' },
         { id: 'exam-library', label: 'مكتبة ملفات الامتحانات وكل الامتحانات', icon: BookOpen, badge: 'جديد', description: 'ارفع ملفات يختارها كل المستخدمين، وراجع كل امتحان أُنشئ ونتائجه' },
         { id: 'questions', label: 'مولد الأسئلة الذكي 2.0', icon: BrainCircuit, badge: 'بلوم', description: 'توليد امتحانات وبنوك أسئلة بمستويات بلوم المعرفية' },
@@ -1437,6 +1440,12 @@ export const SuperAdminControlHub: React.FC = () => {
                     )}
                   </div>
                 </div>
+              </SafeBoundary>
+            )}
+
+            {currentTab === 'challenges' && (
+              <SafeBoundary name="ChallengesAdmin">
+                <ChallengesAdmin onOpenTab={(t) => setCurrentTab(t as AdminTab)} />
               </SafeBoundary>
             )}
 

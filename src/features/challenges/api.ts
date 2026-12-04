@@ -6,7 +6,7 @@ import type { ExamQuestion } from '@/lib/examCreator/types';
  * never sees the right answers while a challenge is open. */
 const db = supabase as unknown as SupabaseClient;
 
-export type ChallengeKind = 'weekly' | 'school_league' | 'class_duel';
+export type ChallengeKind = 'weekly' | 'school_league' | 'class_duel' | 'special';
 
 export interface ChallengeRow {
   id: string; kind: ChallengeKind; title: string; subject: string | null; grade: string | null; school_name: string | null;
@@ -18,7 +18,7 @@ export interface ChallengeRow {
 export interface PlayQuestion { idx: number; question: string; options: string[]; subject: string | null }
 export type StartResult =
   | { ok: true; title: string; subject: string | null; kind: ChallengeKind; time_limit_s: number; started_at: string; seconds_left: number; questions: PlayQuestion[] }
-  | { ok: false; reason: 'not_allowed' | 'done' | 'not_started' | 'ended' };
+  | { ok: false; reason: 'not_allowed' | 'done' | 'not_started' | 'ended' | 'paused' };
 
 export interface SubmitResult {
   ok: boolean; reason?: string; late: boolean; correct: number; total: number; score: number;
