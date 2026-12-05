@@ -7,7 +7,7 @@
 // On *.althrow.com the platforms also share the session cookie (.althrow.com), so a user who is
 // already signed in never needs this round trip there; it is what makes previews and localhost work.
 //
-// POST { to: "https://bayan.althrow.com/…" }  →  { url }
+// POST /platform-ai/sso { to: "https://bayan.althrow.com/…" }  →  { url }
 import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "../_shared/platform-guard.ts";
 
 /** Strict: a login token may only go to one of our platforms (or a dev machine / an origin the owner
@@ -24,7 +24,7 @@ function returnAllowed(to: URL): boolean {
   return extra.includes(to.origin);
 }
 
-Deno.serve(async (req) => {
+export async function handleSso(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
   if (req.method !== "POST") return jsonResponse(req, 405, { error: "Method not allowed" });
   if (originRefused(req)) return jsonResponse(req, 403, { error: "forbidden" });
@@ -51,4 +51,4 @@ Deno.serve(async (req) => {
   }
   to.hash = `sso_token=${encodeURIComponent(hashed)}`;
   return jsonResponse(req, 200, { url: to.toString() });
-});
+}

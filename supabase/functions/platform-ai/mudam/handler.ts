@@ -1,4 +1,4 @@
-// مُدام (mudam.althrow.com): its AI backend, moved from مُدام's own Supabase project onto the main
+// POST /platform-ai/mudam — مُدام (mudam.althrow.com): its AI backend, moved from مُدام's own Supabase project onto the main
 // one so it runs on ذروة العلم's keys and accounts. The logic in ./lib is مُدام's own gateway
 // (ideate / develop / image / chat / impact / admin stats, with its capacity and daily caps),
 // copied unchanged except its tables are now mudam_usage_events and mudam_generated_projects.
@@ -12,8 +12,8 @@
 //  - every AI action is also logged to ai_usage_log as fn = "mudam-ai" so the admin sees it per platform.
 // deno-lint-ignore-file no-explicit-any
 import { handleRequest } from "./lib/gateway.js";
-import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "../_shared/platform-guard.ts";
-import { logAiUsage } from "../_shared/ai-gateway.ts";
+import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "../../_shared/platform-guard.ts";
+import { logAiUsage } from "../../_shared/ai-gateway.ts";
 
 const MAX_BODY_BYTES = 4_000_000; // a style-reference picture is the largest legitimate payload
 const AI_ACTIONS = new Set(["ideate", "develop", "image", "chat", "impact"]);
@@ -49,7 +49,7 @@ function limited(ip: string, max = 60, windowMs = 60_000) {
   return recent.length > max;
 }
 
-Deno.serve(async (req: Request) => {
+export async function handleMudam(req: Request): Promise<Response> {
   const json = (body: unknown, status = 200) => jsonResponse(req, status, body);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
   if (req.method !== "POST") return json({ success: false, error: "POST only" }, 405);
@@ -83,4 +83,4 @@ Deno.serve(async (req: Request) => {
     logAiUsage(service, "mudam-ai", user?.id ?? null, { kind: String(body.action) });
   }
   return json(out, status);
-});
+}
