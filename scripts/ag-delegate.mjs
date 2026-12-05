@@ -192,6 +192,14 @@ try {
   if (cmd === 'models') console.table(await models());
   else if (cmd === 'run') process.exitCode = await run(null);
   else if (cmd === 'continue') process.exitCode = await run(args.id);
+  else if (cmd === 'status') {
+    // is a cascade still running? (e.g. after the watcher process died) + its last reply
+    const all = await call('GetAllCascadeTrajectories', { excludeSubtrajectories: true });
+    const steps = (await call('GetCascadeTrajectorySteps', { cascadeId: args.id, stepOffset: 0 })).steps ?? [];
+    const last = [...steps].reverse().find((s) => s.plannerResponse);
+    console.log(`status: ${all?.trajectorySummaries?.[args.id]?.status ?? 'unknown'} · steps: ${steps.length}`);
+    console.log('--- last reply ---\n' + String(last?.plannerResponse?.modifiedResponse ?? last?.plannerResponse?.response ?? '').trim());
+  }
   else console.log('usage: models | run --dir <worktree> --task <file> | continue --id <cascadeId> --dir <worktree> --task <file>');
 } catch (e) {
   console.error('ERROR:', e.message);

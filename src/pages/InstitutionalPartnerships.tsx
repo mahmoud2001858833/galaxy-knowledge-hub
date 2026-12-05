@@ -1,33 +1,25 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, Link } from 'react-router-dom';
-import { 
-  Building2, 
-  ShieldCheck, 
-  GraduationCap, 
-  CheckCircle2, 
-  Send, 
-  ArrowLeft, 
-  Sparkles, 
-  Layers, 
-  TrendingUp, 
-  Users, 
-  FileText, 
-  Phone, 
-  Mail, 
-  Globe, 
-  HelpCircle, 
-  Award, 
-  Atom, 
-  HeartHandshake, 
-  Laptop, 
-  Check, 
+import {
+  Building2,
+  CheckCircle2,
+  Send,
+  Sparkles,
+  Layers,
+  TrendingUp,
+  FileText,
+  Phone,
+  Mail,
+  HelpCircle,
+  Award,
+  Atom,
+  HeartHandshake,
+  Laptop,
+  Check,
   Copy,
-  Download,
   Clock
 } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,8 +47,6 @@ export interface PartnershipApplication {
 }
 
 export const InstitutionalPartnerships: React.FC = () => {
-  const navigate = useNavigate();
-
   // Form State
   const [institutionName, setInstitutionName] = useState('');
   const [institutionType, setInstitutionType] = useState<'school' | 'university' | 'ministry' | 'private' | 'ngo'>('school');
@@ -158,42 +148,42 @@ export const InstitutionalPartnerships: React.FC = () => {
       title: "بنية تحتية متكاملة لـ 49 مختبراً 3D",
       desc: "تزويد مدرستكم أو جامعتكم بأحدث بيئات المحاكاة ثلاثية الأبعاد في الفيزياء، الكيمياء، الأحياء، والرياضيات مع تطابق 100% مع المناهج الوطنية والدولية.",
       highlight: "توفير فوري بدون تجهيزات باهظة",
-      color: "from-blue-600 to-cyan-600"
+      color: "bg-primary/10 text-primary border border-primary/20"
     },
     {
       icon: TrendingUp,
       title: "خفض تكاليف المعامل التقليدية بنسبة 85%",
       desc: "استبدال استهلاك المواد الكيميائية الخطرة وصيانة الأجهزة المعملية باهظة الثمن بتجارب افتراضية آمنة كلياً وغير محدودة التكرار لكل طالب.",
       highlight: "عائد استثمار استثنائي (ROI)",
-      color: "from-emerald-600 to-teal-600"
+      color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
     },
     {
       icon: Layers,
       title: "لوحة تحكم وتقارير قياس الأداء (Telemetry)",
       desc: "تزويد الإدارة المدرسية والجامعية بتقارير قياس دقيقة وفورية حول تقدم كل طالب، معدل إنجاز التجارب، ومكامن الصعوبة الأكاديمية.",
       highlight: "قرارات مبنية على بيانات حية",
-      color: "from-purple-600 to-indigo-600"
+      color: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30"
     },
     {
       icon: HeartHandshake,
       title: "الريادة في الشمولية والدمج (مشروع دامج)",
       desc: "تطبيق فوري لأحدث تقنيات دمج ذوي الإعاقة: كاشف لغة الإشارة بالكاميرا، مترجم برايل التفاعلي، وأدوات دعم طيف التوحد وفرط الحركة (ADHD).",
       highlight: "امتثال كامل لمعايير WCAG والتعليم الدامج",
-      color: "from-teal-600 to-emerald-600"
+      color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
     },
     {
       icon: Laptop,
       title: "تخصيص البوابة المؤسسية (White-label Portal)",
       desc: "إمكانية إطلاق بوابة خاصة تحمل شعار واسم مؤسستكم، وربطها بأنظمة إدارة التعلم المعتمدة لديكم (LMS / SIS) بسلاسة وأمان تام.",
       highlight: "هوية مؤسسية مستقلة متكاملة",
-      color: "from-amber-600 to-orange-600"
+      color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
     },
     {
       icon: Award,
       title: "تدريب واعتماد الكوادر الأكاديمية",
       desc: "برامج تدريبية معتمدة للمعلمين وأعضاء الهيئة التدريسية على توظيف الذكاء الاصطناعي والمحاكاة التفاعلية، مع منح شهادات مدرب رقمي معتمد.",
       highlight: "تطوير مهني مستمر للكوادر",
-      color: "from-rose-600 to-red-600"
+      color: "bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30"
     }
   ];
 
@@ -253,63 +243,57 @@ export const InstitutionalPartnerships: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#060919] text-slate-900 dark:text-white flex flex-col font-sans transition-colors duration-300" dir="rtl">
+    <PageShell>
       <SEO
         title="الشراكة المؤسسية والتعاون الاستراتيجي | منصة ذروة العلم"
         description="بوابة الشراكات المؤسسية للمدارس، الجامعات، والوزارات: مختبرات 3D تفاعلية، خفض تكاليف المعامل 85%، حلول الدمج والتربية الخاصة مع مبادرة دامج، وتدريب معتمد."
         keywords="شراكة مؤسسية, تراخيص مدارس, مختبرات افتراضية, ذروة العلم, دامج, وزارة التربية, BTEC Pearson, تعليم تفاعلي"
       />
-      <Navbar />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-16">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          <Link to="/" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-            الرئيسية
-          </Link>
-          <span>/</span>
-          <span className="text-slate-900 dark:text-white font-bold">
-            الشراكة المؤسسية والتعاون الاستراتيجي
-          </span>
-        </div>
+      <PageHeader
+        title="الشراكة المؤسسية مع منصة ذروة العلم"
+        description="نضع بين أيدي المؤسسات التعليمية، المدارس، الجامعات، والوزارات بنية تحتية رقمية رائدة تضم 49 مختبراً ثلاثي الأبعاد، مسارات BTEC المهنية، وحلول الشمولية والتربية الخاصة مع مبادرة دامج الوطنية، لتمكين طلبتكم ورفع جودة التعليم بأعلى كفاءة وأقل تكلفة."
+        icon={Building2}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'الشراكة المؤسسية والتعاون الاستراتيجي' },
+        ]}
+      />
 
-        {/* Hero Banner */}
-        <div className="relative rounded-3xl p-6 sm:p-12 bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 shadow-xl overflow-hidden text-center sm:text-right">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/15 via-indigo-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+      <div className="space-y-16">
+        {/* Hero Metrics Banner */}
+        <div className="relative rounded-3xl p-6 sm:p-10 bg-card border border-border shadow-sm overflow-hidden text-center sm:text-right">
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-brand-from/10 via-brand-to/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-4xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
               <Building2 className="w-4 h-4" />
               <span>برنامج الشراكات والتحول الرقمي التعليمي (Enterprise Partnership)</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+            <h2 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight leading-tight">
               الشراكة المؤسسية مع{' '}
-              <span className="bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 dark:from-blue-400 dark:via-cyan-300 dark:to-white bg-clip-text text-transparent">
+              <span className="bg-gradient-to-l from-brand-from to-brand-to bg-clip-text text-transparent">
                 منصة ذروة العلم
               </span>
-            </h1>
+            </h2>
 
-            <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-              نضع بين أيدي المؤسسات التعليمية، المدارس، الجامعات، والوزارات بنية تحتية رقمية رائدة تضم 49 مختبراً ثلاثي الأبعاد، مسارات BTEC المهنية، وحلول الشمولية والتربية الخاصة مع مبادرة دامج الوطنية، لتمكين طلبتكم ورفع جودة التعليم بأعلى كفاءة وأقل تكلفة.
-            </p>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
-                <div className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400">85%</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">خفض تكاليف المعامل</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div className="p-3.5 rounded-2xl bg-muted border border-border text-center">
+                <div className="text-xl sm:text-2xl font-black text-primary">85%</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">خفض تكاليف المعامل</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
-                <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">49 مختبراً</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">محاكاة 3D معتمدة</div>
+              <div className="p-3.5 rounded-2xl bg-muted border border-border text-center">
+                <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300">49 مختبراً</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">محاكاة 3D معتمدة</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
-                <div className="text-xl sm:text-2xl font-black text-purple-600 dark:text-purple-400">100% شمولية</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">مشروع دامج الوطني</div>
+              <div className="p-3.5 rounded-2xl bg-muted border border-border text-center">
+                <div className="text-xl sm:text-2xl font-black text-sky-700 dark:text-sky-300">100% شمولية</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">مشروع دامج الوطني</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
-                <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400">تدريب معتمد</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">لكوادر المعلمين والمشرفين</div>
+              <div className="p-3.5 rounded-2xl bg-muted border border-border text-center">
+                <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-300">تدريب معتمد</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">لكوادر المعلمين والمشرفين</div>
               </div>
             </div>
           </div>
@@ -318,14 +302,14 @@ export const InstitutionalPartnerships: React.FC = () => {
         {/* Section 1: ما الذي تستفيده مؤسستكم من الشراكة؟ */}
         <div className="space-y-8">
           <div className="text-center max-w-3xl mx-auto space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>القيمة المضافة والعوائد المؤسسية (ROI)</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-2xl sm:text-4xl font-black text-foreground">
               ما الذي تستفيده مؤسستكم من الشراكة الاستراتيجية؟
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               صُممت الشراكة لتمنح المؤسسات التعليمية قفزة نوعية في جودة التدريس العملي والتحول الرقمي الموثوق
             </p>
           </div>
@@ -338,28 +322,28 @@ export const InstitutionalPartnerships: React.FC = () => {
                   type="button"
                   key={idx}
                   onClick={() => requestBenefit(b.title)}
-                  className="group text-right p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-300 flex flex-col justify-between space-y-4"
+                  className="group text-right p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-lg hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-300 flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between">
-                      <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${b.color} text-white flex items-center justify-center shadow-md`}>
+                      <div className={`w-12 h-12 rounded-2xl ${b.color} flex items-center justify-center`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <Badge variant="outline" className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                      <Badge variant="outline" className="text-[10px] font-bold text-muted-foreground border-border">
                         {b.highlight}
                       </Badge>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">
+                    <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
                       {b.title}
                     </h3>
 
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                       {b.desc}
                     </p>
                   </div>
 
-                  <div className="w-full pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-1.5 text-xs font-bold text-blue-600 dark:text-cyan-400">
+                  <div className="w-full pt-3 border-t border-border flex items-center justify-between gap-1.5 text-xs font-bold text-primary">
                     <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> مضمن في باقة الشراكة المعتمدة</span>
                     <span className="transition-transform group-hover:-translate-x-1">اطلبها لمؤسستك ←</span>
                   </div>
@@ -372,10 +356,10 @@ export const InstitutionalPartnerships: React.FC = () => {
         {/* Section 2: مستويات ونماذج الشراكة */}
         <div className="space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-2xl sm:text-3xl font-black text-foreground">
               نماذج وحزم الشراكة المتاحة
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               حزم مخصصة لتلبية أهداف كل جهة وفق حجمها وطبيعة طلبتها
             </p>
           </div>
@@ -384,25 +368,25 @@ export const InstitutionalPartnerships: React.FC = () => {
             {partnershipTiers.map((tier, tIdx) => (
               <div
                 key={tIdx}
-                className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-6"
+                className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-sm flex flex-col justify-between space-y-6"
               >
                 <div className="space-y-4">
-                  <div className="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                  <div className="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                     {tier.badge}
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-xl font-bold text-foreground">
                       {tier.title}
                     </h3>
-                    <div className="text-xs text-slate-400 font-semibold mt-0.5">
+                    <div className="text-xs text-muted-foreground font-semibold mt-0.5">
                       {tier.subtitle}
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <div className="space-y-2.5 pt-3 border-t border-border">
                     {tier.points.map((pt, pIdx) => (
-                      <div key={pIdx} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <div key={pIdx} className="flex items-start gap-2 text-xs text-muted-foreground">
+                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
                         <span>{pt}</span>
                       </div>
                     ))}
@@ -425,16 +409,16 @@ export const InstitutionalPartnerships: React.FC = () => {
         </div>
 
         {/* Section 3: نموذج تقديم طلب الشراكة المؤسسية */}
-        <div id="partnership-application-form" className="relative rounded-3xl p-6 sm:p-10 bg-white dark:bg-slate-900/90 border border-blue-200/80 dark:border-slate-800 shadow-xl space-y-8">
+        <div id="partnership-application-form" className="relative rounded-3xl p-6 sm:p-10 bg-card border border-border shadow-sm space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
               <FileText className="w-3.5 h-3.5" />
               <span>بوابة تقديم طلبات التعاون الرسمي</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-2xl sm:text-3xl font-black text-foreground">
               تقديم طلب الشراكة المؤسسية الرسمي
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               يرجى تزويدنا ببيانات المؤسسة وسيتواصل معكم فريق الشراكات الاستراتيجية خلال 24 ساعة عمل
             </p>
           </div>
@@ -446,24 +430,24 @@ export const InstitutionalPartnerships: React.FC = () => {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-center space-y-4 max-w-xl mx-auto"
+                className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-4 max-w-xl mx-auto"
               >
-                <div className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg">
+                <div className="w-14 h-14 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-md">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-emerald-900 dark:text-emerald-200">
+                  <h3 className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
                     تم استلام طلب الشراكة بنجاح!
                   </h3>
-                  <p className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300">
+                  <p className="text-xs sm:text-sm text-foreground">
                     تم تسجيل طلب مؤسستكم وإحالته إلى لوحة إدارة الشراكات للمراجعة والتدقيق الفني.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between">
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 block font-semibold">رقم الملف المرجعي:</span>
-                    <span className="text-base font-black font-mono text-slate-900 dark:text-white">{submittedRef}</span>
+                    <span className="text-[10px] text-muted-foreground block font-semibold">رقم الملف المرجعي:</span>
+                    <span className="text-base font-black font-mono text-foreground">{submittedRef}</span>
                   </div>
                   <Button
                     onClick={copyRefNumber}
@@ -471,7 +455,7 @@ export const InstitutionalPartnerships: React.FC = () => {
                     variant="outline"
                     className="rounded-xl text-xs gap-1"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? 'تم النسخ' : 'نسخ الرقم'}
                   </Button>
                 </div>
@@ -484,7 +468,7 @@ export const InstitutionalPartnerships: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Institution Name */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   اسم المؤسسة / المدرسة / الجامعة / الوزارة *
                 </label>
                 <Input
@@ -492,19 +476,19 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setInstitutionName(e.target.value)}
                   placeholder="مثال: مدارس الملك عبدالله الثاني للتميز"
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               {/* Institution Type */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   نوع الجهة المؤسسية *
                 </label>
                 <select
                   value={institutionType}
                   onChange={(e) => setInstitutionType(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white font-medium focus:outline-none focus:border-blue-500"
+                  className="w-full h-10 px-3 rounded-xl bg-muted border border-border text-xs sm:text-sm text-foreground font-medium focus:outline-none focus:border-primary"
                 >
                   <option value="school">مدرسة / مجمع تعليمي (K-12)</option>
                   <option value="university">جامعة / كلية جامعية</option>
@@ -516,7 +500,7 @@ export const InstitutionalPartnerships: React.FC = () => {
 
               {/* Country & City */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   الدولة *
                 </label>
                 <Input
@@ -524,12 +508,12 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="المملكة الأردنية الهاشمية"
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   المدينة / المحافظة *
                 </label>
                 <Input
@@ -537,13 +521,13 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="عمان، إربد، الزرقاء..."
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               {/* Representative Name & Title */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   اسم ممثل المؤسسة أو المفوض *
                 </label>
                 <Input
@@ -551,12 +535,12 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setRepresentativeName(e.target.value)}
                   placeholder="الاسم الكامل"
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   المسمى الوظيفي *
                 </label>
                 <Input
@@ -564,13 +548,13 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setRoleTitle(e.target.value)}
                   placeholder="مدير عام، عميد كلية، منسق تعليمي..."
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               {/* Email & Phone */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   البريد الإلكتروني الرسمي *
                 </label>
                 <Input
@@ -579,12 +563,12 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="partner@school.edu.jo"
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   رقم الهاتف للتواصل الرسمي *
                 </label>
                 <Input
@@ -593,19 +577,19 @@ export const InstitutionalPartnerships: React.FC = () => {
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+962 7X XXX XXXX"
                   required
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm"
                 />
               </div>
 
               {/* Student Reach & Partnership Category */}
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   عدد الطلبة المتوقع استفادتهم
                 </label>
                 <select
                   value={studentCount}
                   onChange={(e) => setStudentCount(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white font-medium focus:outline-none focus:border-blue-500"
+                  className="w-full h-10 px-3 rounded-xl bg-muted border border-border text-xs sm:text-sm text-foreground font-medium focus:outline-none focus:border-primary"
                 >
                   <option value="100 - 500 طالب">100 - 500 طالب</option>
                   <option value="500 - 1,500 طالب">500 - 1,500 طالب</option>
@@ -615,13 +599,13 @@ export const InstitutionalPartnerships: React.FC = () => {
               </div>
 
               <div className="space-y-1.5 text-right">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-foreground">
                   نطاق الشراكة المقترح
                 </label>
                 <select
                   value={partnershipType}
                   onChange={(e) => setPartnershipType(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white font-medium focus:outline-none focus:border-blue-500"
+                  className="w-full h-10 px-3 rounded-xl bg-muted border border-border text-xs sm:text-sm text-foreground font-medium focus:outline-none focus:border-primary"
                 >
                   <option value="ترخيص مختبرات 3D المدرسية">ترخيص مختبرات 3D المدرسية (العلوم والرياضيات)</option>
                   <option value="اعتماد مسارات BTEC المهنية">اعتماد مسارات BTEC المهنية والبرمجية</option>
@@ -635,7 +619,7 @@ export const InstitutionalPartnerships: React.FC = () => {
 
             {/* Notes */}
             <div className="space-y-1.5 text-right">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label className="text-xs font-bold text-foreground">
                 ملاحظات أو متطلبات خاصة ترغبون بذكرها
               </label>
               <Textarea
@@ -643,14 +627,14 @@ export const InstitutionalPartnerships: React.FC = () => {
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 placeholder="اذكر أي تفاصيل إضافية حول التجهيزات، موعد التدشين المستهدف، أو المتطلبات الأكاديمية الخاصة..."
-                className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs sm:text-sm resize-none"
+                className="rounded-xl bg-muted border-border text-foreground text-xs sm:text-sm resize-none"
               />
             </div>
 
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-12 rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-cyan-700 hover:opacity-95 text-white font-bold text-sm shadow-xl flex items-center justify-center gap-2"
+              className="w-full h-12 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-95 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2"
             >
               {isSubmitting ? 'جاري إرسال الطلب واعتماده...' : 'تقديم طلب الشراكة المؤسسية'}
               <Send className="w-4 h-4 ml-1" />
@@ -661,36 +645,36 @@ export const InstitutionalPartnerships: React.FC = () => {
         {/* Section 4: معلومات التواصل والأسئلة الشائعة */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Direct Contact Card */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 text-white shadow-xl space-y-6 flex flex-col justify-between">
+          <div className="p-6 sm:p-8 rounded-3xl bg-card text-foreground border border-border shadow-sm space-y-6 flex flex-col justify-between">
             <div className="space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600/30 border border-blue-500/40 text-blue-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
                 <Building2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold">
+              <h3 className="text-xl font-bold text-foreground">
                 مكتب الشراكات الاستراتيجية والتعاون المؤسسي
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 مستشارو الشراكات لدينا متواجدون لترتيب اجتماعات تعريفية وعروض توضيحية حية لقيادات المدارس والجامعات.
               </p>
 
-              <div className="space-y-3 pt-3 border-t border-slate-800">
-                <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300">
-                  <Mail className="w-4 h-4 text-blue-400 shrink-0" />
+              <div className="space-y-3 pt-3 border-t border-border">
+                <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+                  <Mail className="w-4 h-4 text-primary shrink-0" />
                   <span>partnerships@galaxy-knowledge.edu.jo</span>
                 </div>
-                <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300">
-                  <Phone className="w-4 h-4 text-blue-400 shrink-0" />
+                <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+                  <Phone className="w-4 h-4 text-primary shrink-0" />
                   <span>+962 6 500 0000 / تحويلة الشراكات</span>
                 </div>
-                <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300">
-                  <Clock className="w-4 h-4 text-blue-400 shrink-0" />
+                <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+                  <Clock className="w-4 h-4 text-primary shrink-0" />
                   <span>أوقات العمل: الأحد - الخميس (8:30 ص - 4:30 م)</span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
-              <span className="text-[11px] text-emerald-400 font-bold block">
+            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center">
+              <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold block">
                 استجابة فورية خلال 24 ساعة لجميع الطلبات المؤسسية
               </span>
             </div>
@@ -699,10 +683,10 @@ export const InstitutionalPartnerships: React.FC = () => {
           {/* FAQs Accordion */}
           <div className="lg:col-span-2 space-y-4">
             <div className="space-y-1 mb-4">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+              <h3 className="text-xl font-bold text-foreground">
                 الأسئلة الشائعة حول الشراكة المؤسسية
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 إجابات تفصيلية على أكثر الاستفسارات التي تهم إدارات المدارس والجامعات
               </p>
             </div>
@@ -711,13 +695,13 @@ export const InstitutionalPartnerships: React.FC = () => {
               {partnershipFaqs.map((faq, fIdx) => (
                 <div
                   key={fIdx}
-                  className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-right shadow-sm"
+                  className="p-5 rounded-2xl bg-card border border-border space-y-2 text-right shadow-sm"
                 >
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <HelpCircle className="w-4 h-4 text-blue-600 dark:text-cyan-400 shrink-0" />
+                  <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <HelpCircle className="w-4 h-4 text-primary shrink-0" />
                     <span>{faq.q}</span>
                   </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pr-6">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pr-6">
                     {faq.a}
                   </p>
                 </div>
@@ -725,10 +709,8 @@ export const InstitutionalPartnerships: React.FC = () => {
             </div>
           </div>
         </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageShell>
   );
 };
 

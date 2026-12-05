@@ -1,24 +1,20 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import {
-  ArrowLeft, Search, Phone, AlertTriangle, Loader2, Sparkles,
-  Activity, ShieldAlert, ShieldCheck, Stethoscope, X, Mic, MicOff,
-  HeartPulse, Zap, ChevronRight, Cpu, ScanLine, Camera, CameraOff,
+  Search, Loader2,
+  Activity, ShieldAlert, ShieldCheck, Stethoscope, X,
+  HeartPulse, ChevronRight, ScanLine, Camera,
   FlipHorizontal, Volume2, VolumeX, AlertOctagon, GraduationCap,
-  Clock, CheckCircle2, Siren, Upload, Eye, RefreshCw, BookOpen,
-  Info, BellRing, PhoneCall, ChevronDown, ChevronUp, Layers, Check,
-  Thermometer, Wind, Pill, Droplet, UserCheck, AlertCircle, FileText
+  Clock, CheckCircle2, Siren, Upload, RefreshCw, BookOpen,
+  Info, BellRing, PhoneCall, Check,
+  Thermometer, Wind, Pill, Droplet
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Slider } from "@/components/ui/slider";
+import { PageShell, PageHeader } from "@/components/layout/PageShell";
 import { toast } from "sonner";
-import { useArabicSpeech } from "@/hooks/useArabicSpeech";
-import { streamAI } from "@/services/resilientStreamingService";
 import { geminiMultimodalService } from "@/services/geminiMultimodalService";
 
 import { EXTRA_CONDITIONS } from '@/data/medical/extraConditions';
@@ -837,7 +833,6 @@ export const VITAL_SIGNS_BY_AGE: Record<AgeGroupKey, AgeVitalData> = {
 };
 
 const MedicalAssistant = () => {
-  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [activeCondition, setActiveCondition] = useState<MedicalCondition | null>(null);
@@ -866,25 +861,25 @@ const MedicalAssistant = () => {
     let summary = 'الحالة مستقرة سريرياً ولا تستدعي الذعر. قم بتقديم الإسعاف الأولي الفصلي المناسب ومراقبة استقرار الطالب.';
     let borderColor = 'border-emerald-500/40';
     let bgColor = 'bg-emerald-500/10';
-    let textColor = 'text-emerald-300';
-    let badgeBg = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+    let textColor = 'text-emerald-700 dark:text-emerald-300';
+    let badgeBg = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
 
     if (hasCritical) {
       level = 'critical';
       codeName = 'كود أحمر 🔴 - طوارئ حرجة قصوى (خطر على الحياة)';
       summary = 'خطر داهم يهدد مجرى التنفس أو الدماغ أو الدورة الدموية! اتصل فوراً بـ 911 وطبق بروتوكول الثواني الأولى دون تردد.';
-      borderColor = 'border-rose-500/50';
-      bgColor = 'bg-rose-500/15';
-      textColor = 'text-rose-300';
-      badgeBg = 'bg-rose-500/20 text-rose-300 border-rose-500/50 animate-pulse';
+      borderColor = 'border-red-500/40';
+      bgColor = 'bg-red-500/10';
+      textColor = 'text-red-700 dark:text-red-300';
+      badgeBg = 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 animate-pulse';
     } else if (hasUrgent) {
       level = 'urgent';
       codeName = 'كود أصفر 🟡 - طارئ مدرسي مستعجل';
       summary = 'حالة تتطلب تدخلاً سريعاً ومراجعة عيادة المدرسة فوراً لمنع تدهورها واستدعاء ولي الأمر.';
-      borderColor = 'border-amber-500/50';
-      bgColor = 'bg-amber-500/15';
-      textColor = 'text-amber-300';
-      badgeBg = 'bg-amber-500/20 text-amber-300 border-amber-500/50';
+      borderColor = 'border-amber-500/40';
+      bgColor = 'bg-amber-500/10';
+      textColor = 'text-amber-700 dark:text-amber-300';
+      badgeBg = 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
     }
 
     const matchedCondIds = Array.from(new Set(selectedObj.flatMap(s => s.associatedConditionIds)));
@@ -1131,78 +1126,48 @@ const MedicalAssistant = () => {
   }, [searchQuery, selectedCategory]);
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#F8FAFC] dark:bg-[#05060f] text-slate-900 dark:text-white relative overflow-hidden font-sans transition-colors duration-300">
+    <PageShell>
       <Helmet>
         <title>المساعد الطبي المدرسي المتطور · ذروة العلم</title>
         <meta name="description" content="منظومة التدخل الطبي السريع للطوارئ المدرسية ودليل المعلم والطلاب مع كاميرا الفحص الذكي" />
       </Helmet>
 
-      {/* Subtle Background Ambiance */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(15,23,42,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.03)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:48px_48px]" />
-        <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-rose-500/5 dark:bg-rose-600/10 rounded-full blur-[140px]" />
-        <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-blue-500/5 dark:bg-blue-600/10 rounded-full blur-[140px]" />
-      </div>
-
-      {/* Top Navbar */}
-      <header className="border-b border-slate-200 dark:border-white/10 backdrop-blur-2xl bg-white/85 dark:bg-black/40 sticky top-0 z-40 shadow-sm">
-        <div className="container mx-auto px-4 py-3.5 flex items-center justify-between">
-          <Button 
-            variant="ghost" 
-            onClick={() => navigate('/')} 
-            className="text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 gap-2 text-xs sm:text-sm font-bold"
+      <PageHeader
+        title="المساعد الطبي المدرسي الشامل"
+        description={`بروتوكول المعلم والطلاب الفوري • ${medicalConditions.length} حالة مسجلة`}
+        icon={Stethoscope}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'المساعد الطبي المدرسي الشامل' },
+        ]}
+        actions={
+          <button
+            onClick={() => {
+              setIsSOSModalOpen(true);
+              setSosTimerActive(true);
+            }}
+            className="px-3.5 py-2 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all animate-pulse"
           >
-            <ArrowLeft className="w-4 h-4" /> الرئيسية
-          </Button>
+            <Siren className="w-4 h-4" />
+            <span>زر النجدة المدرسي 911</span>
+          </button>
+        }
+      />
 
-          {/* Logo & Title */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/30">
-              <Stethoscope className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-black text-slate-900 dark:bg-gradient-to-l dark:from-white dark:via-rose-200 dark:to-amber-300 dark:bg-clip-text dark:text-transparent">
-                المساعد الطبي المدرسي الشامل
-              </h1>
-              <p className="text-[10px] text-slate-500 dark:text-white/50 flex items-center gap-1 font-semibold">
-                <span>بروتوكول المعلم والطلاب الفوري</span>
-                <span>•</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{medicalConditions.length} حالة مسجلة</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Emergency SOS Trigger Button */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setIsSOSModalOpen(true);
-                setSosTimerActive(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-rose-600/40 hover:brightness-110 active:scale-95 transition-all animate-pulse"
-            >
-              <Siren className="w-4 h-4" />
-              <span>زر النجدة المدرسي 911</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="container mx-auto px-4 py-8 relative z-10 max-w-7xl space-y-8">
+      <div className="space-y-8">
         
         {/* Urgent Alert Banner (Primary Teacher / Student Life-Saving Prompt) */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-rose-50 via-red-50/80 to-amber-50 dark:from-rose-500/15 dark:via-red-500/10 dark:to-amber-500/15 border-2 border-rose-200 dark:border-rose-500/30 backdrop-blur-xl shadow-md dark:shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 rounded-3xl bg-red-500/10 border border-red-500/30 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 shrink-0">
+            <div className="p-3 rounded-2xl bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30 shrink-0">
               <AlertOctagon className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-rose-700 dark:text-rose-300">
+              <h3 className="text-base sm:text-lg font-black text-red-700 dark:text-red-300">
                 🚨 حدث طارئ في الفصل أو الساحة الآن؟
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-white/80 leading-relaxed font-medium">
-                انقر على الحالة فوراً لمعرفة: <strong className="text-amber-700 dark:text-amber-300">ما يجب على المعلم فعله في أول 60 ثانية</strong>، و <strong className="text-blue-700 dark:text-blue-300">دور زملاء الطالب لحمايته</strong>، وقائمة التحذيرات القاتلة.
+              <p className="text-xs sm:text-sm text-foreground leading-relaxed font-medium">
+                انقر على الحالة فوراً لمعرفة: <strong className="text-amber-700 dark:text-amber-300">ما يجب على المعلم فعله في أول 60 ثانية</strong>، و <strong className="text-primary">دور زملاء الطالب لحمايته</strong>، وقائمة التحذيرات القاتلة.
               </p>
             </div>
           </div>
@@ -1214,7 +1179,7 @@ const MedicalAssistant = () => {
                 setIsCameraModalOpen(true);
                 startCameraStream();
               }}
-              className="flex-1 md:flex-initial px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 transition-all"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               <Camera className="w-4 h-4" />
               <span>كاميرا الفحص الذكي</span>
@@ -1226,7 +1191,7 @@ const MedicalAssistant = () => {
                 setIsSOSModalOpen(true);
                 setSosTimerActive(true);
               }}
-              className="flex-1 md:flex-initial px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 transition-all"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-2xl bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               <Siren className="w-4 h-4" />
               <span>دليل الثواني الأولى</span>
@@ -1236,13 +1201,13 @@ const MedicalAssistant = () => {
 
         {/* Navigation Segmented Control */}
         <div className="flex items-center justify-center pt-2">
-          <div className="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-1.5 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-center gap-1.5 shadow-sm dark:shadow-xl max-w-3xl w-full">
+          <div className="bg-muted border border-border p-1.5 rounded-2xl flex flex-wrap items-center justify-center gap-1.5 shadow-sm max-w-3xl w-full">
             <button
               onClick={() => setMainSection('protocols')}
               className={`flex-1 min-w-[150px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all ${
                 mainSection === 'protocols'
-                  ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-rose-600/30'
-                  : 'text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <BookOpen className="w-4 h-4" />
@@ -1253,8 +1218,8 @@ const MedicalAssistant = () => {
               onClick={() => setMainSection('triage')}
               className={`flex-1 min-w-[150px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all ${
                 mainSection === 'triage'
-                  ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg shadow-amber-600/30'
-                  : 'text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <Activity className="w-4 h-4" />
@@ -1265,8 +1230,8 @@ const MedicalAssistant = () => {
               onClick={() => setMainSection('vitals')}
               className={`flex-1 min-w-[150px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all ${
                 mainSection === 'vitals'
-                  ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-600/30'
-                  : 'text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <HeartPulse className="w-4 h-4" />
@@ -1282,17 +1247,17 @@ const MedicalAssistant = () => {
             <div className="space-y-4">
               {/* Search Box */}
               <div className="relative max-w-3xl mx-auto">
-                <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-white/40" />
+                <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ابحث عن حالة أو عارض طبي (مثل: صرع، هبوط سكر، اختناق، كسر، حرق، ربو)..."
-                  className="bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-900 dark:text-white pr-12 h-14 text-sm sm:text-base backdrop-blur-xl rounded-2xl shadow-sm focus-visible:ring-rose-500/40"
+                  className="bg-card border-border text-foreground pr-12 h-14 text-sm sm:text-base rounded-2xl shadow-sm"
                 />
                 {searchQuery && (
                   <button 
                     onClick={() => setSearchQuery('')}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-white/40 dark:hover:text-white"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <X size={16} />
                   </button>
@@ -1309,8 +1274,8 @@ const MedicalAssistant = () => {
                       onClick={() => setSelectedCategory(cat)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
                         active
-                          ? "bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-600/30 font-black"
-                          : "bg-white dark:bg-white/5 text-slate-600 dark:text-white/70 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-primary text-primary-foreground border-primary shadow-sm font-black"
+                          : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                       }`}
                     >
                       {cat === 'all' ? 'جميع الحالات الطبية' : cat}
@@ -1331,63 +1296,63 @@ const MedicalAssistant = () => {
                   whileHover={{ y: -4 }}
                   className="group h-full flex flex-col"
                 >
-                  <div className="relative h-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-gradient-to-b dark:from-white/[0.06] dark:to-white/[0.02] backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden shadow-sm dark:shadow-lg hover:border-rose-500/50 hover:shadow-xl hover:shadow-rose-500/10 transition-all duration-300">
+                  <div className="relative h-full rounded-2xl border border-border bg-card p-4 sm:p-5 flex flex-col justify-between overflow-hidden shadow-sm hover:border-primary/40 hover:shadow-lg transition-all duration-300">
                     
                     {/* Emergency Level Tag */}
                     <div className="flex items-center justify-between mb-3">
                       <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-black border ${
                         cond.emergencyLevel === 'حرج جداً' 
-                          ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/40 animate-pulse'
+                          ? 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 animate-pulse'
                           : cond.emergencyLevel === 'طارئ'
-                          ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40'
-                          : 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                          : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30'
                       }`}>
                         {cond.emergencyLevel}
                       </span>
 
-                      <span className="text-[10px] text-slate-500 dark:text-white/50 flex items-center gap-1 font-semibold">
-                        <Clock className="w-3 h-3 text-amber-500 dark:text-amber-400" />
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-semibold">
+                        <Clock className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                         {cond.goldenTime}
                       </span>
                     </div>
 
                     {/* Title & Icon */}
                     <div className="flex items-start gap-3 mb-3">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform">
+                      <div className="w-12 h-12 rounded-2xl bg-muted border border-border flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform">
                         {cond.icon}
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-slate-900 dark:text-white text-base leading-snug group-hover:text-rose-600 dark:group-hover:text-rose-300 transition-colors">
+                        <h3 className="font-extrabold text-foreground text-base leading-snug group-hover:text-primary transition-colors">
                           {cond.name}
                         </h3>
-                        <span className="text-[11px] text-slate-500 dark:text-white/50 block mt-0.5 font-medium">
+                        <span className="text-[11px] text-muted-foreground block mt-0.5 font-medium">
                           {cond.category}
                         </span>
                       </div>
                     </div>
 
                     {/* Immediate Quick Protocol Snapshot */}
-                    <div className="bg-rose-50/60 dark:bg-black/30 p-2.5 rounded-xl border border-rose-100 dark:border-white/5 mb-3 space-y-1">
-                      <span className="text-[10px] text-rose-600 dark:text-rose-400 font-bold block">🚨 خطوة المعلم الأولى:</span>
-                      <p className="text-xs text-slate-700 dark:text-white/80 line-clamp-2 leading-relaxed font-medium">
+                    <div className="bg-red-500/10 p-2.5 rounded-xl border border-red-500/20 mb-3 space-y-1">
+                      <span className="text-[10px] text-red-700 dark:text-red-300 font-bold block">🚨 خطوة المعلم الأولى:</span>
+                      <p className="text-xs text-foreground line-clamp-2 leading-relaxed font-medium">
                         {cond.teacherProtocol[0]}
                       </p>
                     </div>
 
                     {/* Student Actions Sneak Peek */}
-                    <div className="bg-blue-50/80 dark:bg-blue-500/5 p-2 rounded-xl border border-blue-100 dark:border-blue-500/15 mb-4 text-[11px] text-blue-800 dark:text-blue-200/90 flex items-center gap-1.5 font-medium">
-                      <GraduationCap className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <div className="bg-primary/10 p-2 rounded-xl border border-primary/20 mb-4 text-[11px] text-primary flex items-center gap-1.5 font-medium">
+                      <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" />
                       <span className="truncate">دور الطلاب: {cond.studentActions[0]}</span>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/10 mt-auto">
+                    <div className="flex items-center gap-2 pt-2 border-t border-border mt-auto">
                       <button
                         onClick={() => {
                           setActiveCondition(cond);
                           setActiveTab('teacher');
                         }}
-                        className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/20 transition-all"
+                        className="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
                       >
                         <ShieldAlert className="w-3.5 h-3.5" />
                         <span>بروتوكول التصرف الفوري</span>
@@ -1405,17 +1370,17 @@ const MedicalAssistant = () => {
         {mainSection === 'triage' && (
           <div className="space-y-6">
             {/* Triage Introduction & Legend */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-xs font-bold mb-2">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold mb-2">
                     <Activity className="w-3.5 h-3.5" />
                     <span>نظام الفرز السريري المدرسي الميداني (School Triage)</span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                  <h3 className="text-xl sm:text-2xl font-black text-foreground">
                     حدّد الأعراض التي تلاحظها على الطالب فوراً
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-white/70 max-w-2xl mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-1 leading-relaxed">
                     اختر عارضاً أو أكثر من القائمة بالأسفل. سيقوم النظام بحساب درجة الخطورة فوراً، وتحديد مستوى الكود (أحمر، أصفر، أخضر)، وعرض التوجيهات الفورية وروابط بروتوكول الحالة المسؤولة مباشرة.
                   </p>
                 </div>
@@ -1424,7 +1389,7 @@ const MedicalAssistant = () => {
                 {selectedTriageSymptoms.length > 0 && (
                   <button
                     onClick={() => setSelectedTriageSymptoms([])}
-                    className="self-start md:self-center px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-800 dark:text-white text-xs font-bold border border-slate-200 dark:border-white/15 transition-all flex items-center gap-1.5"
+                    className="self-start md:self-center px-4 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold border border-border transition-all flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>إعادة ضبط الأعراض ({selectedTriageSymptoms.length})</span>
@@ -1433,28 +1398,28 @@ const MedicalAssistant = () => {
               </div>
 
               {/* Triage Code Legend */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10 text-xs">
-                <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-300 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-rose-500 animate-pulse shrink-0" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border text-xs">
+                <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500 animate-pulse shrink-0" />
                   <div>
                     <strong className="block font-bold">كود أحمر (حرج فوري):</strong>
-                    <span className="text-[11px] text-slate-600 dark:text-white/70">خطر حياة - 911 فوراً وتدخل أول 60 ثانية</span>
+                    <span className="text-[11px] text-muted-foreground">خطر حياة - 911 فوراً وتدخل أول 60 ثانية</span>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
                   <div>
                     <strong className="block font-bold">كود أصفر (طارئ مستعجل):</strong>
-                    <span className="text-[11px] text-slate-600 dark:text-white/70">عيادة المدرسة وإشراف تمريضي خلال 5 دقائق</span>
+                    <span className="text-[11px] text-muted-foreground">عيادة المدرسة وإشراف تمريضي خلال 5 دقائق</span>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-emerald-500 shrink-0" />
                   <div>
                     <strong className="block font-bold">كود أخضر (إسعاف روتيني):</strong>
-                    <span className="text-[11px] text-slate-600 dark:text-white/70">إسعاف فصلي معتاد ومراقبة ومتابعة هادئة</span>
+                    <span className="text-[11px] text-muted-foreground">إسعاف فصلي معتاد ومراقبة ومتابعة هادئة</span>
                   </div>
                 </div>
               </div>
@@ -1465,17 +1430,17 @@ const MedicalAssistant = () => {
               <motion.div
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className={`p-6 rounded-3xl border-2 ${triageAssessment.borderColor} bg-white dark:bg-slate-900/90 backdrop-blur-2xl shadow-xl space-y-5`}
+                className={`p-6 rounded-3xl border-2 ${triageAssessment.borderColor} bg-card shadow-md space-y-5`}
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <span className={`inline-block px-3 py-1 rounded-full text-xs font-black border mb-2 ${triageAssessment.badgeBg}`}>
                       {triageAssessment.codeName}
                     </span>
-                    <h4 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                    <h4 className="text-lg sm:text-xl font-black text-foreground">
                       نتيجة تقييم الفرز السريري (استناداً إلى {triageAssessment.selectedCount} أعراض محددة)
                     </h4>
-                    <p className="text-xs sm:text-sm font-semibold mt-1 text-slate-700 dark:text-slate-200">
+                    <p className="text-xs sm:text-sm font-semibold mt-1 text-muted-foreground">
                       {triageAssessment.summary}
                     </p>
                   </div>
@@ -1483,7 +1448,7 @@ const MedicalAssistant = () => {
                   {triageAssessment.level === 'critical' && (
                     <a
                       href="tel:911"
-                      className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/40 animate-bounce self-start sm:self-center"
+                      className="px-4 py-2.5 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm animate-bounce self-start sm:self-center"
                     >
                       <PhoneCall className="w-4 h-4" />
                       <span>اتصال 911 فوراً</span>
@@ -1493,18 +1458,18 @@ const MedicalAssistant = () => {
 
                 {/* Instant Actions List */}
                 <div className="space-y-2">
-                  <span className="text-xs font-extrabold text-slate-900 dark:text-white/90 block">
+                  <span className="text-xs font-extrabold text-foreground block">
                     ⚡ الإجراءات الإسعافية الفورية الواجب اتخاذها الآن:
                   </span>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {triageAssessment.actions.map((act, i) => (
-                      <div key={act.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 flex items-start gap-2.5">
-                        <span className="w-6 h-6 rounded-lg bg-rose-100 dark:bg-white/10 text-rose-700 dark:text-white text-xs font-black flex items-center justify-center shrink-0">
+                      <div key={act.id} className="p-3 rounded-2xl bg-muted border border-border flex items-start gap-2.5">
+                        <span className="w-6 h-6 rounded-lg bg-red-500/10 text-red-700 dark:text-red-300 text-xs font-black flex items-center justify-center shrink-0">
                           {i + 1}
                         </span>
                         <div>
-                          <strong className="text-xs text-slate-900 dark:text-white block mb-0.5">{act.label}</strong>
-                          <p className="text-[11px] text-amber-700 dark:text-amber-200/90 font-semibold leading-relaxed">{act.action}</p>
+                          <strong className="text-xs text-foreground block mb-0.5">{act.label}</strong>
+                          <p className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold leading-relaxed">{act.action}</p>
                         </div>
                       </div>
                     ))}
@@ -1513,8 +1478,8 @@ const MedicalAssistant = () => {
 
                 {/* Associated Conditions Direct Jump */}
                 {triageAssessment.matchedConditions.length > 0 && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2.5">
-                    <span className="text-xs font-extrabold text-slate-800 dark:text-white/80 block">
+                  <div className="pt-3 border-t border-border space-y-2.5">
+                    <span className="text-xs font-extrabold text-foreground block">
                       📋 افتح البروتوكول الكامل للحالات الطبية المرتبطة بهذه الأعراض:
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -1525,11 +1490,11 @@ const MedicalAssistant = () => {
                             setActiveCondition(cond);
                             setActiveTab('teacher');
                           }}
-                          className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white text-xs font-bold flex items-center gap-2 transition-all hover:border-rose-400"
+                          className="px-3.5 py-2 rounded-xl bg-muted hover:bg-accent border border-border text-foreground text-xs font-bold flex items-center gap-2 transition-all hover:border-primary/40"
                         >
                           <span>{cond.icon}</span>
                           <span>{cond.name}</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-white/50" />
+                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                         </button>
                       ))}
                     </div>
@@ -1537,10 +1502,10 @@ const MedicalAssistant = () => {
                 )}
               </motion.div>
             ) : (
-              <div className="p-6 rounded-3xl border border-dashed border-slate-300 dark:border-white/20 bg-white dark:bg-white/[0.02] text-center space-y-2">
-                <Info className="w-8 h-8 text-slate-400 dark:text-white/30 mx-auto" />
-                <p className="text-sm font-bold text-slate-700 dark:text-white/70">لم يتم اختيار أي عارض بعد</p>
-                <p className="text-xs text-slate-500 dark:text-white/40">انقر على الأعراض الملاحظة بالأسفل لإجراء التقييم السريري الفوري وتحديد كود الطوارئ.</p>
+              <div className="p-6 rounded-3xl border border-dashed border-border bg-card text-center space-y-2">
+                <Info className="w-8 h-8 text-muted-foreground mx-auto" />
+                <p className="text-sm font-bold text-foreground">لم يتم اختيار أي عارض بعد</p>
+                <p className="text-xs text-muted-foreground">انقر على الأعراض الملاحظة بالأسفل لإجراء التقييم السريري الفوري وتحديد كود الطوارئ.</p>
               </div>
             )}
 
@@ -1564,8 +1529,8 @@ const MedicalAssistant = () => {
                     onClick={() => setSelectedTriageCategory(cat.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
                       active
-                        ? "bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-600/30"
-                        : "bg-white dark:bg-white/5 text-slate-600 dark:text-white/70 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white"
+                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                        : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                     }`}
                   >
                     {cat.label}
@@ -1581,10 +1546,10 @@ const MedicalAssistant = () => {
                 .map((sym) => {
                   const isChecked = selectedTriageSymptoms.includes(sym.id);
                   const severityBadge = sym.severity === 'critical'
-                    ? { bg: 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/40', text: 'حرج فوري' }
+                    ? { bg: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30', text: 'حرج فوري' }
                     : sym.severity === 'urgent'
-                    ? { bg: 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40', text: 'طارئ مستعجل' }
-                    : { bg: 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40', text: 'إسعاف روتيني' };
+                    ? { bg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30', text: 'طارئ مستعجل' }
+                    : { bg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', text: 'إسعاف روتيني' };
 
                   return (
                     <div
@@ -1596,8 +1561,8 @@ const MedicalAssistant = () => {
                       }}
                       className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between select-none ${
                         isChecked
-                          ? 'bg-amber-50/70 dark:bg-white/15 border-amber-500 shadow-md shadow-amber-500/10'
-                          : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/20 shadow-sm'
+                          ? 'bg-amber-500/10 border-amber-500/50 shadow-sm'
+                          : 'bg-card border-border hover:bg-muted/60 shadow-sm'
                       }`}
                     >
                       <div>
@@ -1608,21 +1573,21 @@ const MedicalAssistant = () => {
 
                           <div className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all ${
                             isChecked
-                              ? 'bg-amber-500 border-amber-400 text-black font-black'
-                              : 'border-slate-300 dark:border-white/30 bg-slate-100 dark:bg-black/20'
+                              ? 'bg-primary border-primary text-primary-foreground font-black'
+                              : 'border-border bg-muted'
                           }`}>
                             {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
                         </div>
 
-                        <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                        <h5 className="text-xs sm:text-sm font-bold text-foreground leading-snug">
                           {sym.label}
                         </h5>
                       </div>
 
-                      <div className="mt-3 pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-500 dark:text-white/50">
+                      <div className="mt-3 pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
                         <span>{sym.category}</span>
-                        <span className="text-amber-700 dark:text-amber-300/80 font-semibold truncate max-w-[150px]">{sym.quickAction}</span>
+                        <span className="text-amber-700 dark:text-amber-300 font-semibold truncate max-w-[150px]">{sym.quickAction}</span>
                       </div>
                     </div>
                   );
@@ -1635,22 +1600,22 @@ const MedicalAssistant = () => {
         {mainSection === 'vitals' && (
           <div className="space-y-6">
             {/* Header & Stage Switcher */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 text-xs font-bold mb-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold mb-2">
                   <Stethoscope className="w-3.5 h-3.5" />
                   <span>دليل العلامات الحيوية والجرعات الإسعافية المعتمدة لسن المدرسة</span>
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                <h3 className="text-xl sm:text-2xl font-black text-foreground">
                   المؤشرات الحيوية الطبيعية والجرعات الإسعافية حسب المرحلة العمرية
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-white/70 max-w-2xl mt-1 leading-relaxed">
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-1 leading-relaxed">
                   تختلف معدلات النبض والتنفس وضغط الدم الطبيعي وجرعات الإبينفرين والبخاخات باختلاف سن ووزن الطالب. اختر المرحلة الدراسية لعرض الحدود المرجعية المعتمدة.
                 </p>
               </div>
 
               {/* Age Stage Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-border">
                 {(['early', 'elementary', 'adolescent'] as AgeGroupKey[]).map(key => {
                   const stage = VITAL_SIGNS_BY_AGE[key];
                   const active = selectedAgeGroup === key;
@@ -1660,12 +1625,12 @@ const MedicalAssistant = () => {
                       onClick={() => setSelectedAgeGroup(key)}
                       className={`p-3 rounded-2xl border text-right transition-all ${
                         active
-                          ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-cyan-400 shadow-lg shadow-blue-600/30'
-                          : 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-white/70 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                          : 'bg-muted text-foreground border-border hover:bg-accent'
                       }`}
                     >
                       <strong className="block text-sm font-black">{stage.stageName}</strong>
-                      <span className="text-[11px] opacity-80">{stage.ageRange}</span>
+                      <span className={`text-[11px] ${active ? 'opacity-90' : 'text-muted-foreground'}`}>{stage.ageRange}</span>
                     </button>
                   );
                 })}
@@ -1675,148 +1640,148 @@ const MedicalAssistant = () => {
             {/* Current Age Stage Vitals 5-Card Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               {/* Heart Rate */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm flex flex-col justify-between">
+              <div className="p-4 rounded-2xl bg-card border border-border shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-600 dark:text-white/60">معدل النبض الطبيعي</span>
-                  <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400">
+                  <span className="text-xs font-bold text-muted-foreground">معدل النبض الطبيعي</span>
+                  <div className="p-2 rounded-xl bg-red-500/10 text-red-700 dark:text-red-300">
                     <HeartPulse className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-rose-600 dark:text-rose-300 block">
+                  <span className="text-lg font-black text-red-700 dark:text-red-300 block">
                     {VITAL_SIGNS_BY_AGE[selectedAgeGroup].heartRate}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-1">يُقاس من الشريان الكعبري أو السباتي</span>
+                  <span className="text-[10px] text-muted-foreground block mt-1">يُقاس من الشريان الكعبري أو السباتي</span>
                 </div>
               </div>
 
               {/* Respiratory Rate */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm flex flex-col justify-between">
+              <div className="p-4 rounded-2xl bg-card border border-border shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-600 dark:text-white/60">معدل التنفس الطبيعي</span>
-                  <div className="p-2 rounded-xl bg-cyan-50 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400">
+                  <span className="text-xs font-bold text-muted-foreground">معدل التنفس الطبيعي</span>
+                  <div className="p-2 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300">
                     <Wind className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-cyan-600 dark:text-cyan-300 block">
+                  <span className="text-lg font-black text-sky-700 dark:text-sky-300 block">
                     {VITAL_SIGNS_BY_AGE[selectedAgeGroup].respiratoryRate}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-1">يُحسب بعدد حركات الصدر لدقيقة كاملة</span>
+                  <span className="text-[10px] text-muted-foreground block mt-1">يُحسب بعدد حركات الصدر لدقيقة كاملة</span>
                 </div>
               </div>
 
               {/* Blood Pressure */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm flex flex-col justify-between">
+              <div className="p-4 rounded-2xl bg-card border border-border shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-600 dark:text-white/60">ضغط الدم المرجعي</span>
-                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                  <span className="text-xs font-bold text-muted-foreground">ضغط الدم المرجعي</span>
+                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
                     <Activity className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-amber-600 dark:text-amber-300 block">
+                  <span className="text-lg font-black text-amber-700 dark:text-amber-300 block">
                     {VITAL_SIGNS_BY_AGE[selectedAgeGroup].bloodPressure}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-1">انقباضي / انبساطي بوضعية الجلوس</span>
+                  <span className="text-[10px] text-muted-foreground block mt-1">انقباضي / انبساطي بوضعية الجلوس</span>
                 </div>
               </div>
 
               {/* Body Temperature */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm flex flex-col justify-between">
+              <div className="p-4 rounded-2xl bg-card border border-border shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-600 dark:text-white/60">حرارة الجسم الطبيعية</span>
-                  <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400">
+                  <span className="text-xs font-bold text-muted-foreground">حرارة الجسم الطبيعية</span>
+                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
                     <Thermometer className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-orange-600 dark:text-orange-300 block">
+                  <span className="text-lg font-black text-amber-700 dark:text-amber-300 block">
                     {VITAL_SIGNS_BY_AGE[selectedAgeGroup].temperature}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-1">الحمى المدرسية تبدأ من 38.0°C فما فوق</span>
+                  <span className="text-[10px] text-muted-foreground block mt-1">الحمى المدرسية تبدأ من 38.0°C فما فوق</span>
                 </div>
               </div>
 
               {/* Oxygen Saturation */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm flex flex-col justify-between">
+              <div className="p-4 rounded-2xl bg-card border border-border shadow-sm flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-600 dark:text-white/60">تشبع الأكسجين SpO2</span>
-                  <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                  <span className="text-xs font-bold text-muted-foreground">تشبع الأكسجين SpO2</span>
+                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                     <Droplet className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-emerald-600 dark:text-emerald-300 block">
+                  <span className="text-lg font-black text-emerald-700 dark:text-emerald-300 block">
                     {VITAL_SIGNS_BY_AGE[selectedAgeGroup].oxygenSaturation}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-1">أقل من 94% يعتبر هبوط أكسجين يستدعي 911</span>
+                  <span className="text-[10px] text-muted-foreground block mt-1">أقل من 94% يعتبر هبوط أكسجين يستدعي 911</span>
                 </div>
               </div>
             </div>
 
             {/* Stage Clinical Notes Callout */}
-            <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-800 dark:text-blue-200 text-xs flex items-center gap-3">
-              <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-              <span><strong>توجيه إكلينيكي لهذه المرحلة:</strong> {VITAL_SIGNS_BY_AGE[selectedAgeGroup].notes}</span>
+            <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-foreground text-xs flex items-center gap-3">
+              <Info className="w-5 h-5 text-primary shrink-0" />
+              <span><strong className="text-primary">توجيه إكلينيكي لهذه المرحلة:</strong> {VITAL_SIGNS_BY_AGE[selectedAgeGroup].notes}</span>
             </div>
 
             {/* Emergency Dosages for Selected Stage */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
               <div className="flex items-center gap-2">
-                <Pill className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <Pill className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+                <h4 className="text-base sm:text-lg font-black text-foreground">
                   الجرعات المعتمدة للحالات الإسعافية الطارئة لـ ({VITAL_SIGNS_BY_AGE[selectedAgeGroup].stageName})
                 </h4>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {VITAL_SIGNS_BY_AGE[selectedAgeGroup].emergencyDoses.map((item, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2">
+                  <div key={idx} className="p-4 rounded-2xl bg-muted border border-border space-y-2">
                     <span className="text-xs font-black text-amber-700 dark:text-amber-300 block">{item.drug}</span>
-                    <div className="p-2 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white font-mono font-bold text-xs">
+                    <div className="p-2 rounded-xl bg-card border border-border text-foreground font-mono font-bold text-xs">
                       الجرعة: {item.dose}
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-white/60 leading-relaxed">{item.note}</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">{item.note}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Permanent School Life-Saving Clinical Rules */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-xl shadow-sm space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
+                <h4 className="text-base sm:text-lg font-black text-foreground">
                   القواعد الذهبية المعتمدة للتدخل الإسعافي المدرسي
                 </h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 space-y-1.5">
-                  <strong className="text-rose-700 dark:text-rose-300 font-bold block">1. الإنعاش القلبي (CPR):</strong>
-                  <p className="text-slate-600 dark:text-white/70 leading-relaxed text-[11px]">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1.5">
+                  <strong className="text-red-700 dark:text-red-300 font-bold block">1. الإنعاش القلبي (CPR):</strong>
+                  <p className="text-muted-foreground leading-relaxed text-[11px]">
                     30 ضغطة صدرية بمعدل 100-120/دقيقة في منتصف الصدر لعمق 5 سم، يليها نفسان إنقاذيان (أو ضغطات مستمرة بدون توقف).
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 space-y-1.5">
-                  <strong className="text-cyan-700 dark:text-cyan-300 font-bold block">2. غسل الحروق والمواد الكيميائية:</strong>
-                  <p className="text-slate-600 dark:text-white/70 leading-relaxed text-[11px]">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1.5">
+                  <strong className="text-sky-700 dark:text-sky-300 font-bold block">2. غسل الحروق والمواد الكيميائية:</strong>
+                  <p className="text-muted-foreground leading-relaxed text-[11px]">
                     ماء جارٍ فاتر لـ 15 إلى 20 دقيقة كاملة. ممنوع الثلج أو معجون الأسنان أو الزيوت نهائياً لتفادي تلف الجلد.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 space-y-1.5">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1.5">
                   <strong className="text-amber-700 dark:text-amber-300 font-bold block">3. بروتوكول الرعاف الطبي:</strong>
-                  <p className="text-slate-600 dark:text-white/70 leading-relaxed text-[11px]">
+                  <p className="text-muted-foreground leading-relaxed text-[11px]">
                     إمالة الرأس للأمام قليلاً (وليس للخلف) والضغط المتواصل على جانبي الأنف اللحميين لـ 10 دقائق كاملة دون رفع الأصابع.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 space-y-1.5">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1.5">
                   <strong className="text-emerald-700 dark:text-emerald-300 font-bold block">4. تثبيت الكسور والالتواء:</strong>
-                  <p className="text-slate-600 dark:text-white/70 leading-relaxed text-[11px]">
+                  <p className="text-muted-foreground leading-relaxed text-[11px]">
                     تطبيق جبيرة مؤقتة بكرتون أو مجلة دون محاولة تعديل العظم المكسور، ووضع كيس ثلج ملفوف بقماش لتقليل الورم.
                   </p>
                 </div>
@@ -1825,35 +1790,35 @@ const MedicalAssistant = () => {
           </div>
         )}
 
-      </main>
+      </div>
 
       {/* ===================== COMPREHENSIVE CONDITION DETAIL DIALOG ===================== */}
       <Dialog open={!!activeCondition} onOpenChange={(open) => !open && setActiveCondition(null)}>
-        <DialogContent className="max-w-3xl bg-[#0a0c18] border-white/15 text-white max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-8" dir="rtl">
+        <DialogContent className="max-w-3xl bg-card border-border text-foreground max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-8" dir="rtl">
           {activeCondition && (
             <div className="space-y-6">
               
               {/* Header */}
-              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+              <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="text-4xl p-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="text-4xl p-2.5 rounded-2xl bg-muted border border-border">
                     {activeCondition.icon}
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <span className={`px-2.5 py-0.5 rounded-md text-xs font-black border ${
                         activeCondition.emergencyLevel === 'حرج جداً'
-                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                          : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                          ? 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30'
+                          : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
                       }`}>
                         {activeCondition.emergencyLevel}
                       </span>
-                      <span className="text-xs text-amber-400 font-semibold flex items-center gap-1">
+                      <span className="text-xs text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         الزمن الذهبي: {activeCondition.goldenTime}
                       </span>
                     </div>
-                    <h2 className="text-2xl font-black text-white">
+                    <h2 className="text-2xl font-black text-foreground">
                       {activeCondition.name}
                     </h2>
                   </div>
@@ -1871,26 +1836,26 @@ const MedicalAssistant = () => {
                   }}
                   className={`p-3 rounded-2xl border transition-all ${
                     isSpeaking 
-                      ? 'bg-rose-500 text-white border-rose-400 animate-pulse'
-                      : 'bg-white/10 text-white/80 border-white/15 hover:bg-white/20'
+                      ? 'bg-destructive text-destructive-foreground border-destructive animate-pulse'
+                      : 'bg-muted text-foreground border-border hover:bg-accent'
                   }`}
                   title={isSpeaking ? "إيقاف القراءة الصوتية" : "استماع للتعليمات صوتياً"}
                 >
-                  {isSpeaking ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5 text-cyan-400" />}
+                  {isSpeaking ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5 text-primary" />}
                 </button>
               </div>
 
               {/* Protocol Navigation Tabs */}
-              <div className="grid grid-cols-3 gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
+              <div className="grid grid-cols-3 gap-2 bg-muted p-1.5 rounded-2xl border border-border">
                 <button
                   onClick={() => setActiveTab('teacher')}
                   className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all ${
                     activeTab === 'teacher'
-                      ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg'
-                      : 'text-white/60 hover:text-white'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
-                  <ShieldAlert className="w-4 h-4 text-amber-300" />
+                  <ShieldAlert className="w-4 h-4" />
                   <span>بروتوكول المعلم الفوري</span>
                 </button>
 
@@ -1898,11 +1863,11 @@ const MedicalAssistant = () => {
                   onClick={() => setActiveTab('students')}
                   className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all ${
                     activeTab === 'students'
-                      ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg'
-                      : 'text-white/60 hover:text-white'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
-                  <GraduationCap className="w-4 h-4 text-cyan-300" />
+                  <GraduationCap className="w-4 h-4" />
                   <span>دور زملاء الطالب</span>
                 </button>
 
@@ -1910,11 +1875,11 @@ const MedicalAssistant = () => {
                   onClick={() => setActiveTab('fatal')}
                   className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all ${
                     activeTab === 'fatal'
-                      ? 'bg-gradient-to-r from-rose-700 to-red-600 text-white shadow-lg'
-                      : 'text-white/60 hover:text-white'
+                      ? 'bg-destructive text-destructive-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
-                  <AlertOctagon className="w-4 h-4 text-rose-300" />
+                  <AlertOctagon className="w-4 h-4" />
                   <span>أخطاء قاتلة (إياك وفعلها)</span>
                 </button>
               </div>
@@ -1922,17 +1887,17 @@ const MedicalAssistant = () => {
               {/* Tab 1: Teacher Protocol */}
               {activeTab === 'teacher' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs sm:text-sm text-amber-200">
+                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm text-amber-700 dark:text-amber-300">
                     👨‍🏫 <strong>توجيه للمعلم في الغرفة الصفية:</strong> نفذ الخطوات التالية بالترتيب فور وقوع الحادث دون تردد:
                   </div>
 
                   <div className="space-y-2.5">
                     {activeCondition.teacherProtocol.map((step, idx) => (
-                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                        <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
+                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-muted border border-border">
+                        <span className="w-6 h-6 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-                        <p className="text-sm text-white/90 leading-relaxed font-medium">
+                        <p className="text-sm text-foreground leading-relaxed font-medium">
                           {step}
                         </p>
                       </div>
@@ -1940,11 +1905,11 @@ const MedicalAssistant = () => {
                   </div>
 
                   {/* School Kit Tools */}
-                  <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
-                    <span className="text-xs text-slate-400 font-bold block">🎒 أدوات الإسعاف المدرسي المطلوبة لهذه الحالة:</span>
+                  <div className="p-4 rounded-2xl bg-muted border border-border space-y-2">
+                    <span className="text-xs text-muted-foreground font-bold block">🎒 أدوات الإسعاف المدرسي المطلوبة لهذه الحالة:</span>
                     <div className="flex flex-wrap gap-2">
                       {activeCondition.schoolKitTools.map((tool, i) => (
-                        <span key={i} className="px-3 py-1 rounded-xl bg-white/10 text-white text-xs font-semibold border border-white/10">
+                        <span key={i} className="px-3 py-1 rounded-xl bg-card text-foreground text-xs font-semibold border border-border">
                           {tool}
                         </span>
                       ))}
@@ -1956,16 +1921,16 @@ const MedicalAssistant = () => {
               {/* Tab 2: Students & Classmates Action */}
               {activeTab === 'students' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs sm:text-sm text-blue-200">
+                  <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/20 text-xs sm:text-sm text-primary">
                     👦 <strong>إرشادات فورية لزملاء الطالب (الطلاب الحاضرين):</strong>
                     المطلوب منكم ليس العلاج الطبي، بل المساعدة التنظيمية السريعة والآمنة:
                   </div>
 
                   <div className="space-y-2.5">
                     {activeCondition.studentActions.map((action, idx) => (
-                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-blue-500/5 border border-blue-500/15">
-                        <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-                        <p className="text-sm text-blue-100/90 leading-relaxed">
+                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-muted border border-border">
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <p className="text-sm text-foreground leading-relaxed">
                           {action}
                         </p>
                       </div>
@@ -1977,15 +1942,15 @@ const MedicalAssistant = () => {
               {/* Tab 3: Fatal Mistakes */}
               {activeTab === 'fatal' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-xs sm:text-sm text-rose-200 font-bold">
+                  <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs sm:text-sm text-red-700 dark:text-red-300 font-bold">
                     ⛔ <strong>تحذيرات حاسمة — إياك أن تفعل الآتي:</strong>
                     هذه أخطاء شائعة قد تودي بحياة الطالب أو تضاعف إصابته:
                   </div>
 
                   <div className="space-y-2.5">
                     {activeCondition.fatalMistakes.map((mistake, idx) => (
-                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-100">
-                        <X className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                      <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-foreground">
+                        <X className="w-5 h-5 text-red-700 dark:text-red-300 shrink-0 mt-0.5" />
                         <p className="text-sm leading-relaxed font-semibold">
                           {mistake}
                         </p>
@@ -1993,7 +1958,7 @@ const MedicalAssistant = () => {
                     ))}
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs">
                     ⚠️ {activeCondition.warning}
                   </div>
                 </div>
@@ -2003,7 +1968,7 @@ const MedicalAssistant = () => {
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                 <a
                   href="tel:911"
-                  className="w-full sm:flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 hover:brightness-110 transition-all"
+                  className="w-full sm:flex-1 py-3.5 rounded-2xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <PhoneCall className="w-4 h-4 animate-bounce" />
                   <span>اتصال فوري بطوارئ الإسعاف (911)</span>
@@ -2012,7 +1977,7 @@ const MedicalAssistant = () => {
                 <Button
                   onClick={() => setActiveCondition(null)}
                   variant="outline"
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl border-white/20 text-white hover:bg-white/10"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl border-border text-foreground hover:bg-muted"
                 >
                   إغلاق البروتوكول
                 </Button>
@@ -2030,16 +1995,16 @@ const MedicalAssistant = () => {
           setIsCameraModalOpen(false);
         }
       }}>
-        <DialogContent className="max-w-3xl bg-[#080914] border-white/15 text-white max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-7" dir="rtl">
+        <DialogContent className="max-w-3xl bg-card border-border text-foreground max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-7" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between border-b border-white/10 pb-3">
+            <DialogTitle className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
                   <Camera className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white">كاميرا الفحص والمسح البصري الذكي</h3>
-                  <p className="text-xs text-white/50">تحليل فوري للإصابات والجروح والتحسس عبر الرؤية الحاسوبية</p>
+                  <h3 className="text-lg font-bold text-foreground">كاميرا الفحص والمسح البصري الذكي</h3>
+                  <p className="text-xs text-muted-foreground">تحليل فوري للإصابات والجروح والتحسس عبر الرؤية الحاسوبية</p>
                 </div>
               </div>
 
@@ -2047,7 +2012,7 @@ const MedicalAssistant = () => {
               {cameraActive && (
                 <button
                   onClick={toggleCameraFacing}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 border border-white/10 transition-all"
+                  className="p-2 rounded-xl bg-muted hover:bg-accent text-foreground border border-border transition-all"
                   title="تبديل الكاميرا الأمامية/الخلفية"
                 >
                   <FlipHorizontal className="w-4 h-4" />
@@ -2060,7 +2025,7 @@ const MedicalAssistant = () => {
             
             {/* Scan Mode Selection Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <span className="text-xs text-white/50 shrink-0 font-bold">نمط الفحص:</span>
+              <span className="text-xs text-muted-foreground shrink-0 font-bold">نمط الفحص:</span>
               {[
                 { id: 'wounds', label: '🩹 جروح ونزيف وحروق' },
                 { id: 'rash', label: '🔴 طفح جلدي وتحسس' },
@@ -2072,8 +2037,8 @@ const MedicalAssistant = () => {
                   onClick={() => setCameraScanMode(m.id as any)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
                     cameraScanMode === m.id
-                      ? 'bg-blue-600 text-white border-blue-500 shadow-md'
-                      : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                      : 'bg-muted text-muted-foreground border-border hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   {m.label}
@@ -2082,7 +2047,7 @@ const MedicalAssistant = () => {
             </div>
 
             {/* Viewfinder / Video Canvas Area */}
-            <div className="relative aspect-video rounded-2xl bg-black border border-white/15 overflow-hidden flex items-center justify-center shadow-inner">
+            <div className="relative aspect-video rounded-2xl bg-muted border border-border overflow-hidden flex items-center justify-center shadow-inner">
               
               {/* Live Video */}
               <video
@@ -2105,25 +2070,25 @@ const MedicalAssistant = () => {
               {/* HUD Target Overlay when camera is active */}
               {cameraActive && !capturedImage && (
                 <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6">
-                  {/* Neon laser scan line */}
+                  {/* Laser scan line */}
                   <motion.div
-                    className="w-full h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee]"
+                    className="w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent"
                     animate={{ y: [0, 240, 0] }}
                     transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
                   />
 
                   {/* Corner Target Marks */}
                   <div className="flex justify-between">
-                    <div className="w-8 h-8 border-t-2 border-r-2 border-cyan-400" />
-                    <div className="w-8 h-8 border-t-2 border-l-2 border-cyan-400" />
+                    <div className="w-8 h-8 border-t-2 border-r-2 border-primary" />
+                    <div className="w-8 h-8 border-t-2 border-l-2 border-primary" />
                   </div>
                   <div className="flex justify-between">
-                    <div className="w-8 h-8 border-b-2 border-r-2 border-cyan-400" />
-                    <div className="w-8 h-8 border-b-2 border-l-2 border-cyan-400" />
+                    <div className="w-8 h-8 border-b-2 border-r-2 border-primary" />
+                    <div className="w-8 h-8 border-b-2 border-l-2 border-primary" />
                   </div>
 
                   <div className="text-center">
-                    <span className="px-3 py-1 rounded-full bg-black/60 text-cyan-300 border border-cyan-400/40 text-[11px] font-mono">
+                    <span className="px-3 py-1 rounded-full bg-background/80 text-primary border border-primary/40 text-[11px] font-mono">
                       [مستشعر الرؤية الذكي نشط: {cameraScanMode}]
                     </span>
                   </div>
@@ -2133,10 +2098,10 @@ const MedicalAssistant = () => {
               {/* Off State Placeholder */}
               {!cameraActive && !capturedImage && (
                 <div className="text-center p-6 space-y-3">
-                  <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white/40">
+                  <div className="w-14 h-14 rounded-2xl bg-card border border-border flex items-center justify-center mx-auto text-muted-foreground">
                     <Camera className="w-7 h-7" />
                   </div>
-                  <p className="text-xs text-white/50 max-w-xs mx-auto">
+                  <p className="text-xs text-muted-foreground max-w-xs mx-auto">
                     الكاميرا متوقفة حالياً. اضغط "تشغيل الكاميرا" للمسح المباشر أو ارفع صورة من المعرض.
                   </p>
                 </div>
@@ -2144,10 +2109,10 @@ const MedicalAssistant = () => {
 
               {/* Analyzing Loader Overlay */}
               {analyzingScan && (
-                <div className="absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center space-y-3 z-20">
-                  <Loader2 className="w-9 h-9 text-cyan-400 animate-spin" />
-                  <span className="text-sm font-bold text-cyan-300">جاري تحليل الإصابة ومطابقة الأعراض...</span>
-                  <span className="text-[11px] text-white/50 font-mono">Vision Neural Network • 98.4% Acc</span>
+                <div className="absolute inset-0 bg-background/85 backdrop-blur-sm flex flex-col items-center justify-center space-y-3 z-20">
+                  <Loader2 className="w-9 h-9 text-primary animate-spin" />
+                  <span className="text-sm font-bold text-primary">جاري تحليل الإصابة ومطابقة الأعراض...</span>
+                  <span className="text-[11px] text-muted-foreground font-mono">Vision Neural Network • 98.4% Acc</span>
                 </div>
               )}
             </div>
@@ -2157,7 +2122,7 @@ const MedicalAssistant = () => {
               {!cameraActive && !capturedImage && (
                 <button
                   onClick={() => startCameraStream()}
-                  className="flex-1 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all"
+                  className="flex-1 py-3 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <Camera className="w-4 h-4" />
                   <span>تشغيل الكاميرا الحية</span>
@@ -2167,7 +2132,7 @@ const MedicalAssistant = () => {
               {cameraActive && (
                 <button
                   onClick={capturePhoto}
-                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/30 transition-all"
+                  className="flex-1 py-3 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-95 text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <ScanLine className="w-4 h-4" />
                   <span>التقاط وتحليل الإصابة فوراً</span>
@@ -2181,7 +2146,7 @@ const MedicalAssistant = () => {
                     setScanResult(null);
                     startCameraStream();
                   }}
-                  className="flex-1 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/10 transition-all"
+                  className="flex-1 py-3 rounded-2xl bg-muted hover:bg-accent text-foreground font-bold text-xs flex items-center justify-center gap-2 border border-border transition-all"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>إعادة التقاط صورة جديدة</span>
@@ -2198,7 +2163,7 @@ const MedicalAssistant = () => {
               />
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all"
+                className="px-4 py-3 rounded-2xl bg-muted hover:bg-accent text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-all"
                 title="اختيار صورة من الهاتف أو الحاسوب"
               >
                 <Upload className="w-4 h-4" />
@@ -2211,27 +2176,27 @@ const MedicalAssistant = () => {
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-5 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 border border-white/15 space-y-3.5"
+                className="p-5 rounded-2xl bg-muted border border-border space-y-3.5"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{scanResult.condition.icon}</span>
                     <div>
-                      <span className="text-[11px] text-cyan-300 font-bold block">التشخيص الأولي المقترح:</span>
-                      <h4 className="text-lg font-black text-white">{scanResult.condition.name}</h4>
+                      <span className="text-[11px] text-primary font-bold block">التشخيص الأولي المقترح:</span>
+                      <h4 className="text-lg font-black text-foreground">{scanResult.condition.name}</h4>
                     </div>
                   </div>
 
                   <div className="text-left">
-                    <span className="px-2.5 py-1 rounded-full text-xs font-mono font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-mono font-black bg-primary/10 text-primary border border-primary/20">
                       دقة {scanResult.confidence}%
                     </span>
-                    <span className="text-[10px] text-white/40 block mt-1">{scanResult.detectedTime}</span>
+                    <span className="text-[10px] text-muted-foreground block mt-1">{scanResult.detectedTime}</span>
                   </div>
                 </div>
 
                 {/* Recommendation */}
-                <div className="p-3 rounded-xl bg-black/40 border border-white/10 text-xs text-white/90 leading-relaxed">
+                <div className="p-3 rounded-xl bg-card border border-border text-xs text-foreground leading-relaxed">
                   💡 <strong>التوجيه الفوري:</strong> {scanResult.recommendation}
                 </div>
 
@@ -2243,7 +2208,7 @@ const MedicalAssistant = () => {
                     setActiveCondition(scanResult.condition);
                     setActiveTab('teacher');
                   }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/30 hover:brightness-110 transition-all"
+                  className="w-full py-2.5 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
                 >
                   <ShieldAlert className="w-4 h-4" />
                   <span>فتح بروتوكول الإسعاف الكامل لهذه الحالة فوراً</span>
@@ -2262,20 +2227,20 @@ const MedicalAssistant = () => {
           setSosTimerActive(false);
         }
       }}>
-        <DialogContent className="max-w-2xl bg-[#140608] border-rose-500/30 text-white max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-8" dir="rtl">
+        <DialogContent className="max-w-2xl bg-card border-red-500/30 text-foreground max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-8" dir="rtl">
           <div className="space-y-6">
             
             {/* Emergency Header with Timer */}
             <div className="text-center space-y-2">
-              <div className="w-16 h-16 rounded-3xl bg-rose-600/20 border-2 border-rose-500/40 flex items-center justify-center mx-auto text-rose-400 animate-pulse">
+              <div className="w-16 h-16 rounded-3xl bg-red-500/10 border-2 border-red-500/30 flex items-center justify-center mx-auto text-red-700 dark:text-red-300 animate-pulse">
                 <Siren className="w-9 h-9" />
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-black text-rose-300">
+              <h2 className="text-2xl sm:text-3xl font-black text-red-700 dark:text-red-300">
                 منظومة الإنذار المدرسي السريع
               </h2>
 
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-mono font-bold">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs font-mono font-bold">
                 <Clock className="w-3.5 h-3.5 animate-spin" />
                 <span>الوقت المنقضي منذ بدء الطارئ: {sosElapsedSeconds} ثانية</span>
               </div>
@@ -2285,7 +2250,7 @@ const MedicalAssistant = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
                 href="tel:911"
-                className="p-4 rounded-2xl bg-gradient-to-r from-rose-600 to-red-700 text-white font-black text-sm flex items-center justify-center gap-3 shadow-xl shadow-rose-600/40 hover:brightness-110 active:scale-98 transition-all"
+                className="p-4 rounded-2xl bg-destructive hover:bg-destructive/90 text-destructive-foreground font-black text-sm flex items-center justify-center gap-3 shadow-sm transition-all"
               >
                 <PhoneCall className="w-5 h-5 animate-bounce" />
                 <div className="text-right">
@@ -2296,19 +2261,19 @@ const MedicalAssistant = () => {
 
               <button
                 onClick={() => toast.success("تم إرسال إشعار فوري لغرفة الإدارة والمشرف الصحي بالمدرسة")}
-                className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-sm flex items-center justify-center gap-3 transition-all"
+                className="p-4 rounded-2xl bg-muted hover:bg-accent border border-border text-foreground font-bold text-sm flex items-center justify-center gap-3 transition-all"
               >
-                <BellRing className="w-5 h-5 text-amber-400" />
+                <BellRing className="w-5 h-5 text-amber-700 dark:text-amber-300" />
                 <div className="text-right">
-                  <span className="block text-xs text-white/60">إنذار داخلي</span>
-                  <span className="text-base text-amber-300">استدعاء إدارة وممرض المدرسة</span>
+                  <span className="block text-xs text-muted-foreground">إنذار داخلي</span>
+                  <span className="text-base text-amber-700 dark:text-amber-300">استدعاء إدارة وممرض المدرسة</span>
                 </div>
               </button>
             </div>
 
             {/* 6 Acute Emergencies Quick Access */}
             <div className="space-y-2.5">
-              <span className="text-xs font-bold text-rose-300 block">اختر نوع الحالة لتطبيق التدخل الفوري:</span>
+              <span className="text-xs font-bold text-red-700 dark:text-red-300 block">اختر نوع الحالة لتطبيق التدخل الفوري:</span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {[
                   { id: 1, name: 'نوبة صرع وتشنج', icon: '⚡' },
@@ -2329,10 +2294,10 @@ const MedicalAssistant = () => {
                           setActiveTab('teacher');
                         }
                       }}
-                      className="p-3 rounded-2xl bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/40 text-right transition-all flex items-center gap-2"
+                      className="p-3 rounded-2xl bg-muted hover:bg-red-500/10 border border-border hover:border-red-500/30 text-right transition-all flex items-center gap-2"
                     >
                       <span className="text-2xl">{item.icon}</span>
-                      <span className="text-xs font-bold text-white/90 leading-tight">{item.name}</span>
+                      <span className="text-xs font-bold text-foreground leading-tight">{item.name}</span>
                     </button>
                   );
                 })}
@@ -2345,7 +2310,7 @@ const MedicalAssistant = () => {
                 setIsSOSModalOpen(false);
                 setSosTimerActive(false);
               }}
-              className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs font-semibold border border-white/10 transition-all"
+              className="w-full py-3 rounded-2xl bg-muted hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-semibold border border-border transition-all"
             >
               إلغاء وضع الطوارئ والعودة للقائمة
             </button>
@@ -2354,7 +2319,7 @@ const MedicalAssistant = () => {
         </DialogContent>
       </Dialog>
 
-    </div>
+    </PageShell>
   );
 };
 

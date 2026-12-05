@@ -1,37 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, Link } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
-import StarField from '@/components/StarField';
-import Footer from '@/components/Footer';
-import { 
-  BookOpen, 
-  Search, 
-  Sparkles, 
-  Download, 
-  ExternalLink, 
-  FileText, 
-  CheckCircle2, 
-  Clock, 
-  Eye, 
-  Award, 
-  Layers, 
-  Share2, 
-  Copy, 
-  Check, 
-  Atom, 
-  Play, 
-  Filter, 
-  Calendar, 
-  Building2, 
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import {
+  BookOpen,
+  Search,
+  Sparkles,
+  Download,
+  FileText,
+  CheckCircle2,
+  Clock,
+  Award,
+  Layers,
+  Copy,
+  Check,
+  Atom,
+  Play,
+  Building2,
   GraduationCap,
   RotateCcw,
   Newspaper,
   BookMarked,
   Quote,
-  Flame,
-  ArrowUpRight,
-  SlidersHorizontal,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -203,97 +193,91 @@ export const ScientificJournal: React.FC = () => {
   const totalMagazineCount = papers.filter(p => p.publicationType === 'magazine-article').length;
 
   return (
-    <div className="min-h-screen flex flex-col text-right bg-slate-50 text-slate-900 transition-colors duration-300 relative overflow-hidden" dir="rtl">
+    <PageShell>
       <SEO 
         title="المجلة العلمية والأبحاث المحكمة - Scientific Journals & Research Hub" 
         description="المنصة العلمية الرائدة للأبحاث المحكمة ومقالات المجلة العلمية في فيزياء الكم، الكيمياء، كريسبر، الفضاء، والروبوتات المربوطة بالمحاكاة 3D" 
         keywords="المجلة العلمية, أبحاث علمية, أوراق بحثية, فيزياء الكم, كريسبر, روبوتات, ذروة العلم, أبحاث محكمة, ISSN, DOI" 
       />
 
-      <Navbar />
+      <PageHeader
+        title="المجلة العلمية والأبحاث المحكمة"
+        description="المنصة الأكاديمية الرسمية للأوراق البحثية المحكمة والمقالات الاستكشافية في علوم الفلك، فيزياء الجسيمات، الهندسة الوراثية، والذكاء الاصطناعي — مع ربط مباشر بمختبرات المحاكاة ثلاثية الأبعاد 3D لاختبار الفرضيات علمياً."
+        icon={BookOpen}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'المجلة العلمية والأبحاث المحكمة' },
+        ]}
+        actions={<UploadJournalDrawer />}
+      />
 
-      <main className="flex-1 container mx-auto px-4 py-8 relative z-10 max-w-7xl space-y-8">
+      <div className="space-y-8">
         
-        {/* Official Accredited Academic Journal Hero Banner */}
-        <div className="relative p-6 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-50/70 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-50/60 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px] opacity-60 pointer-events-none" />
+        {/* Official Accredited Academic Journal Metrics Banner */}
+        <div className="relative p-6 sm:p-8 rounded-3xl bg-card border border-border shadow-sm overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-brand-from/10 via-brand-to/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-4 max-w-3xl">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-2 shadow-xs">
-                  <BookOpen className="w-4 h-4 text-emerald-600" />
-                  مجمع النشر العلمي والمجلة الدورية (Journal of Advanced Sciences)
-                </span>
-                <Badge variant="outline" className="text-xs font-mono border-slate-300 text-slate-700 bg-slate-50">
-                  ISSN: 2958-8833 • Open Access
-                </Badge>
-                <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
-                  مفهرس بـ DOI دولي
-                </Badge>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-black text-slate-900 leading-tight">
-                المجلة العلمية والأبحاث المحكمة
-              </h1>
-
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                المنصة الأكاديمية الرسمية للأوراق البحثية المحكمة والمقالات الاستكشافية في علوم الفلك، فيزياء الجسيمات، الهندسة الوراثية، والذكاء الاصطناعي — مع ربط مباشر بمختبرات المحاكاة ثلاثية الأبعاد 3D لاختبار الفرضيات علمياً.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <UploadJournalDrawer />
-            </div>
+          <div className="relative z-10 flex items-center gap-2.5 flex-wrap">
+            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+              مجمع النشر العلمي والمجلة الدورية (Journal of Advanced Sciences)
+            </span>
+            <Badge variant="outline" className="text-xs font-mono border-border text-foreground bg-muted">
+              ISSN: 2958-8833 • Open Access
+            </Badge>
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-xs font-bold">
+              مفهرس بـ DOI دولي
+            </Badge>
           </div>
 
-          {/* Quick Metrics Ribbon - Light Official */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-200/80 text-xs">
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-slate-500 text-[11px] block font-medium">الأبحاث الأكاديمية المحكمة</span>
-              <div className="text-2xl font-black text-slate-900 mt-1">{totalResearchCount} أوراق محكمة</div>
-              <span className="text-[10px] text-emerald-700 font-bold">توثيق DOI وتحكيم أكاديمي</span>
+          {/* Quick Metrics Ribbon */}
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-border text-xs">
+            <div className="p-3.5 rounded-2xl bg-muted border border-border">
+              <span className="text-muted-foreground text-[11px] block font-medium">الأبحاث الأكاديمية المحكمة</span>
+              <div className="text-2xl font-black text-foreground mt-1">{totalResearchCount} أوراق محكمة</div>
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">توثيق DOI وتحكيم أكاديمي</span>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-slate-500 text-[11px] block font-medium">مقالات المجلة العلمية</span>
-              <div className="text-2xl font-black text-blue-600 mt-1">{totalMagazineCount} مقالاً دورياً</div>
-              <span className="text-[10px] text-slate-500">أعداد فصلية وتبسيط علوم</span>
+            <div className="p-3.5 rounded-2xl bg-muted border border-border">
+              <span className="text-muted-foreground text-[11px] block font-medium">مقالات المجلة العلمية</span>
+              <div className="text-2xl font-black text-primary mt-1">{totalMagazineCount} مقالاً دورياً</div>
+              <span className="text-[10px] text-muted-foreground">أعداد فصلية وتبسيط علوم</span>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-slate-500 text-[11px] block font-medium">مربوطة بمختبرات 3D</span>
-              <div className="text-2xl font-black text-indigo-600 mt-1">
+            <div className="p-3.5 rounded-2xl bg-muted border border-border">
+              <span className="text-muted-foreground text-[11px] block font-medium">مربوطة بمختبرات 3D</span>
+              <div className="text-2xl font-black text-sky-700 dark:text-sky-300 mt-1">
                 {papers.filter(p => !!p.simulationUrl).length} دراسة تفاعلية
               </div>
-              <span className="text-[10px] text-slate-500">تحقق فوري من الفرضيات</span>
+              <span className="text-[10px] text-muted-foreground">تحقق فوري من الفرضيات</span>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-slate-500 text-[11px] block font-medium">القراءات والاستشهادات</span>
-              <div className="text-2xl font-black text-emerald-600 mt-1">
+            <div className="p-3.5 rounded-2xl bg-muted border border-border">
+              <span className="text-muted-foreground text-[11px] block font-medium">القراءات والاستشهادات</span>
+              <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
                 {papers.reduce((acc, p) => acc + p.viewsCount, 0).toLocaleString()} قراءة
               </div>
-              <span className="text-[10px] text-emerald-700">وصول مفتوح (Open Access)</span>
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-300">وصول مفتوح (Open Access)</span>
             </div>
           </div>
         </div>
 
         {/* Primary View Mode Switcher: All vs Research vs Magazine */}
-        <div className="flex items-center justify-center p-1.5 rounded-3xl bg-white border border-slate-200 max-w-2xl mx-auto shadow-xs">
+        <div className="flex items-center justify-center p-1.5 rounded-3xl bg-muted border border-border max-w-2xl mx-auto shadow-sm">
           <button
             onClick={() => handleTabChange('all')}
             className={`flex-1 py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 ${
               activeTab === 'all'
-                ? 'bg-slate-900 text-white shadow-xs scale-[1.01]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-primary text-primary-foreground shadow-sm scale-[1.01]'
+                : 'text-muted-foreground hover:text-foreground hover:bg-card'
             }`}
           >
             <BookMarked className="w-4 h-4" />
             <span>كافة الإنتاج العلمي</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-white/20 text-white">
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+              activeTab === 'all' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-card text-muted-foreground'
+            }`}>
               {papers.length}
             </span>
           </button>
@@ -302,13 +286,15 @@ export const ScientificJournal: React.FC = () => {
             onClick={() => handleTabChange('research')}
             className={`flex-1 py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 ${
               activeTab === 'research'
-                ? 'bg-emerald-700 text-white shadow-xs scale-[1.01]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-primary text-primary-foreground shadow-sm scale-[1.01]'
+                : 'text-muted-foreground hover:text-foreground hover:bg-card'
             }`}
           >
             <GraduationCap className="w-4 h-4" />
             <span>الأبحاث المحكمة (Papers)</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-white/20 text-white">
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+              activeTab === 'research' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-card text-muted-foreground'
+            }`}>
               {totalResearchCount}
             </span>
           </button>
@@ -317,13 +303,15 @@ export const ScientificJournal: React.FC = () => {
             onClick={() => handleTabChange('magazine')}
             className={`flex-1 py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 ${
               activeTab === 'magazine'
-                ? 'bg-blue-600 text-white shadow-xs scale-[1.01]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-primary text-primary-foreground shadow-sm scale-[1.01]'
+                : 'text-muted-foreground hover:text-foreground hover:bg-card'
             }`}
           >
             <Newspaper className="w-4 h-4" />
             <span>المجلة العلمية (Magazine)</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-white/20 text-white">
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+              activeTab === 'magazine' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-card text-muted-foreground'
+            }`}>
               {totalMagazineCount}
             </span>
           </button>
@@ -339,14 +327,14 @@ export const ScientificJournal: React.FC = () => {
                 onClick={() => setSelectedSubject(cat.id)}
                 className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 border ${
                   isSelected
-                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-md shadow-emerald-700/20 scale-[1.02]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100/80 hover:text-slate-900'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm scale-[1.02]'
+                    : 'bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground'
                 }`}
               >
                 <span className="text-base">{cat.icon}</span>
                 <span>{cat.label}</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
                 }`}>
                   {cat.count}
                 </span>
@@ -356,22 +344,22 @@ export const ScientificJournal: React.FC = () => {
         </div>
 
         {/* Search, Filter & Sort Controls Studio */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+        <div className="p-4 sm:p-5 rounded-3xl bg-card border border-border shadow-sm space-y-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             
             {/* Search Input */}
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-emerald-600 absolute right-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-primary absolute right-4 top-1/2 -translate-y-1/2" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث بالعنوان، الكاتب، المؤسسة، رقم الـ DOI، أو الكلمات المفتاحية (مثال: كوانتم، كريسبر، ليدار، ويب)..."
-                className="h-11 pr-11 pl-10 text-xs sm:text-sm rounded-2xl bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
+                className="h-11 pr-11 pl-10 text-xs sm:text-sm rounded-2xl bg-muted border-border text-foreground placeholder:text-muted-foreground transition-all"
               />
               {searchQuery && (
                 <button 
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -379,36 +367,36 @@ export const ScientificJournal: React.FC = () => {
             </div>
 
             {/* Sort Selector */}
-            <div className="flex items-center gap-2 text-xs bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200 self-start lg:self-auto">
-              <span className="text-slate-500 shrink-0 font-medium">الترتيب حسب:</span>
+            <div className="flex items-center gap-2 text-xs bg-muted px-3 py-2 rounded-2xl border border-border self-start lg:self-auto">
+              <span className="text-muted-foreground shrink-0 font-medium">الترتيب حسب:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-transparent text-emerald-800 font-bold border-none outline-none cursor-pointer text-xs"
+                className="bg-transparent text-primary font-bold border-none outline-none cursor-pointer text-xs"
               >
-                <option value="recent" className="bg-white text-slate-800">الأحدث نشراً</option>
-                <option value="views" className="bg-white text-slate-800">الأكثر قراءة</option>
-                <option value="downloads" className="bg-white text-slate-800">الأكثر تحميلاً</option>
-                <option value="citations" className="bg-white text-slate-800">الأكثر استشهاداً</option>
+                <option value="recent" className="bg-card text-foreground">الأحدث نشراً</option>
+                <option value="views" className="bg-card text-foreground">الأكثر قراءة</option>
+                <option value="downloads" className="bg-card text-foreground">الأكثر تحميلاً</option>
+                <option value="citations" className="bg-card text-foreground">الأكثر استشهاداً</option>
               </select>
             </div>
           </div>
 
           {/* Secondary Fast Filters Bar */}
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 flex-wrap">
               {/* Peer Reviewed Checkbox */}
               <button
                 onClick={() => setOnlyPeerReviewed(!onlyPeerReviewed)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
                   onlyPeerReviewed
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 shadow-sm'
+                    : 'bg-muted text-muted-foreground border-border hover:text-foreground'
                 }`}
               >
-                <Award className="w-3.5 h-3.5 text-emerald-600" />
+                <Award className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
                 <span>أبحاث محكمة أكاديمياً فقط</span>
-                {onlyPeerReviewed && <Check className="w-3 h-3 text-emerald-600" />}
+                {onlyPeerReviewed && <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />}
               </button>
 
               {/* 3D Lab Attached */}
@@ -416,13 +404,13 @@ export const ScientificJournal: React.FC = () => {
                 onClick={() => setOnlyWithSimulations(!onlyWithSimulations)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
                   onlyWithSimulations
-                    ? 'bg-blue-50 text-blue-700 border-blue-300 shadow-xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
+                    ? 'bg-primary/10 text-primary border-primary/30 shadow-sm'
+                    : 'bg-muted text-muted-foreground border-border hover:text-foreground'
                 }`}
               >
-                <Atom className="w-3.5 h-3.5 text-blue-600" />
+                <Atom className="w-3.5 h-3.5 text-primary" />
                 <span>مربوطة بمختبر تفاعلي 3D</span>
-                {onlyWithSimulations && <Check className="w-3 h-3 text-blue-600" />}
+                {onlyWithSimulations && <Check className="w-3 h-3 text-primary" />}
               </button>
 
               {/* Editor's Pick */}
@@ -430,26 +418,26 @@ export const ScientificJournal: React.FC = () => {
                 onClick={() => setOnlyEditorPick(!onlyEditorPick)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
                   onlyEditorPick
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 shadow-sm'
+                    : 'bg-muted text-muted-foreground border-border hover:text-foreground'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                 <span>مختارات هيئة التحرير</span>
-                {onlyEditorPick && <Check className="w-3 h-3 text-amber-600" />}
+                {onlyEditorPick && <Check className="w-3 h-3 text-amber-700 dark:text-amber-300" />}
               </button>
             </div>
 
             {/* Results count & Reset */}
             <div className="flex items-center gap-3">
-              <span className="font-mono text-slate-500 text-xs">
-                عرض <strong className="text-emerald-700 font-bold">{filteredPapers.length}</strong> من أصل {papers.length}
+              <span className="font-mono text-muted-foreground text-xs">
+                عرض <strong className="text-primary font-bold">{filteredPapers.length}</strong> من أصل {papers.length}
               </span>
 
               {hasActiveFilters && (
                 <button
                   onClick={resetFilters}
-                  className="px-3 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-all flex items-center gap-1"
+                  className="px-3 py-1 rounded-xl text-[11px] font-bold bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30 hover:bg-red-500/20 transition-all flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>إعادة ضبط</span>
@@ -471,38 +459,34 @@ export const ScientificJournal: React.FC = () => {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                className={`rounded-3xl bg-white border shadow-sm hover:shadow-xl overflow-hidden flex flex-col justify-between transition-all group duration-300 hover:-translate-y-1 ${
-                  isResearch
-                    ? 'border-slate-200/90 hover:border-emerald-400'
-                    : 'border-slate-200/90 hover:border-blue-400'
-                }`}
+                className="rounded-3xl bg-card border border-border hover:border-primary/40 shadow-sm hover:shadow-lg overflow-hidden flex flex-col justify-between transition-all group duration-300 hover:-translate-y-1"
               >
                 {/* Cover Image & Category Badges */}
-                <div className="relative h-52 overflow-hidden bg-slate-100">
+                <div className="relative h-52 overflow-hidden bg-muted">
                   <img 
                     src={paper.coverImage} 
                     alt={paper.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/15 to-transparent" />
 
                   {/* Top Badges */}
                   <div className="absolute top-3 right-3 flex items-center gap-1.5 flex-wrap">
-                    <Badge className={`text-[10px] font-bold shadow-xs ${
-                      isResearch ? 'bg-emerald-700 text-white' : 'bg-blue-600 text-white'
+                    <Badge className={`text-[10px] font-bold shadow-sm ${
+                      isResearch ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground'
                     }`}>
                       {paper.subjectLabel}
                     </Badge>
 
                     {paper.isPeerReviewed && (
-                      <Badge className="bg-amber-100 text-amber-950 border border-amber-300 text-[10px] font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-amber-800" /> محكم أكاديمياً
+                      <Badge className="bg-amber-600 text-white border border-amber-500 text-[10px] font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> محكم أكاديمياً
                       </Badge>
                     )}
 
                     {paper.magazineIssue && (
-                      <Badge className="bg-slate-900 text-white text-[10px] font-bold">
+                      <Badge className="bg-card/90 text-foreground border border-border backdrop-blur-md text-[10px] font-bold">
                         {paper.magazineIssue}
                       </Badge>
                     )}
@@ -510,18 +494,18 @@ export const ScientificJournal: React.FC = () => {
 
                   {/* Top Left: Type Pill */}
                   <div className="absolute top-3 left-3">
-                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/90 backdrop-blur-md text-slate-700 border border-slate-200">
+                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-card/90 backdrop-blur-md text-foreground border border-border">
                       {paper.publicationTypeLabel}
                     </span>
                   </div>
 
                   {/* Bottom Image Info */}
-                  <div className="absolute bottom-3 right-3 left-3 flex items-center justify-between text-[11px] text-white">
-                    <span className="font-mono text-[10px] text-white bg-black/60 px-2 py-0.5 rounded backdrop-blur-md">
+                  <div className="absolute bottom-3 right-3 left-3 flex items-center justify-between text-[11px] text-foreground">
+                    <span className="font-mono text-[10px] bg-card/90 border border-border px-2 py-0.5 rounded backdrop-blur-md">
                       DOI: {paper.doi.slice(0, 22)}...
                     </span>
-                    <span className="flex items-center gap-1 text-white bg-black/60 px-2 py-0.5 rounded backdrop-blur-md">
-                      <Clock className="w-3 h-3 text-cyan-300" /> {paper.readTimeMinutes} دقيقة
+                    <span className="flex items-center gap-1 bg-card/90 border border-border px-2 py-0.5 rounded backdrop-blur-md">
+                      <Clock className="w-3 h-3 text-primary" /> {paper.readTimeMinutes} دقيقة
                     </span>
                   </div>
                 </div>
@@ -529,42 +513,36 @@ export const ScientificJournal: React.FC = () => {
                 {/* Card Body */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-2">
-                    <h3 className={`text-base font-black text-slate-900 transition-colors leading-snug line-clamp-2 ${
-                      isResearch ? 'group-hover:text-emerald-700' : 'group-hover:text-blue-600'
-                    }`}>
+                    <h3 className="text-base font-black text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
                       {paper.title}
                     </h3>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <GraduationCap className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span className="font-semibold text-slate-700 truncate">{paper.author}</span>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <GraduationCap className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
+                      <span className="font-semibold text-foreground truncate">{paper.author}</span>
                     </div>
 
-                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                    <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
                       {paper.abstract}
                     </p>
                   </div>
 
                   {/* Key Findings Preview */}
                   {paper.keyFindings && paper.keyFindings.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
-                      <span className="text-[10px] font-bold text-emerald-700 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-emerald-600" /> أبرز النتائج الموثقة:
+                    <div className="p-2.5 rounded-xl bg-muted border border-border text-[11px] space-y-1">
+                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-emerald-700 dark:text-emerald-300" /> أبرز النتائج الموثقة:
                       </span>
-                      <p className="text-slate-700 line-clamp-1 font-medium">✓ {paper.keyFindings[0]}</p>
+                      <p className="text-foreground line-clamp-1 font-medium">✓ {paper.keyFindings[0]}</p>
                     </div>
                   )}
 
                   {/* Card Bottom Actions */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
                     <Button
                       onClick={() => { setActivePaperModal(paper); setModalTab('abstract'); }}
                       size="sm"
-                      className={`flex-1 rounded-xl text-xs font-bold text-white shadow-xs gap-1.5 ${
-                        isResearch
-                          ? 'bg-emerald-700 hover:bg-emerald-800'
-                          : 'bg-blue-600 hover:bg-blue-700'
-                      }`}
+                      className="flex-1 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm gap-1.5"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>{isResearch ? 'فحص البحث والأدلة' : 'قراءة المقال الكامل'}</span>
@@ -575,7 +553,7 @@ export const ScientificJournal: React.FC = () => {
                         <Button
                           size="icon"
                           variant="outline"
-                          className="rounded-xl border-cyan-200 text-cyan-700 hover:bg-cyan-50"
+                          className="rounded-xl border-primary/30 text-primary hover:bg-primary/10"
                           title={paper.simulationName || 'فتح المختبر التفاعلي 3D'}
                         >
                           <Atom className="w-4 h-4 animate-spin-slow" />
@@ -588,7 +566,7 @@ export const ScientificJournal: React.FC = () => {
                         <Button
                           size="icon"
                           variant="outline"
-                          className="rounded-xl border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300"
+                          className="rounded-xl border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
                           title="تحميل وثيقة PDF"
                         >
                           <Download className="w-4 h-4" />
@@ -604,88 +582,88 @@ export const ScientificJournal: React.FC = () => {
 
         {/* Empty state */}
         {filteredPapers.length === 0 && (
-          <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 p-8 space-y-4 shadow-sm">
-            <BookOpen className="w-16 h-16 mx-auto text-slate-300" />
+          <div className="text-center py-20 bg-card rounded-3xl border border-border p-8 space-y-4 shadow-sm">
+            <BookOpen className="w-16 h-16 mx-auto text-muted-foreground" />
             <div className="space-y-1">
-              <h3 className="text-lg font-black text-slate-900">لا توجد أبحاث أو مقالات مطابقة لمعايير البحث والفلترة</h3>
-              <p className="text-xs text-slate-500">جرب البحث بكلمات عامة أو إلغاء بعض شروط التصفية المفعلة.</p>
+              <h3 className="text-lg font-black text-foreground">لا توجد أبحاث أو مقالات مطابقة لمعايير البحث والفلترة</h3>
+              <p className="text-xs text-muted-foreground">جرب البحث بكلمات عامة أو إلغاء بعض شروط التصفية المفعلة.</p>
             </div>
-            <Button onClick={resetFilters} className="rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white">
+            <Button onClick={resetFilters} className="rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
               إعادة ضبط الفلاتر
             </Button>
           </div>
         )}
 
-      </main>
+      </div>
 
-      {/* Comprehensive Academic Paper & Article Reader Modal - Light Scholarly Style */}
+      {/* Comprehensive Academic Paper & Article Reader Modal */}
       <AnimatePresence>
         {activePaperModal && (
           <Dialog open={!!activePaperModal} onOpenChange={() => setActivePaperModal(null)}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 text-slate-900 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl" dir="rtl">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card border border-border text-foreground rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl" dir="rtl">
               
-              <DialogHeader className="text-right space-y-3 pb-4 border-b border-slate-100">
+              <DialogHeader className="text-right space-y-3 pb-4 border-b border-border">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold">
                       {activePaperModal.subjectLabel}
                     </Badge>
-                    <Badge className="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
+                    <Badge className="bg-muted text-foreground border border-border text-xs font-medium">
                       {activePaperModal.publicationTypeLabel}
                     </Badge>
                     {activePaperModal.isPeerReviewed && (
-                      <Badge className="bg-emerald-700 text-white text-xs flex items-center gap-1 font-bold">
+                      <Badge className="bg-emerald-600 text-white text-xs flex items-center gap-1 font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> بحث محكم ومعتمد
                       </Badge>
                     )}
                     {activePaperModal.magazineIssue && (
-                      <Badge className="bg-slate-900 text-white text-xs">
+                      <Badge className="bg-primary text-primary-foreground text-xs">
                         {activePaperModal.magazineIssue}
                       </Badge>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono">
                     <span>👁️ {activePaperModal.viewsCount.toLocaleString()} قراءة</span>
                     <span>📥 {activePaperModal.downloadsCount.toLocaleString()} تحميلاً</span>
                     <span>⏱️ {activePaperModal.readTimeMinutes} دقيقة</span>
                   </div>
                 </div>
 
-                <DialogTitle className="text-xl sm:text-3xl font-black text-slate-900 leading-tight">
+                <DialogTitle className="text-xl sm:text-3xl font-black text-foreground leading-tight">
                   {activePaperModal.title}
                 </DialogTitle>
 
-                <DialogDescription className="text-xs sm:text-sm text-slate-500 flex items-center gap-2 flex-wrap">
-                  <span>المؤلف: <strong className="text-slate-800 font-bold">{activePaperModal.author}</strong> ({activePaperModal.authorRole})</span>
+                <DialogDescription className="text-xs sm:text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
+                  <span>المؤلف: <strong className="text-foreground font-bold">{activePaperModal.author}</strong> ({activePaperModal.authorRole})</span>
                   <span>•</span>
                   <span>{activePaperModal.institution}</span>
                 </DialogDescription>
               </DialogHeader>
 
               {/* Cover Banner */}
-              <div className="relative rounded-2xl overflow-hidden h-56 border border-slate-200">
+              <div className="relative rounded-2xl overflow-hidden h-56 border border-border">
                 <img 
                   src={activePaperModal.coverImage} 
                   alt={activePaperModal.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent flex items-end p-4">
-                  <div className="flex items-center justify-between w-full text-xs text-white font-mono">
-                    <span>معرف الوثيقة الرقمية: {activePaperModal.doi}</span>
-                    <span>تاريخ النشر: {activePaperModal.publishedDate}</span>
+                <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent flex items-end p-4">
+                  <div className="flex items-center justify-between w-full text-xs text-foreground font-mono gap-2 flex-wrap">
+                    <span className="bg-card/90 border border-border px-2.5 py-1 rounded-lg backdrop-blur-md">معرف الوثيقة الرقمية: {activePaperModal.doi}</span>
+                    <span className="bg-card/90 border border-border px-2.5 py-1 rounded-lg backdrop-blur-md">تاريخ النشر: {activePaperModal.publishedDate}</span>
                   </div>
                 </div>
               </div>
 
               {/* Modal Tabs Navigation */}
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-xs">
+              <div className="flex items-center gap-2 border-b border-border pb-2 text-xs flex-wrap">
                 <button
                   onClick={() => setModalTab('abstract')}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 border ${
                     modalTab === 'abstract'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-primary/10 text-primary border-primary/30 shadow-sm'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -694,10 +672,10 @@ export const ScientificJournal: React.FC = () => {
 
                 <button
                   onClick={() => setModalTab('methodology')}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 border ${
                     modalTab === 'methodology'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-primary/10 text-primary border-primary/30 shadow-sm'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -706,10 +684,10 @@ export const ScientificJournal: React.FC = () => {
 
                 <button
                   onClick={() => setModalTab('citation')}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 border ${
                     modalTab === 'citation'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-primary/10 text-primary border-primary/30 shadow-sm'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <Quote className="w-3.5 h-3.5" />
@@ -720,26 +698,26 @@ export const ScientificJournal: React.FC = () => {
               {/* Modal Tab Content 1: Abstract & Findings */}
               {modalTab === 'abstract' && (
                 <div className="space-y-4">
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <h4 className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-emerald-600" />
+                  <div className="p-5 rounded-2xl bg-muted border border-border space-y-2">
+                    <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                       <span>المستخلص العلمي المعتمد:</span>
                     </h4>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+                    <p className="text-xs sm:text-sm text-foreground leading-relaxed font-normal">
                       {activePaperModal.abstract}
                     </p>
                   </div>
 
                   {activePaperModal.keyFindings && activePaperModal.keyFindings.length > 0 && (
-                    <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2.5">
-                      <h4 className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                        <Award className="w-4 h-4 text-emerald-600" />
+                    <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
+                      <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                        <Award className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                         <span>أبرز النتائج والمخرجات الأكاديمية:</span>
                       </h4>
                       <div className="space-y-2">
                         {activePaperModal.keyFindings.map((finding, idx) => (
-                          <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700">
-                            <span className="text-emerald-700 font-bold shrink-0">✓</span>
+                          <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-foreground">
+                            <span className="text-emerald-700 dark:text-emerald-300 font-bold shrink-0">✓</span>
                             <span>{finding}</span>
                           </div>
                         ))}
@@ -751,16 +729,16 @@ export const ScientificJournal: React.FC = () => {
 
               {/* Modal Tab Content 2: Methodology */}
               {modalTab === 'methodology' && (
-                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-emerald-600" />
+                <div className="p-5 rounded-2xl bg-muted border border-border space-y-3">
+                  <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                     <span>منهجية البحث والتصميم التجريبي:</span>
                   </h4>
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm text-foreground leading-relaxed font-normal">
                     {activePaperModal.methodology || 'تم تنفيذ هذه الدراسة وفق معايير المنهج العلمي الاستقرائي والتحليلي، مع مراجعة دقيقة للأدبيات السابقة والتحقق من موثوقية النتائج التجريبية.'}
                   </p>
-                  <div className="pt-3 border-t border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-emerald-600" />
+                  <div className="pt-3 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                     <span>المؤسسة الراعية للبحث: {activePaperModal.institution}</span>
                   </div>
                 </div>
@@ -770,52 +748,52 @@ export const ScientificJournal: React.FC = () => {
               {modalTab === 'citation' && (
                 <div className="space-y-4">
                   {/* APA */}
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="p-4 rounded-2xl bg-muted border border-border space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-800">تنسيق APA (الإصدار السابع):</span>
+                      <span className="font-bold text-foreground">تنسيق APA (الإصدار السابع):</span>
                       <button
                         onClick={() => copyToClipboard(activePaperModal.citationAPA, 'APA')}
-                        className="text-emerald-700 hover:underline flex items-center gap-1 font-bold"
+                        className="text-primary hover:underline flex items-center gap-1 font-bold"
                       >
-                        {copiedType === 'APA' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedType === 'APA' ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copiedType === 'APA' ? 'تم النسخ' : 'نسخ APA'}</span>
                       </button>
                     </div>
-                    <p className="text-[11px] font-mono text-slate-800 bg-white p-3 rounded-xl border border-slate-200 select-all leading-relaxed">
+                    <p className="text-[11px] font-mono text-foreground bg-card p-3 rounded-xl border border-border select-all leading-relaxed">
                       {activePaperModal.citationAPA}
                     </p>
                   </div>
 
                   {/* MLA */}
                   {activePaperModal.citationMLA && (
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="p-4 rounded-2xl bg-muted border border-border space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800">تنسيق MLA:</span>
+                        <span className="font-bold text-foreground">تنسيق MLA:</span>
                         <button
                           onClick={() => copyToClipboard(activePaperModal.citationMLA!, 'MLA')}
-                          className="text-blue-700 hover:underline flex items-center gap-1 font-bold"
+                          className="text-primary hover:underline flex items-center gap-1 font-bold"
                         >
-                          {copiedType === 'MLA' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedType === 'MLA' ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedType === 'MLA' ? 'تم النسخ' : 'نسخ MLA'}</span>
                         </button>
                       </div>
-                      <p className="text-[11px] font-mono text-slate-800 bg-white p-3 rounded-xl border border-slate-200 select-all leading-relaxed">
+                      <p className="text-[11px] font-mono text-foreground bg-card p-3 rounded-xl border border-border select-all leading-relaxed">
                         {activePaperModal.citationMLA}
                       </p>
                     </div>
                   )}
 
                   {/* DOI Direct Copy */}
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-2xl bg-muted border border-border flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                      <span className="text-xs font-bold text-slate-700 block">المعرف الرقمي الدائم (DOI):</span>
-                      <span className="text-xs font-mono text-emerald-800 font-bold">{activePaperModal.doi}</span>
+                      <span className="text-xs font-bold text-muted-foreground block">المعرف الرقمي الدائم (DOI):</span>
+                      <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 font-bold">{activePaperModal.doi}</span>
                     </div>
                     <button
                       onClick={() => copyToClipboard(activePaperModal.doi, 'doi')}
-                      className="px-3 py-1.5 rounded-xl bg-white text-xs text-slate-700 hover:text-slate-900 flex items-center gap-1.5 border border-slate-200 shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-card text-xs text-foreground hover:bg-accent flex items-center gap-1.5 border border-border shadow-sm"
                     >
-                      {copiedType === 'doi' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedType === 'doi' ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedType === 'doi' ? 'تم النسخ' : 'نسخ DOI'}</span>
                     </button>
                   </div>
@@ -824,19 +802,19 @@ export const ScientificJournal: React.FC = () => {
 
               {/* Interactive 3D Simulation Link Banner */}
               {activePaperModal.simulationUrl && (
-                <div className="p-5 rounded-2xl bg-teal-50/80 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                <div className="p-5 rounded-2xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
                   <div className="space-y-1">
-                    <div className="text-sm font-bold text-teal-900 flex items-center gap-2">
-                      <Atom className="w-5 h-5 text-teal-700 animate-spin-slow" />
+                    <div className="text-sm font-bold text-foreground flex items-center gap-2">
+                      <Atom className="w-5 h-5 text-primary animate-spin-slow" />
                       <span>المختبر التفاعلي ثلاثي الأبعاد المرتبط بهذا البحث</span>
                     </div>
-                    <p className="text-xs text-slate-600">
-                      يمكنك التحقق من فرضيات هذه الورقة العلمية عملياً داخل مختبر: <strong className="text-teal-950 font-bold">{activePaperModal.simulationName}</strong>
+                    <p className="text-xs text-muted-foreground">
+                      يمكنك التحقق من فرضيات هذه الورقة العلمية عملياً داخل مختبر: <strong className="text-foreground font-bold">{activePaperModal.simulationName}</strong>
                     </p>
                   </div>
 
                   <Link to={activePaperModal.simulationUrl} target="_blank">
-                    <Button className="rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white gap-2 shrink-0 shadow-xs">
+                    <Button className="rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-2 shrink-0 shadow-sm">
                       <Play className="w-4 h-4 fill-current" />
                       <span>تشغيل المحاكاة 3D</span>
                     </Button>
@@ -845,11 +823,11 @@ export const ScientificJournal: React.FC = () => {
               )}
 
               {/* Modal Footer Actions */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+              <div className="pt-4 border-t border-border flex items-center justify-between gap-3 flex-wrap">
                 <Button
                   onClick={() => setActivePaperModal(null)}
                   variant="outline"
-                  className="rounded-xl text-xs border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                  className="rounded-xl text-xs border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                 >
                   إغلاق النافذة
                 </Button>
@@ -857,7 +835,7 @@ export const ScientificJournal: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   {activePaperModal.pdfUrl && (
                     <a href={activePaperModal.pdfUrl} target="_blank" rel="noopener noreferrer">
-                      <Button className="rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white gap-2 shadow-xs">
+                      <Button className="rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-2 shadow-sm">
                         <Download className="w-4 h-4" />
                         <span>تحميل المستند الكامل (PDF)</span>
                       </Button>
@@ -870,9 +848,7 @@ export const ScientificJournal: React.FC = () => {
           </Dialog>
         )}
       </AnimatePresence>
-
-      <Footer />
-    </div>
+    </PageShell>
   );
 };
 
