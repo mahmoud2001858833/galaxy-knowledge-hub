@@ -80,6 +80,10 @@ export const GRADE_LABEL: Record<number, string> = {
 };
 export const gradeLabel = (g: number) => GRADE_LABEL[g] ?? `الصف ${g}`;
 
+/** «تجربة واحدة، تجربتان، 3 تجارب، 11 تجربة» */
+export const countExperiments = (n: number) =>
+  n === 1 ? 'تجربة واحدة' : n === 2 ? 'تجربتان' : n >= 3 && n <= 10 ? `${n} تجارب` : `${n} تجربة`;
+
 export const KIND_LABEL: Record<LabKind, string> = { '3d': 'ثلاثية الأبعاد', '2d': 'تفاعلية خفيفة', html: 'مختبر تفاعلي', practical: 'تجربة عملية مصوّرة' };
 
 export const expLabel = (e: Pick<CurriculumExperiment, 'exp_kind' | 'exp_no'>) =>

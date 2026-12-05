@@ -54,6 +54,7 @@ const Challenges = wrap(lazy(() => import("./pages/Challenges")));
 const NotFound = wrap(lazy(() => import("./pages/NotFound")));
 const SectionHubPage = wrap(lazy(() => import("./pages/sections/SectionHubPage")));
 const LabsPage = wrap(lazy(() => import("./features/labs/LabsPage")));
+const SubjectHub = wrap(lazy(() => import("./features/subjects/SubjectHub")));
 const IdeaCompetition = wrap(lazy(() => import("./pages/IdeaCompetition")));
 const AnatomyMirror = wrap(lazy(() => import("./pages/AnatomyMirror")));
 const FutureProjectsPage = wrap(lazy(() => import("./pages/sections/FutureProjectsPage")));
@@ -481,6 +482,10 @@ const router = createBrowserRouter([
       {
         path: 'labs',
         element: <PublicRoute><LabsPage /></PublicRoute>,
+      },
+      {
+        path: 'subjects/:subject?/:grade?',
+        element: <PublicRoute><SubjectHub /></PublicRoute>,
       },
       {
         path: 'tools',

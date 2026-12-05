@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import {
-  expLabel, fetchCurriculumExperiments, fetchLabExperiments, fetchLinks, gradeLabel, KIND_LABEL, SUBJECT_LABEL, SUBJECT_ORDER,
+  countExperiments, expLabel, fetchCurriculumExperiments, fetchLabExperiments, fetchLinks, gradeLabel, KIND_LABEL, SUBJECT_LABEL, SUBJECT_ORDER,
   type CurriculumExperiment, type LabExperiment, type LabSubject,
 } from './api';
 
@@ -344,7 +344,7 @@ const LabsPage: React.FC = () => {
         <>
           {shownGroups.length === 0 && <p className="text-sm text-muted-foreground">ما في تجارب تطابق الفلاتر المختارة.</p>}
           {shownGroups.map((g) => (
-            <PageSection key={g.key} title={`${g.label} · ${g.labs.length} ${g.labs.length > 10 || g.labs.length < 3 ? 'تجربة' : 'تجارب'}`}>
+            <PageSection key={g.key} title={`${g.label} · ${countExperiments(g.labs.length)}`}>
               <div className={grid}>{g.labs.map((l) => <LabCard key={l.id} lab={l} bookTag={g.book ? bookTagFor(l, g.book) : null} showSubject />)}</div>
               {g.book && cxs.some((c) => c.grade === g.book) && (
                 <button
