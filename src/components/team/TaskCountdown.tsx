@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Star, Timer } from 'lucide-react';
+import { useHidePoints } from './pointsVisibility';
 import { DEFAULT_POINTS_SETTINGS, fetchPointsSettings } from '@/components/admin/points/pointsApi';
 import type { TeamTask } from './teamApi';
 
@@ -44,7 +45,9 @@ export const TaskCountdown: React.FC<{ task: Pick<TeamTask, 'due_at' | 'status' 
   const open = task.status !== 'done' && !!task.due_at;
   const now = useNow(1000, open);
   const bonus = useOnTimeBonus();
-  if (!task.due_at && task.points === null) return null;
+  const hidePoints = useHidePoints();
+  const points = hidePoints ? null : task.points;
+  if (!task.due_at && points === null) return null;
 
   const left = task.due_at ? new Date(task.due_at).getTime() - now : null;
   const late = left !== null && left <= 0;
@@ -63,10 +66,10 @@ export const TaskCountdown: React.FC<{ task: Pick<TeamTask, 'due_at' | 'status' 
           {late ? 'انتهى الوقت' : `متبقٍ ${formatLeft(left)}`}
         </span>
       )}
-      {task.points !== null && (
+      {points !== null && (
         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-semibold text-muted-foreground">
           <Star className="h-3.5 w-3.5 text-primary" aria-hidden />
-          {task.points} نقطة
+          {points} نقطة
           {task.due_at && bonus > 0 && (
             <span className={late ? 'line-through' : 'text-primary'}>+{bonus} بالموعد</span>
           )}

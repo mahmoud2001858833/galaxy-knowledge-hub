@@ -7,6 +7,7 @@ import { PageManagerFilesHub } from './PageManagerFilesHub';
 import { ReferenceLibraryPanel } from './ReferenceLibraryPanel';
 import { DayOffMemberNotice } from './DayOffControls';
 import { MyPointsBadge } from './MyPointsBadge';
+import { HidePointsContext, hidesPoints } from './pointsVisibility';
 import {
   ROLE_LABELS,
   WORKER_ROLES,
@@ -134,8 +135,10 @@ export const TeamPortal: React.FC<{ me: string; roles: TeamRole[]; initialTab?: 
   }, [tab]);
 
   if (!tab) return null;
+  const hidePoints = hidesPoints(roles);
 
   return (
+    <HidePointsContext.Provider value={hidePoints}>
     <div className="space-y-5" dir="rtl">
       <div className="flex flex-wrap items-center gap-2">
         {tabs.map((t) => (
@@ -154,7 +157,7 @@ export const TeamPortal: React.FC<{ me: string; roles: TeamRole[]; initialTab?: 
             {t.label}
           </button>
         ))}
-        <MyPointsBadge me={me} />
+        {!hidePoints && <MyPointsBadge me={me} />}
       </div>
       {tab !== 'terminal' && <TeamDashboard tab={tab} me={me} roles={roles} previewOnly={previewOnly} />}
       {/* The terminal stays mounted once opened: leaving its tab only hides it, so the session (and a
@@ -165,5 +168,6 @@ export const TeamPortal: React.FC<{ me: string; roles: TeamRole[]; initialTab?: 
         </div>
       )}
     </div>
+    </HidePointsContext.Provider>
   );
 };
