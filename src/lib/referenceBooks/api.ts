@@ -75,15 +75,66 @@ export async function deleteReferenceBook(bookId: string): Promise<void> {
   await invoke('delete', { bookId });
 }
 
-function putToR2(url: string, file: File, onProgress: (fraction: number) => void): Promise<void> {
+/**
+ * PUT واحد مع كشف التعليق: إذا ما تحرك التقدم 45 ثانية بنلغي الطلب ونعيده (لحد 5 مرات).
+ * قبل كان الطلب بلا مهلة، فلو انقطع النت لحظة بيضل «يحمّل» للأبد.
+ */
+function putOnce(url: string, body: Blob, onLoaded: (bytes: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    let last = Date.now();
+    const watchdog = setInterval(() => {
+      if (Date.now() - last > 45_000) xhr.abort();
+    }, 5_000);
+    const done = (fn: () => void) => {
+      clearInterval(watchdog);
+      fn();
+    };
     xhr.open('PUT', url);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`فشل رفع الملف إلى التخزين (${xhr.status})`)));
-    xhr.onerror = () => reject(new Error('تعذّر الاتصال بالتخزين. تحقق من الإنترنت ومن إعداد CORS لسلة R2'));
-    xhr.send(file);
+    xhr.upload.onprogress = (e) => {
+      last = Date.now();
+      onLoaded(e.loaded);
+    };
+    xhr.onload = () =>
+      done(() => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`فشل رفع الملف إلى التخزين (${xhr.status})`))));
+    xhr.onerror = () => done(() => reject(new Error('انقطع الاتصال بالتخزين')));
+    xhr.onabort = () => done(() => reject(new Error('توقف الرفع (الإنترنت بطيء أو منقطع)')));
+    xhr.send(body);
   });
+}
+
+async function putWithRetry(url: string, body: Blob, onLoaded: (bytes: number) => void, tries = 5): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      onLoaded(0);
+      return await putOnce(url, body, onLoaded);
+    } catch (e) {
+      if (attempt >= tries) throw e;
+      await new Promise((r) => setTimeout(r, Math.min(15_000, 1_500 * 2 ** (attempt - 1))));
+    }
+  }
+}
+
+const PARALLEL_PARTS = 4;
+
+/** يرفع قطع الملف بالتوازي (4 بنفس الوقت)؛ التقدم = مجموع البايتات المرفوعة من كل القطع. */
+async function putParts(urls: string[], partSize: number, file: File, onProgress: (fraction: number) => void): Promise<void> {
+  const loaded = new Array<number>(urls.length).fill(0);
+  const report = () => onProgress(loaded.reduce((a, b) => a + b, 0) / file.size);
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      const blob = file.slice(i * partSize, Math.min(file.size, (i + 1) * partSize));
+      await putWithRetry(urls[i], blob, (b) => {
+        loaded[i] = b;
+        report();
+      });
+      loaded[i] = blob.size;
+      report();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_PARTS, urls.length) }, worker));
 }
 
 export interface IngestProgress { phase: string; fraction: number }
@@ -103,15 +154,35 @@ export async function ingestBook(
   if (invalid) throw new Error(invalid);
 
   onProgress({ phase: 'تجهيز الرفع...', fraction: 0 });
-  const { bookId, uploadUrl } = await invoke<{ bookId: string; uploadUrl: string }>('upload-url', {
-    filename: file.name,
-    sizeBytes: file.size,
-    title,
-    ...meta,
-  });
+  const reg = await invoke<{ bookId: string; uploadUrl?: string; uploadId?: string; partSize?: number; partUrls?: string[] }>(
+    'upload-url',
+    { filename: file.name, sizeBytes: file.size, title, multipart: true, ...meta },
+  );
+  const { bookId } = reg;
+  const mb = (file.size / 1048576).toFixed(0);
+  const started = Date.now();
+  const uploadProgress = (f: number) => {
+    const secs = (Date.now() - started) / 1000;
+    const left = f > 0.02 && secs > 3 ? Math.max(0, Math.round((secs / f - secs) / 60)) : null;
+    onProgress({
+      phase: `رفع الملف إلى التخزين... ${Math.round(f * 100)}% من ${mb} م.ب${left !== null ? ` · باقي ${left < 1 ? 'أقل من دقيقة' : `${left} د تقريباً`}` : ''}`,
+      fraction: f * 0.4,
+    });
+  };
 
   try {
-    await putToR2(uploadUrl, file, (f) => onProgress({ phase: 'رفع الملف إلى التخزين...', fraction: f * 0.4 }));
+    if (reg.uploadId && reg.partUrls?.length && reg.partSize) {
+      try {
+        await putParts(reg.partUrls, reg.partSize, file, uploadProgress);
+        onProgress({ phase: 'تجميع الملف...', fraction: 0.4 });
+        await invoke('upload-url', { step: 'complete', bookId, uploadId: reg.uploadId, parts: reg.partUrls.length });
+      } catch (e) {
+        await invoke('upload-url', { step: 'abort', bookId, uploadId: reg.uploadId }).catch(() => undefined);
+        throw e;
+      }
+    } else {
+      await putWithRetry(reg.uploadUrl!, file, (b) => uploadProgress(b / file.size));
+    }
     await extractAndSave(bookId, file, onProgress);
     return bookId;
   } catch (e) {

@@ -65,6 +65,58 @@ export async function presignR2(method: "PUT" | "GET", key: string, expiresSec: 
   return signed.url;
 }
 
+// ---- الرفع المتعدد الأجزاء (S3 multipart على R2): الملفات الكبيرة بتنرفع قطعاً متوازية، وكل قطعة
+// بتنعاد لحالها إذا علقت، بدل طلب PUT واحد طويل بيعلق للأبد إذا انقطع النت لحظة.
+export const R2_PART_BYTES = 8 * 1024 * 1024;
+
+export async function createMultipart(key: string, contentType: string): Promise<string> {
+  const { client, base } = r2Config();
+  const r = await client.fetch(`${base}/${encodeKey(key)}?uploads`, { method: "POST", headers: { "Content-Type": contentType } });
+  const xml = await r.text();
+  const id = xml.match(/<UploadId>([^<]+)<\/UploadId>/)?.[1];
+  if (!r.ok || !id) throw new Error(`تعذّر بدء الرفع (${r.status})`);
+  return id;
+}
+
+/** روابط موقّعة لكل قطعة (partNumber يبدأ من 1). */
+export async function presignParts(key: string, uploadId: string, parts: number, expiresSec: number): Promise<string[]> {
+  const urls: string[] = [];
+  for (let n = 1; n <= parts; n++) urls.push(await presignR2("PUT", key, expiresSec, { partNumber: String(n), uploadId }));
+  return urls;
+}
+
+/** يجمع القطع المرفوعة (ListParts بيعطينا ETag كل قطعة، فما بنحتاج المتصفح يقراها) ويكمّل الملف. */
+export async function completeMultipart(key: string, uploadId: string, expectedParts: number): Promise<void> {
+  const { client, base } = r2Config();
+  const url = `${base}/${encodeKey(key)}`;
+  const parts: { n: number; etag: string }[] = [];
+  let marker = "";
+  for (let page = 0; page < 20; page++) {
+    const r = await client.fetch(`${url}?uploadId=${encodeURIComponent(uploadId)}&max-parts=1000${marker ? `&part-number-marker=${marker}` : ""}`);
+    const xml = await r.text();
+    if (!r.ok) throw new Error(`تعذّر قراءة القطع المرفوعة (${r.status})`);
+    for (const m of xml.matchAll(/<Part>([\s\S]*?)<\/Part>/g)) {
+      const n = Number(m[1].match(/<PartNumber>(\d+)<\/PartNumber>/)?.[1]);
+      const etag = m[1].match(/<ETag>([^<]+)<\/ETag>/)?.[1];
+      if (n && etag) parts.push({ n, etag });
+    }
+    if (!/<IsTruncated>true<\/IsTruncated>/.test(xml)) break;
+    marker = xml.match(/<NextPartNumberMarker>(\d+)<\/NextPartNumberMarker>/)?.[1] ?? "";
+    if (!marker) break;
+  }
+  parts.sort((a, b) => a.n - b.n);
+  if (parts.length !== expectedParts) throw new Error(`وصل ${parts.length} من ${expectedParts} قطعة فقط، أعد المحاولة`);
+  const body = `<CompleteMultipartUpload>${parts.map((p) => `<Part><PartNumber>${p.n}</PartNumber><ETag>${p.etag}</ETag></Part>`).join("")}</CompleteMultipartUpload>`;
+  const r = await client.fetch(`${url}?uploadId=${encodeURIComponent(uploadId)}`, { method: "POST", body, headers: { "Content-Type": "application/xml" } });
+  const xml = await r.text();
+  if (!r.ok || /<Error>/.test(xml)) throw new Error(`تعذّر إكمال الملف (${r.status})`);
+}
+
+export async function abortMultipart(key: string, uploadId: string): Promise<void> {
+  const { client, base } = r2Config();
+  await client.fetch(`${base}/${encodeKey(key)}?uploadId=${encodeURIComponent(uploadId)}`, { method: "DELETE" }).catch(() => undefined);
+}
+
 export async function deleteR2Object(key: string): Promise<void> {
   const { client, base } = r2Config();
   const r = await client.fetch(`${base}/${encodeKey(key)}`, { method: "DELETE" });

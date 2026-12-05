@@ -1,12 +1,29 @@
 // upload-url: يسجّل كتاباً جديداً ويعيد رابط رفع موقّعاً مباشراً إلى Cloudflare R2 (لفريق رفع الملفات والقيادة).
 import { jsonResponse } from "../_shared/exam-common.ts";
-import { BOOK_MIME_BY_EXT, getCaller, MAX_BOOK_BYTES, presignR2, serviceClient } from "../_shared/reference-books.ts";
+import {
+  abortMultipart, BOOK_MIME_BY_EXT, completeMultipart, createMultipart, getCaller, MAX_BOOK_BYTES, presignParts, presignR2,
+  R2_PART_BYTES, serviceClient,
+} from "../_shared/reference-books.ts";
 
 export async function handleUploadUrl(req: Request, body: any): Promise<Response> {
   try {
     const caller = await getCaller(req);
     if (!caller) return jsonResponse({ error: "سجّل الدخول أولاً" }, 401);
     if (!caller.isUploader && !caller.isLead) return jsonResponse({ error: "رفع الكتب لفريق رفع الملفات فقط" }, 403);
+
+    // step: complete | abort لرفع متعدد الأجزاء بدأ سابقاً (نفس الإجراء upload-url عشان ما نلمس الموجّه)
+    if (body.step === "complete" || body.step === "abort") {
+      const { data: book } = await serviceClient().from("reference_books").select("storage_key, uploaded_by, status").eq("id", body.bookId).maybeSingle();
+      if (!book || (book.uploaded_by !== caller.userId && !caller.isLead)) return jsonResponse({ error: "الكتاب غير موجود" }, 404);
+      const uploadId = String(body.uploadId ?? "");
+      if (!uploadId) return jsonResponse({ error: "uploadId مطلوب" }, 400);
+      if (body.step === "abort") {
+        await abortMultipart(book.storage_key, uploadId);
+        return jsonResponse({ ok: true });
+      }
+      await completeMultipart(book.storage_key, uploadId, Number(body.parts));
+      return jsonResponse({ ok: true });
+    }
 
     const { filename, sizeBytes, title, grade, subject, semester } = body;
     const meta = [grade, subject, semester].map((v) => String(v ?? "").trim());
@@ -33,7 +50,14 @@ export async function handleUploadUrl(req: Request, body: any): Promise<Response
       .single();
     if (error || !data) throw new Error(`تعذّر تسجيل الكتاب: ${error?.message}`);
 
-    const uploadUrl = await presignR2("PUT", key, 3600);
+    // الملفات فوق قطعتين بتنرفع أجزاءً متوازية (أسرع، وكل قطعة بتنعاد لحالها إذا علقت)
+    if (body.multipart && size > R2_PART_BYTES * 2) {
+      const parts = Math.ceil(size / R2_PART_BYTES);
+      const uploadId = await createMultipart(key, mime);
+      const partUrls = await presignParts(key, uploadId, parts, 6 * 3600);
+      return jsonResponse({ bookId: data.id, uploadId, partSize: R2_PART_BYTES, partUrls, mimeType: mime });
+    }
+    const uploadUrl = await presignR2("PUT", key, 6 * 3600);
     return jsonResponse({ bookId: data.id, uploadUrl, mimeType: mime });
 
   } catch (e: any) {
