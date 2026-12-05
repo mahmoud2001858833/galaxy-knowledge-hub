@@ -1,9 +1,11 @@
 // reference-books: دالة واحدة لمكتبة المراجع (حد عدد الدوال في الخطة مستنفد) — تُوجَّه بحقل action:
 // upload-url | ingest | ocr | download | view | delete | search | ask | books | page | text
+// | curriculum-books | curriculum-extract | curriculum-suggest-links (admin; see curriculum.ts)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/exam-common.ts";
 import { handleAdmin } from "./admin.ts";
 import { handleAsk } from "./ask.ts";
+import { handleCurriculum } from "./curriculum.ts";
 import { handleIngest } from "./ingest.ts";
 import { handleBooks, handlePage, handleText } from "./library.ts";
 import { handleOcr } from "./ocr.ts";
@@ -26,6 +28,9 @@ serve(async (req) => {
       case "books": return await handleBooks(req);
       case "page": return await handlePage(req, body);
       case "text": return await handleText(req, body);
+      case "curriculum-books":
+      case "curriculum-extract":
+      case "curriculum-suggest-links": return await handleCurriculum(req, body);
       default: return jsonResponse({ error: "إجراء غير معروف" }, 400);
     }
   } catch (e: any) {
