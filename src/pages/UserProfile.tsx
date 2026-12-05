@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import SovereignPageLayout from '@/components/layout/SovereignPageLayout';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassportCard';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -57,14 +57,14 @@ interface CompletedLabItem {
 
 // 8 Futuristic Avatar Presets
 const AVATAR_PRESETS = [
-  { id: 'astronaut', emoji: '🚀', label: 'رائد فضاء / باحث كوني', color: 'from-blue-600 to-indigo-600' },
-  { id: 'physicist', emoji: '⚛️', label: 'عالم فيزياء نووية', color: 'from-cyan-600 to-blue-600' },
-  { id: 'chemist', emoji: '🧪', label: 'باحث كيمياء جزيئية', color: 'from-emerald-600 to-teal-600' },
-  { id: 'robotics', emoji: '🤖', label: 'مهندس روبوتات و AI', color: 'from-purple-600 to-pink-600' },
-  { id: 'biologist', emoji: '🧬', label: 'عالم جينات وأحياء', color: 'from-green-600 to-emerald-600' },
-  { id: 'mathematician', emoji: '📐', label: 'نابغة رياضيات', color: 'from-amber-600 to-orange-600' },
-  { id: 'medic', emoji: '🩺', label: 'مسعف مدرسي متقدم', color: 'from-rose-600 to-red-600' },
-  { id: 'scholar', emoji: '🎓', label: 'باحث أكاديمي متميز', color: 'from-violet-600 to-purple-600' },
+  { id: 'astronaut', emoji: '🚀', label: 'رائد فضاء / باحث كوني', color: 'from-brand-from/20 to-brand-to/20' },
+  { id: 'physicist', emoji: '⚛️', label: 'عالم فيزياء نووية', color: 'from-primary/20 to-brand-from/20' },
+  { id: 'chemist', emoji: '🧪', label: 'باحث كيمياء جزيئية', color: 'from-success/20 to-primary/20' },
+  { id: 'robotics', emoji: '🤖', label: 'مهندس روبوتات و AI', color: 'from-brand-to/20 to-primary/20' },
+  { id: 'biologist', emoji: '🧬', label: 'عالم جينات وأحياء', color: 'from-success/20 to-brand-from/20' },
+  { id: 'mathematician', emoji: '📐', label: 'نابغة رياضيات', color: 'from-warning/20 to-primary/20' },
+  { id: 'medic', emoji: '🩺', label: 'مسعف مدرسي متقدم', color: 'from-destructive/20 to-warning/20' },
+  { id: 'scholar', emoji: '🎓', label: 'باحث أكاديمي متميز', color: 'from-primary/20 to-brand-to/20' },
 ];
 
 // 12 Prestigious Academic Badges
@@ -217,17 +217,17 @@ export const UserProfile: React.FC = () => {
   // Rank and Level Calculation
   const calculateAcademicRank = (score: number) => {
     if (score < 500) {
-      return { level: 1, title: 'مستكشف ناشئ', min: 0, next: 500, badge: 'رتبة 1', color: 'text-cyan-500' };
+      return { level: 1, title: 'مستكشف ناشئ', min: 0, next: 500, badge: 'رتبة 1', color: 'text-primary' };
     } else if (score < 1500) {
-      return { level: 2, title: 'باحث متدرب', min: 500, next: 1500, badge: 'رتبة 2', color: 'text-blue-500' };
+      return { level: 2, title: 'باحث متدرب', min: 500, next: 1500, badge: 'رتبة 2', color: 'text-primary' };
     } else if (score < 3500) {
-      return { level: 3, title: 'فيزيائي ممارس', min: 1500, next: 3500, badge: 'رتبة 3', color: 'text-purple-500' };
+      return { level: 3, title: 'فيزيائي ممارس', min: 1500, next: 3500, badge: 'رتبة 3', color: 'text-accent-foreground' };
     } else if (score < 7000) {
-      return { level: 4, title: 'خبير المختبرات 3D', min: 3500, next: 7000, badge: 'رتبة 4', color: 'text-emerald-500' };
+      return { level: 4, title: 'خبير المختبرات 3D', min: 3500, next: 7000, badge: 'رتبة 4', color: 'text-emerald-700 dark:text-emerald-300' };
     } else if (score < 12000) {
-      return { level: 5, title: 'عالم معتمد بالمنظومة', min: 7000, next: 12000, badge: 'رتبة 5', color: 'text-amber-500' };
+      return { level: 5, title: 'عالم معتمد بالمنظومة', min: 7000, next: 12000, badge: 'رتبة 5', color: 'text-amber-700 dark:text-amber-300' };
     } else {
-      return { level: 6, title: 'أسطورة ذروة العلم', min: 12000, next: 20000, badge: 'الرتبة العليا', color: 'text-amber-400' };
+      return { level: 6, title: 'أسطورة ذروة العلم', min: 12000, next: 20000, badge: 'الرتبة العليا', color: 'text-amber-700 dark:text-amber-300' };
     }
   };
 
@@ -300,24 +300,28 @@ export const UserProfile: React.FC = () => {
   };
 
   return (
-    <SovereignPageLayout
-      title="الملف الأكاديمي وبطاقة الإتقان الموحدة"
-      subtitle="السجل الرقمي الموحد لإنجازات الطالب في المختبرات الافتراضية الثلاثية الأبعاد، التكرار المتباعد، الألغاز العلمية، والامتحانات الذكية"
-      badge="بطاقة الهوية الأكاديمية • ذروة العلم 2.0"
-      accentColor="cyan"
-    >
+    <PageShell>
+      <PageHeader
+        title="الملف الأكاديمي وبطاقة الإتقان الموحدة"
+        description="السجل الرقمي الموحد لإنجازات الطالب في المختبرات الافتراضية الثلاثية الأبعاد، التكرار المتباعد، الألغاز العلمية، والامتحانات الذكية"
+        icon={User}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'الملف الأكاديمي' },
+        ]}
+      />
       <div className="space-y-6">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-96">
-            <Loader2 className="w-12 h-12 animate-spin text-cyan-500 mb-4" />
-            <div className="text-slate-800 dark:text-white font-bold text-lg">جاري تحميل الملف الأكاديمي الشامل...</div>
-            <div className="text-slate-500 dark:text-slate-400 text-xs mt-1">ذروة العلم 2.0</div>
+            <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
+            <div className="text-foreground font-bold text-lg">جاري تحميل الملف الأكاديمي الشامل...</div>
+            <div className="text-muted-foreground text-xs mt-1">ذروة العلم 2.0</div>
           </div>
         ) : error ? (
-          <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center max-w-md mx-auto space-y-4">
-            <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-            <h3 className="text-lg font-black">{error}</h3>
-            <Button onClick={fetchProfileData} className="rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs">
+          <div className="p-8 rounded-3xl bg-card border border-border text-center max-w-md mx-auto space-y-4">
+            <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+            <h3 className="text-lg font-black text-foreground">{error}</h3>
+            <Button onClick={fetchProfileData} className="rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs">
               <RefreshCw className="w-4 h-4 ml-2" />
               إعادة المحاولة
             </Button>
@@ -344,11 +348,11 @@ export const UserProfile: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8"
+              className="relative overflow-hidden rounded-3xl bg-card border border-border shadow-xl p-6 sm:p-8"
             >
               {/* Background ambient lighting */}
-              <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-cyan-500/10 via-blue-600/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-purple-600/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-brand-from/10 via-brand-to/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
                 {/* Left (Avatar & Identity) */}
@@ -357,16 +361,16 @@ export const UserProfile: React.FC = () => {
                   <div className="relative group shrink-0">
                     <div 
                       onClick={() => setIsAvatarPickerOpen(true)}
-                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 p-1 cursor-pointer shadow-lg shadow-cyan-500/25 transition-transform group-hover:scale-105"
+                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-tr from-brand-from to-brand-to p-1 cursor-pointer shadow-lg shadow-primary/20 transition-transform group-hover:scale-105"
                     >
-                      <div className="w-full h-full rounded-[22px] bg-slate-900 flex items-center justify-center text-4xl sm:text-5xl">
+                      <div className="w-full h-full rounded-[22px] bg-card flex items-center justify-center text-4xl sm:text-5xl">
                         {profile.avatar_url || '🚀'}
                       </div>
                     </div>
 
                     <button
                       onClick={() => setIsAvatarPickerOpen(true)}
-                      className="absolute -bottom-1 -left-1 p-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white shadow-md transition-transform hover:scale-110"
+                      className="absolute -bottom-1 -left-1 p-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-transform hover:scale-110"
                       title="تغيير الأفاتار"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
@@ -376,45 +380,45 @@ export const UserProfile: React.FC = () => {
                   {/* Name, Bio, and Role */}
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                      <h1 className="text-2xl sm:text-3xl font-black text-foreground">
                         {profile.full_name || profile.username}
                       </h1>
 
                       {/* Master Admin VIP Badge */}
                       {isMasterAdmin ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/30">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-l from-brand-from to-brand-to text-primary-foreground font-black text-xs shadow-md shadow-primary/20">
                           <Sparkles className="w-3.5 h-3.5 fill-current" />
                           <span>المشرف العام الأعلى للمنظومة ⚡️</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold text-xs border border-cyan-400/20">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
                           <School className="w-3.5 h-3.5" />
                           <span>طالب مسجل</span>
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono" dir="ltr">
+                    <p className="text-xs text-muted-foreground font-mono" dir="ltr">
                       {currentUser?.email}
                     </p>
 
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                       {profile.bio}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <School className="w-3.5 h-3.5 text-cyan-500" />
+                        <School className="w-3.5 h-3.5 text-primary" />
                         {profile.school}
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5 text-purple-500" />
+                        <Award className="w-3.5 h-3.5 text-primary" />
                         {profile.grade}
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                        <MapPin className="w-3.5 h-3.5 text-primary" />
                         {profile.governorate}
                       </span>
                     </div>
@@ -425,7 +429,7 @@ export const UserProfile: React.FC = () => {
                 <div className="flex flex-row md:flex-col items-center justify-center gap-2 shrink-0">
                   {isMasterAdmin && (
                     <Link to="/super-admin-control-hub" className="w-full">
-                      <Button className="w-full h-11 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs gap-2 shadow-lg shadow-amber-500/25">
+                      <Button className="w-full h-11 px-5 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-primary-foreground font-black text-xs gap-2 shadow-lg shadow-primary/20">
                         <ShieldCheck className="w-4 h-4" />
                         <span>لوحة الأدمن</span>
                       </Button>
@@ -435,9 +439,9 @@ export const UserProfile: React.FC = () => {
                   <Button
                     onClick={() => setIsEditProfileOpen(true)}
                     variant="outline"
-                    className="w-full h-10 px-4 rounded-2xl border-slate-300 dark:border-slate-700 text-xs font-bold gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="w-full h-10 px-4 rounded-2xl border-border text-xs font-bold gap-2 text-foreground hover:bg-muted"
                   >
-                    <Edit3 className="w-3.5 h-3.5 text-cyan-500" />
+                    <Edit3 className="w-3.5 h-3.5 text-primary" />
                     <span>تعديل الملف</span>
                   </Button>
 
@@ -448,7 +452,7 @@ export const UserProfile: React.FC = () => {
                     }}
                     variant="ghost"
                     size="sm"
-                    className="h-9 px-3 rounded-xl text-xs text-slate-500 hover:text-slate-800 gap-1.5"
+                    className="h-9 px-3 rounded-xl text-xs text-muted-foreground hover:text-foreground gap-1.5"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>مشاركة</span>
@@ -457,29 +461,29 @@ export const UserProfile: React.FC = () => {
               </div>
 
               {/* Academic Rank & XP Progression Bar */}
-              <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="mt-8 pt-6 border-t border-border space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white">الرتبة الأكاديمية الحالية:</span>
-                    <Badge className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-black text-xs">
+                    <span className="font-bold text-foreground">الرتبة الأكاديمية الحالية:</span>
+                    <Badge className="bg-gradient-to-l from-brand-from to-brand-to text-primary-foreground border-0 font-black text-xs">
                       المستوى {rank.level} • {rank.title}
                     </Badge>
                   </div>
-                  <div className="text-slate-500 dark:text-slate-400 font-mono" dir="ltr">
+                  <div className="text-muted-foreground font-mono" dir="ltr">
                     {profile.score.toLocaleString()} XP / {rank.next.toLocaleString()} XP
                   </div>
                 </div>
 
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
+                <div className="w-full bg-muted h-3 rounded-full overflow-hidden p-0.5 border border-border">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${xpProgress}%` }}
                     transition={{ duration: 1.2, ease: 'easeOut' }}
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600"
+                    className="h-full rounded-full bg-gradient-to-l from-brand-from to-brand-to"
                   />
                 </div>
 
-                <div className="flex justify-between items-center text-[11px] text-slate-400">
+                <div className="flex justify-between items-center text-[11px] text-muted-foreground">
                   <span>بداية الرتبة ({rank.min} XP)</span>
                   <span>الهدف التالي: {rank.next - profile.score > 0 ? `متبقي ${rank.next - profile.score} نقطة للترقية القادمة` : 'الرتبة القصوى مكتملة!'}</span>
                   <span>الرتبة التالية ({rank.next} XP)</span>
@@ -489,64 +493,64 @@ export const UserProfile: React.FC = () => {
 
             {/* 2. Key Metrics Showcase (5-Card Grid) */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 block">نقاط الخبرة (XP)</span>
-                  <span className="text-2xl font-black text-amber-500">{profile.score.toLocaleString()}</span>
-                  <span className="text-[10px] text-emerald-500 font-semibold block mt-0.5">● متصدر نشط</span>
+                  <span className="text-[11px] font-bold text-muted-foreground block">نقاط الخبرة (XP)</span>
+                  <span className="text-2xl font-black text-amber-700 dark:text-amber-300">{profile.score.toLocaleString()}</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold block mt-0.5">● متصدر نشط</span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center">
                   <Award className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 block">الألغاز المحلولة</span>
-                  <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{profile.solved_puzzles}</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">تحديات علمية</span>
+                  <span className="text-[11px] font-bold text-muted-foreground block">الألغاز المحلولة</span>
+                  <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300">{profile.solved_puzzles}</span>
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">تحديات علمية</span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                   <Trophy className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 block">المحاكيات المنجزة</span>
-                  <span className="text-2xl font-black text-cyan-600 dark:text-cyan-400">{completedLabs.length}</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">مختبرات 3D</span>
+                  <span className="text-[11px] font-bold text-muted-foreground block">المحاكيات المنجزة</span>
+                  <span className="text-2xl font-black text-primary">{completedLabs.length}</span>
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">مختبرات 3D</span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                   <Atom className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 block">ساعات البحث والتعلم</span>
-                  <span className="text-2xl font-black text-purple-600 dark:text-purple-400">{profile.usage_time} س</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">تفاعل مخبري</span>
+                  <span className="text-[11px] font-bold text-muted-foreground block">ساعات البحث والتعلم</span>
+                  <span className="text-2xl font-black text-foreground">{profile.usage_time} س</span>
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">تفاعل مخبري</span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-accent text-accent-foreground flex items-center justify-center">
                   <Clock className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
+              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 block">الترتيب الأكاديمي</span>
-                  <span className="text-2xl font-black text-blue-600 dark:text-blue-400">{isMasterAdmin ? 'المركز #1' : 'المركز #4'}</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">على مستوى المنظومة</span>
+                  <span className="text-[11px] font-bold text-muted-foreground block">الترتيب الأكاديمي</span>
+                  <span className="text-2xl font-black text-primary">{isMasterAdmin ? 'المركز #1' : 'المركز #4'}</span>
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">على مستوى المنظومة</span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                   <Flame className="w-5 h-5" />
                 </div>
               </div>
             </div>
 
             {/* 3. Navigation Tabs */}
-            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-muted border border-border">
               {teamTabs.map((t) => (
                 <button
                   key={t.id}
@@ -565,11 +569,11 @@ export const UserProfile: React.FC = () => {
                 onClick={() => setActiveTab('overview')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                   activeTab === 'overview'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 text-amber-500" />
+                <Zap className="w-3.5 h-3.5 text-primary" />
                 <span>سجل النشاط الزمني</span>
               </button>
 
@@ -577,11 +581,11 @@ export const UserProfile: React.FC = () => {
                 onClick={() => setActiveTab('badges')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                   activeTab === 'badges'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Award className="w-3.5 h-3.5 text-cyan-500" />
+                <Award className="w-3.5 h-3.5 text-primary" />
                 <span>أوسمة الفخر والشرف (12)</span>
               </button>
 
@@ -589,11 +593,11 @@ export const UserProfile: React.FC = () => {
                 onClick={() => setActiveTab('puzzles')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                   activeTab === 'puzzles'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Trophy className="w-3.5 h-3.5 text-emerald-500" />
+                <Trophy className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
                 <span>الألغاز المكتملة ({solvedPuzzles.length})</span>
               </button>
 
@@ -601,11 +605,11 @@ export const UserProfile: React.FC = () => {
                 onClick={() => setActiveTab('labs')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                   activeTab === 'labs'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Atom className="w-3.5 h-3.5 text-purple-500" />
+                <Atom className="w-3.5 h-3.5 text-primary" />
                 <span>المختبرات والمحاكاة 3D ({completedLabs.length})</span>
               </button>
             </div>
@@ -621,38 +625,38 @@ export const UserProfile: React.FC = () => {
             {/* Tab 1: Activity Timeline */}
             {activeTab === 'overview' && (
               <div className="space-y-4">
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-cyan-500" />
+                    <h3 className="text-base font-black text-foreground flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-primary" />
                       <span>سجل النشاط والتفاعل الزمني اللحظي</span>
                     </h3>
-                    <Badge className="bg-cyan-500/10 text-cyan-600 text-[10px]">محدث لحظياً</Badge>
+                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px]">محدث لحظياً</Badge>
                   </div>
 
                   <div className="space-y-3">
                     {[
-                      { title: 'إتمام تجربة محاكاة قانون هوك والمرونة 3D', category: 'مختبرات', time: 'اليوم، منذ ساعة', points: 40, icon: Atom, color: 'text-cyan-500' },
-                      { title: 'حل لغز الروابط التساهمية وجدول مندليف بنجاح', category: 'ألغاز', time: 'اليوم، 11:30 ص', points: 30, icon: Trophy, color: 'text-emerald-500' },
-                      { title: 'الاطلاع على بروتوكول لغة الإشارة في منصة دامج', category: 'شمولية', time: 'أمس، 05:20 م', points: 20, icon: HeartHandshake, color: 'text-rose-500' },
-                      { title: 'محاكاة الأذرع الهندسية في استوديو الروبوتات', category: 'هندسة', time: 'أمس، 02:15 م', points: 50, icon: Cpu, color: 'text-purple-500' },
-                      { title: 'تسجيل دخول وتحديث الملف الأكاديمي', category: 'نظام', time: 'قبل يومين', points: 10, icon: ShieldCheck, color: 'text-blue-500' },
+                      { title: 'إتمام تجربة محاكاة قانون هوك والمرونة 3D', category: 'مختبرات', time: 'اليوم، منذ ساعة', points: 40, icon: Atom, color: 'text-primary' },
+                      { title: 'حل لغز الروابط التساهمية وجدول مندليف بنجاح', category: 'ألغاز', time: 'اليوم، 11:30 ص', points: 30, icon: Trophy, color: 'text-emerald-700 dark:text-emerald-300' },
+                      { title: 'الاطلاع على بروتوكول لغة الإشارة في منصة دامج', category: 'شمولية', time: 'أمس، 05:20 م', points: 20, icon: HeartHandshake, color: 'text-primary' },
+                      { title: 'محاكاة الأذرع الهندسية في استوديو الروبوتات', category: 'هندسة', time: 'أمس، 02:15 م', points: 50, icon: Cpu, color: 'text-primary' },
+                      { title: 'تسجيل دخول وتحديث الملف الأكاديمي', category: 'نظام', time: 'قبل يومين', points: 10, icon: ShieldCheck, color: 'text-primary' },
                     ].map((act, i) => (
                       <div 
                         key={i}
-                        className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3"
+                        className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0">
                             {React.createElement(act.icon, { className: `w-5 h-5 ${act.color}` })}
                           </div>
                           <div>
-                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{act.title}</h4>
-                            <p className="text-[11px] text-slate-400 mt-0.5">{act.category} • {act.time}</p>
+                            <h4 className="text-xs sm:text-sm font-bold text-foreground">{act.title}</h4>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{act.category} • {act.time}</p>
                           </div>
                         </div>
 
-                        <span className="font-black text-amber-500 text-xs shrink-0">
+                        <span className="font-black text-amber-700 dark:text-amber-300 text-xs shrink-0">
                           +{act.points} XP
                         </span>
                       </div>
@@ -665,13 +669,13 @@ export const UserProfile: React.FC = () => {
             {/* Tab 2: Academic Badges & Honors Wall */}
             {activeTab === 'badges' && (
               <div className="space-y-4">
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
                   <div>
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <Award className="w-5 h-5 text-amber-500" />
+                    <h3 className="text-lg font-black text-foreground flex items-center gap-2">
+                      <Award className="w-5 h-5 text-amber-700 dark:text-amber-300" />
                       <span>جدار أوسمة الفخر والشرف الأكاديمي (12 وساماً)</span>
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       أوسمة تمنح تلقائياً عند تحقيق الإنجازات وحل التحديات العلمية والمخبرية على المنظومة.
                     </p>
                   </div>
@@ -685,31 +689,31 @@ export const UserProfile: React.FC = () => {
                           key={badge.id}
                           className={`p-4 rounded-2xl border transition-all ${
                             isUnlocked
-                              ? 'bg-gradient-to-b from-amber-500/10 via-transparent to-transparent border-amber-500/30 dark:border-amber-400/30 shadow-sm'
-                              : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 opacity-60'
+                              ? 'bg-gradient-to-b from-amber-500/10 via-transparent to-transparent border-amber-500/30 shadow-sm'
+                              : 'bg-muted/50 border-border opacity-60'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
                               <span className="text-3xl filter drop-shadow-sm">{badge.icon}</span>
                               <div>
-                                <h4 className="text-xs font-black text-slate-900 dark:text-white">{badge.title}</h4>
-                                <Badge className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-none px-1.5 py-0 mt-1">
+                                <h4 className="text-xs font-black text-foreground">{badge.title}</h4>
+                                <Badge variant="secondary" className="text-[9px] bg-muted text-muted-foreground border-none px-1.5 py-0 mt-1">
                                   {badge.subject}
                                 </Badge>
                               </div>
                             </div>
 
                             {isUnlocked ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                             ) : (
-                              <span className="text-[10px] text-slate-400 shrink-0 font-mono">
+                              <span className="text-[10px] text-muted-foreground shrink-0 font-mono">
                                 يتطلب {badge.minScore} XP
                               </span>
                             )}
                           </div>
 
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
                             {badge.desc}
                           </p>
                         </div>
@@ -722,10 +726,10 @@ export const UserProfile: React.FC = () => {
 
             {/* Tab 3: Solved Puzzles */}
             {activeTab === 'puzzles' && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-emerald-500" />
+                  <h3 className="text-base font-black text-foreground flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                     <span>سجل الألغاز العلمية المكتملة</span>
                   </h3>
                   <Link to="/subject-puzzles">
@@ -740,23 +744,23 @@ export const UserProfile: React.FC = () => {
                   {solvedPuzzles.map((puz) => (
                     <div
                       key={puz.id}
-                      className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-[10px]">
+                          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 text-[10px]">
                             {puz.subject}
                           </Badge>
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                          <h4 className="text-xs sm:text-sm font-bold text-foreground">
                             {puz.title}
                           </h4>
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
                           المستوى: {puz.difficulty} • تم الحل {puz.solved_at}
                         </p>
                       </div>
 
-                      <span className="font-black text-amber-500 text-xs">
+                      <span className="font-black text-amber-700 dark:text-amber-300 text-xs">
                         +{puz.points} XP
                       </span>
                     </div>
@@ -767,10 +771,10 @@ export const UserProfile: React.FC = () => {
 
             {/* Tab 4: Completed 3D Labs */}
             {activeTab === 'labs' && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <Atom className="w-4 h-4 text-cyan-500" />
+                  <h3 className="text-base font-black text-foreground flex items-center gap-2">
+                    <Atom className="w-4 h-4 text-primary" />
                     <span>المختبرات والمحاكاة المنجزة (3D Pass)</span>
                   </h3>
                   <Link to="/experiments-section">
@@ -785,18 +789,18 @@ export const UserProfile: React.FC = () => {
                   {completedLabs.map((lab) => (
                     <div
                       key={lab.id}
-                      className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
                     >
                       <div>
-                        <Badge className="bg-cyan-500/10 text-cyan-600 border-cyan-500/20 text-[10px] mb-1">
+                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px] mb-1">
                           {lab.subject}
                         </Badge>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white">{lab.title}</h4>
-                        <p className="text-[11px] text-slate-400 mt-0.5">نسبة الإتقان: {lab.score}% • {lab.date}</p>
+                        <h4 className="text-xs font-bold text-foreground">{lab.title}</h4>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">نسبة الإتقان: {lab.score}% • {lab.date}</p>
                       </div>
 
                       <Link to={lab.route}>
-                        <Button size="sm" className="h-8 px-3 rounded-xl bg-slate-900 dark:bg-white dark:text-slate-950 text-white text-[11px] font-bold">
+                        <Button size="sm" className="h-8 px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold">
                           إعادة التشغيل
                         </Button>
                       </Link>
@@ -811,66 +815,66 @@ export const UserProfile: React.FC = () => {
 
       {/* Edit Profile Modal */}
       <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-right font-sans" dir="rtl">
+        <DialogContent className="max-w-md rounded-3xl p-6 bg-card border border-border text-foreground text-right font-sans" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 dark:text-white">
+            <DialogTitle className="text-lg font-black text-foreground">
               تعديل بيانات الملف الأكاديمي
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-muted-foreground">
               قم بتحديث معلوماتك الشخصية والأكاديمية لتظهر لزملائك ومعلميك
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300">الاسم الكامل</label>
+              <label className="text-xs font-bold text-foreground">الاسم الكامل</label>
               <Input
                 value={editFullName}
                 onChange={(e) => setEditFullName(e.target.value)}
                 placeholder="أدخل اسمك الكامل..."
-                className="h-10 rounded-xl text-xs bg-slate-50 dark:bg-slate-800"
+                className="h-10 rounded-xl text-xs bg-muted/50 border-border"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300">النبذة الشخصية</label>
+              <label className="text-xs font-bold text-foreground">النبذة الشخصية</label>
               <Textarea
                 value={editBio}
                 onChange={(e) => setEditBio(e.target.value)}
                 placeholder="اكتب نبذة مختصرة عن اهتماماتك العلمية..."
                 rows={3}
-                className="rounded-xl text-xs bg-slate-50 dark:bg-slate-800 resize-none"
+                className="rounded-xl text-xs bg-muted/50 border-border resize-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">المدرسة / الجامعة</label>
+                <label className="text-xs font-bold text-foreground">المدرسة / الجامعة</label>
                 <Input
                   value={editSchool}
                   onChange={(e) => setEditSchool(e.target.value)}
                   placeholder="اسم المدرسة..."
-                  className="h-10 rounded-xl text-xs bg-slate-50 dark:bg-slate-800"
+                  className="h-10 rounded-xl text-xs bg-muted/50 border-border"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">الصف / التخصص</label>
+                <label className="text-xs font-bold text-foreground">الصف / التخصص</label>
                 <Input
                   value={editGrade}
                   onChange={(e) => setEditGrade(e.target.value)}
                   placeholder="مثال: الصف العاشر العلمي..."
-                  className="h-10 rounded-xl text-xs bg-slate-50 dark:bg-slate-800"
+                  className="h-10 rounded-xl text-xs bg-muted/50 border-border"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300">المحافظة</label>
+              <label className="text-xs font-bold text-foreground">المحافظة</label>
               <select
                 value={editGovernorate}
                 onChange={(e) => setEditGovernorate(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold"
+                className="w-full h-10 px-3 rounded-xl text-xs bg-muted/50 border border-border text-foreground font-semibold"
               >
                 {['العاصمة عمان', 'إربد', 'الزرقاء', 'البلقاء', 'العقبة', 'الكرك', 'مأدبا', 'جرش', 'عجلون', 'المفرق', 'معان', 'الطفيلة'].map(gov => (
                   <option key={gov} value={gov}>{gov}</option>
@@ -879,11 +883,11 @@ export const UserProfile: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-4 mt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3 pt-4 mt-2 border-t border-border">
             <Button
               onClick={handleSaveProfile}
               disabled={isSavingProfile}
-              className="flex-1 h-11 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs gap-2"
+              className="flex-1 h-11 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-2"
             >
               <Save className="w-4 h-4" />
               <span>{isSavingProfile ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
@@ -891,7 +895,7 @@ export const UserProfile: React.FC = () => {
             <Button
               variant="outline"
               onClick={() => setIsEditProfileOpen(false)}
-              className="h-11 px-5 rounded-2xl text-xs font-bold border-slate-300 dark:border-slate-700"
+              className="h-11 px-5 rounded-2xl text-xs font-bold border-border"
             >
               إلغاء
             </Button>
@@ -901,12 +905,12 @@ export const UserProfile: React.FC = () => {
 
       {/* Avatar Customizer Picker Modal */}
       <Dialog open={isAvatarPickerOpen} onOpenChange={setIsAvatarPickerOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-right font-sans" dir="rtl">
+        <DialogContent className="max-w-md rounded-3xl p-6 bg-card border border-border text-foreground text-right font-sans" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 dark:text-white">
+            <DialogTitle className="text-lg font-black text-foreground">
               اختر رمزك الأكاديمي المفضل (Avatar)
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-muted-foreground">
               اختر الأيقونة التي تمثل تخصصك وشغفك العلمي
             </DialogDescription>
           </DialogHeader>
@@ -918,15 +922,15 @@ export const UserProfile: React.FC = () => {
                 onClick={() => handleSelectAvatarPreset(preset)}
                 className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
                   selectedAvatarId === preset.id
-                    ? 'border-cyan-500 bg-cyan-500/10'
-                    : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border hover:bg-muted/60'
                 }`}
               >
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${preset.color} flex items-center justify-center text-2xl shadow-md`}>
+                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${preset.color} border border-border flex items-center justify-center text-2xl shadow-md`}>
                   {preset.emoji}
                 </div>
                 <div className="overflow-hidden">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{preset.label}</h4>
+                  <h4 className="text-xs font-bold text-foreground truncate">{preset.label}</h4>
                 </div>
               </div>
             ))}
@@ -935,13 +939,13 @@ export const UserProfile: React.FC = () => {
           <Button
             variant="outline"
             onClick={() => setIsAvatarPickerOpen(false)}
-            className="w-full h-10 rounded-2xl text-xs font-bold border-slate-300 dark:border-slate-700"
+            className="w-full h-10 rounded-2xl text-xs font-bold border-border"
           >
             إغلاق
           </Button>
         </DialogContent>
       </Dialog>
-    </SovereignPageLayout>
+    </PageShell>
   );
 };
 
