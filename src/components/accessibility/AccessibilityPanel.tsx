@@ -37,6 +37,7 @@ import {
   MousePointer2,
   Compass
 } from 'lucide-react';
+import { FloatingDictation } from './FloatingDictation';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -53,7 +54,9 @@ export const AccessibilityPanel: React.FC = () => {
     speakText, 
     stopSpeaking, 
     isSpeaking,
-    activeFeaturesCount 
+    activeFeaturesCount,
+    voicePick,
+    voicesReady,
   } = useAccessibility();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -100,22 +103,22 @@ export const AccessibilityPanel: React.FC = () => {
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent 
           side="left" 
-          className="w-full sm:max-w-md md:max-w-lg overflow-y-auto p-0 bg-slate-950/98 text-slate-100 border-r border-slate-800 backdrop-blur-2xl" 
+          className="w-full sm:max-w-md md:max-w-lg overflow-y-auto p-0 bg-background text-foreground border-r border-border backdrop-blur-2xl" 
           dir="rtl"
           data-no-tts="true"
         >
           {/* Header */}
-          <div className="p-6 border-b border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950/60 sticky top-0 z-10 backdrop-blur-md">
+          <div className="p-6 border-b border-border bg-gradient-to-b from-card to-background/80 sticky top-0 z-10 backdrop-blur-md">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/10">
+                <div className="w-10 h-10 rounded-2xl bg-primary/15 border border-primary/30 text-primary flex items-center justify-center shadow-lg shadow-primary/10">
                   <Accessibility className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-base sm:text-lg text-white">
+                  <h3 className="font-black text-base sm:text-lg text-foreground">
                     إعدادات إمكانية الوصول والشمولية
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted-foreground">
                     التحكم الشامل بخصائص الرؤية، القراءة الصوتية، وتسهيل التصفح
                   </p>
                 </div>
@@ -123,30 +126,30 @@ export const AccessibilityPanel: React.FC = () => {
             </div>
 
             {/* Active Status Banner */}
-            <div className="mt-4 flex items-center justify-between p-3 rounded-2xl bg-slate-900 border border-slate-800 text-xs">
-              <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <Compass className="w-4 h-4 text-cyan-400" />
+            <div className="mt-4 flex items-center justify-between p-3 rounded-2xl bg-card border border-border text-xs">
+              <span className="text-foreground/90 font-semibold flex items-center gap-1.5">
+                <Compass className="w-4 h-4 text-primary" />
                 حالة المنظومة:
               </span>
               {activeFeaturesCount === 0 ? (
-                <Badge variant="outline" className="border-slate-700 bg-slate-800/80 text-slate-300 font-medium text-[11px]">
+                <Badge variant="outline" className="border-border bg-muted text-foreground/90 font-medium text-[11px]">
                   ✓ كافة الميزات مطفأة (الوضع الطبيعي)
                 </Badge>
               ) : (
-                <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/40 text-[11px] font-bold animate-pulse">
+                <Badge className="bg-primary/15 text-primary border-primary/40 text-[11px] font-bold animate-pulse">
                   ⚡ {activeFeaturesCount} ميزات نشطة الآن
                 </Badge>
               )}
             </div>
 
             {/* Category Navigation Pills */}
-            <div className="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-slate-800/60">
+            <div className="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-border">
               <button
                 onClick={() => setActiveCategory('vision')}
                 className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center border ${
                   activeCategory === 'vision'
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-sm'
-                    : 'bg-slate-900/60 text-slate-400 hover:text-white border-transparent'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-muted/60 text-muted-foreground hover:text-foreground border-transparent'
                 }`}
               >
                 الرؤية والتباين
@@ -155,8 +158,8 @@ export const AccessibilityPanel: React.FC = () => {
                 onClick={() => setActiveCategory('audio')}
                 className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center border ${
                   activeCategory === 'audio'
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-sm'
-                    : 'bg-slate-900/60 text-slate-400 hover:text-white border-transparent'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-muted/60 text-muted-foreground hover:text-foreground border-transparent'
                 }`}
               >
                 الصوت والنطق
@@ -165,8 +168,8 @@ export const AccessibilityPanel: React.FC = () => {
                 onClick={() => setActiveCategory('focus')}
                 className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center border ${
                   activeCategory === 'focus'
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-sm'
-                    : 'bg-slate-900/60 text-slate-400 hover:text-white border-transparent'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-muted/60 text-muted-foreground hover:text-foreground border-transparent'
                 }`}
               >
                 التركيز والحركة
@@ -175,8 +178,8 @@ export const AccessibilityPanel: React.FC = () => {
                 onClick={() => setActiveCategory('inputs')}
                 className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center border ${
                   activeCategory === 'inputs'
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-sm'
-                    : 'bg-slate-900/60 text-slate-400 hover:text-white border-transparent'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-muted/60 text-muted-foreground hover:text-foreground border-transparent'
                 }`}
               >
                 المدخلات الذكية
@@ -192,10 +195,10 @@ export const AccessibilityPanel: React.FC = () => {
             {activeCategory === 'vision' && (
               <div className="space-y-4">
                 {/* 1. High Contrast */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Contrast className="h-4 w-4 text-amber-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Contrast className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       وضع التباين العالي (High Contrast)
                     </Label>
                     <Switch
@@ -206,16 +209,16 @@ export const AccessibilityPanel: React.FC = () => {
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     يحول الألوان إلى خلفيات سوداء نقية مع نصوص فائقة السطوع وأطر صفراء واضحة لإراحة ضعاف البصر.
                   </p>
                 </div>
 
                 {/* 2. Highlight Links */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Type className="h-4 w-4 text-cyan-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Type className="h-4 w-4 text-primary" />
                       تمييز وتسطير الروابط والأزرار
                     </Label>
                     <Switch
@@ -223,19 +226,19 @@ export const AccessibilityPanel: React.FC = () => {
                       onCheckedChange={(checked) => updateSettings({ highlightLinks: checked })}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     يضع خطاً مميزاً بلون ساطع تحت كافة الروابط والأزرار التفاعلية لتسهيل التعرف عليها ونقرها.
                   </p>
                 </div>
 
                 {/* 3. Font Size Scaling */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
-                  <Label className="flex items-center justify-between font-bold text-white text-sm">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-3">
+                  <Label className="flex items-center justify-between font-bold text-foreground text-sm">
                     <span className="flex items-center gap-2">
-                      <ZoomIn className="h-4 w-4 text-emerald-400" />
+                      <ZoomIn className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       حجم الخط العام (Text Scaling)
                     </span>
-                    <span className="font-mono text-cyan-400 text-xs">
+                    <span className="font-mono text-primary text-xs">
                       {settings.fontSize === 'medium' ? 'عادي (100%)' : settings.fontSize === 'large' ? 'كبير (112%)' : settings.fontSize === 'xl' ? 'كبير جداً (125%)' : 'صغير'}
                     </span>
                   </Label>
@@ -244,8 +247,8 @@ export const AccessibilityPanel: React.FC = () => {
                       onClick={() => updateSettings({ fontSize: 'medium' })}
                       className={`py-2 rounded-xl text-xs font-bold border transition-all ${
                         settings.fontSize === 'medium'
-                          ? 'bg-cyan-600 text-white border-cyan-400'
-                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >
                       عادي (افتراضي)
@@ -254,8 +257,8 @@ export const AccessibilityPanel: React.FC = () => {
                       onClick={() => updateSettings({ fontSize: 'large' })}
                       className={`py-2 rounded-xl text-xs font-bold border transition-all ${
                         settings.fontSize === 'large'
-                          ? 'bg-cyan-600 text-white border-cyan-400'
-                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >
                       كبير (112%)
@@ -264,8 +267,8 @@ export const AccessibilityPanel: React.FC = () => {
                       onClick={() => updateSettings({ fontSize: 'xl' })}
                       className={`py-2 rounded-xl text-xs font-bold border transition-all ${
                         settings.fontSize === 'xl'
-                          ? 'bg-cyan-600 text-white border-cyan-400'
-                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >
                       كبير جداً (125%)
@@ -281,10 +284,10 @@ export const AccessibilityPanel: React.FC = () => {
             {activeCategory === 'audio' && (
               <div className="space-y-4">
                 {/* 1. Interactive TTS Hover Reader */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Volume2 className="h-4 w-4 text-cyan-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Volume2 className="h-4 w-4 text-primary" />
                       القارئ الصوتي التفاعلي (Hover Reader)
                     </Label>
                     <Switch
@@ -300,19 +303,19 @@ export const AccessibilityPanel: React.FC = () => {
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     عند التفعيل: مرر الفأرة فوق أي فقرة أو عنوان في المنصة لسماع قراءتها بصوت عربي طبيعي مع تظليل النص بصرياً.
                   </p>
                 </div>
 
                 {/* 2. Reading Speed Slider */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-white flex items-center gap-1.5">
-                      <SlidersHorizontal className="h-4 w-4 text-emerald-400" />
+                    <span className="font-bold text-foreground flex items-center gap-1.5">
+                      <SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       سرعة القراءة الصوتية
                     </span>
-                    <span className="font-mono font-bold text-cyan-400">{settings.readingSpeed}x</span>
+                    <span className="font-mono font-bold text-primary">{settings.readingSpeed}x</span>
                   </div>
                   <Slider
                     value={[settings.readingSpeed]}
@@ -321,7 +324,7 @@ export const AccessibilityPanel: React.FC = () => {
                     step={0.1}
                     onValueChange={([val]) => updateSettings({ readingSpeed: Number(val.toFixed(1)) })}
                   />
-                  <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
                     <span>بطيء (0.7x)</span>
                     <span>معتدل (1.0x)</span>
                     <span>سريع (1.6x)</span>
@@ -329,8 +332,8 @@ export const AccessibilityPanel: React.FC = () => {
                 </div>
 
                 {/* 3. Preferred Voice */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
-                  <Label className="font-bold text-white text-xs block">نبرة الصوت المفضل:</Label>
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2.5">
+                  <Label className="font-bold text-foreground text-xs block">نبرة الصوت المفضل:</Label>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {[
                       { id: 'female-ar', label: 'صوت أنثى (عربي)' },
@@ -343,23 +346,33 @@ export const AccessibilityPanel: React.FC = () => {
                         onClick={() => updateSettings({ preferredVoice: v.id as PreferredVoice })}
                         className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all text-center ${
                           settings.preferredVoice === v.id
-                            ? 'bg-cyan-600 text-white border-cyan-400 shadow-sm'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                            : 'bg-background text-muted-foreground border-border hover:text-foreground'
                         }`}
                       >
                         {v.label}
                       </button>
                     ))}
                   </div>
+                  {/* الصوت الفعلي: كان يختار صوت ذكر بصمت لما يطلب المستخدم أنثى (ملاحظة المدقق 2د) */}
+                  <p className="text-[11px] leading-relaxed text-muted-foreground" aria-live="polite">
+                    {!voicesReady
+                      ? 'جاري تحميل أصوات جهازك…'
+                      : !voicePick.voice
+                        ? 'ما في صوت بهاي اللغة على جهازك. نزّل حزمة اللغة من إعدادات النظام (الكلام / Text-to-Speech).'
+                        : voicePick.exact
+                          ? <>الصوت المستخدم: <b className="text-foreground">{voicePick.voice.name}</b></>
+                          : <>جهازك ما فيه صوت {settings.preferredVoice.startsWith('female') ? 'أنثى' : 'ذكر'} بهاي اللغة، فبنستعمل <b className="text-foreground">{voicePick.voice.name}</b> مع تعديل النبرة. لصوت أدق نزّل صوتاً إضافياً من إعدادات الكلام بجهازك.</>}
+                  </p>
                 </div>
 
                 {/* Test Voice Button */}
                 <Button
                   variant="outline"
                   onClick={handleTestVoice}
-                  className="w-full text-xs rounded-xl border-slate-700 hover:bg-slate-800 text-slate-200 gap-1.5 h-9"
+                  className="w-full text-xs rounded-xl border-border hover:bg-muted text-foreground gap-1.5 h-9"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current text-cyan-400" />
+                  <Play className="w-3.5 h-3.5 fill-current text-primary" />
                   <span>🔊 تجربة نطق الصوت الحالي</span>
                 </Button>
               </div>
@@ -371,10 +384,10 @@ export const AccessibilityPanel: React.FC = () => {
             {activeCategory === 'focus' && (
               <div className="space-y-4">
                 {/* 1. Reading Ruler */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Move className="h-4 w-4 text-cyan-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Move className="h-4 w-4 text-primary" />
                       مسطرة القراءة ودليل السطور (Reading Ruler)
                     </Label>
                     <Switch
@@ -385,16 +398,16 @@ export const AccessibilityPanel: React.FC = () => {
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     شريط ضوئي يتبع مؤشر الفأرة أفقياً لتحديد السطر الحالي، يسهل التركيز لمن يعانون من التشتت (ADHD) أو صعوبات القراءة.
                   </p>
                 </div>
 
                 {/* 2. Dyslexia / Spacing */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <BookOpen className="h-4 w-4 text-emerald-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <BookOpen className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       مباعدة الأسطر للقراءة الميسرة (Dyslexia Friendly)
                     </Label>
                     <Switch
@@ -402,16 +415,16 @@ export const AccessibilityPanel: React.FC = () => {
                       onCheckedChange={(checked) => updateSettings({ dyslexiaFont: checked })}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     مضاعفة التباعد بين السطور والكلمات لمنع ازدحام الحروف وتسهيل القراءة المطولة للكتب والمقالات.
                   </p>
                 </div>
 
                 {/* 3. Large Cursor */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <MousePointer2 className="h-4 w-4 text-amber-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <MousePointer2 className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       مؤشر الفأرة الكبير عالي الوضوح
                     </Label>
                     <Switch
@@ -419,16 +432,16 @@ export const AccessibilityPanel: React.FC = () => {
                       onCheckedChange={(checked) => updateSettings({ largeCursor: checked })}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     تكبير مؤشر الفأرة بلون فسفوري مضيء ومحدد ليسهل تتبعه بالعين في الشاشات العريضة.
                   </p>
                 </div>
 
                 {/* 4. Reduce Motion */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Sparkles className="h-4 w-4 text-purple-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                       تقليل الحركة والتأثيرات الانتقالية (Reduce Motion)
                     </Label>
                     <Switch
@@ -436,7 +449,7 @@ export const AccessibilityPanel: React.FC = () => {
                       onCheckedChange={(checked) => updateSettings({ reduceMotion: checked })}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     إيقاف الحركات السريعة والانتقالات الدورانية لحماية المستخدمين من دوار الحركة أو التحسس البصري.
                   </p>
                 </div>
@@ -449,30 +462,30 @@ export const AccessibilityPanel: React.FC = () => {
             {activeCategory === 'inputs' && (
               <div className="space-y-4">
                 {/* 1. Voice Input Widget */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Mic className="h-4 w-4 text-rose-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Mic className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                       الإدخال الصوتي الذكي (Voice Dictation)
                     </Label>
                     <Switch
                       checked={settings.voiceInput}
                       onCheckedChange={(checked) => {
                         updateSettings({ voiceInput: checked });
-                        if (checked) toast.success('تم إظهار أداة الإدخال الصوتي العائمة على الشاشة.');
+                        if (checked) toast.success('ظهر الميكروفون العائم أسفل الشاشة: اضغط على مربع كتابة ثم على الميكروفون.');
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    تفعيل مايكروفون عائم ذكي لتحويل صوتك إلى نصوص فورية داخل المساعدات الذكية وحقول البحث.
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    بيظهر ميكروفون عائم: اضغط على أي مربع كتابة، بعدين على الميكروفون واحكِ، والكلام بينكتب فيه (عربي أو إنجليزي).
                   </p>
                 </div>
 
                 {/* 2. Sign Language Tool */}
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+                <div className="p-4 rounded-2xl bg-card border border-border space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-white text-sm">
-                      <Hand className="h-4 w-4 text-emerald-400" />
+                    <Label className="flex items-center gap-2 cursor-pointer font-bold text-foreground text-sm">
+                      <Hand className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       مساعد لغة الإشارة (Sign Language Assistant)
                     </Label>
                     <Switch
@@ -483,7 +496,7 @@ export const AccessibilityPanel: React.FC = () => {
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     تثبيت زر عائم للترجمة الفورية بلغة الإشارة بالذكاء الاصطناعي وقاموس لغة الإشارة الأردني والعربي.
                   </p>
                   <Button
@@ -493,7 +506,7 @@ export const AccessibilityPanel: React.FC = () => {
                       setIsOpen(false);
                       navigate('/sign-language');
                     }}
-                    className="w-full text-xs rounded-xl border-slate-700 hover:bg-slate-800 text-slate-300 gap-1.5 h-8 mt-1"
+                    className="w-full text-xs rounded-xl border-border hover:bg-muted text-foreground/90 gap-1.5 h-8 mt-1"
                   >
                     <span>فتح مترجم لغة الإشارة الكامل</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -504,12 +517,12 @@ export const AccessibilityPanel: React.FC = () => {
           </div>
 
           {/* Footer Actions */}
-          <div className="p-5 border-t border-slate-800 bg-slate-950 sticky bottom-0 z-10 flex items-center justify-between gap-3">
+          <div className="p-5 border-t border-border bg-background sticky bottom-0 z-10 flex items-center justify-between gap-3">
             <Button
               variant="outline"
               size="sm"
               onClick={handleResetAll}
-              className="text-xs rounded-xl border-slate-700 hover:bg-rose-950/40 hover:text-rose-300 hover:border-rose-500/40 text-slate-400 h-9 gap-1"
+              className="text-xs rounded-xl border-border hover:bg-rose-950/40 hover:text-rose-300 hover:border-rose-500/40 text-muted-foreground h-9 gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5 ml-1" />
               <span>إطفاء كافة الميزات</span>
@@ -518,7 +531,7 @@ export const AccessibilityPanel: React.FC = () => {
             <Button
               size="sm"
               onClick={() => setIsOpen(false)}
-              className="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs rounded-xl h-9 px-4 shadow-md shadow-cyan-600/20"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl h-9 px-4 shadow-md shadow-primary/20"
             >
               حفظ وإغلاق
             </Button>
@@ -543,11 +556,11 @@ export const AccessibilityPanel: React.FC = () => {
       {/* ======================================================== */}
       {settings.textToSpeech && (
         <div 
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 p-2.5 rounded-2xl bg-slate-900/95 border-2 border-cyan-400/60 shadow-[0_0_25px_rgba(6,182,212,0.3)] backdrop-blur-xl text-xs text-white"
+          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 p-2.5 rounded-2xl bg-card border-2 border-primary/60 shadow-[0_0_25px_rgba(6,182,212,0.3)] backdrop-blur-xl text-xs text-foreground"
           data-no-tts="true"
         >
           <div className="flex items-center gap-2 pr-1">
-            <span className={`p-1.5 rounded-xl bg-cyan-500/20 text-cyan-400 ${isSpeaking ? 'animate-pulse' : ''}`}>
+            <span className={`p-1.5 rounded-xl bg-primary/15 text-primary ${isSpeaking ? 'animate-pulse' : ''}`}>
               <Volume2 className="w-4 h-4" />
             </span>
             <span className="font-bold text-[11px] max-w-[140px] truncate">
@@ -560,9 +573,9 @@ export const AccessibilityPanel: React.FC = () => {
               size="sm"
               variant="outline"
               onClick={stopSpeaking}
-              className="h-7 px-2 text-[10px] rounded-lg border-slate-700 hover:bg-slate-800 text-slate-300"
+              className="h-7 px-2 text-[10px] rounded-lg border-border hover:bg-muted text-foreground/90"
             >
-              <Pause className="w-3 h-3 ml-1 text-amber-400" />
+              <Pause className="w-3 h-3 ml-1 text-amber-600 dark:text-amber-400" />
               إيقاف
             </Button>
           )}
@@ -575,7 +588,7 @@ export const AccessibilityPanel: React.FC = () => {
               stopSpeaking();
               toast.info('تم إيقاف القارئ الصوتي.');
             }}
-            className="w-7 h-7 rounded-lg text-slate-400 hover:text-white"
+            className="w-7 h-7 rounded-lg text-muted-foreground hover:text-foreground"
             title="إغلاق القارئ الصوتي"
           >
             <X className="w-3.5 h-3.5" />
@@ -603,7 +616,7 @@ export const AccessibilityPanel: React.FC = () => {
             size="icon"
             variant="outline"
             onClick={() => updateSettings({ signLanguage: false })}
-            className="w-8 h-8 rounded-xl bg-slate-900 border-slate-700 text-slate-400 hover:text-white"
+            className="w-8 h-8 rounded-xl bg-card border-border text-muted-foreground hover:text-foreground"
             title="إخفاء زر لغة الإشارة"
           >
             <X className="w-3 h-3" />
@@ -614,27 +627,7 @@ export const AccessibilityPanel: React.FC = () => {
       {/* ======================================================== */}
       {/* 5. FLOATING VOICE INPUT WIDGET (ACTIVE ONLY WHEN ON)     */}
       {/* ======================================================== */}
-      {settings.voiceInput && (
-        <div 
-          className="fixed bottom-20 left-4 z-50 flex items-center gap-2 p-2 rounded-2xl bg-slate-900/95 border border-rose-500/40 shadow-xl backdrop-blur-xl text-xs"
-          data-no-tts="true"
-        >
-          <div className="flex items-center gap-2 px-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-            <span className="text-[11px] text-slate-300 font-bold">الإدخال الصوتي نشط 🎤</span>
-          </div>
-
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => updateSettings({ voiceInput: false })}
-            className="w-6 h-6 rounded-lg text-slate-400 hover:text-white"
-            title="إخفاء الإدخال الصوتي"
-          >
-            <X className="w-3 h-3" />
-          </Button>
-        </div>
-      )}
+      {settings.voiceInput && <FloatingDictation onClose={() => updateSettings({ voiceInput: false })} />}
     </>
   );
 };

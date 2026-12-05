@@ -37,14 +37,13 @@ const PomodoroTimer = () => {
   const { toast } = useToast();
   const { playLoudAlarm, playShortBeep } = usePomodoroAlarm();
 
-  // تحديث الوقت المتبقي عند تغيير الإعدادات
+  // تحديث الوقت المتبقي عند تغيير الإعدادات أو المرحلة فقط.
+  // (كان يعتمد على isActive أيضاً، فزر الإيقاف المؤقت كان يعيد الوقت للبداية بدل ما يوقفه.)
   useEffect(() => {
-    if (!isActive) {
-      if (phase === 'work') setTimeLeft(settings.work * 60);
-      if (phase === 'shortBreak') setTimeLeft(settings.shortBreak * 60);
-      if (phase === 'longBreak') setTimeLeft(settings.longBreak * 60);
-    }
-  }, [settings, phase, isActive]);
+    if (phase === 'work') setTimeLeft(settings.work * 60);
+    if (phase === 'shortBreak') setTimeLeft(settings.shortBreak * 60);
+    if (phase === 'longBreak') setTimeLeft(settings.longBreak * 60);
+  }, [settings, phase]);
 
   // تشغيل المؤقت
   useEffect(() => {

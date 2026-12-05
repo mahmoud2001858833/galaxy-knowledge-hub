@@ -160,32 +160,32 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
       {/* Header */}
       <div className="text-center">
         <motion.h2 
-          className="text-3xl md:text-4xl font-bold text-indigo-300 mb-4 flex items-center justify-center gap-3"
+          className="text-3xl md:text-4xl font-bold text-indigo-700 dark:text-indigo-300 mb-4 flex items-center justify-center gap-3"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
         >
           <Bot className="w-8 h-8" />
           {currentLang.title}
         </motion.h2>
-        <p className="text-white/70 text-lg">
+        <p className="text-muted-foreground text-lg">
           {currentLang.subtitle}
         </p>
       </div>
 
       {/* Chat Container */}
       <div className="max-w-4xl mx-auto">
-        <Card className="bg-white/5 backdrop-blur-sm border-indigo-500/20 shadow-xl">
+        <Card className="bg-muted/50 backdrop-blur-sm border-indigo-500/20 shadow-xl">
           {/* Messages Area */}
           <CardContent className="p-0">
             <ScrollArea className="h-[600px] p-6">
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center space-y-6">
                   <div className="text-center">
-                    <Bot className="w-16 h-16 text-indigo-300 mx-auto mb-4 opacity-50" />
-                    <h3 className="text-lg font-medium text-indigo-200 mb-2">
+                    <Bot className="w-16 h-16 text-indigo-700 dark:text-indigo-300 mx-auto mb-4 opacity-50" />
+                    <h3 className="text-lg font-medium text-indigo-700 dark:text-indigo-200 mb-2">
                       {language === 'ar' ? 'مرحباً! كيف يمكنني مساعدتك؟' : 'Hello! How can I help you?'}
                     </h3>
-                    <p className="text-white/60">
+                    <p className="text-muted-foreground">
                       {language === 'ar' ? 'اسأل عن أي شيء يخص اللغة الإنجليزية' : 'Ask me anything about English language'}
                     </p>
                   </div>
@@ -199,7 +199,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: index * 0.1 }}
                         onClick={() => setCurrentMessage(example)}
-                        className="p-3 bg-indigo-600/20 border border-indigo-500/30 rounded-lg text-indigo-200 text-sm hover:bg-indigo-600/30 transition-colors text-left"
+                        className="p-3 bg-indigo-600/20 border border-indigo-500/30 rounded-lg text-indigo-700 dark:text-indigo-200 text-sm hover:bg-indigo-600/30 transition-colors text-left"
                       >
                         <MessageSquare className="w-4 h-4 inline mr-2" />
                         {example}
@@ -222,9 +222,9 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                           : 'bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg'
                       }`}>
                         {message.role === 'user' ? (
-                          <User className="w-5 h-5 text-white" />
+                          <User className="w-5 h-5 text-foreground" />
                         ) : (
-                          <Bot className="w-5 h-5 text-white" />
+                          <Bot className="w-5 h-5 text-foreground" />
                         )}
                       </div>
                       
@@ -232,7 +232,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                         <div className={`p-4 rounded-2xl border shadow-md max-w-[85%] ${
                           message.role === 'user'
                             ? 'bg-indigo-600 text-white border-indigo-500/50 ml-auto'
-                            : 'bg-white/10 backdrop-blur-sm text-white/90 border-white/20 mr-auto'
+                            : 'bg-muted backdrop-blur-sm text-foreground/90 border-border mr-auto'
                         }`}>
                           <div className="prose prose-invert max-w-none">
                             <p className="whitespace-pre-wrap leading-relaxed text-sm md:text-base mb-0">
@@ -247,7 +247,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                                 disabled={isPlaying}
                                 variant="ghost"
                                 size="sm"
-                                className="text-white/70 hover:text-white hover:bg-white/10"
+                                className="text-muted-foreground hover:text-foreground hover:bg-muted"
                               >
                                 <Volume2 className="w-4 h-4 mr-2" />
                                 {currentLang.playAudio}
@@ -256,7 +256,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                           )}
                         </div>
                         
-                        <p className="text-xs text-white/50 mt-2 px-4">
+                        <p className="text-xs text-muted-foreground mt-2 px-4">
                           {message.timestamp.toLocaleTimeString()}
                         </p>
                       </div>
@@ -270,13 +270,13 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                       className="flex gap-4"
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg">
-                        <Bot className="w-5 h-5 text-white" />
+                        <Bot className="w-5 h-5 text-foreground" />
                       </div>
                       <div className="flex-1">
-                        <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 max-w-[85%] shadow-md">
+                        <div className="p-4 rounded-2xl bg-muted backdrop-blur-sm border border-border max-w-[85%] shadow-md">
                           <div className="flex items-center gap-2">
-                            <Loader2 className="w-4 h-4 animate-spin text-indigo-300" />
-                            <span className="text-white/70">
+                            <Loader2 className="w-4 h-4 animate-spin text-indigo-700 dark:text-indigo-300" />
+                            <span className="text-muted-foreground">
                               {language === 'ar' ? 'جاري التفكير...' : 'Thinking...'}
                             </span>
                           </div>
@@ -290,7 +290,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
           </CardContent>
 
           {/* Input Area */}
-          <div className="p-6 border-t border-white/10 bg-white/5 backdrop-blur-sm">
+          <div className="p-6 border-t border-border bg-muted/50 backdrop-blur-sm">
             <div className="flex gap-3">
               <GlobalVoiceInput 
                 onTranscript={(text) => setCurrentMessage(prev => prev + (prev ? ' ' : '') + text)}
@@ -302,7 +302,7 @@ const EnhancedEnglishAIAssistant: React.FC<EnhancedEnglishAIAssistantProps> = ({
                 onChange={(e) => setCurrentMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
                 placeholder={currentLang.placeholder}
-                className="flex-1 bg-white/10 border-indigo-500/30 text-white placeholder:text-white/50 focus:ring-2 focus:ring-indigo-500 rounded-xl"
+                className="flex-1 bg-muted border-indigo-500/30 text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-indigo-500 rounded-xl"
                 disabled={isLoading}
               />
               <Button

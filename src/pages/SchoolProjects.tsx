@@ -17,6 +17,7 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import ProjectDetailModal from '@/components/projects/ProjectDetailModal';
+import { projectCard } from '@/data/projectDetails';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
@@ -38,73 +39,53 @@ const SchoolProjects: React.FC = () => {
   const rawProjects = [
     {
       id: "paper-recycling",
-      title: t.schoolProjects.paperRecycling,
-      description: t.schoolProjects.paperRecyclingDesc,
+      ...projectCard("paper-recycling"),
       icon: Recycle,
-      examples: t.schoolProjects.paperRecyclingExamples
     },
     {
       id: "plastic-recycling",
-      title: t.schoolProjects.plasticRecycling,
-      description: t.schoolProjects.plasticRecyclingDesc,
+      ...projectCard("plastic-recycling"),
       icon: Recycle,
-      examples: t.schoolProjects.plasticRecyclingExamples
     },
     {
       id: "school-garden",
-      title: t.schoolProjects.schoolGarden,
-      description: t.schoolProjects.schoolGardenDesc,
+      ...projectCard("school-garden"),
       icon: Sprout,
-      examples: t.schoolProjects.schoolGardenExamples
     },
     {
       id: "water-saving",
-      title: t.schoolProjects.waterSaving,
-      description: t.schoolProjects.waterSavingDesc,
+      ...projectCard("water-saving"),
       icon: Droplets,
-      examples: t.schoolProjects.waterSavingExamples
     },
     {
       id: "energy-saving",
-      title: t.schoolProjects.energySaving,
-      description: t.schoolProjects.energySavingDesc,
+      ...projectCard("energy-saving"),
       icon: Zap,
-      examples: t.schoolProjects.energySavingExamples
     },
     {
       id: "tree-planting",
-      title: t.schoolProjects.treePlanting,
-      description: t.schoolProjects.treePlantingDesc,
+      ...projectCard("tree-planting"),
       icon: TreePine,
-      examples: t.schoolProjects.treePlantingExamples
     },
     {
       id: "composting",
-      title: t.schoolProjects.composting,
-      description: t.schoolProjects.compostingDesc,
+      ...projectCard("composting"),
       icon: Sprout,
-      examples: t.schoolProjects.compostingExamples
     },
     {
       id: "clean-school",
-      title: t.schoolProjects.cleanSchool,
-      description: t.schoolProjects.cleanSchoolDesc,
+      ...projectCard("clean-school"),
       icon: Sparkles,
-      examples: t.schoolProjects.cleanSchoolExamples
     },
     {
       id: "awareness-club",
-      title: t.schoolProjects.awarenessClub,
-      description: t.schoolProjects.awarenessClubDesc,
+      ...projectCard("awareness-club"),
       icon: School,
-      examples: t.schoolProjects.awarenessClubExamples
     },
     {
       id: "green-library",
-      title: t.schoolProjects.greenLibrary,
-      description: t.schoolProjects.greenLibraryDesc,
+      ...projectCard("green-library"),
       icon: Layers,
-      examples: t.schoolProjects.greenLibraryExamples
     }
   ];
 

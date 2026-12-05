@@ -18,6 +18,7 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import ProjectDetailModal from '@/components/projects/ProjectDetailModal';
+import { projectCard } from '@/data/projectDetails';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { SEO } from '@/components/SEO';
 import { Badge } from '@/components/ui/badge';
@@ -39,73 +40,53 @@ const HomeProjects: React.FC = () => {
   const rawProjects = [
     {
       id: "waste-sorting",
-      title: t.homeProjects.wasteSorting,
-      description: t.homeProjects.wasteSortingDesc,
+      ...projectCard("waste-sorting"),
       icon: Recycle,
-      examples: t.homeProjects.wasteSortingExamples
     },
     {
       id: "home-composting",
-      title: t.homeProjects.homeComposting,
-      description: t.homeProjects.homeCompostingDesc,
+      ...projectCard("home-composting"),
       icon: Sprout,
-      examples: t.homeProjects.homeCompostingExamples
     },
     {
       id: "home-garden",
-      title: t.homeProjects.homeGarden,
-      description: t.homeProjects.homeGardenDesc,
+      ...projectCard("home-garden"),
       icon: Sprout,
-      examples: t.homeProjects.homeGardenExamples
     },
     {
       id: "water-conservation",
-      title: t.homeProjects.waterConservation,
-      description: t.homeProjects.waterConservationDesc,
+      ...projectCard("water-conservation"),
       icon: Droplets,
-      examples: t.homeProjects.waterConservationExamples
     },
     {
       id: "energy-efficiency",
-      title: t.homeProjects.energyEfficiency,
-      description: t.homeProjects.energyEfficiencyDesc,
+      ...projectCard("energy-efficiency"),
       icon: Zap,
-      examples: t.homeProjects.energyEfficiencyExamples
     },
     {
       id: "plastic-free",
-      title: t.homeProjects.plasticFree,
-      description: t.homeProjects.plasticFreeDesc,
+      ...projectCard("plastic-free"),
       icon: ShoppingBag,
-      examples: t.homeProjects.plasticFreeExamples
     },
     {
       id: "diy-cleaning",
-      title: t.homeProjects.diyCleaning,
-      description: t.homeProjects.diyCleaningDesc,
+      ...projectCard("diy-cleaning"),
       icon: Sparkles,
-      examples: t.homeProjects.diyCleaningExamples
     },
     {
       id: "smart-shopping",
-      title: t.homeProjects.smartShopping,
-      description: t.homeProjects.smartShoppingDesc,
+      ...projectCard("smart-shopping"),
       icon: Layers,
-      examples: t.homeProjects.smartShoppingExamples
     },
     {
       id: "solar-energy",
-      title: t.homeProjects.solarEnergy,
-      description: t.homeProjects.solarEnergyDesc,
+      ...projectCard("solar-energy"),
       icon: Sun,
-      examples: t.homeProjects.solarEnergyExamples
     },
     {
       id: "green-transport",
-      title: t.homeProjects.greenTransport,
-      description: t.homeProjects.greenTransportDesc,
+      ...projectCard("green-transport"),
       icon: Car,
-      examples: t.homeProjects.greenTransportExamples
     }
   ];
 

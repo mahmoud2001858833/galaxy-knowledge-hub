@@ -43,6 +43,7 @@ import Footer from '@/components/Footer';
 import StarField from '@/components/StarField';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
+import { generateTable } from '@/components/falak-ai/falakAi';
 import { GlobalVoiceInput } from '@/components/accessibility/GlobalVoiceInput';
 import { SmartTableGenerator, TableData } from '@/components/falak-ai/SmartTableGenerator';
 import { SmartExamAssessmentStudio } from '@/components/falak-ai/SmartExamAssessmentStudio';
@@ -260,7 +261,13 @@ export const FalakKnowledgeAI: React.FC = () => {
           contentAnswer = `تم توليد الجدول المطلوب بدقة متناهية بناءً على طلبك 📊:\n\n**"${textToSend}"**\n\nيمكنك استعراض بيانات الجدول أدناه، أو فتحه في "استوديو الجداول فائق الدقة" لتعديل الخلايا وتصديره بصيغة Excel أو PDF.`;
         }
 
-        embeddedTableData = {
+        // جدول حقيقي حسب الطلب؛ القالب تحت احتياط بس إذا فشل التوليد
+        try {
+          embeddedTableData = await generateTable(textToSend);
+        } catch (tableErr) {
+          console.warn('table generation failed, using template', tableErr);
+        }
+        if (!embeddedTableData) embeddedTableData = {
           title: `جدول ذكي: ${textToSend.slice(0, 40)}`,
           description: 'جدول مصمم بالذكاء الاصطناعي وفق معايير المنهاج ومصفوفات التحصيل الأكاديمي',
           category: 'schedule',

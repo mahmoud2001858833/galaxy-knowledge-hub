@@ -137,6 +137,13 @@ export const InstitutionalPartnerships: React.FC = () => {
     }, 700);
   };
 
+  // بطاقات «ما الذي تستفيده» صارت أزرار: بتكتب الميزة بملاحظات الطلب وبتنزل للنموذج (ملاحظة المدقق 4و).
+  const requestBenefit = (title: string) => {
+    setNotes((prev) => (prev.includes(title) ? prev : (prev ? `${prev}\n` : '') + `مهتمون بميزة: ${title}`));
+    document.getElementById('partnership-application-form')?.scrollIntoView({ behavior: 'smooth' });
+    toast.success('أضفنا الميزة لطلبك', { description: `«${title}» مكتوبة بخانة الملاحظات. كمّل تعبئة النموذج.` });
+  };
+
   const copyRefNumber = () => {
     if (!submittedRef) return;
     navigator.clipboard.writeText(submittedRef);
@@ -327,9 +334,11 @@ export const InstitutionalPartnerships: React.FC = () => {
             {institutionalBenefits.map((b, idx) => {
               const Icon = b.icon;
               return (
-                <div
+                <button
+                  type="button"
                   key={idx}
-                  className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4"
+                  onClick={() => requestBenefit(b.title)}
+                  className="group text-right p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-300 flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between">
@@ -350,11 +359,11 @@ export const InstitutionalPartnerships: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-cyan-400">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>مضمن في باقة الشراكة المعتمدة</span>
+                  <div className="w-full pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-1.5 text-xs font-bold text-blue-600 dark:text-cyan-400">
+                    <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> مضمن في باقة الشراكة المعتمدة</span>
+                    <span className="transition-transform group-hover:-translate-x-1">اطلبها لمؤسستك ←</span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import Editor from "@monaco-editor/react";
+import SafeCodeEditor from "@/components/code/SafeCodeEditor";
 import {
   ArrowLeft, Sparkles, Wrench, Bot, Code2, Play, Save, Download, Upload,
   Loader2, Send, Eye, FileCode, RefreshCcw, Copy, Check, Trash2, Cpu, Zap,
@@ -378,7 +378,7 @@ const AICodeStudio = () => {
 
         <div className={`grid ${showPreview && isPreviewable ? "md:grid-cols-2" : "grid-cols-1"} divide-x divide-white/10`}>
           <div className="h-[600px]">
-            <Editor
+            <SafeCodeEditor
               height="600px"
               language={language}
               value={code}
@@ -518,31 +518,19 @@ const CodeFixerStudio = () => {
     if (!code.trim()) return toast.error("ألصق الكود أو ارفع ملفاً");
     setLoading(true);
     try {
-      const sysPrompt = `أنت خبير في اكتشاف الأخطاء البرمجية وتصحيحها بلغة ${language}.
-قم بإرجاع كائن JSON صالح فقط بالشكل التالي:
-{
-  "fixedCode": "الكود الكامل بعد تصحيح جميع الأخطاء البرمجية والمنطقية",
-  "analysis": "شرح مفصل باللغة العربية للأخطاء التي تم العثور عليها وكيف تم إصلاحها"
-}`;
-
-      const raw = await streamAI({
-        messages: [
-          { role: "system", content: sysPrompt },
-          { role: "user", content: `اللغة: ${language}\n${errMsg ? `رسالة الخطأ: ${errMsg}\n` : ""}الكود:\n${code}` }
-        ],
-        temperature: 0.2,
+      // كانت التعليمات تنبعت عبر مسار بيحوّلها لرسالة مستخدم، فيرجع رد مش JSON و«JSON.parse» يفشل
+      // والمحرر يضل أسود (ملاحظة المدقق 6أ). dev-assistant-service (tech-code-fix) مجرّبة وبترجع الحقول جاهزة.
+      const { data, error } = await supabase.functions.invoke("dev-assistant-service", {
+        body: { action: "tech-code-fix", code, language, errorMessage: errMsg },
       });
-
-      const cleaned = (typeof raw === "string" ? raw : (raw as any).text).replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        setFixed(parsed.fixedCode || "");
-        setAnalysis(parsed.analysis || "");
-      } else {
-        setFixed(cleaned);
-        setAnalysis("تم تحليل وتصحيح الكود بنجاح.");
+      if (error || data?.error) {
+        let reason = data?.error ?? "";
+        try { const j = await (error as { context?: Response } | null)?.context?.json(); reason = j?.error ?? reason; } catch { /* ignore */ }
+        throw new Error(reason || "ما قدرنا نوصل لمصحح الكود، جرّب بعد شوي.");
       }
+      if (!data?.fixedCode && !data?.analysis) throw new Error("ما رجع المصحح أي نتيجة، جرّب مرة ثانية.");
+      setFixed(String(data.fixedCode ?? ""));
+      setAnalysis(String(data.analysis || "تم تصحيح الكود."));
       toast.success("تم تحليل وتصحيح الكود ✨");
     } catch (e: any) {
       toast.error(e.message || "فشل التصحيح");
@@ -621,7 +609,7 @@ const CodeFixerStudio = () => {
               </Button>
             )}
           </div>
-          <Editor
+          <SafeCodeEditor
             height="450px"
             language={language}
             value={code}
@@ -640,7 +628,7 @@ const CodeFixerStudio = () => {
               </Button>
             )}
           </div>
-          <Editor
+          <SafeCodeEditor
             height="450px"
             language={language}
             value={fixed}

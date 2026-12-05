@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
+import { generateTable } from './falakAi';
 
 export interface TableData {
   title: string;
@@ -122,12 +123,25 @@ export const SmartTableGenerator: React.FC<SmartTableGeneratorProps> = ({
   const [isEditingCell, setIsEditingCell] = useState<{ r: number; c: number } | null>(null);
   const [cellValue, setCellValue] = useState('');
 
-  // AI-like Table Synthesis Engine
-  const generateTableFromPrompt = (userPrompt: string) => {
+  // توليد حقيقي بالذكاء الاصطناعي؛ القوالب الجاهزة تحت صارت احتياط بس إذا فشل الاتصال (ملاحظة المدقق 5ب).
+  const generateTableFromPrompt = async (userPrompt: string) => {
+    if (!userPrompt.trim()) { toast.info('اكتب شو الجدول اللي بدك إياه أولاً.'); return; }
     setIsGenerating(true);
-    setTimeout(() => {
+    try {
+      const generated = await generateTable(userPrompt);
+      setCurrentTable(generated);
+      onTableGenerated?.(generated);
+      toast.success('✨ جهز الجدول. تقدر تعدّل أي خلية بالضغط عليها، أو تصدّره Excel.');
+    } catch (e) {
+      toast.error(`${e instanceof Error ? e.message : 'تعذّر التوليد'} عرضنا لك قالباً قريباً لحد ما يرجع الاتصال.`);
+      localFallback(userPrompt);
+    } finally {
       setIsGenerating(false);
+    }
+  };
 
+  const localFallback = (userPrompt: string) => {
+    {
       const pLower = userPrompt.toLowerCase();
       let generated: TableData;
 
@@ -171,8 +185,7 @@ export const SmartTableGenerator: React.FC<SmartTableGeneratorProps> = ({
 
       setCurrentTable(generated);
       if (onTableGenerated) onTableGenerated(generated);
-      toast.success('✨ تم توليد الجدول بالذكاء الاصطناعي بدقة فائقة وبأعلى مستويات التنظيم!');
-    }, 600);
+    }
   };
 
   // Add Row

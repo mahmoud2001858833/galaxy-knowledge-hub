@@ -32,6 +32,7 @@ export const ORGANIZER_TYPES: Record<string, string> = {
   individual: "فرد / مبادرة شبابية", company: "شركة", ngo: "جمعية أو منظمة", school: "مدرسة أو جامعة", government: "جهة حكومية",
 };
 export const GOVERNORATES: Record<string, string> = {
+  all: "كل المحافظات",
   amman: "عمّان", irbid: "إربد", zarqa: "الزرقاء", balqa: "البلقاء", mafraq: "المفرق", jerash: "جرش",
   ajloun: "عجلون", madaba: "مادبا", karak: "الكرك", tafilah: "الطفيلة", maan: "معان", aqaba: "العقبة",
 };

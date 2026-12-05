@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { searchArtistKnowledge, FAMOUS_ARTISTS } from "@/data/artistsData";
-import { geminiRequest } from "@/services/geminiTransport";
 
 interface Message {
   role: "user" | "assistant";
@@ -138,75 +137,29 @@ const AIForArt = () => {
     setInput("");
     setLoading(true);
 
-    let answerText = "";
-
+    // كان يجرّب أولاً gemini-proxy بنموذج قديم (gemini-1.5-flash) وبعدين يرجع لرد محلي عام، فالسؤال
+    // (مثل الموناليزا ودافنشي) يطلع بلا جواب حقيقي (ملاحظة المدقق 4ج). هلأ: art-service مباشرة بسياق المحادثة.
     try {
-      // 1. Try geminiRequest
-      try {
-        const req = await geminiRequest("gemini-1.5-flash", { stream: false });
-        const res = await fetch(req.url, {
-          method: "POST",
-          headers: req.headers,
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  {
-                    text: `أنت معلم وناقد فني وخبير في تاريخ الفن والتصميم والمدارس التشكيلية.
-أجب عن سؤال الطالب التالي بأسلوب تعليمي ثري ومنظم بالعناوين والنقاط باللغة العربية، وقدم معلومات دقيقة وشيقة عن الفنانين وسيرهم ولوحاتهم وتقنياتهم الفنية:
-السؤال: "${query}"`
-                  }
-                ]
-              }
-            ],
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 1024
-            }
-          })
-        });
-
-        if (res.ok) {
-          const geminiData = await res.json();
-          const candidateText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (candidateText && candidateText.trim().length > 20) {
-            answerText = candidateText;
-          }
-        }
-      } catch (geminiErr) {
-        console.warn("Direct geminiRequest skipped:", geminiErr);
+      const recent = messages.slice(-6).map((m) => `${m.role === "user" ? "الطالب" : "المساعد"}: ${m.content.slice(0, 600)}`).join("\n");
+      const { data, error } = await supabase.functions.invoke("art-service", {
+        body: { action: "ai-assistant", question: recent ? `سياق المحادثة السابقة:\n${recent}\n\nالسؤال الحالي: ${query}` : query },
+      });
+      if (error || !data?.answer) {
+        let reason = "";
+        try { const j = await (error as { context?: Response } | null)?.context?.json(); reason = j?.error ?? ""; } catch { /* ignore */ }
+        throw new Error(reason || data?.error || "no answer");
       }
-
-      // 2. Try supabase edge function if geminiRequest didn't return text
-      if (!answerText) {
-        try {
-          const { data, error } = await supabase.functions.invoke("art-service", {
-            body: { action: "ai-assistant", question: query },
-          });
-
-          if (!error && data?.answer && !data.answer.includes("لم أتمكن")) {
-            answerText = data.answer;
-          }
-        } catch (edgeErr) {
-          console.warn("Edge function skipped:", edgeErr);
-        }
-      }
-
-      // 3. Robust local educational engine fallback
-      if (!answerText) {
-        answerText = generateLocalArtResponse(query);
-      }
-
-      const assistantMessage: Message = {
-        role: "assistant",
-        content: answerText,
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-    } catch (error: any) {
+      setMessages((prev) => [...prev, { role: "assistant", content: data.answer }]);
+    } catch (error: unknown) {
       console.error("AI error:", error);
-      const fallback = generateLocalArtResponse(query);
-      setMessages((prev) => [...prev, { role: "assistant", content: fallback }]);
+      const reason = error instanceof Error && error.message !== "no answer" ? error.message : "";
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: `⚠️ ما قدرت أوصل للمساعد الفني هلأ${reason ? ` (${reason})` : ""}. جرّب ترسل السؤال مرة ثانية بعد لحظات.\n\nلحد ذلك، هاي معلومات عامة من المنصة:\n\n${generateLocalArtResponse(query)}`,
+        },
+      ]);
     } finally {
       setLoading(false);
     }

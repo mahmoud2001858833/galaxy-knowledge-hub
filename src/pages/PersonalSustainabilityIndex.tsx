@@ -107,14 +107,24 @@ const PersonalSustainabilityIndex: React.FC = () => {
     { id: 29, category: 'Habits', text: 'هل تنشر الوعي البيئي بين معارفك؟', type: 'frequency', options: ['أبداً', 'نادراً', 'أحياناً', 'غالباً', 'دائماً'] },
   ], []);
 
+  // ترتيب جديد بكل محاولة (الفئات وأسئلة كل فئة)، والإجابات محفوظة برقم السؤال فالحساب ما بيتأثر (ملاحظة المدقق 5و)
+  const makeOrder = () => {
+    const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const cats = shuffle([...new Set(questions.map((x) => x.category))]);
+    return cats.flatMap((c) => shuffle(questions.filter((x) => x.category === c).map((x) => x.id)));
+  };
+  const [order, setOrder] = useState<number[]>(makeOrder);
+  const qAt = (i: number) => questions.find((x) => x.id === order[i]) ?? questions[i];
+
   const handleAnswer = (value: any) => {
-    setAnswers(prev => ({ ...prev, [currentQuestion]: value }));
+    const qid = qAt(currentQuestion).id;
+    setAnswers(prev => ({ ...prev, [qid]: value }));
     setNumericValue(0);
 
     if (currentQuestion < questions.length - 1) {
       setCurrentQuestion(prev => prev + 1);
     } else {
-      calculateResults({ ...answers, [currentQuestion]: value });
+      calculateResults({ ...answers, [qid]: value });
     }
   };
 
@@ -213,6 +223,7 @@ const PersonalSustainabilityIndex: React.FC = () => {
   };
 
   const resetQuiz = () => {
+    setOrder(makeOrder());
     setCurrentQuestion(0);
     setAnswers({});
     setShowResults(false);
@@ -436,7 +447,7 @@ const PersonalSustainabilityIndex: React.FC = () => {
   }
 
   // Quiz View
-  const q = questions[currentQuestion];
+  const q = qAt(currentQuestion);
   const progressPercent = Math.round(((currentQuestion + 1) / questions.length) * 100);
 
   return (

@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+import { staticHijriEvents } from '@/data/hijriEvents';
 interface EventData {
   title: string;
   hijriYear: string;
@@ -42,8 +43,11 @@ const HijriEventsExplorer = () => {
       return;
     }
 
+    // الأحداث الموثّقة (1–30 هـ) بتظهر فوراً من بيانات ثابتة، والذكاء الاصطناعي بيضيف فوقها بس (ملاحظة المدقق 3أ)
+    const yearNum = Number(yearInput.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+    const known = Number.isInteger(yearNum) ? staticHijriEvents(yearNum) : [];
+    setEvents(known);
     setLoading(true);
-    setEvents([]);
 
     try {
       const { data, error } = await supabase.functions.invoke('islamic-hijri-events', {
@@ -55,14 +59,15 @@ const HijriEventsExplorer = () => {
 
       if (error) throw error;
 
-      if (data.events && data.events.length > 0) {
-        setEvents(data.events);
-      } else {
-        toast.info('لم يتم العثور على أحداث في هذه السنة');
-      }
+      const norm = (t: string) => t.replace(/[\u064B-\u0652ـ]/g, '').replace(/^(غزوة|معركة|فتح)\s+/, '').trim();
+      const extra: EventData[] = (data?.events ?? []).filter((e: EventData) =>
+        e?.title && !known.some((k) => norm(k.title).includes(norm(e.title)) || norm(e.title).includes(norm(k.title))));
+      const all = [...known, ...extra];
+      setEvents(all);
+      if (all.length === 0) toast.info('لم يتم العثور على أحداث في هذه السنة');
     } catch (error) {
       console.error('Error searching by year:', error);
-      toast.error('حدث خطأ أثناء البحث');
+      if (known.length === 0) toast.error('حدث خطأ أثناء البحث، حاول مرة أخرى');
     } finally {
       setLoading(false);
     }
@@ -143,7 +148,7 @@ const HijriEventsExplorer = () => {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col bg-gradient-to-b from-emerald-950/60 to-slate-950`} dir={dir}>
+    <div className={`min-h-screen flex flex-col bg-gradient-to-b from-emerald-50 to-background dark:from-emerald-950/60`} dir={dir}>
       <StarField />
       <Navbar />
       
@@ -162,7 +167,7 @@ const HijriEventsExplorer = () => {
           >
             <button
               onClick={() => navigate('/islamic-education')}
-              className="flex items-center gap-2 text-white/70 hover:text-white transition-colors mb-6"
+              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
             >
               {dir === 'rtl' ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}
               {t.common.back}
@@ -170,13 +175,13 @@ const HijriEventsExplorer = () => {
             
             <div className="text-center">
               <div className="inline-flex items-center gap-3 mb-4">
-                <Calendar className="w-10 h-10 text-emerald-400" />
-                <Sparkles className="w-6 h-6 text-amber-400 animate-pulse" />
+                <Calendar className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
+                <Sparkles className="w-6 h-6 text-amber-600 dark:text-amber-400 animate-pulse" />
               </div>
-              <h1 className="text-3xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-emerald-300 via-white to-amber-300">
+              <h1 className="text-3xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 via-primary to-amber-600 dark:from-emerald-300 dark:via-white dark:to-amber-300">
                 السنوات الهجرية وأحداثها
               </h1>
-              <p className="text-lg text-white/70 max-w-2xl mx-auto">
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 استكشف الأحداث التاريخية الإسلامية العظيمة وأنشئ صوراً توضيحية
               </p>
             </div>
@@ -184,17 +189,17 @@ const HijriEventsExplorer = () => {
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 bg-slate-800/50 border border-emerald-500/30 rounded-xl p-1 mb-8">
+            <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 bg-card border border-emerald-500/30 rounded-xl p-1 mb-8">
               <TabsTrigger 
                 value="year" 
-                className="data-[state=active]:bg-emerald-600/50 data-[state=active]:text-white rounded-lg"
+                className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white rounded-lg"
               >
                 <Calendar className="w-4 h-4 ml-2" />
                 البحث بالسنة
               </TabsTrigger>
               <TabsTrigger 
                 value="event"
-                className="data-[state=active]:bg-emerald-600/50 data-[state=active]:text-white rounded-lg"
+                className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white rounded-lg"
               >
                 <Search className="w-4 h-4 ml-2" />
                 البحث بالحدث
@@ -203,9 +208,9 @@ const HijriEventsExplorer = () => {
 
             {/* Search by Year */}
             <TabsContent value="year">
-              <Card className="bg-slate-900/60 border-emerald-500/30 backdrop-blur-sm">
+              <Card className="bg-card border-emerald-500/30 backdrop-blur-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-emerald-300 flex items-center gap-2">
+                  <CardTitle className="text-xl text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
                     <Calendar className="w-5 h-5" />
                     أدخل السنة الهجرية
                   </CardTitle>
@@ -217,7 +222,7 @@ const HijriEventsExplorer = () => {
                       placeholder="مثال: 1، 2، 10، 100..."
                       value={yearInput}
                       onChange={(e) => setYearInput(e.target.value)}
-                      className="flex-1 bg-slate-800/50 border-emerald-500/30 text-white placeholder:text-white/50"
+                      className="flex-1 bg-card border-emerald-500/30 text-foreground placeholder:text-muted-foreground"
                       onKeyPress={(e) => e.key === 'Enter' && searchByYear()}
                     />
                     <Button 
@@ -239,7 +244,7 @@ const HijriEventsExplorer = () => {
                         exit={{ opacity: 0 }}
                         className="space-y-4"
                       >
-                        <h3 className="text-lg font-semibold text-white mb-4">
+                        <h3 className="text-lg font-semibold text-foreground mb-4">
                           الأحداث في السنة {yearInput} هـ:
                         </h3>
                         {events.map((event, index) => (
@@ -248,17 +253,17 @@ const HijriEventsExplorer = () => {
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            className="p-4 bg-slate-800/50 rounded-xl border border-emerald-500/20 hover:border-emerald-500/40 transition-colors"
+                            className="p-4 bg-card rounded-xl border border-emerald-500/20 hover:border-emerald-500/40 transition-colors"
                           >
                             <div className="flex items-start gap-4">
                               <div className="p-2 bg-emerald-600/30 rounded-lg">
-                                <BookOpen className="w-5 h-5 text-emerald-300" />
+                                <BookOpen className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
                               </div>
                               <div className="flex-1">
-                                <h4 className="text-lg font-semibold text-white mb-2">{event.title}</h4>
-                                <p className="text-white/70 text-sm mb-2">{event.description}</p>
+                                <h4 className="text-lg font-semibold text-foreground mb-2">{event.title}</h4>
+                                <p className="text-muted-foreground text-sm mb-2">{event.description}</p>
                                 {event.significance && (
-                                  <p className="text-amber-300/80 text-sm">
+                                  <p className="text-amber-700/80 dark:text-amber-300/80 text-sm">
                                     <span className="font-semibold">الأهمية:</span> {event.significance}
                                   </p>
                                 )}
@@ -275,9 +280,9 @@ const HijriEventsExplorer = () => {
 
             {/* Search by Event */}
             <TabsContent value="event">
-              <Card className="bg-slate-900/60 border-amber-500/30 backdrop-blur-sm">
+              <Card className="bg-card border-amber-500/30 backdrop-blur-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-amber-300 flex items-center gap-2">
+                  <CardTitle className="text-xl text-amber-700 dark:text-amber-300 flex items-center gap-2">
                     <Search className="w-5 h-5" />
                     أدخل اسم الحدث
                   </CardTitle>
@@ -289,7 +294,7 @@ const HijriEventsExplorer = () => {
                       placeholder="مثال: غزوة بدر، فتح مكة، الهجرة..."
                       value={eventInput}
                       onChange={(e) => setEventInput(e.target.value)}
-                      className="flex-1 bg-slate-800/50 border-amber-500/30 text-white placeholder:text-white/50"
+                      className="flex-1 bg-card border-amber-500/30 text-foreground placeholder:text-muted-foreground"
                       onKeyPress={(e) => e.key === 'Enter' && searchByEvent()}
                     />
                     <Button 
@@ -311,36 +316,36 @@ const HijriEventsExplorer = () => {
                         exit={{ opacity: 0 }}
                         className="space-y-6"
                       >
-                        <div className="p-6 bg-gradient-to-br from-slate-800/50 to-amber-900/20 rounded-2xl border border-amber-500/30">
-                          <h3 className="text-2xl font-bold text-white mb-2">{eventDetails.title}</h3>
+                        <div className="p-6 bg-gradient-to-br from-card to-amber-100/60 dark:to-amber-900/20 rounded-2xl border border-amber-500/30">
+                          <h3 className="text-2xl font-bold text-foreground mb-2">{eventDetails.title}</h3>
                           
                           <div className="flex flex-wrap gap-4 mb-4">
-                            <span className="px-3 py-1 bg-emerald-600/30 rounded-full text-emerald-300 text-sm">
+                            <span className="px-3 py-1 bg-emerald-600/30 rounded-full text-emerald-700 dark:text-emerald-300 text-sm">
                               📅 {eventDetails.hijriYear} هـ
                             </span>
-                            <span className="px-3 py-1 bg-blue-600/30 rounded-full text-blue-300 text-sm">
+                            <span className="px-3 py-1 bg-blue-600/30 rounded-full text-blue-700 dark:text-blue-300 text-sm">
                               🌍 {eventDetails.gregorianYear} م
                             </span>
                           </div>
                           
-                          <p className="text-white/80 text-lg leading-relaxed mb-4">
+                          <p className="text-foreground/90 text-lg leading-relaxed mb-4">
                             {eventDetails.description}
                           </p>
                           
                           {eventDetails.significance && (
                             <div className="p-4 bg-amber-600/20 rounded-xl border border-amber-500/30 mb-4">
-                              <h4 className="text-amber-300 font-semibold mb-2">✨ الأهمية التاريخية:</h4>
-                              <p className="text-white/80">{eventDetails.significance}</p>
+                              <h4 className="text-amber-700 dark:text-amber-300 font-semibold mb-2">✨ الأهمية التاريخية:</h4>
+                              <p className="text-foreground/90">{eventDetails.significance}</p>
                             </div>
                           )}
                           
                           {eventDetails.details && eventDetails.details.length > 0 && (
                             <div className="space-y-2">
-                              <h4 className="text-emerald-300 font-semibold">📖 تفاصيل إضافية:</h4>
+                              <h4 className="text-emerald-700 dark:text-emerald-300 font-semibold">📖 تفاصيل إضافية:</h4>
                               <ul className="space-y-2">
                                 {eventDetails.details.map((detail, idx) => (
-                                  <li key={idx} className="flex items-start gap-2 text-white/70">
-                                    <span className="text-emerald-400 mt-1">•</span>
+                                  <li key={idx} className="flex items-start gap-2 text-muted-foreground">
+                                    <span className="text-emerald-600 dark:text-emerald-400 mt-1">•</span>
                                     <span>{detail}</span>
                                   </li>
                                 ))}
@@ -350,15 +355,15 @@ const HijriEventsExplorer = () => {
                         </div>
 
                         {/* Image Generation */}
-                        <div className="p-6 bg-slate-800/50 rounded-2xl border border-purple-500/30">
-                          <h4 className="text-lg font-semibold text-purple-300 mb-4 flex items-center gap-2">
+                        <div className="p-6 bg-card rounded-2xl border border-purple-500/30">
+                          <h4 className="text-lg font-semibold text-purple-700 dark:text-purple-300 mb-4 flex items-center gap-2">
                             <ImageIcon className="w-5 h-5" />
                             إنشاء صورة توضيحية
                           </h4>
                           
                           {/* Location Description Input */}
                           <div className="mb-4">
-                            <label className="block text-sm text-white/70 mb-2">
+                            <label className="block text-sm text-muted-foreground mb-2">
                               وصف المكان/البيئة (اختياري - لصورة أفضل)
                             </label>
                             <Input
@@ -366,12 +371,12 @@ const HijriEventsExplorer = () => {
                               placeholder="مثال: صحراء قاحلة تحت ضوء القمر، مدينة قديمة، جبال..."
                               value={locationDescription}
                               onChange={(e) => setLocationDescription(e.target.value)}
-                              className="bg-slate-700/50 border-purple-500/30 text-white placeholder:text-white/40"
+                              className="bg-muted border-purple-500/30 text-foreground placeholder:text-muted-foreground"
                             />
                           </div>
                           
                           <div className="p-3 bg-amber-600/20 rounded-lg border border-amber-500/30 mb-4">
-                            <p className="text-amber-200 text-sm">
+                            <p className="text-amber-700 dark:text-amber-200 text-sm">
                               ✨ ملاحظة: الأنبياء والصحابة العشرة المبشرون بالجنة يظهرون كنور إلهي مشع دون إظهار وجوههم احتراماً لمقامهم
                             </p>
                           </div>
@@ -408,7 +413,7 @@ const HijriEventsExplorer = () => {
                               <Button
                                 onClick={downloadImage}
                                 variant="outline"
-                                className="w-full border-purple-500/50 text-purple-300 hover:bg-purple-600/20"
+                                className="w-full border-purple-500/50 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20"
                               >
                                 <Download className="w-4 h-4 ml-2" />
                                 تحميل الصورة

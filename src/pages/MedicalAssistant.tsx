@@ -21,6 +21,7 @@ import { useArabicSpeech } from "@/hooks/useArabicSpeech";
 import { streamAI } from "@/services/resilientStreamingService";
 import { geminiMultimodalService } from "@/services/geminiMultimodalService";
 
+import { EXTRA_CONDITIONS } from '@/data/medical/extraConditions';
 export interface MedicalCondition {
   id: number;
   name: string;
@@ -37,7 +38,7 @@ export interface MedicalCondition {
   schoolKitTools: string[];
 }
 
-export const medicalConditions: MedicalCondition[] = [
+const BASE_CONDITIONS: MedicalCondition[] = [
   {
     id: 1,
     name: 'نوبة الصرع والتشنجات المفاجئة',
@@ -598,6 +599,9 @@ export const medicalConditions: MedicalCondition[] = [
     schoolKitTools: ['شريط لاصق طبي', 'شاش فازلين معقم', 'أكياس تبريد', 'أكياس حفظ العينات الطبية']
   }
 ];
+
+// 20 حالة أساسية + حالات إضافية (كسور وإسعافات أولية) من src/data/medical
+export const medicalConditions: MedicalCondition[] = [...BASE_CONDITIONS, ...EXTRA_CONDITIONS];
 
 export const ALL_CONDITIONS_CATEGORIES = [
   "all",
@@ -1543,7 +1547,7 @@ const MedicalAssistant = () => {
             {/* Category Filter for Symptoms */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar justify-start sm:justify-center">
               {[
-                { id: 'all', label: 'جميع الأعراض (17)' },
+                { id: 'all', label: `جميع الأعراض (${TRIAGE_SYMPTOMS.length})` },
                 { id: 'الوعي والتنفس', label: 'الوعي والتنفس' },
                 { id: 'الجهاز العصبي', label: 'الجهاز العصبي' },
                 { id: 'الحساسية والتنفس', label: 'الحساسية والتنفس' },

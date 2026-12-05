@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { pickVoice, type VoicePick } from '@/lib/voicePicker';
 
 export type AccessibilityMode = 'standard' | 'visual' | 'hearing' | 'motor' | 'cognitive';
 export type FontSize = 'small' | 'medium' | 'large' | 'xl';
@@ -31,6 +32,11 @@ interface AccessibilityContextType {
   stopSpeaking: () => void;
   isSpeaking: boolean;
   activeFeaturesCount: number;
+  /** الصوت الفعلي اللي رح يقرأ، وهل هو من الجنس المطلوب (عشان نقول للمستخدم بصراحة) */
+  voicePick: VoicePick;
+  /** عدد الأصوات المتاحة بالمتصفح للغة المختارة */
+  voicesReady: boolean;
+  testVoice: () => void;
 }
 
 // All accessibility settings are OFF / DEFAULT initially
@@ -61,6 +67,22 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
   const [isSpeaking, setIsSpeaking] = useState(false);
   const lastSpokenElementRef = useRef<HTMLElement | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  // كروم بيحمّل الأصوات متأخر: لازم نستنى voiceschanged، وإلا القائمة فاضية والصوت الافتراضي (ذكر غالباً) هو اللي بيقرأ.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    const sync = () => setVoices(window.speechSynthesis.getVoices());
+    sync();
+    window.speechSynthesis.addEventListener('voiceschanged', sync);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', sync);
+  }, []);
+
+  const voicePick = useMemo<VoicePick>(() => {
+    const lang = settings.preferredVoice.endsWith('-ar') ? 'ar' : 'en';
+    const gender = settings.preferredVoice.startsWith('female') ? 'female' : 'male';
+    return pickVoice(voices, lang, gender);
+  }, [voices, settings.preferredVoice]);
 
   // Load Settings on start
   useEffect(() => {
@@ -232,29 +254,12 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      const isArabic = settings.preferredVoice.includes('-ar');
-      const isFemale = settings.preferredVoice.includes('female');
-
-      utterance.lang = isArabic ? 'ar-SA' : 'en-US';
+      const isArabic = settings.preferredVoice.endsWith('-ar');
+      utterance.lang = voicePick.voice?.lang || (isArabic ? 'ar-SA' : 'en-US');
       utterance.rate = settings.readingSpeed || 1.0;
-      utterance.pitch = isFemale ? 1.1 : 0.95;
+      utterance.pitch = voicePick.pitch;
       utterance.volume = 1;
-
-      const voices = window.speechSynthesis.getVoices();
-      const matchingVoice = voices.find(v => {
-        const matchesLang = isArabic ? v.lang && (v.lang.startsWith('ar') || v.lang.includes('Arabic')) : v.lang && v.lang.startsWith('en');
-        if (!matchesLang) return false;
-        const nameLower = v.name.toLowerCase();
-        if (isFemale) {
-          return nameLower.includes('female') || nameLower.includes('laila') || nameLower.includes('mariam') || nameLower.includes('zira');
-        } else {
-          return nameLower.includes('male') || nameLower.includes('tarik') || nameLower.includes('maged');
-        }
-      }) || voices.find(v => isArabic ? v.lang && v.lang.startsWith('ar') : v.lang && v.lang.startsWith('en'));
-
-      if (matchingVoice) {
-        utterance.voice = matchingVoice;
-      }
+      if (voicePick.voice) utterance.voice = voicePick.voice;
 
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => {
@@ -275,7 +280,13 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
       console.warn('Speech synthesis error:', e);
       setIsSpeaking(false);
     }
-  }, [settings.readingSpeed, settings.preferredVoice]);
+  }, [settings.readingSpeed, settings.preferredVoice, voicePick]);
+
+  const testVoice = useCallback(() => {
+    speakText(settings.preferredVoice.endsWith('-ar')
+      ? 'مرحباً، هذا هو الصوت الذي سيقرأ لك النصوص في ذروة العلم.'
+      : 'Hello, this is the voice that will read texts to you on Thurwat Al-Ilm.');
+  }, [speakText, settings.preferredVoice]);
 
   const stopSpeaking = useCallback(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -351,7 +362,10 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
       speakText,
       stopSpeaking,
       isSpeaking,
-      activeFeaturesCount
+      activeFeaturesCount,
+      voicePick,
+      voicesReady: voices.length > 0,
+      testVoice
     }}>
       {children}
     </AccessibilityContext.Provider>

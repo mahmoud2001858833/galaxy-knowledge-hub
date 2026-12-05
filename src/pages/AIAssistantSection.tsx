@@ -13,6 +13,7 @@ import {
   Code2, 
   Cpu, 
   Eye, 
+  Youtube,
   CheckCircle2, 
   MessageSquare, 
   ShieldCheck, 
@@ -195,6 +196,26 @@ export const AIAssistantSection: React.FC = () => {
         "معالجة محلية بالكامل على جهاز المستخدم لحماية الخصوصية",
         "مطابقة كاملة لمعايير الشمولية الرقمية WCAG 2.1 AA"
       ]
+    },
+    {
+      id: 'sign-youtube',
+      category: 'medical',
+      title: "مترجم لغة الإشارة لفيديوهات يوتيوب",
+      subtitle: "Damij YouTube Sign Translator",
+      badge: "دامج · ترجمة الفيديوهات التعليمية",
+      icon: Youtube,
+      description: "الصق رابط أي فيديو تعليمي من يوتيوب، والمترجم بيعرض ترجمته بلغة الإشارة جنب الفيديو، عشان الطلاب الصم وضعاف السمع يتابعوا الدروس المصوّرة.",
+      color: "from-red-500 via-rose-600 to-teal-600",
+      gradient: "from-rose-600/20 via-teal-600/10 to-transparent",
+      bgLight: "bg-rose-50 dark:bg-rose-950/20",
+      borderColor: "border-rose-300 dark:border-rose-800/40",
+      link: "/damij/sign/youtube",
+      features: [
+        "ترجمة نص الفيديو إلى لغة الإشارة جنب المقطع",
+        "يشتغل مع أي فيديو يوتيوب فيه ترجمة نصية",
+        "مناسب لدروس المنصة والقنوات التعليمية",
+        "جزء من مشروع دامج للتعليم الشامل"
+      ]
     }
   ];
 
@@ -331,47 +352,47 @@ export const AIAssistantSection: React.FC = () => {
         </div>
 
         {/* Hero Banner with Futuristic AI Glassmorphism */}
-        <section className="relative rounded-3xl p-6 sm:p-12 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border border-cyan-500/20 shadow-2xl overflow-hidden">
-          <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-gradient-to-br from-cyan-500/15 via-blue-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-teal-500/10 via-blue-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <section className="relative rounded-3xl p-6 sm:p-12 bg-gradient-to-br from-violet-500/10 via-card to-primary/10 text-card-foreground border border-violet-500/25 shadow-2xl overflow-hidden">
+          <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-gradient-to-br from-violet-500/15 via-primary/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-primary/10 via-violet-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-4xl space-y-6 text-right">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-bold backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-              <Brain className="w-4 h-4 text-cyan-400" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-700 dark:text-violet-300 text-xs font-bold backdrop-blur-md">
+              <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+              <Brain className="w-4 h-4 text-violet-600 dark:text-violet-400" />
               <span>منظومة المرشد الذكي والمساعدين التخصصيين 2.0</span>
             </div>
 
             <div className="space-y-3">
-              <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight text-foreground">
                 مركز{' '}
-                <span className="bg-gradient-to-r from-cyan-400 via-blue-300 to-emerald-300 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-primary via-violet-600 to-fuchsia-600 dark:from-cyan-300 dark:via-violet-300 dark:to-fuchsia-300 bg-clip-text text-transparent">
                   المرشد الذكي
                 </span>{' '}
                 والمساعدين الأكاديميين
               </h1>
-              <p className="text-sm sm:text-base md:text-lg text-slate-300 leading-relaxed font-normal max-w-3xl">
+              <p className="text-sm sm:text-base md:text-lg text-violet-900/80 dark:text-violet-100/80 leading-relaxed font-normal max-w-3xl">
                 بوابتك التفاعلية لمساعدين أذكياء مخصصين للدعم النفسي، استكشاف العلوم، الإسعاف المدرسي، تصحيح الأكواد، وأنظمة الروبوتات والشمولية؛ مصممة بعناية لتجيب على تساؤلاتك وتصحبك خطوة بخطوة نحو التفوق وراحة البال.
               </p>
             </div>
 
             {/* Quick Live Telemetry Pills */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-                <div className="text-xl sm:text-2xl font-black text-cyan-300 font-mono" dir="ltr">25+</div>
-                <div className="text-[11px] text-slate-400 font-semibold mt-0.5">أداة ونموذج ذكي</div>
+              <div className="p-3 rounded-2xl bg-card/80 border border-border backdrop-blur-md text-center">
+                <div className="text-xl sm:text-2xl font-black text-primary font-mono" dir="ltr">25+</div>
+                <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">أداة ونموذج ذكي</div>
               </div>
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-                <div className="text-xl sm:text-2xl font-black text-cyan-300 font-mono" dir="ltr">&lt; 28ms</div>
-                <div className="text-[11px] text-slate-400 font-semibold mt-0.5">زمن الاستجابة</div>
+              <div className="p-3 rounded-2xl bg-card/80 border border-border backdrop-blur-md text-center">
+                <div className="text-xl sm:text-2xl font-black text-primary font-mono" dir="ltr">&lt; 28ms</div>
+                <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">زمن الاستجابة</div>
               </div>
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-                <div className="text-xl sm:text-2xl font-black text-emerald-300 font-mono" dir="ltr">100%</div>
-                <div className="text-[11px] text-slate-400 font-semibold mt-0.5">خصوصية وأمان تام</div>
+              <div className="p-3 rounded-2xl bg-card/80 border border-border backdrop-blur-md text-center">
+                <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-300 font-mono" dir="ltr">100%</div>
+                <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">خصوصية وأمان تام</div>
               </div>
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-                <div className="text-xl sm:text-2xl font-black text-teal-300 font-mono" dir="ltr">CBT & AI</div>
-                <div className="text-[11px] text-slate-400 font-semibold mt-0.5">دعم معرفي ونفسي</div>
+              <div className="p-3 rounded-2xl bg-card/80 border border-border backdrop-blur-md text-center">
+                <div className="text-xl sm:text-2xl font-black text-teal-600 dark:text-teal-300 font-mono" dir="ltr">CBT & AI</div>
+                <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">دعم معرفي ونفسي</div>
               </div>
             </div>
           </div>

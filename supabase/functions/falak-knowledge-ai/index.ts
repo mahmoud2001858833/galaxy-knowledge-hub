@@ -1,5 +1,62 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { formatReferenceContext, searchReferenceBooks } from "../_shared/reference-knowledge.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { callGatewayMeta, geminiProvider } from "../_shared/ai-gateway.ts"
+
+const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } })
+
+/** يقرأ JSON من رد النموذج حتى لو لفّه بـ ```json أو كتب قبله كلام. */
+function parseJsonLoose(text: string): any {
+  const t = String(text ?? "").replace(/```(?:json)?/gi, "").trim()
+  try { return JSON.parse(t) } catch { /* try the outermost object */ }
+  const a = t.indexOf("{"), b = t.lastIndexOf("}")
+  if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1))
+  throw new Error("الرد مش JSON")
+}
+const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n)
+
+/** مساعدو «فلك المعرفة» (مولّد الجداول واستوديو الامتحانات) كانوا يرجعوا قوالب ثابتة مهما سأل الطالب
+ * (ملاحظة المدقق 5ب). هون توليد حقيقي بمخرجات JSON بنتحقق منها قبل ما نرجعها. */
+async function structured(mode: "table" | "exam", message: string, opts: { grade?: string; subject?: string; count?: number }, userId: string | null) {
+  const g = geminiProvider()
+  if (!g) throw new Error("مفتاح الذكاء الاصطناعي مش مضبوط")
+  const ctx = formatReferenceContext(await searchReferenceBooks(message))
+  const count = Math.min(Math.max(Number(opts.count) || 8, 3), 15)
+  const sys = mode === "table"
+    ? `أنت مولّد جداول تعليمية لطلاب المنهاج الأردني. أرجع JSON فقط بهذا الشكل بدون أي نص آخر:
+{"title":"...","description":"جملة واحدة","category":"schedule|comparison|grades|revision|custom","columns":["..."],"rows":[["..."]]}
+القواعد: 3 إلى 6 أعمدة، 4 إلى 14 صفاً، كل صف بنفس عدد الأعمدة، خلايا قصيرة دقيقة علمياً ومناسبة تماماً لطلب الطالب (مثلاً جدول دراسي بأيام وساعات حقيقية إذا طلب جدولاً دراسياً، أو مقارنة بخصائص حقيقية إذا طلب مقارنة). بالعربية الفصحى المبسطة.`
+    : `أنت معدّ امتحانات للمنهاج الأردني${opts.grade ? ` للصف ${opts.grade}` : ""}${opts.subject ? ` في مادة ${opts.subject}` : ""}. أرجع JSON فقط بدون أي نص آخر:
+{"title":"...","subject":"...","grade":"...","questions":[{"question":"...","options":["أ","ب","ج","د"],"correctIndex":0,"explanation":"...","bloomLevel":"تذكر|فهم|تطبيق|تحليل|تقويم"}]}
+القواعد: ${count} أسئلة اختيار من متعدد بأربعة بدائل، إجابة صحيحة واحدة مؤكدة علمياً، مموّهات معقولة، شرح قصير للإجابة، ونوّع مستويات بلوم ومواقع الإجابة الصحيحة. التزم بمحتوى المنهاج.`
+  const { msg } = await callGatewayMeta({
+    service, providers: [g], fnName: `falak-knowledge-ai:${mode}`, userId,
+    messages: [{ role: "system", content: sys }, { role: "user", content: `طلب الطالب: ${message}${ctx}` }],
+    maxTokens: mode === "table" ? 2500 : 4000, temperature: 0.5,
+  })
+  const j = parseJsonLoose(msg.content ?? "")
+  if (mode === "table") {
+    const columns: string[] = (Array.isArray(j.columns) ? j.columns : []).map((c: unknown) => clip(c, 60)).filter(Boolean).slice(0, 8)
+    const rows: string[][] = (Array.isArray(j.rows) ? j.rows : []).filter(Array.isArray).slice(0, 30)
+      .map((r: unknown[]) => columns.map((_, i) => clip(r[i], 200)))
+    if (columns.length < 2 || rows.length < 1) throw new Error("الجدول ناقص")
+    const cats = ["schedule", "comparison", "grades", "revision", "custom"]
+    return { table: { title: clip(j.title, 120) || message.slice(0, 80), description: clip(j.description, 240), category: cats.includes(j.category) ? j.category : "custom", columns, rows } }
+  }
+  const blooms = ["تذكر", "فهم", "تطبيق", "تحليل", "تقويم"]
+  const questions = (Array.isArray(j.questions) ? j.questions : [])
+    .map((q: any, i: number) => ({
+      id: `ai-${i + 1}`,
+      question: clip(q?.question, 500),
+      options: (Array.isArray(q?.options) ? q.options : []).map((o: unknown) => clip(o, 200)).filter(Boolean).slice(0, 4),
+      correctIndex: Number(q?.correctIndex),
+      explanation: clip(q?.explanation, 600),
+      bloomLevel: blooms.includes(q?.bloomLevel) ? q.bloomLevel : "فهم",
+    }))
+    .filter((q: any) => q.question && q.options.length >= 2 && Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length)
+  if (questions.length < 3) throw new Error("الأسئلة الناتجة قليلة")
+  return { exam: { id: `ai-${Date.now()}`, title: clip(j.title, 140) || `امتحان: ${message.slice(0, 60)}`, subject: clip(j.subject, 40) || opts.subject || "عام", grade: clip(j.grade, 40) || opts.grade || "", durationMinutes: Math.max(5, Math.round(questions.length * 1.5)), questions } }
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +71,23 @@ serve(async (req) => {
   }
 
   try {
-    const { message, image, userName, hasImage } = await req.json()
+    const { message, image, userName, hasImage, mode, grade, subject, count } = await req.json()
+
+    if (mode === 'table' || mode === 'exam') {
+      if (!String(message ?? '').trim()) {
+        return new Response(JSON.stringify({ error: 'اكتب طلبك أولاً' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+      let userId: string | null = null
+      const auth = req.headers.get('Authorization')?.replace('Bearer ', '')
+      if (auth) userId = (await service.auth.getUser(auth)).data.user?.id ?? null
+      try {
+        const out = await structured(mode, String(message).slice(0, 1500), { grade, subject, count }, userId)
+        return new Response(JSON.stringify(out), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      } catch (e: any) {
+        console.error(`falak ${mode} failed`, e?.message)
+        return new Response(JSON.stringify({ error: mode === 'table' ? 'ما قدرنا نولّد الجدول هلأ، جرّب بعد شوي أو غيّر صياغة الطلب.' : 'ما قدرنا نولّد الامتحان هلأ، جرّب بعد شوي.', details: String(e?.message ?? e).slice(0, 200) }), { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+    }
     
     if (!LOVABLE_API_KEY) {
       return new Response(

@@ -23,6 +23,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { generateExam, shuffleSuite } from './falakAi';
 import { toast } from 'sonner';
 
 export interface ExamQuestion {
@@ -250,7 +252,26 @@ export const SmartExamAssessmentStudio: React.FC = () => {
     return () => clearInterval(interval);
   }, [examState, isTimerRunning, secondsRemaining]);
 
-  const startExam = (suite: ExamSuite) => {
+  const [aiTopic, setAiTopic] = useState('');
+  const [aiGrade, setAiGrade] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+
+  const buildAiExam = async () => {
+    if (aiTopic.trim().length < 3) { toast.info('اكتب موضوع الامتحان (مثلاً: قوانين نيوتن، الصف العاشر).'); return; }
+    setAiBusy(true);
+    try {
+      const suite = await generateExam(aiTopic.trim(), { grade: aiGrade || undefined, count: 8 });
+      startExam(suite);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'تعذّر توليد الامتحان');
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  // كل محاولة بترتيب جديد للأسئلة والبدائل، فإعادة التقييم ما بترجع نفس الامتحان حرفياً
+  const startExam = (original: ExamSuite) => {
+    const suite = shuffleSuite(original);
     setCurrentSuite(suite);
     setSelectedAnswers({});
     setCurrentQuestionIndex(0);
@@ -348,6 +369,35 @@ export const SmartExamAssessmentStudio: React.FC = () => {
               <span>اختر نموذج امتحان تشخيصي فوري:</span>
             </h3>
             <span className="text-xs text-slate-400">أسئلة مطابقة لمعايير الوزارة</span>
+          </div>
+
+          {/* امتحان مخصص بالذكاء الاصطناعي (ملاحظة المدقق 5ب) */}
+          <div className="p-4 rounded-3xl border border-primary/30 bg-primary/5 space-y-3">
+            <p className="text-sm font-bold text-foreground">امتحان على أي موضوع بدك إياه</p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !aiBusy) buildAiExam(); }}
+                placeholder="الموضوع، مثلاً: الحركة الدائرية، الخلية، الأحماض والقواعد…"
+                className="h-10 rounded-xl flex-1"
+                disabled={aiBusy}
+              />
+              <select
+                value={aiGrade}
+                onChange={(e) => setAiGrade(e.target.value)}
+                className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+                disabled={aiBusy}
+                aria-label="الصف"
+              >
+                <option value="">أي صف</option>
+                {['السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر (التوجيهي)'].map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+              <Button onClick={buildAiExam} disabled={aiBusy} className="h-10 rounded-xl gap-1.5 font-bold">
+                {aiBusy ? <><Clock className="w-4 h-4 animate-spin" /> عم نجهّز الأسئلة…</> : <><Sparkles className="w-4 h-4" /> جهّز الامتحان</>}
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">8 أسئلة اختيار من متعدد مع شرح لكل إجابة، والترتيب بيتغير بكل محاولة.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
