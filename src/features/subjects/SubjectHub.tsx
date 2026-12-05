@@ -10,6 +10,7 @@ import {
   type CurriculumExperiment, type LabExperiment,
 } from '@/features/labs/api';
 import { COMMON_TOOLS, SUBJECT_GROUPS, SUBJECTS, findSubject, type SubjectConfig, type SubjectTool } from './subjects';
+import { fetchUnits, type CurriculumLesson, type CurriculumUnit } from './api';
 
 /**
  * القالب الموحّد للمواد: /subjects ← /subjects/:subject ← /subjects/:subject/:grade (الوحدات بنفس الصفحة).
@@ -102,22 +103,25 @@ const SubjectPage: React.FC<{ subject: SubjectConfig }> = ({ subject }) => {
   );
 };
 
-type GradeData = { loading: boolean; error: boolean; cxs: CurriculumExperiment[]; labs: LabExperiment[]; links: Map<string, string[]> };
+type GradeData = { loading: boolean; error: boolean; toc: CurriculumUnit[]; cxs: CurriculumExperiment[]; labs: LabExperiment[]; links: Map<string, string[]> };
 
 function useGradeData(subject: SubjectConfig, grade: number): GradeData {
-  const [state, setState] = useState<GradeData>({ loading: !!subject.lab, error: false, cxs: [], labs: [], links: new Map() });
+  const [state, setState] = useState<GradeData>({ loading: true, error: false, toc: [], cxs: [], labs: [], links: new Map() });
   useEffect(() => {
-    if (!subject.lab) return;
     let alive = true;
     setState((s) => ({ ...s, loading: true }));
-    Promise.all([fetchCurriculumExperiments(), fetchLabExperiments(), fetchLinks({ confirmedOnly: true })])
-      .then(([cxs, labs, links]) => {
+    const lab = subject.lab
+      ? Promise.all([fetchCurriculumExperiments(), fetchLabExperiments(), fetchLinks({ confirmedOnly: true })])
+      : Promise.resolve([[], [], []] as [CurriculumExperiment[], LabExperiment[], { curriculum_experiment_id: string; lab_experiment_id: string }[]]);
+    Promise.all([fetchUnits(subject.key, grade), lab])
+      .then(([toc, [cxs, labs, links]]) => {
         if (!alive) return;
         const m = new Map<string, string[]>();
         for (const l of links) m.set(l.curriculum_experiment_id, [...(m.get(l.curriculum_experiment_id) ?? []), l.lab_experiment_id]);
         setState({
           loading: false,
           error: false,
+          toc,
           cxs: cxs.filter((c) => c.subject === subject.lab && c.grade === grade),
           labs: labs.filter((l) => l.is_published && l.subject === subject.lab && l.grades.some((g) => g === grade || (grade <= 9 && g <= 9))),
           links: m,
@@ -125,8 +129,37 @@ function useGradeData(subject: SubjectConfig, grade: number): GradeData {
       })
       .catch(() => alive && setState((s) => ({ ...s, loading: false, error: true })));
     return () => { alive = false; };
-  }, [subject.lab, grade]);
+  }, [subject.key, subject.lab, grade]);
   return state;
+}
+
+type UnitView = { key: string; semester: number | null; no: number | null; title: string | null; lessons: CurriculumLesson[]; pages: string | null; items: CurriculumExperiment[] };
+const normTitle = (t: string | null | undefined) => (t ?? '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim();
+
+/** وحدات الفهرس (إذا موجودة) مع تجارب الكتاب جوّا وحدتها؛ وإلا الوحدات من خريطة التجارب. */
+function buildUnits(toc: CurriculumUnit[], cxs: CurriculumExperiment[]): UnitView[] {
+  const byPage = (a: CurriculumExperiment, b: CurriculumExperiment) => (a.page ?? 0) - (b.page ?? 0);
+  const fromToc: UnitView[] = toc.map((u) => ({
+    key: u.id, semester: u.semester, no: u.unit_no, title: u.unit_title, lessons: u.lessons,
+    pages: u.page_start ? `ص ${u.page_start}${u.page_end ? `–${u.page_end}` : ''}` : null, items: [],
+  }));
+  const rest: CurriculumExperiment[] = [];
+  for (const c of cxs) {
+    const hit = fromToc.find((u) =>
+      (u.no != null && u.no === c.unit_no && (u.semester == null || c.semester == null || u.semester === c.semester)) ||
+      (!!c.unit_title && normTitle(u.title) === normTitle(c.unit_title)));
+    if (hit) hit.items.push(c); else rest.push(c);
+  }
+  const m = new Map<string, UnitView>();
+  for (const c of rest) {
+    const key = `x-${c.semester ?? 0}-${c.unit_no ?? c.unit_title ?? 0}`;
+    const u = m.get(key) ?? { key, semester: c.semester, no: c.unit_no, title: c.unit_title, lessons: [], pages: null, items: [] };
+    u.items.push(c);
+    m.set(key, u);
+  }
+  return [...fromToc, ...m.values()]
+    .sort((a, b) => (a.semester ?? 9) - (b.semester ?? 9) || (a.no ?? 99) - (b.no ?? 99))
+    .map((u) => ({ ...u, items: u.items.sort(byPage) }));
 }
 
 const LabLink: React.FC<{ lab: LabExperiment }> = ({ lab }) => (
@@ -144,27 +177,16 @@ const LabLink: React.FC<{ lab: LabExperiment }> = ({ lab }) => (
 
 /** /subjects/:subject/:grade — صفحة المادة لصف معيّن. */
 const SubjectGradePage: React.FC<{ subject: SubjectConfig; grade: number }> = ({ subject, grade }) => {
-  const { loading, error, cxs, labs, links } = useGradeData(subject, grade);
+  const { loading, error, toc, cxs, labs, links } = useGradeData(subject, grade);
   useEffect(() => localStorage.setItem('subjects:grade', String(grade)), [grade]);
 
   const labById = useMemo(() => new Map(labs.map((l) => [l.id, l])), [labs]);
-  const units = useMemo(() => {
-    const m = new Map<string, { key: string; semester: number | null; no: number | null; title: string | null; items: CurriculumExperiment[] }>();
-    for (const c of cxs) {
-      const key = `${c.semester ?? 0}-${c.unit_no ?? c.unit_title ?? 0}`;
-      const u = m.get(key) ?? { key, semester: c.semester, no: c.unit_no, title: c.unit_title, items: [] };
-      u.items.push(c);
-      m.set(key, u);
-    }
-    return [...m.values()]
-      .sort((a, b) => (a.semester ?? 9) - (b.semester ?? 9) || (a.no ?? 99) - (b.no ?? 99))
-      .map((u) => ({ ...u, items: u.items.sort((a, b) => (a.page ?? 0) - (b.page ?? 0)) }));
-  }, [cxs]);
+  const units = useMemo(() => buildUnits(toc, cxs), [toc, cxs]);
   const sims = useMemo(() => [...labs].sort((a, b) => Number(is3D(b)) - Number(is3D(a)) || a.sort_order - b.sort_order), [labs]);
 
   return (
     <PageShell>
-      <SEO title={`${subject.title} · ${gradeLabel(grade)} | ذروة العلم`} description={`${subject.title} لـ${gradeLabel(grade)}: وحدات الكتاب وتجاربها والمختبر والأدوات.`} />
+      <SEO title={`${subject.title} · ${gradeLabel(grade)} | ذروة العلم`} description={`${subject.title} ${gradeLabel(grade).replace('الصف', 'للصف')}: وحدات الكتاب وتجاربها والمختبر والأدوات.`} />
       <PageHeader
         title={`${subject.title} · ${gradeLabel(grade)}`}
         description={subject.tagline}
@@ -186,12 +208,28 @@ const SubjectGradePage: React.FC<{ subject: SubjectConfig; grade: number }> = ({
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold leading-snug">{u.title ?? `الوحدة ${u.no ?? ''}`}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {u.semester ? `الفصل ${u.semester === 1 ? 'الأول' : 'الثاني'} · ` : ''}{countExperiments(u.items.length)} من الكتاب
+                      {[
+                        u.semester ? `الفصل ${u.semester === 1 ? 'الأول' : 'الثاني'}` : null,
+                        u.lessons.length ? `${u.lessons.length} ${u.lessons.length > 2 && u.lessons.length <= 10 ? 'دروس' : u.lessons.length === 2 ? 'درسان' : 'درس'}` : null,
+                        u.items.length ? `${countExperiments(u.items.length)} من الكتاب` : null,
+                        u.pages,
+                      ].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
-                <ul className="space-y-3 border-t border-border p-4">
+                {u.lessons.length > 0 && (
+                  <ol className="grid gap-1.5 border-t border-border p-4 sm:grid-cols-2">
+                    {u.lessons.map((l, j) => (
+                      <li key={j} className="flex items-baseline gap-2 text-sm">
+                        <span className="shrink-0 text-xs font-bold text-primary">{l.no ?? j + 1}.</span>
+                        <span className="min-w-0 flex-1 leading-snug">{l.title}</span>
+                        {l.page != null && <span className="shrink-0 text-xs text-muted-foreground">ص {l.page}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {u.items.length > 0 && <ul className="space-y-3 border-t border-border p-4">
                   {u.items.map((c) => {
                     const linked = (links.get(c.id) ?? []).map((id) => labById.get(id)).filter((l): l is LabExperiment => !!l);
                     return (
@@ -207,13 +245,13 @@ const SubjectGradePage: React.FC<{ subject: SubjectConfig; grade: number }> = ({
                       </li>
                     );
                   })}
-                </ul>
+                </ul>}
               </details>
             ))}
           </div>
         ) : (
           <p className="rounded-3xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
-            {error ? 'ما قدرنا نحمّل وحدات الكتاب هلأ، جرّب تحدّث الصفحة.' : `فهرس وحدات ${subject.title} لـ${gradeLabel(grade)} قيد التجهيز. لحد ما يجهز، اسأل المساعد الأردني عن أي درس من كتابك.`}
+            {error ? 'ما قدرنا نحمّل وحدات الكتاب هلأ، جرّب تحدّث الصفحة.' : `فهرس وحدات ${subject.title} ${gradeLabel(grade).replace('الصف', 'للصف')} قيد التجهيز. لحد ما يجهز، اسأل المساعد الأردني عن أي درس من كتابك.`}
           </p>
         )}
       </PageSection>
