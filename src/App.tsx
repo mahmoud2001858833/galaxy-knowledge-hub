@@ -76,6 +76,7 @@ const TeacherAchievementDetail = wrap(lazy(() => import("./pages/TeacherAchievem
 const StudyOrganization = wrap(lazy(() => import("./pages/StudyOrganization")));
 const ChatRooms = wrap(lazy(() => import("./pages/ChatRooms")));
 const Auth = wrap(lazy(() => import("./pages/Auth")));
+const PlatformSSO = wrap(lazy(() => import("./pages/PlatformSSO")));
 const FalakKnowledgeAI = wrap(lazy(() => import("./pages/FalakKnowledgeAI")));
 const UserProfile = wrap(lazy(() => import("./pages/UserProfile")));
 const Contact = wrap(lazy(() => import("./pages/Contact")));
@@ -491,6 +492,11 @@ const router = createBrowserRouter([
       {
         path: 'auth',
         element: <PublicRoute><Auth /></PublicRoute>,
+      },
+      {
+        // one login for the connected platforms: signs in here, returns to the platform with a token
+        path: 'sso',
+        element: <PublicRoute><PlatformSSO /></PublicRoute>,
       },
       {
         path: 'scientific-platforms',

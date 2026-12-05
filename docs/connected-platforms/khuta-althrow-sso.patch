@@ -1,0 +1,179 @@
+diff -ruN a/src/lib/althrowAuth.js b/src/lib/althrowAuth.js
+--- a/src/lib/althrowAuth.js	1970-01-01 02:00:00
++++ b/src/lib/althrowAuth.js	2026-12-04 22:21:39
+@@ -0,0 +1,113 @@
++/**
++ * One login across althrow.com and its platforms (future / mudam / khuta / bayan .althrow.com).
++ *
++ * This file is copied as-is into each platform's repo (keep it dependency-free; this is the plain-JS build of the reference copy); the copy in the
++ * main repo (src/integrations/supabase/althrowAuth.ts) is the reference version.
++ *
++ * - althrowCookieStorage(): auth storage for supabase-js. On *.althrow.com the session lives in a
++ *   cookie on .althrow.com (split into chunks, a session is larger than one cookie), so signing in
++ *   on any of the sites signs you in on all of them, and signing out signs you out of all of them.
++ *   Anywhere else (localhost, Vercel previews) it is plain localStorage.
++ * - signInViaAlthrow(): sends the visitor to althrow.com/sso, which signs them in (if needed) and
++ *   returns them with a one-time token; consumeSsoToken() turns that token into a session. That
++ *   round trip is what makes previews and localhost work, where the cookie cannot be shared.
++ */
++
++const ALTHROW_MAIN_SITE = "https://althrow.com";
++const COOKIE_DOMAIN = ".althrow.com";
++const CHUNK = 3e3;
++const MAX_CHUNKS = 8;
++const MAX_AGE = 400 * 24 * 60 * 60;
++function isAlthrowHost(host = typeof location !== "undefined" ? location.hostname : "") {
++  return host === "althrow.com" || host.endsWith(".althrow.com");
++}
++function readCookie(name) {
++  const prefix = `${name}=`;
++  for (const part of document.cookie.split("; ")) {
++    if (part.startsWith(prefix)) return part.slice(prefix.length);
++  }
++  return null;
++}
++function writeCookie(name, value, maxAge) {
++  document.cookie = `${name}=${value}; Domain=${COOKIE_DOMAIN}; Path=/; Max-Age=${maxAge}; SameSite=Lax; Secure`;
++}
++function cookieGet(key) {
++  const whole = readCookie(key);
++  if (whole !== null) return decodeURIComponent(whole);
++  let out = "";
++  for (let i = 0; i < MAX_CHUNKS; i++) {
++    const c = readCookie(`${key}.${i}`);
++    if (c === null) break;
++    out += c;
++  }
++  return out ? decodeURIComponent(out) : null;
++}
++function cookieRemove(key) {
++  writeCookie(key, "", 0);
++  for (let i = 0; i < MAX_CHUNKS; i++) {
++    if (readCookie(`${key}.${i}`) !== null) writeCookie(`${key}.${i}`, "", 0);
++  }
++}
++function cookieSet(key, value) {
++  const encoded = encodeURIComponent(value);
++  cookieRemove(key);
++  if (encoded.length <= CHUNK) {
++    writeCookie(key, encoded, MAX_AGE);
++    return;
++  }
++  const n = Math.ceil(encoded.length / CHUNK);
++  if (n > MAX_CHUNKS) throw new Error("auth session too large for cookies");
++  for (let i = 0; i < n; i++) writeCookie(`${key}.${i}`, encoded.slice(i * CHUNK, (i + 1) * CHUNK), MAX_AGE);
++}
++function althrowCookieStorage() {
++  if (typeof window === "undefined" || typeof document === "undefined") return void 0;
++  if (!isAlthrowHost()) return window.localStorage;
++  return {
++    getItem(key) {
++      const v = cookieGet(key);
++      if (v !== null) return v;
++      const old = window.localStorage.getItem(key);
++      if (old !== null) {
++        try {
++          cookieSet(key, old);
++          window.localStorage.removeItem(key);
++        } catch {
++        }
++      }
++      return old;
++    },
++    setItem(key, value) {
++      try {
++        cookieSet(key, value);
++        window.localStorage.removeItem(key);
++      } catch {
++        window.localStorage.setItem(key, value);
++      }
++    },
++    removeItem(key) {
++      cookieRemove(key);
++      window.localStorage.removeItem(key);
++    }
++  };
++}
++function signInViaAlthrow(returnTo) {
++  const to = returnTo ?? (window.location.href.split("#")[0] || window.location.href);
++  window.location.assign(`${ALTHROW_MAIN_SITE}/sso?to=${encodeURIComponent(to)}`);
++}
++async function consumeSsoToken(supabase) {
++  if (typeof window === "undefined") return false;
++  const m = /(?:^#|&)sso_token=([^&]+)/.exec(window.location.hash);
++  if (!m?.[1]) return false;
++  const tokenHash = decodeURIComponent(m[1]);
++  window.history.replaceState(null, "", window.location.pathname + window.location.search);
++  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
++  if (error) console.warn("althrow sso:", error.message);
++  return !error;
++}
++export {
++  ALTHROW_MAIN_SITE,
++  althrowCookieStorage,
++  consumeSsoToken,
++  isAlthrowHost,
++  signInViaAlthrow
++};
+diff -ruN a/src/lib/auth.js b/src/lib/auth.js
+--- a/src/lib/auth.js	2026-12-04 22:21:39
++++ b/src/lib/auth.js	2026-12-04 22:21:39
+@@ -1,19 +1,23 @@
+ import { createClient } from '@supabase/supabase-js';
++import { althrowCookieStorage, consumeSsoToken, signInViaAlthrow } from './althrowAuth.js';
+ 
+ /**
+  * إعداد عميل Supabase للمصادقة وإدارة الجلسات - منصة خطى التطوع.
+- * يتم قراءة الإعدادات بالكامل من متغيرات البيئة دون كتابة أي قيم سرية أو مفاتيح داخل الكود.
++ * الحسابات هي حسابات ذروة العلم (مشروعها الرئيسي): دخول واحد لـ althrow.com وكل منصاتها.
++ * على *.althrow.com الجلسة بكوكي .althrow.com مشتركة (althrowAuth.js)؛ وبأي مكان ثاني الدخول
++ * عبر althrow.com/sso اللي بيرجّع الزائر مسجّلاً.
++ * القيم الافتراضية تحت عامة (رابط المشروع ومفتاح anon العام)، مش أسرار.
+  */
+ 
+ const supabaseUrl =
+   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) ||
+   (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_URL || process.env?.SUPABASE_URL : '') ||
+-  '';
++  'https://esifpjjehdnpkhyilctv.supabase.co';
+ 
+ const supabaseAnonKey =
+   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_ANON_KEY) ||
+   (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY : '') ||
+-  '';
++  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzaWZwamplaGRucGtoeWlsY3R2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDUxNzQ5NDYsImV4cCI6MjA2MDc1MDk0Nn0.xfaLcyAgvZx2yKsNAdf94cuNZQfXPGQcAYb1xiSYI7k';
+ 
+ if (!supabaseUrl || !supabaseAnonKey) {
+   console.warn(
+@@ -27,6 +31,7 @@
+   supabaseAnonKey || 'placeholder-anon-key',
+   {
+     auth: {
++      storage: althrowCookieStorage(),
+       persistSession: true,
+       autoRefreshToken: true,
+       detectSessionInUrl: true,
+@@ -67,6 +72,14 @@
+ }
+ 
+ /**
++ * الدخول (أو إنشاء حساب) على althrow.com والرجوع لهون مسجّلاً — حساب واحد لكل المنصات
++ * @param {string} [returnTo]
++ */
++export function signInWithAlthrow(returnTo) {
++  signInViaAlthrow(returnTo);
++}
++
++/**
+  * تسجيل الخروج وإنهاء الجلسة الحالية
+  */
+ export async function signOut() {
+@@ -78,6 +91,8 @@
+  * استرجاع بيانات المستخدم الحالي الموثق
+  */
+ export async function getCurrentUser() {
++  // back from althrow.com/sso with a one-time token: turn it into a session first
++  await consumeSsoToken(supabase);
+   const {
+     data: { user },
+     error,

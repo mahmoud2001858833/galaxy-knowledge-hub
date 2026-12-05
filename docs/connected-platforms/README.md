@@ -1,0 +1,76 @@
+# المنصات الأربع — مواقع منفصلة بدخول واحد
+
+| المنصة | النطاق | المستودع | الفرع |
+|---|---|---|---|
+| مستقبل الطلاب | future.althrow.com | omaralrabbaa515/students-future | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| مُدام | mudam.althrow.com | mahmoud2001858833/smart-upcycling-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| خطى التطوع | khuta.althrow.com (اليوم althrow.com/khuta/) | محلي فقط `~/zarwa-projects/khuta-alhussein` | patch جاهز، لم يُطبّق |
+| بيان | bayan.althrow.com | mahmoud2001858833/bayan-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+
+## كيف يعمل الدخول الموحّد
+
+1. كل المنصات تستعمل مشروع Supabase الرئيسي نفسه (`esifpjjehdnpkhyilctv`) فالحساب واحد.
+2. الجلسة تُحفظ في كوكي على `.althrow.com` (`src/integrations/supabase/althrowAuth.ts`، ونسخة منه في كل منصة). من سجّل الدخول في althrow.com يكون داخلاً في كل نطاق فرعي مباشرة.
+3. على نطاق ليس تحت althrow.com (معاينة Vercel، localhost): زر الدخول يفتح `https://althrow.com/sso?to=<رابط المنصة>`، فيُطلب الدخول إن لزم، ثم تُصدر الدالة `platform-sso` رمزاً لمرة واحدة ويعود المستخدم إلى `<to>#sso_token=…`، فتأخذ المنصة جلستها الخاصة عبر `consumeSsoToken`. لا يُنقل أي refresh token في الرابط.
+4. `platform-ai/sso` لا تعيد التوجيه إلا إلى: النطاقات الأربعة، althrow.com/khuta، localhost، وما في السر `PLATFORM_ORIGINS`.
+
+## الذكاء الاصطناعي
+
+- `platform-ai`: نقطة واحدة لمستقبل الطلاب وبيان (وأي منصة لاحقاً). تتحقق من JWT المستخدم، وتسمح فقط لأصول المنصة نفسها، وحدّ يومي لكل مستخدم لكل منصة (يتصفّر عند منتصف الليل بتوقيت عمّان)، وتسجّل في `ai_usage_log` بالاسم `platform-ai:<app>`.
+  - الحدود الافتراضية يومياً: future 60، mudam 60، khuta 40، bayan 80. تُغيَّر بالسر `PLATFORM_AI_LIMIT_<APP>` أو `PLATFORM_AI_DAILY_LIMIT`.
+- `platform-ai/mudam`: بوابة مُدام نفسها منقولة إلى المشروع الرئيسي (أفكار، تطوير، صور، محادثة، أثر) مع حدودها الداخلية، وأصول مسموحة بدل `*`، وتسجيل في `ai_usage_log` باسم `mudam-ai`.
+- خطى التطوع تبقى على `volunteer-initiatives` الموجودة أصلاً على مفاتيح المشروع الرئيسي.
+- لا يوجد أي مفتاح AI في المتصفح في أي منصة بعد هذه الفروع؛ نوافذ «أدخل مفتاح Gemini» حُذفت.
+
+### gemini-proxy
+
+صار مقفلاً جزئياً: أصول ذروة العلم فقط (لا `*`)، وطلب بلا Origin وبلا مستخدم يُرفض، وحدّ يومي 200 للمستخدم المسجّل (`PLATFORM_AI_LIMIT_GEMINI_PROXY`)، وكل نداء يُسجَّل. الزوار غير المسجّلين على althrow.com ما زالوا يعملون لأن مساعدات مثل دليل المنصة مفتوحة للزوار؛ إقفاله بالكامل يحتاج تسجيل الدخول لتلك المساعدات — قرار للمالك.
+
+## أسرار Supabase (Edge Functions) المطلوبة
+
+| السر | لماذا |
+|---|---|
+| `PLATFORM_ORIGINS` | أصول المعاينة أثناء الاختبار، مثل `bayan=https://bayan-platform-git-feat-….vercel.app,mudam=https://…vercel.app`. احذفها بعد الانتقال للنطاقات. |
+| `PLATFORM_AI_MODEL` (اختياري) | نموذج Gemini لـ platform-ai؛ بدونه يُستعمل الافتراضي. |
+| `PLATFORM_AI_LIMIT_FUTURE` … (اختياري) | تغيير الحد اليومي. |
+| `MUDAM_ADMIN_EMAIL` / `MUDAM_ADMIN_USER_ID` | لوحة إحصاءات مُدام (كانت `ADMIN_EMAIL` في مشروعها). |
+| `MUDAM_OPENROUTER_API_KEY`، `MUDAM_CLOUDFLARE_*`، `MUDAM_DAILY_*` (اختياري) | أي إعداد خاص بمُدام يُعطى بالبادئة `MUDAM_` حتى لا يتعارض مع أسرار المنصة. مفتاح Gemini يُؤخذ من `GOOGLE_API_KEY` الموجود. |
+
+## روابط Supabase Auth (Authentication → URL Configuration → Redirect URLs)
+
+```
+https://althrow.com/**
+https://future.althrow.com/**
+https://mudam.althrow.com/**
+https://khuta.althrow.com/**
+https://bayan.althrow.com/**
+```
+
+الدخول الموحّد نفسه لا يحتاجها (الرمز يُمرَّر دون redirect من Supabase)، لكنها لازمة لأي رسالة بريد (استعادة كلمة المرور) أو دخول Google يبدأ من منصة. لا تُضف روابط المعاينة إلا مؤقتاً.
+
+## قاعدة البيانات
+
+مسوّدات في `docs/connected-platforms/sql/` (خارج `supabase/migrations` عمداً حتى لا تُطبَّق تلقائياً):
+
+- `00_platform_ai_index.sql` — فهرس لعدّاد الحد اليومي.
+- `01_future_tables.sql` — جداول `future_*` مع RLS (المحتوى العام قراءة للجميع، الباقي للمشرفَين فقط، رموز الفحص للخادم فقط).
+- `02_mudam_tables.sql` — جداول `mudam_*` (كل مستخدم يرى صفوفه فقط؛ سجلات الاستهلاك للخادم فقط).
+- `03_user_migration.md` — نقل الحسابات والبيانات بمطابقة البريد.
+
+## ما يحتاج موافقة المالك
+
+1. دفع الفروع الثلاثة وفتح PR في كل مستودع (مستودع مستقبل الطلاب يخص عمر).
+2. رفع الدالة `platform-ai` (فيها المسارات `/sso` و`/mudam`، دالة واحدة لأن المشروع عند حد 100 دالة) وتعديل `gemini-proxy` — الدمج في main يرفعها تلقائياً عبر `deploy-functions.yml`.
+3. تطبيق مسوّدات SQL على قاعدة الإنتاج (بعد تجربة `BEGIN … ROLLBACK`).
+4. إنشاء مستودع GitHub لخطى التطوع، ومشاريع Vercel والنطاقات الفرعية الأربعة.
+5. بعد ربط النطاقات: `CONNECTED_SUBDOMAINS_LIVE = true` في `src/config/platformSections.ts` لتشير قائمة «منصاتنا» إليها.
+
+## مخاطر ومتابعات مفتوحة
+
+- **مستقبل الطلاب يحتاج مفتاح service role للمشروع الرئيسي** على خادمه (الفحص الأسبوعي، البيانات العامة، تثبيت المشرف). المستودع يملكه شخص آخر، فيجب أن يبقى المفتاح في إعدادات النشر فقط، أو يُنقل هذا العمل إلى دالة Edge في المشروع الرئيسي.
+- الفحص الأسبوعي في مستقبل الطلاب ما زال يستعمل بوابة Lovable بمفتاحه الخاص.
+- مستقبل الطلاب يُبنى لـ Cloudflare (nitro)؛ على Vercel يحتاج preset ‏`vercel` لـ nitro.
+- مُدام ما زال ينادي `recycling-project-advisor` و`generate-project-image` في المشروع الرئيسي، وهما مفتوحتان بـ CORS `*` — تستحقان القفل نفسه.
+- بيان: تخزين `bayan_*` في Supabase و`learning_events` لم يُنقلا (التطبيق يعمل محلياً بدونهما).
+- خطى التطوع: المجلد المحلي فيه عمل غير محفوظ في git يُعدَّل الآن، فلم يُلمس؛ الـ patch في المسودة يُطبَّق بعد حفظ ذلك العمل.
+- إصلاحات أمنية داخل الفروع: إلغاء الدخول المحلي الوهمي في مستقبل الطلاب (أي بريد وكلمة مرور خاطئة كانت «تدخل»)، منع عرض كل مستخدمي المشروع في لوحة الإشراف، وإزالة نتائج OCR المختلقة في بيان ومستقبل الطلاب.

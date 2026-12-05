@@ -1,4 +1,4 @@
-import { Recycle, Lightbulb, Briefcase, Trophy } from 'lucide-react';
+import { Lightbulb, Briefcase, Trophy } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { ThemeToggle } from '@/contexts/ThemeContext';
 import { CORE_SECTIONS, FUTURE_PROJECTS_PATH, findSectionByPath } from '@/config/platformSections';
 import { IDEA_COMPETITION } from '@/config/ideaCompetition';
+import { ConnectedPlatformsMenu, ConnectedPlatformsList } from '@/components/layout/ConnectedPlatformsMenu';
 import { openAccessibilityModal } from '@/components/accessibility/AccessibilityPanel';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import PlatformVideosModal from '@/components/videos/PlatformVideosModal';
@@ -235,7 +236,6 @@ const Navbar = () => {
         
         {/* Desktop Nav Items */}
         <div className="hidden lg:flex items-center gap-1">
-          <a href="https://smart-upcycling-platform.vercel.app/" target="_blank" rel="noopener noreferrer" className="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"><Recycle className="w-3.5 h-3.5" /><span>مدام</span></a>
           {navLinks.map((item) => {
             const active = isNavActive(item.path);
             const Icon = item.icon;
@@ -265,6 +265,8 @@ const Navbar = () => {
               </Link>
             );
           })}
+
+          <ConnectedPlatformsMenu />
 
           {isSuperAdmin && (
             <Link
@@ -495,7 +497,6 @@ const Navbar = () => {
                   <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block px-2 mb-2">
                     المنظومة الأكاديمية والمختبرات
                   </span>
-                  <a href="https://smart-upcycling-platform.vercel.app/" target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50"><Recycle className="w-4 h-4" /><span>مدام</span></a>
                   {navLinks.map((item) => (
                     <Link 
                       key={item.path}
@@ -521,6 +522,8 @@ const Navbar = () => {
                     </Link>
                   ))}
                 </div>
+
+                <ConnectedPlatformsList />
 
                 {/* Section 2: Secondary Tools & Docs */}
                 <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">

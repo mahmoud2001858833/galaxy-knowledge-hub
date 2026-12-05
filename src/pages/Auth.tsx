@@ -13,7 +13,10 @@ import Footer from '@/components/Footer';
 
 const Auth = () => {
   const isGJUMode = sessionStorage.getItem('gju_mode') === 'true';
-  const redirectPath = isGJUMode ? '/gju-competition' : '/';
+  // ?returnUrl= only ever leads back inside this site ("/x", never "//host" or "https://…")
+  const returnUrl = new URLSearchParams(window.location.search).get('returnUrl');
+  const safeReturn = returnUrl && /^\/(?![/\\])/.test(returnUrl) ? returnUrl : null;
+  const redirectPath = safeReturn ?? (isGJUMode ? '/gju-competition' : '/');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
