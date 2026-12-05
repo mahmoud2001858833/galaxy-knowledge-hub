@@ -43,6 +43,7 @@ import {
 import { PlatformResourceMention, PLATFORM_MENTION_RESOURCES as PLATFORM_MENTIONS_CATALOG } from '@/data/platformMentionsData';
 import { PlatformMentionModal } from '@/components/community/PlatformMentionModal';
 import { CommunityMessageCard } from '@/components/community/CommunityMessageCard';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { supabase } from '@/integrations/supabase/client';
 
 const STORAGE_KEY = 'galaxy_community_messages_v1';
@@ -386,81 +387,68 @@ export const StudentCommunityForum: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070b18] text-slate-900 dark:text-slate-100 transition-colors duration-300 font-sans" dir="rtl">
-      {/* Top Banner / Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-900/20 via-indigo-950/10 to-transparent border-b border-slate-200/80 dark:border-slate-800/80 pt-8 pb-6 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-cyan-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
-                <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                <span>ملتقى طلبة ذروة العلم والمناقشات العلمية التفاعلية</span>
+    <PageShell>
+      <PageHeader
+        title="مجتمع الطلبة وغرفة المعرفة العامة"
+        description="تبادل الأفكار، ارفع صور استفساراتك، وأشر إلى أي محاكاة أو صفحة في المنصة لشرحها لزملائك مع إمكانية الانتقال المباشر بنقرة واحدة!"
+        icon={MessageSquare}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'مجتمع الطلبة' },
+        ]}
+        actions={
+          <div className="flex items-center flex-wrap gap-2.5">
+            <button
+              onClick={() => setIsProfileModalOpen(true)}
+              className="px-3.5 py-2 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-sm flex items-center gap-2.5 text-xs transition-all"
+            >
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-brand-from to-brand-to text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                {studentName[0] || 'ط'}
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-                <span>مجتمع الطلبة وغرفة المعرفة العامة</span>
-                <span className="text-xs px-2.5 py-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-mono font-bold shadow-md shadow-blue-500/20">
-                  حي ومراقب 24/7
-                </span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
-                تبادل الأفكار، ارفع صور استفساراتك، وأشر إلى أي محاكاة أو صفحة في المنصة لشرحها لزملائك مع إمكانية الانتقال المباشر بنقرة واحدة!
-              </p>
-            </div>
+              <div className="text-right">
+                <div className="font-bold text-foreground">{studentName}</div>
+                <div className="text-[10px] text-muted-foreground">{studentGrade}</div>
+              </div>
+              <UserCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 mr-1" />
+            </button>
 
-            {/* Quick Actions & Profile Badge */}
-            <div className="flex items-center flex-wrap gap-2.5">
-              <button
-                onClick={() => setIsProfileModalOpen(true)}
-                className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 shadow-sm flex items-center gap-2.5 text-xs transition-all"
-              >
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
-                  {studentName[0] || 'ط'}
-                </div>
-                <div className="text-right">
-                  <div className="font-bold text-slate-900 dark:text-white">{studentName}</div>
-                  <div className="text-[10px] text-slate-400">{studentGrade}</div>
-                </div>
-                <UserCheck className="w-3.5 h-3.5 text-emerald-500 mr-1" />
-              </button>
-
-              <Link
-                to="/control-center"
-                className="px-3 py-2 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-all"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span className="hidden sm:inline">رقابة الإدارة</span>
-              </Link>
-            </div>
+            <Link
+              to="/control-center"
+              className="px-3 py-2 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-all"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span className="hidden sm:inline">رقابة الإدارة</span>
+            </Link>
           </div>
+        }
+      />
 
-          {/* Guidelines Mini Pill */}
-          <div className="p-3 rounded-2xl bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-              <span>
-                <strong className="text-slate-900 dark:text-white">سياسة الأمان:</strong> المحتوى والصور تخضع للرقابة والتدقيق الآلي المتقدم لحفظ بيئة تعليمية محترمة وآمنة.
-              </span>
-            </div>
-            <span className="text-[11px] text-blue-600 dark:text-cyan-400 font-bold hidden md:inline">
-              متصلون الآن: 148 طالب وطالبة 🟢
-            </span>
-          </div>
+      {/* Guidelines Mini Pill */}
+      <div className="mb-6 p-3 rounded-2xl bg-card border border-border flex items-center justify-between text-xs text-muted-foreground shadow-sm">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
+          <span>
+            <strong className="text-foreground">سياسة الأمان:</strong> المحتوى والصور تخضع للرقابة والتدقيق الآلي المتقدم لحفظ بيئة تعليمية محترمة وآمنة.
+          </span>
         </div>
-      </section>
+        <span className="text-[11px] text-primary font-bold hidden md:inline">
+          متصلون الآن: 148 طالب وطالبة 🟢
+        </span>
+      </div>
 
       {/* Main Forum Content Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
           {/* Right Sidebar: Channels & Stats */}
           <aside className="lg:col-span-3 space-y-4">
             {/* Channels Card */}
-            <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-sm space-y-2">
               <div className="flex items-center justify-between px-1 mb-1">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                <span className="text-xs font-black text-foreground uppercase tracking-wider">
                   قنوات النقاش التخصصية
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-bold">
                   {COMMUNITY_CHANNELS.length}
                 </span>
               </div>
@@ -475,21 +463,21 @@ export const StudentCommunityForum: React.FC = () => {
                       onClick={() => setActiveChannel(channel.id)}
                       className={`w-full p-2.5 rounded-2xl text-right transition-all flex items-center justify-between text-xs font-semibold ${
                         isActive
-                          ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
                         <span className="text-base">{channel.icon}</span>
                         <div className="truncate">
                           <div className="truncate">{channel.name}</div>
-                          <div className={`text-[10px] truncate ${isActive ? 'text-blue-100' : 'text-slate-400'}`}>
+                          <div className={`text-[10px] truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                             {channel.description}
                           </div>
                         </div>
                       </div>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ml-1 ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
                       }`}>
                         {channelMsgCount}
                       </span>
@@ -500,31 +488,31 @@ export const StudentCommunityForum: React.FC = () => {
             </div>
 
             {/* Quick Mention Tip Card */}
-            <div className="p-4 rounded-3xl bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-slate-900 dark:to-slate-800/80 border border-blue-200/60 dark:border-slate-800 shadow-sm space-y-2.5">
-              <div className="flex items-center gap-2 text-blue-700 dark:text-cyan-400 font-bold text-xs">
+            <div className="p-4 rounded-3xl bg-primary/10 border border-primary/20 shadow-sm space-y-2.5">
+              <div className="flex items-center gap-2 text-primary font-bold text-xs">
                 <AtSign className="w-4 h-4" />
                 <span>كيف تضع إشارة إلى محاكاة؟</span>
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                اضغط على زر <strong className="text-blue-600 dark:text-cyan-300">@ إشارة لمحاكاة</strong> في صندوق الكتابة، واختر التجربة التي تريد شرحها أو الاستفسار عنها. سيتم تضمين بطاقة تفاعلية تنقل زملاءك فوراً للتجربة!
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                اضغط على زر <strong className="text-primary">@ إشارة لمحاكاة</strong> في صندوق الكتابة، واختر التجربة التي تريد شرحها أو الاستفسار عنها. سيتم تضمين بطاقة تفاعلية تنقل زملاءك فوراً للتجربة!
               </p>
               <Button
                 onClick={() => setIsMentionModalOpen(true)}
                 variant="outline"
                 size="sm"
-                className="w-full text-xs rounded-xl bg-white dark:bg-slate-900 border-blue-300 dark:border-slate-700 text-blue-700 dark:text-cyan-300 font-bold"
+                className="w-full text-xs rounded-xl bg-card border-border text-primary hover:bg-accent font-bold"
               >
                 تصفح قائمة المحاكيات المتاحة ↗
               </Button>
             </div>
 
             {/* Community Rules Box */}
-            <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 text-xs">
-              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-sm space-y-2 text-xs">
+              <span className="font-bold text-foreground flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 <span>ميثاق شرف مجتمع ذروة العلم</span>
               </span>
-              <ul className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1.5 list-disc list-inside leading-relaxed">
+              <ul className="text-[11px] text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
                 <li>الاحترام المتبادل بين جميع الطلبة.</li>
                 <li>يمنع منعاً باتاً نشر محتوى غير تربوي أو روابط خارجية مشبوهة.</li>
                 <li>يتم حظر أي حساب يخالف المعايير من قبل الإشراف.</li>
@@ -533,48 +521,48 @@ export const StudentCommunityForum: React.FC = () => {
           </aside>
 
           {/* Left Main Area: Composer + Feed */}
-          <main className="lg:col-span-9 space-y-4">
+          <div className="lg:col-span-9 space-y-4">
             
             {/* Active Channel Header HUD */}
-            <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700 flex items-center justify-center text-2xl shadow-inner">
+                <div className="w-12 h-12 rounded-2xl bg-accent border border-border flex items-center justify-center text-2xl shadow-inner">
                   {currentChannelInfo.icon}
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                     <span>{currentChannelInfo.name}</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                       #{currentChannelInfo.id}
                     </span>
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{currentChannelInfo.description}</p>
+                  <p className="text-xs text-muted-foreground">{currentChannelInfo.description}</p>
                 </div>
               </div>
 
               {/* Filters and Search Bar */}
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute right-3 top-2.5 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute right-3 top-2.5 text-muted-foreground" />
                   <Input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="بحث في الرسائل..."
-                    className="h-8 pr-8 pl-3 text-xs w-36 sm:w-44 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                    className="h-8 pr-8 pl-3 text-xs w-36 sm:w-44 rounded-xl bg-muted border-border text-foreground placeholder:text-muted-foreground"
                   />
                   {searchQuery && (
-                    <button onClick={() => setSearchQuery('')} className="absolute left-2.5 top-2 text-slate-400 hover:text-slate-600">
+                    <button onClick={() => setSearchQuery('')} className="absolute left-2.5 top-2 text-muted-foreground hover:text-foreground">
                       <X className="w-3 h-3" />
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                <div className="flex items-center gap-1 bg-muted p-1 rounded-xl text-xs">
                   <button
                     onClick={() => setFilterType('all')}
                     className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                      filterType === 'all' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-cyan-300 shadow-xs' : 'text-slate-500'
+                      filterType === 'all' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     الكل
@@ -582,7 +570,7 @@ export const StudentCommunityForum: React.FC = () => {
                   <button
                     onClick={() => setFilterType('mentions')}
                     className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                      filterType === 'mentions' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-cyan-300 shadow-xs' : 'text-slate-500'
+                      filterType === 'mentions' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     @ المحاكيات
@@ -590,7 +578,7 @@ export const StudentCommunityForum: React.FC = () => {
                   <button
                     onClick={() => setFilterType('images')}
                     className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                      filterType === 'images' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-cyan-300 shadow-xs' : 'text-slate-500'
+                      filterType === 'images' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     صور
@@ -598,7 +586,7 @@ export const StudentCommunityForum: React.FC = () => {
                   <button
                     onClick={() => setFilterType('pinned')}
                     className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                      filterType === 'pinned' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-cyan-300 shadow-xs' : 'text-slate-500'
+                      filterType === 'pinned' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     المثبتة
@@ -608,14 +596,14 @@ export const StudentCommunityForum: React.FC = () => {
             </div>
 
             {/* Message Composer Card */}
-            <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-blue-500/20 dark:border-blue-500/20 shadow-lg space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+            <div className="p-4 sm:p-5 rounded-3xl bg-card border-2 border-primary/20 shadow-sm space-y-3">
+              <div className="flex items-center justify-between text-xs text-muted-foreground border-b border-border pb-2">
+                <span className="font-bold text-foreground flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
                   <span>انشر فكرة أو سؤالاً لزملائك في قناة ({currentChannelInfo.name})</span>
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  كتابة باسم: <strong className="text-slate-700 dark:text-slate-200">{studentName}</strong>
+                <span className="text-[11px] text-muted-foreground">
+                  كتابة باسم: <strong className="text-foreground">{studentName}</strong>
                 </span>
               </div>
 
@@ -624,24 +612,24 @@ export const StudentCommunityForum: React.FC = () => {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="اكتب رسالتك، استفسارك، أو شرحك هنا... (يمكنك إرفاق صورة أو اختيار أي محاكاة للشرح عنها)"
-                className="w-full min-h-[90px] rounded-2xl bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-xs sm:text-sm p-3 focus:ring-2 focus:ring-blue-500 leading-relaxed resize-none"
+                className="w-full min-h-[90px] rounded-2xl bg-muted border-border text-foreground placeholder:text-muted-foreground text-xs sm:text-sm p-3 focus:ring-2 focus:ring-primary leading-relaxed resize-none"
               />
 
               {/* Active Selected Mention Preview Badge */}
               {selectedMention && (
-                <div className="p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between text-xs">
+                <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <span className="text-base">{selectedMention.icon}</span>
                     <div>
-                      <span className="text-[10px] text-blue-600 dark:text-cyan-400 font-bold block">
+                      <span className="text-[10px] text-primary font-bold block">
                         محاكاة / قسم مدمج في الرسالة:
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-white">{selectedMention.title}</span>
+                      <span className="font-bold text-foreground">{selectedMention.title}</span>
                     </div>
                   </div>
                   <button
                     onClick={() => setSelectedMention(null)}
-                    className="p-1 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900 text-slate-500 hover:text-rose-600 transition-colors"
+                    className="p-1 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                     title="إلغاء الإشارة"
                   >
                     <X className="w-4 h-4" />
@@ -651,7 +639,7 @@ export const StudentCommunityForum: React.FC = () => {
 
               {/* Selected Image Preview Box */}
               {selectedImage && (
-                <div className="relative inline-block rounded-2xl overflow-hidden border-2 border-blue-400 shadow-md">
+                <div className="relative inline-block rounded-2xl overflow-hidden border-2 border-primary shadow-sm">
                   <img
                     src={selectedImage}
                     alt="معاينة الصورة المرفقة"
@@ -659,12 +647,12 @@ export const StudentCommunityForum: React.FC = () => {
                   />
                   <button
                     onClick={() => setSelectedImage(null)}
-                    className="absolute top-1.5 left-1.5 p-1 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white shadow-md transition-colors"
+                    className="absolute top-1.5 left-1.5 p-1 rounded-full bg-background/80 hover:bg-destructive text-foreground hover:text-destructive-foreground shadow-sm transition-colors"
                     title="حذف الصورة"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
-                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9px] font-mono">
+                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-background/80 text-foreground text-[9px] font-mono">
                     صورة مرفقة
                   </span>
                 </div>
@@ -686,9 +674,9 @@ export const StudentCommunityForum: React.FC = () => {
                     onClick={() => fileInputRef.current?.click()}
                     variant="outline"
                     size="sm"
-                    className="rounded-xl text-xs gap-1.5 text-slate-700 dark:text-slate-300 hover:border-blue-500"
+                    className="rounded-xl text-xs gap-1.5 border-border text-foreground hover:border-primary/40 hover:bg-muted"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-blue-500" />
+                    <ImageIcon className="w-3.5 h-3.5 text-primary" />
                     <span>إرفاق صورة 📷</span>
                   </Button>
 
@@ -700,11 +688,11 @@ export const StudentCommunityForum: React.FC = () => {
                     size="sm"
                     className={`rounded-xl text-xs gap-1.5 border ${
                       selectedMention 
-                        ? 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950 dark:text-cyan-300 font-bold' 
-                        : 'text-slate-700 dark:text-slate-300 hover:border-blue-500'
+                        ? 'bg-primary/10 border-primary text-primary font-bold' 
+                        : 'border-border text-foreground hover:border-primary/40 hover:bg-muted'
                     }`}
                   >
-                    <AtSign className="w-3.5 h-3.5 text-cyan-500" />
+                    <AtSign className="w-3.5 h-3.5 text-primary" />
                     <span>@ إشارة لمحاكاة / قسم</span>
                   </Button>
 
@@ -713,7 +701,7 @@ export const StudentCommunityForum: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handlePickPresetImage('https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80')}
-                      className="px-2 py-1 rounded-lg text-[10px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+                      className="px-2 py-1 rounded-lg text-[10px] bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
                       title="مخطط فيزياء توضيحي"
                     >
                       + مخطط مسألة
@@ -721,7 +709,7 @@ export const StudentCommunityForum: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handlePickPresetImage('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80')}
-                      className="px-2 py-1 rounded-lg text-[10px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+                      className="px-2 py-1 rounded-lg text-[10px] bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
                       title="دارة إلكترونية وروبوت"
                     >
                       + دارة أردوينو
@@ -733,7 +721,7 @@ export const StudentCommunityForum: React.FC = () => {
                 <Button
                   onClick={handleSendMessage}
                   disabled={isSubmitting || (!inputText.trim() && !selectedImage && !selectedMention)}
-                  className="rounded-2xl text-xs font-bold gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-500/25 px-6 h-10"
+                  className="rounded-2xl text-xs font-bold gap-2 bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-white shadow-sm px-6 h-10"
                 >
                   <Send className="w-4 h-4 ml-1" />
                   <span>نشر المشاركة 🚀</span>
@@ -744,14 +732,14 @@ export const StudentCommunityForum: React.FC = () => {
             {/* Messages Feed */}
             <div className="space-y-4">
               {filteredMessages.length === 0 ? (
-                <div className="p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
-                  <div className="w-16 h-16 mx-auto rounded-3xl bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-cyan-400 flex items-center justify-center text-2xl">
+                <div className="p-12 rounded-3xl bg-card border border-border text-center space-y-3">
+                  <div className="w-16 h-16 mx-auto rounded-3xl bg-primary/10 text-primary flex items-center justify-center text-2xl">
                     💬
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-foreground">
                     لا توجد مشاركات في هذا القسم أو الفلتر حتى الآن
                   </h3>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                     كن أول من يفتتح النقاش العلمي في هذه القناة! اكتب سؤالك أو أشر لمحاكاة تريد التحدث عنها.
                   </p>
                 </div>
@@ -768,7 +756,7 @@ export const StudentCommunityForum: React.FC = () => {
             </div>
 
             <div ref={messagesEndRef} />
-          </main>
+          </div>
         </div>
       </div>
 
@@ -782,21 +770,21 @@ export const StudentCommunityForum: React.FC = () => {
       {/* Student Profile Customizer Modal */}
       <AnimatePresence>
         {isProfileModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" dir="rtl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" dir="rtl">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4"
+              className="w-full max-w-md bg-card rounded-3xl border border-border shadow-2xl p-6 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm">
-                  <UserCheck className="w-4 h-4 text-blue-500" />
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div className="flex items-center gap-2 text-foreground font-bold text-sm">
+                  <UserCheck className="w-4 h-4 text-primary" />
                   <span>تعديل بطاقة الطالب في المنتدى</span>
                 </div>
                 <button
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"
+                  className="p-1 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -804,50 +792,50 @@ export const StudentCommunityForum: React.FC = () => {
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">اسم الطالب / الاسم المستعار:</label>
+                  <label className="text-xs font-bold text-foreground">اسم الطالب / الاسم المستعار:</label>
                   <Input
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
                     placeholder="مثال: يزن العبداللات"
-                    className="text-xs h-10 rounded-xl bg-slate-50 dark:bg-slate-800"
+                    className="text-xs h-10 rounded-xl bg-muted border-border text-foreground"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">الصف / الفرع الأكاديمي:</label>
+                  <label className="text-xs font-bold text-foreground">الصف / الفرع الأكاديمي:</label>
                   <Input
                     value={studentGrade}
                     onChange={(e) => setStudentGrade(e.target.value)}
                     placeholder="مثال: توجيهي علمي 2008 / بيرسون BTEC هندسة"
-                    className="text-xs h-10 rounded-xl bg-slate-50 dark:bg-slate-800"
+                    className="text-xs h-10 rounded-xl bg-muted border-border text-foreground"
                   />
                 </div>
 
-                <div className="p-3 rounded-2xl bg-blue-50 dark:bg-slate-800/70 border border-blue-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                  <span className="font-bold text-blue-700 dark:text-cyan-300 block">معاينة بطاقتك:</span>
+                <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 text-xs text-muted-foreground space-y-1">
+                  <span className="font-bold text-primary block">معاينة بطاقتك:</span>
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+                    <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
                       {studentName[0] || 'ط'}
                     </div>
-                    <span className="font-bold text-slate-900 dark:text-white">{studentName}</span>
-                    <span className="text-[10px] text-slate-400">({studentGrade})</span>
+                    <span className="font-bold text-foreground">{studentName}</span>
+                    <span className="text-[10px] text-muted-foreground">({studentGrade})</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="rounded-xl text-xs"
+                  className="rounded-xl text-xs border-border text-foreground hover:bg-muted"
                 >
                   إلغاء
                 </Button>
                 <Button
                   size="sm"
                   onClick={handleSaveProfile}
-                  className="rounded-xl text-xs bg-blue-600 hover:bg-blue-500 text-white font-bold"
+                  className="rounded-xl text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                 >
                   حفظ البطاقة
                 </Button>
@@ -856,7 +844,7 @@ export const StudentCommunityForum: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </PageShell>
   );
 };
 
