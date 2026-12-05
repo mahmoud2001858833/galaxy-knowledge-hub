@@ -16,7 +16,8 @@ import {
 } from './api';
 
 /**
- * /labs — every lab on the platform, organised the way a student looks for it:
+ * /labs — opens on the platform's 3D simulations split by grade (7–9, 10, 11, 12, advanced), only the
+ * grades that have any. ?kind=all adds the 2D/HTML labs. ?grade=N is the textbook view:
  * grade → subject → unit (from the experiments printed in their own textbook) → experiments.
  * A simulation that matches a book experiment carries «من كتابك ص N»; the rest are «إثرائية».
  * Data: lab_experiments (registry), curriculum_experiments (from the books), confirmed links.
@@ -28,6 +29,21 @@ const SUBJECT_ICON: Record<LabSubject, LucideIcon> = {
 };
 const BASE_GRADES = [9, 10, 11, 12];
 type Filter = '3d' | 'light' | 'offline';
+
+/** 3D by kind, or a lab whose title says 3D (a few were registered as 2D). */
+const is3D = (l: LabExperiment) => l.kind === '3d' || /3d/i.test(l.title);
+const clean = (t: string) => t.replace(/\s*3D\s*$/i, '');
+
+type GroupKey = 'lower' | '10' | '11' | '12' | 'advanced';
+const GRADE_GROUPS: { key: GroupKey; label: string; book?: number; match: (g: number[]) => boolean }[] = [
+  { key: 'lower', label: 'الصفوف 7–9', book: 9, match: (g) => g.some((x) => x <= 9) },
+  { key: '10', label: 'الصف العاشر', book: 10, match: (g) => g.includes(10) },
+  { key: '11', label: 'الصف الحادي عشر', book: 11, match: (g) => g.includes(11) },
+  { key: '12', label: 'الصف الثاني عشر', book: 12, match: (g) => g.includes(12) },
+  { key: 'advanced', label: 'إثرائية متقدمة', match: (g) => g.length === 0 },
+];
+const bySubject = (a: LabExperiment, b: LabExperiment) =>
+  SUBJECT_ORDER.indexOf(a.subject) - SUBJECT_ORDER.indexOf(b.subject) || a.sort_order - b.sort_order;
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
@@ -79,7 +95,7 @@ const Tag: React.FC<{ children: React.ReactNode; tone?: 'book' | 'muted' }> = ({
 );
 
 /** One simulation as a light card (link only; the simulation loads when opened). */
-const LabCard: React.FC<{ lab: LabExperiment; bookTag?: string | null; compact?: boolean }> = ({ lab, bookTag, compact }) => {
+const LabCard: React.FC<{ lab: LabExperiment; bookTag?: string | null; compact?: boolean; showSubject?: boolean }> = ({ lab, bookTag, compact, showSubject }) => {
   const Icon = lab.kind === '3d' ? Box : lab.kind === 'practical' ? Wrench : SUBJECT_ICON[lab.subject];
   const body = (
     <>
@@ -88,13 +104,14 @@ const LabCard: React.FC<{ lab: LabExperiment; bookTag?: string | null; compact?:
           <Icon className="h-5 w-5" aria-hidden />
         </div>
         <div className="min-w-0">
-          <h4 className="font-bold text-card-foreground leading-snug">{lab.title}</h4>
+          <h4 className="font-bold text-card-foreground leading-snug">{clean(lab.title)}</h4>
           {!compact && lab.description && <p className="mt-1 text-sm text-muted-foreground leading-relaxed line-clamp-2">{lab.description}</p>}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {bookTag ? <Tag tone="book"><BookOpen className="h-3 w-3" aria-hidden />{bookTag}</Tag> : <Tag>إثرائية</Tag>}
-        <Tag>{KIND_LABEL[lab.kind]}</Tag>
+        {bookTag ? <Tag tone="book"><BookOpen className="h-3 w-3" aria-hidden />{bookTag}</Tag> : !showSubject && <Tag>إثرائية</Tag>}
+        {showSubject && <Tag>{SUBJECT_LABEL[lab.subject]}</Tag>}
+        <Tag>{is3D(lab) ? KIND_LABEL['3d'] : KIND_LABEL[lab.kind]}</Tag>
         {lab.perf_weight <= 1 && <Tag><Zap className="h-3 w-3" aria-hidden />خفيفة</Tag>}
         {lab.offline && <Tag><WifiOff className="h-3 w-3" aria-hidden />بدون نت</Tag>}
         {lab.duration_min && <Tag>{lab.duration_min} دقيقة</Tag>}
@@ -144,6 +161,8 @@ const LabsPage: React.FC = () => {
   const grade = gradeParam === 'all' ? 'all' : gradeParam ? Number(gradeParam) : null;
   const subject = (params.get('subject') as LabSubject | null) ?? null;
   const q = params.get('q') ?? '';
+  const group = (params.get('g') as GroupKey | null) ?? null;
+  const allKinds = params.get('kind') === 'all';
   const filters = useMemo(() => new Set((params.get('f') ?? '').split(',').filter(Boolean) as Filter[]), [params]);
 
   const set = (patch: Record<string, string | null>) => {
@@ -162,7 +181,6 @@ const LabsPage: React.FC = () => {
   useEffect(() => {
     if (typeof grade === 'number') localStorage.setItem('labs:grade', String(grade));
   }, [grade]);
-  const remembered = Number(localStorage.getItem('labs:grade')) || null;
 
   const labById = useMemo(() => new Map(labs.map((l) => [l.id, l])), [labs]);
   // lab id → the book experiments it is confirmed for (for «من كتاب الصف … ص …» outside the unit view)
@@ -224,6 +242,13 @@ const LabsPage: React.FC = () => {
     return SUBJECT_ORDER.map((s) => ({ s, labs: labs.filter((l) => l.subject === s && passes(l, filters)) })).filter((g) => g.labs.length);
   }, [grade, labs, filters]);
 
+  // ── default: the simulations (3D unless ?kind=all) by grade group, only groups that have any ──
+  const simsView = useMemo(() => {
+    const pool = labs.filter((l) => (allKinds || is3D(l)) && passes(l, filters));
+    return GRADE_GROUPS.map((g) => ({ ...g, labs: pool.filter((l) => g.match(l.grades)).sort(bySubject) })).filter((g) => g.labs.length);
+  }, [labs, allKinds, filters]);
+  const shownGroups = group ? simsView.filter((g) => g.key === group) : simsView;
+
   const section = CORE_SECTIONS.find((s) => s.id === 'labs');
   const otherTools = section?.pages ?? [];
   const anyOffline = labs.some((l) => l.offline);
@@ -233,7 +258,7 @@ const LabsPage: React.FC = () => {
       <SEO title="المختبرات والمحاكاة حسب الصف | ذروة العلم" description="تجارب كتابك المدرسي ومحاكاتها التفاعلية، مرتبة حسب الصف والمادة والوحدة." />
       <PageHeader
         title="المختبرات والمحاكاة"
-        description="اختر صفك ومادتك، وشوف تجارب كتابك وحدةً وحدة مع المحاكاة اللي بتساعدك تنفذها."
+        description="تجارب المنصة ثلاثية الأبعاد مقسّمة حسب الصف. افتح أي تجربة وجرّبها بنفسك."
         icon={Atom}
         crumbs={[{ label: 'الرئيسية', to: '/' }, { label: 'المختبرات والمحاكاة' }]}
       />
@@ -256,19 +281,31 @@ const LabsPage: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Chip active={filters.has('3d')} onClick={() => toggleFilter('3d')} icon={Box}>ثلاثية الأبعاد</Chip>
+          {grade !== null && <Chip active={filters.has('3d')} onClick={() => toggleFilter('3d')} icon={Box}>ثلاثية الأبعاد</Chip>}
           <Chip active={filters.has('light')} onClick={() => toggleFilter('light')} icon={Zap}>خفيفة</Chip>
           {anyOffline && <Chip active={filters.has('offline')} onClick={() => toggleFilter('offline')} icon={WifiOff}>بدون نت</Chip>}
         </div>
       </div>
 
-      {/* grade picker */}
-      <nav aria-label="الصف" className="mb-6 flex flex-wrap gap-2">
-        {grades.map((g) => (
-          <Chip key={g} active={grade === g} onClick={() => set({ grade: String(g), subject: null })}>{gradeLabel(g)}</Chip>
-        ))}
-        <Chip active={grade === 'all'} onClick={() => set({ grade: 'all', subject: null })} icon={Sparkles}>كل التجارب</Chip>
-      </nav>
+      {/* grade picker: simulation groups by default; the textbook grades inside the book view */}
+      {grade === null ? (
+        <nav aria-label="الصف" className="mb-6 flex flex-wrap items-center gap-2">
+          <Chip active={!group} onClick={() => set({ g: null })} icon={Sparkles}>كل الصفوف</Chip>
+          {simsView.map((g) => (
+            <Chip key={g.key} active={group === g.key} onClick={() => set({ g: g.key })}>{g.label} ({g.labs.length})</Chip>
+          ))}
+          <span className="mx-1 h-6 w-px bg-border" aria-hidden />
+          <Chip active={!allKinds} onClick={() => set({ kind: null })} icon={Box}>ثلاثية الأبعاد</Chip>
+          <Chip active={allKinds} onClick={() => set({ kind: 'all' })}>كل المحاكاة</Chip>
+        </nav>
+      ) : (
+        <nav aria-label="الصف" className="mb-6 flex flex-wrap gap-2">
+          <Chip onClick={() => set({ grade: null, subject: null })} icon={Box}>المحاكاة حسب الصف</Chip>
+          {grades.map((g) => (
+            <Chip key={g} active={grade === g} onClick={() => set({ grade: String(g), subject: null })}>تجارب كتاب {gradeLabel(g)}</Chip>
+          ))}
+        </nav>
+      )}
 
       {loading ? (
         <div className={grid}>{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>
@@ -304,30 +341,24 @@ const LabsPage: React.FC = () => {
           )}
         </PageSection>
       ) : grade === null ? (
-        <PageSection title="اختر صفك">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {grades.map((g) => {
-              const n = cxs.filter((c) => c.grade === g).length;
-              const sims = labs.filter((l) => l.grades.includes(g)).length;
-              return (
+        <>
+          {shownGroups.length === 0 && <p className="text-sm text-muted-foreground">ما في تجارب تطابق الفلاتر المختارة.</p>}
+          {shownGroups.map((g) => (
+            <PageSection key={g.key} title={`${g.label} · ${g.labs.length} ${g.labs.length > 10 || g.labs.length < 3 ? 'تجربة' : 'تجارب'}`}>
+              <div className={grid}>{g.labs.map((l) => <LabCard key={l.id} lab={l} bookTag={g.book ? bookTagFor(l, g.book) : null} showSubject />)}</div>
+              {g.book && cxs.some((c) => c.grade === g.book) && (
                 <button
-                  key={g}
                   type="button"
-                  onClick={() => set({ grade: String(g), subject: null })}
-                  className={cn(
-                    'rounded-3xl border bg-card p-5 text-right shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md',
-                    remembered === g ? 'border-primary' : 'border-border',
-                  )}
+                  onClick={() => set({ grade: String(g.book), subject: null, g: null })}
+                  className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                 >
-                  <span className="block text-lg font-black">{gradeLabel(g)}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {n > 0 ? `${n} تجربة من الكتاب · ` : ''}{sims} محاكاة
-                  </span>
+                  <BookOpen className="h-4 w-4" aria-hidden />
+                  تجارب كتاب {gradeLabel(g.book)} حسب الوحدة ←
                 </button>
-              );
-            })}
-          </div>
-        </PageSection>
+              )}
+            </PageSection>
+          ))}
+        </>
       ) : grade === 'all' && allView ? (
         <>
           {allView.map(({ s, labs: list }) => (
