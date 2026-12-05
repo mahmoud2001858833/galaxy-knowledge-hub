@@ -34,6 +34,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { 
   apiGateway, 
   ApiKeyRecord, 
@@ -376,91 +377,83 @@ echo $response;
   const avgLatency = logs.length > 0 ? Math.round(logs.reduce((acc, l) => acc + l.latencyMs, 0) / logs.length) : 18;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-8 font-sans" dir="rtl">
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Top Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-2xl bg-blue-600/10 text-blue-600 dark:bg-cyan-500/10 dark:text-cyan-400">
-                <Terminal className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                واجهة المطورين وإدارة المفاتيح (Developer API Hub)
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              محرك الـ REST API الرسمي لمنظومة ذروة العلم: توليد الأسئلة، التصحيح الذكي، بنوك الأسئلة، ومخططات SVG العلمية
-            </p>
-          </div>
-
+    <PageShell className="space-y-8">
+      <PageHeader
+        title="واجهة المطورين وإدارة المفاتيح (Developer API Hub)"
+        description="محرك الـ REST API الرسمي لمنظومة ذروة العلم: توليد الأسئلة، التصحيح الذكي، بنوك الأسئلة، ومخططات SVG العلمية"
+        icon={Terminal}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'واجهة المطورين وإدارة المفاتيح' },
+        ]}
+        actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               variant="outline"
               size="sm"
               onClick={handleDownloadOpenApi}
-              className="rounded-xl border-slate-200 dark:border-slate-700 text-xs font-semibold gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-xl border-border text-xs font-semibold gap-1.5 text-foreground hover:bg-muted"
             >
-              <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
               <span>تصدير OpenAPI 3.0</span>
             </Button>
 
             <Button
               onClick={() => setIsCreateModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white dark:bg-cyan-600 dark:hover:bg-cyan-500 rounded-xl text-xs font-bold gap-1.5 shadow-sm"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold gap-1.5 shadow-sm"
             >
               <Key className="w-4 h-4" />
               <span>إنشاء مفتاح API جديد</span>
             </Button>
           </div>
-        </div>
+        }
+      />
 
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm">
+          <Card className="rounded-2xl border-border bg-card shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">المفاتيح الفعالة</p>
-                <p className="text-2xl font-black text-slate-900 dark:text-white">{activeKeysCount}</p>
+                <p className="text-xs font-bold text-muted-foreground">المفاتيح الفعالة</p>
+                <p className="text-2xl font-black text-foreground">{activeKeysCount}</p>
               </div>
-              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+              <div className="p-3 rounded-xl bg-primary/10 text-primary">
                 <Key className="w-5 h-5" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm">
+          <Card className="rounded-2xl border-border bg-card shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الطلبات (Calls)</p>
-                <p className="text-2xl font-black text-slate-900 dark:text-white">{totalCalls.toLocaleString()}</p>
+                <p className="text-xs font-bold text-muted-foreground">إجمالي الطلبات (Calls)</p>
+                <p className="text-2xl font-black text-foreground">{totalCalls.toLocaleString()}</p>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+              <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                 <Activity className="w-5 h-5" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm">
+          <Card className="rounded-2xl border-border bg-card shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">متوسط زمن الاستجابة</p>
-                <p className="text-2xl font-black text-slate-900 dark:text-white">{avgLatency} ms</p>
+                <p className="text-xs font-bold text-muted-foreground">متوسط زمن الاستجابة</p>
+                <p className="text-2xl font-black text-foreground">{avgLatency} ms</p>
               </div>
-              <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400">
+              <div className="p-3 rounded-xl bg-primary/10 text-primary">
                 <Zap className="w-5 h-5" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm">
+          <Card className="rounded-2xl border-border bg-card shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">معدل النجاح (SLA)</p>
-                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">99.8%</p>
+                <p className="text-xs font-bold text-muted-foreground">معدل النجاح (SLA)</p>
+                <p className="text-2xl font-black text-emerald-700 dark:text-emerald-300">99.8%</p>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+              <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="w-5 h-5" />
               </div>
             </CardContent>
@@ -469,10 +462,10 @@ echo $response;
 
         {/* Main Tabbed Interface */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
-          <TabsList className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap h-auto gap-1">
+          <TabsList className="bg-card p-1.5 rounded-2xl border border-border flex flex-wrap h-auto gap-1">
             <TabsTrigger 
               value="keys" 
-              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-slate-900 data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-slate-900 gap-1.5"
+              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5"
             >
               <Key className="w-4 h-4" />
               <span>إدارة المفاتيح ({keys.length})</span>
@@ -480,44 +473,44 @@ echo $response;
 
             <TabsTrigger 
               value="playground" 
-              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-slate-900 data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-slate-900 gap-1.5"
+              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5"
             >
-              <Play className="w-4 h-4 text-emerald-500" />
+              <Play className="w-4 h-4" />
               <span>المختبر التفاعلي (API Playground)</span>
             </TabsTrigger>
 
             <TabsTrigger 
               value="snippets" 
-              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-slate-900 data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-slate-900 gap-1.5"
+              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5"
             >
-              <Code2 className="w-4 h-4 text-blue-500" />
+              <Code2 className="w-4 h-4" />
               <span>أمثلة الكود (Code Generator)</span>
             </TabsTrigger>
 
             <TabsTrigger 
               value="logs" 
-              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-slate-900 data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-slate-900 gap-1.5"
+              className="rounded-xl font-bold text-xs px-4 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5"
             >
-              <Clock className="w-4 h-4 text-amber-500" />
+              <Clock className="w-4 h-4" />
               <span>سجل الطلبات الحية ({logs.length})</span>
             </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: KEYS MANAGEMENT */}
           <TabsContent value="keys" className="space-y-4">
-            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-              <CardHeader className="border-b border-slate-100 dark:border-slate-800/80 pb-4">
+            <Card className="rounded-3xl border-border bg-card shadow-sm overflow-hidden">
+              <CardHeader className="border-b border-border pb-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <CardTitle className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <Key className="w-5 h-5 text-blue-600 dark:text-cyan-400" />
+                    <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                      <Key className="w-5 h-5 text-primary" />
                       مفاتيح الـ API المشفرة والمعتمدة
                     </CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <CardDescription className="text-xs text-muted-foreground mt-1">
                       يتم تخزين المفاتيح بتجزئة SHA-256 أحادية الاتجاه لضمان أعلى حماية وأمان لحسابك
                     </CardDescription>
                   </div>
-                  <Badge variant="outline" className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 border-emerald-500/30 w-fit">
+                  <Badge variant="outline" className="text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 w-fit">
                     تنسيق: ak_live_...
                   </Badge>
                 </div>
@@ -526,7 +519,7 @@ echo $response;
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
+                    <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
                       <tr>
                         <th className="p-4">اسم المفتاح</th>
                         <th className="p-4">بادئة المفتاح (Key Prefix)</th>
@@ -538,23 +531,23 @@ echo $response;
                         <th className="p-4 text-center">الإجراءات</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <tbody className="divide-y divide-border font-medium">
                       {keys.map((k) => {
                         const isExpired = k.expiresAt && new Date(k.expiresAt).getTime() < Date.now();
                         return (
-                          <tr key={k.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                            <td className="p-4 font-bold text-slate-900 dark:text-white">
+                          <tr key={k.id} className="hover:bg-muted/40 transition-colors">
+                            <td className="p-4 font-bold text-foreground">
                               {k.name}
                             </td>
                             <td className="p-4">
-                              <div className="flex items-center gap-2 font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg w-fit text-slate-700 dark:text-slate-300">
+                              <div className="flex items-center gap-2 font-mono text-[11px] bg-muted px-2 py-1 rounded-lg w-fit text-foreground">
                                 <span>{k.prefix}</span>
                                 <button
                                   onClick={() => {
                                     navigator.clipboard.writeText(k.id === 'key_master_zarwat' ? MASTER_DEFAULT_KEY : k.prefix);
                                     toast({ title: "تم نسخ المعرّف للحافظة" });
                                   }}
-                                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                                  className="text-muted-foreground hover:text-foreground"
                                   title="نسخ"
                                 >
                                   <Copy className="w-3 h-3" />
@@ -564,32 +557,32 @@ echo $response;
                             <td className="p-4">
                               <div className="flex flex-wrap gap-1 max-w-[200px]">
                                 {k.scopes.map(s => (
-                                  <span key={s} className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-cyan-300 border border-blue-200/50 dark:border-blue-900/50">
+                                  <span key={s} className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-primary/10 text-primary border border-primary/20">
                                     {s}
                                   </span>
                                 ))}
                               </div>
                             </td>
-                            <td className="p-4 font-mono text-slate-600 dark:text-slate-300">
+                            <td className="p-4 font-mono text-muted-foreground">
                               {k.rateLimitPerMinute} / دقيقة
                             </td>
-                            <td className="p-4 text-slate-500 dark:text-slate-400 text-[11px]">
+                            <td className="p-4 text-muted-foreground text-[11px]">
                               {k.expiresAt ? new Date(k.expiresAt).toLocaleDateString('ar-EG') : 'دائم (Permanent)'}
                             </td>
-                            <td className="p-4 font-mono text-slate-700 dark:text-slate-200 font-bold">
+                            <td className="p-4 font-mono text-foreground font-bold">
                               {k.totalUsage} طلب
                             </td>
                             <td className="p-4">
                               {k.revoked ? (
-                                <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/50 dark:text-rose-400">
+                                <Badge variant="outline" className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30">
                                   مجمّد (Revoked)
                                 </Badge>
                               ) : isExpired ? (
-                                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/50 dark:text-amber-400">
+                                <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
                                   منتهي الصلاحية
                                 </Badge>
                               ) : (
-                                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-400">
+                                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                                   فعال (Active)
                                 </Badge>
                               )}
@@ -603,7 +596,7 @@ echo $response;
                                     setPlaygroundKey(k.id === 'key_master_zarwat' ? MASTER_DEFAULT_KEY : k.prefix);
                                     setActiveTab('playground');
                                   }}
-                                  className="h-8 w-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600"
+                                  className="h-8 w-8 rounded-lg hover:bg-muted text-primary"
                                   title="تجربة في المختبر"
                                 >
                                   <Play className="w-3.5 h-3.5" />
@@ -614,7 +607,7 @@ echo $response;
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => handleRestoreKey(k.id)}
-                                    className="h-8 w-8 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                                    className="h-8 w-8 rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
                                     title="إلغاء التجميد"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -624,7 +617,7 @@ echo $response;
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => handleRevokeKey(k.id)}
-                                    className="h-8 w-8 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50"
+                                    className="h-8 w-8 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"
                                     title="تجميد المفتاح"
                                   >
                                     <Ban className="w-3.5 h-3.5" />
@@ -636,7 +629,7 @@ echo $response;
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => handleDeleteKey(k.id)}
-                                    className="h-8 w-8 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                                    className="h-8 w-8 rounded-lg text-red-700 dark:text-red-300 hover:bg-red-500/10"
                                     title="حذف المفتاح نهائياً"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -660,14 +653,14 @@ echo $response;
               
               {/* Request Configurator */}
               <div className="lg:col-span-6 space-y-4">
-                <Card className="rounded-3xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                  <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <CardTitle className="text-base font-bold flex items-center justify-between">
+                <Card className="rounded-3xl border-border bg-card shadow-sm">
+                  <CardHeader className="border-b border-border pb-3">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center justify-between">
                       <span className="flex items-center gap-2">
-                        <Terminal className="w-4 h-4 text-emerald-500" />
+                        <Terminal className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                         تجهيز وإرسال الطلب (Request Configurator)
                       </span>
-                      <Badge className={endpointMethod === 'GET' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}>
+                      <Badge className={endpointMethod === 'GET' ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground'}>
                         {endpointMethod}
                       </Badge>
                     </CardTitle>
@@ -676,11 +669,11 @@ echo $response;
                   <CardContent className="p-5 space-y-4">
                     {/* Endpoint Selector */}
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">نقطة النهاية (Endpoint)</Label>
+                      <Label className="text-xs font-bold text-foreground">نقطة النهاية (Endpoint)</Label>
                       <select
                         value={selectedEndpoint}
                         onChange={(e) => setSelectedEndpoint(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full bg-muted border border-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                       >
                         <option value="/api/v1/auth/verify">GET /api/v1/auth/verify (فحص صلاحية المفتاح)</option>
                         <option value="/api/v1/ai/generate-questions">POST /api/v1/ai/generate-questions (توليد الأسئلة والاختبارات)</option>
@@ -698,14 +691,14 @@ echo $response;
                     {/* API Key Selector */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">المفتاح المستخدم (Authorization Header)</Label>
-                        <span className="text-[10px] text-slate-400 font-mono">Bearer &lt;token&gt;</span>
+                        <Label className="text-xs font-bold text-foreground">المفتاح المستخدم (Authorization Header)</Label>
+                        <span className="text-[10px] text-muted-foreground font-mono">Bearer &lt;token&gt;</span>
                       </div>
                       <Input
                         value={playgroundKey}
                         onChange={(e) => setPlaygroundKey(e.target.value)}
                         placeholder="ak_live_..."
-                        className="font-mono text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
+                        className="font-mono text-xs rounded-xl bg-muted border-border text-foreground"
                       />
                     </div>
 
@@ -713,14 +706,14 @@ echo $response;
                     {endpointMethod === 'POST' && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">جسم الطلب (JSON Request Body)</Label>
-                          <span className="text-[10px] text-slate-400 font-mono">application/json</span>
+                          <Label className="text-xs font-bold text-foreground">جسم الطلب (JSON Request Body)</Label>
+                          <span className="text-[10px] text-muted-foreground font-mono">application/json</span>
                         </div>
                         <textarea
                           rows={10}
                           value={requestPayload}
                           onChange={(e) => setRequestPayload(e.target.value)}
-                          className="w-full font-mono text-xs bg-slate-900 text-slate-100 p-3 rounded-xl border border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full font-mono text-xs bg-zinc-950 text-zinc-100 p-3 rounded-xl border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-ring"
                           dir="ltr"
                         />
                       </div>
@@ -730,7 +723,7 @@ echo $response;
                     <Button
                       onClick={handleExecutePlayground}
                       disabled={isExecuting}
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-cyan-600 dark:hover:bg-cyan-500 rounded-xl text-xs font-bold gap-2 py-3 shadow-md"
+                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold gap-2 py-3 shadow-md"
                     >
                       {isExecuting ? (
                         <>
@@ -750,10 +743,10 @@ echo $response;
 
               {/* Response Panel */}
               <div className="lg:col-span-6 space-y-4">
-                <Card className="rounded-3xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm h-full flex flex-col">
-                  <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2">
-                      <Server className="w-4 h-4 text-purple-500" />
+                <Card className="rounded-3xl border-border bg-card shadow-sm h-full flex flex-col">
+                  <CardHeader className="border-b border-border pb-3 flex flex-row items-center justify-between">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Server className="w-4 h-4 text-primary" />
                       استجابة الخادم (Live API Response)
                     </CardTitle>
 
@@ -765,13 +758,13 @@ echo $response;
                               ? 'bg-emerald-600 text-white font-mono' 
                               : playgroundStatus === 429 
                               ? 'bg-amber-600 text-white font-mono' 
-                              : 'bg-rose-600 text-white font-mono'
+                              : 'bg-red-600 text-white font-mono'
                           }
                         >
                           {playgroundStatus} {playgroundStatus === 200 ? 'OK' : playgroundStatus === 401 ? 'Unauthorized' : playgroundStatus === 429 ? 'Rate Limited' : 'Error'}
                         </Badge>
                         {playgroundLatency !== null && (
-                          <Badge variant="outline" className="font-mono text-xs">
+                          <Badge variant="outline" className="font-mono text-xs border-border text-muted-foreground">
                             {playgroundLatency} ms
                           </Badge>
                         )}
@@ -783,7 +776,7 @@ echo $response;
                     {playgroundResponse ? (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-500">النتيجة المُسترجعة (JSON Payload):</span>
+                          <span className="text-xs font-bold text-muted-foreground">النتيجة المُسترجعة (JSON Payload):</span>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -795,20 +788,20 @@ echo $response;
                             }}
                             className="h-7 text-xs gap-1"
                           >
-                            {copiedResponse ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                            {copiedResponse ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                             <span>نسخ الاستجابة</span>
                           </Button>
                         </div>
                         <pre 
-                          className="bg-slate-950 text-emerald-400 p-4 rounded-2xl font-mono text-xs max-h-[420px] overflow-auto border border-slate-800 leading-relaxed" 
+                          className="bg-zinc-950 text-emerald-300 p-4 rounded-2xl font-mono text-xs max-h-[420px] overflow-auto border border-zinc-800 leading-relaxed" 
                           dir="ltr"
                         >
                           {JSON.stringify(playgroundResponse, null, 2)}
                         </pre>
                       </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center p-12 text-center text-slate-400 space-y-3 my-auto">
-                        <Terminal className="w-12 h-12 opacity-30 text-blue-500" />
+                      <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground space-y-3 my-auto">
+                        <Terminal className="w-12 h-12 opacity-30 text-primary" />
                         <p className="text-xs font-medium">
                           اضغط على "إرسال الطلب وتنفيذ الاستدعاء" لتجربة النتيجة الحية والتحقق من الاستجابة وزمن التنفيذ.
                         </p>
@@ -823,29 +816,29 @@ echo $response;
 
           {/* TAB 3: CODE SNIPPETS GENERATOR */}
           <TabsContent value="snippets" className="space-y-4">
-            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-              <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
+            <Card className="rounded-3xl border-border bg-card shadow-sm">
+              <CardHeader className="border-b border-border pb-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <CardTitle className="text-lg font-bold flex items-center gap-2">
-                      <Code2 className="w-5 h-5 text-blue-600 dark:text-cyan-400" />
+                    <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                      <Code2 className="w-5 h-5 text-primary" />
                       مولد الأكواد البرمجية الفورية
                     </CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <CardDescription className="text-xs text-muted-foreground mt-1">
                       أكواد جاهزة للنسخ واللصق في تطبيقاتك بـ cURL أو Python أو JavaScript أو PHP
                     </CardDescription>
                   </div>
 
                   {/* Language Selector */}
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl w-fit">
+                  <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-border w-fit">
                     {(['curl', 'python', 'javascript', 'php'] as const).map(lang => (
                       <button
                         key={lang}
                         onClick={() => setCodeLang(lang)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all ${
                           codeLang === lang 
-                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' 
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-card text-foreground shadow-sm' 
+                            : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         {lang.toUpperCase()}
@@ -857,8 +850,8 @@ echo $response;
 
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-400">
-                    Endpoint: <strong className="text-slate-800 dark:text-slate-200">{selectedEndpoint}</strong>
+                  <span className="text-xs font-mono text-muted-foreground">
+                    Endpoint: <strong className="text-foreground">{selectedEndpoint}</strong>
                   </span>
 
                   <Button
@@ -870,14 +863,14 @@ echo $response;
                       setTimeout(() => setCopiedCodeSnippet(false), 2000);
                       toast({ title: "تم نسخ الكود البرمجي بنجاح" });
                     }}
-                    className="rounded-xl text-xs gap-1.5"
+                    className="rounded-xl text-xs gap-1.5 border-border"
                   >
-                    {copiedCodeSnippet ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCodeSnippet ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>نسخ الكود</span>
                   </Button>
                 </div>
 
-                <pre className="bg-slate-950 text-cyan-300 p-4 rounded-2xl font-mono text-xs overflow-auto border border-slate-800 leading-relaxed" dir="ltr">
+                <pre className="bg-zinc-950 text-zinc-100 p-4 rounded-2xl font-mono text-xs overflow-auto border border-zinc-800 leading-relaxed" dir="ltr">
                   {getGeneratedCode()}
                 </pre>
               </CardContent>
@@ -886,15 +879,15 @@ echo $response;
 
           {/* TAB 4: LIVE REQUEST LOGS */}
           <TabsContent value="logs" className="space-y-4">
-            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-              <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
+            <Card className="rounded-3xl border-border bg-card shadow-sm overflow-hidden">
+              <CardHeader className="border-b border-border pb-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <CardTitle className="text-lg font-bold flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-amber-500" />
+                    <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                      <Clock className="w-5 h-5 text-amber-700 dark:text-amber-300" />
                       سجل الاستدعاءات الحية (Live Logs)
                     </CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <CardDescription className="text-xs text-muted-foreground mt-1">
                       سجل فوري بآخر الطلبات الواردة إلى المنظومة مع تفاصيل الأداء ورموز الحالة
                     </CardDescription>
                   </div>
@@ -908,7 +901,7 @@ echo $response;
                         refreshData();
                         toast({ title: "تم تفريغ السجل بنجاح" });
                       }}
-                      className="rounded-xl text-xs font-semibold hover:text-rose-600"
+                      className="rounded-xl text-xs font-semibold border-border hover:text-destructive"
                     >
                       <Trash2 className="w-3.5 h-3.5 ml-1.5" />
                       <span>تفريغ السجل</span>
@@ -928,13 +921,13 @@ echo $response;
 
               <CardContent className="p-0">
                 {logs.length === 0 ? (
-                  <div className="p-12 text-center text-slate-400 text-xs font-medium">
+                  <div className="p-12 text-center text-muted-foreground text-xs font-medium">
                     لا توجد طلبات مسجلة بعد. قم بتجربة استدعاء نقطة نهاية من تبويب المختبر التفاعلي!
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-right text-xs">
-                      <thead className="bg-slate-50/70 dark:bg-slate-950/50 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
+                      <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
                         <tr>
                           <th className="p-4">الوقت</th>
                           <th className="p-4">الطريقة</th>
@@ -945,18 +938,18 @@ echo $response;
                           <th className="p-4 text-center">التفاصيل</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                      <tbody className="divide-y divide-border font-medium">
                         {logs.map((log) => (
-                          <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                            <td className="p-4 text-[11px] text-slate-500 font-mono">
+                          <tr key={log.id} className="hover:bg-muted/40 transition-colors">
+                            <td className="p-4 text-[11px] text-muted-foreground font-mono">
                               {new Date(log.timestamp).toLocaleTimeString('ar-EG')}
                             </td>
                             <td className="p-4">
-                              <Badge className={log.method === 'GET' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}>
+                              <Badge className={log.method === 'GET' ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground'}>
                                 {log.method}
                               </Badge>
                             </td>
-                            <td className="p-4 font-mono font-bold text-slate-900 dark:text-white">
+                            <td className="p-4 font-mono font-bold text-foreground">
                               {log.endpoint}
                             </td>
                             <td className="p-4">
@@ -964,17 +957,17 @@ echo $response;
                                 variant="outline"
                                 className={
                                   log.statusCode < 300 
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-400' 
-                                    : 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/50 dark:text-rose-400'
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' 
+                                    : 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30'
                                 }
                               >
                                 {log.statusCode}
                               </Badge>
                             </td>
-                            <td className="p-4 font-mono text-slate-600 dark:text-slate-300">
+                            <td className="p-4 font-mono text-muted-foreground">
                               {log.latencyMs} ms
                             </td>
-                            <td className="p-4 font-mono text-[10px] text-slate-500">
+                            <td className="p-4 font-mono text-[10px] text-muted-foreground">
                               {log.keyPrefix || 'عام (Public)'}
                             </td>
                             <td className="p-4 text-center">
@@ -982,7 +975,7 @@ echo $response;
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setSelectedLog(log)}
-                                className="h-7 text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg gap-1"
+                                className="h-7 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg gap-1"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>عرض</span>
@@ -1002,35 +995,35 @@ echo $response;
 
         {/* MODAL 1: CREATE KEY */}
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-          <DialogContent className="max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white p-6" dir="rtl">
+          <DialogContent className="max-w-xl bg-card rounded-3xl border border-border text-foreground p-6" dir="rtl">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <Key className="w-5 h-5 text-blue-600" />
+              <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
+                <Key className="w-5 h-5 text-primary" />
                 توليد مفتاح API جديد مشفر
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 حدد الصلاحيات الدقيقة ومدة الصلاحية ومعدل الطلبات للمفتاح الجديد
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold">اسم أو وصف المفتاح</Label>
+                <Label className="text-xs font-bold text-foreground">اسم أو وصف المفتاح</Label>
                 <Input
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   placeholder="مثال: تطبيق الامتحانات التفاعلية للمدارس"
-                  className="rounded-xl text-xs"
+                  className="rounded-xl text-xs bg-muted border-border text-foreground"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold">مدة الصلاحية</Label>
+                  <Label className="text-xs font-bold text-foreground">مدة الصلاحية</Label>
                   <select
                     value={expirationOption}
                     onChange={(e) => setExpirationOption(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold"
+                    className="w-full bg-muted border border-border text-foreground rounded-xl px-3 py-2 text-xs font-bold"
                   >
                     <option value="permanent">دائم (Permanent)</option>
                     <option value="90d">90 يوماً</option>
@@ -1040,21 +1033,21 @@ echo $response;
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold">حد الطلبات (دقيقة)</Label>
+                  <Label className="text-xs font-bold text-foreground">حد الطلبات (دقيقة)</Label>
                   <Input
                     type="number"
                     min={10}
                     max={600}
                     value={rateLimitInput}
                     onChange={(e) => setRateLimitInput(Number(e.target.value))}
-                    className="rounded-xl text-xs font-mono"
+                    className="rounded-xl text-xs font-mono bg-muted border-border text-foreground"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold">الصلاحيات المخصصة (Granular Scopes)</Label>
+                  <Label className="text-xs font-bold text-foreground">الصلاحيات المخصصة (Granular Scopes)</Label>
                   <button
                     type="button"
                     onClick={() => {
@@ -1064,19 +1057,19 @@ echo $response;
                         setSelectedScopes(['*']);
                       }
                     }}
-                    className="text-[11px] text-blue-600 font-bold hover:underline"
+                    className="text-[11px] text-primary font-bold hover:underline"
                   >
                     {selectedScopes.includes('*') ? 'إلغاء الوصول الشامل (*)' : 'تحديد الكل (* Full Access)'}
                   </button>
                 </div>
 
-                <div className="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/50 dark:bg-slate-950/50">
+                <div className="max-h-48 overflow-y-auto space-y-1.5 border border-border rounded-2xl p-3 bg-muted/50">
                   {GRANULAR_SCOPES.map(scope => {
                     const isChecked = selectedScopes.includes('*') || selectedScopes.includes(scope.id);
                     return (
                       <label 
                         key={scope.id} 
-                        className="flex items-start gap-2.5 p-1.5 rounded-lg hover:bg-slate-100/60 dark:hover:bg-slate-800/40 cursor-pointer text-xs"
+                        className="flex items-start gap-2.5 p-1.5 rounded-lg hover:bg-muted cursor-pointer text-xs"
                       >
                         <input
                           type="checkbox"
@@ -1093,11 +1086,11 @@ echo $response;
                               }
                             }
                           }}
-                          className="mt-0.5 rounded border-slate-300"
+                          className="mt-0.5 rounded border-border"
                         />
                         <div className="flex-1">
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{scope.label}</span>
-                          <span className="block text-[10px] text-slate-500 font-mono">{scope.id}</span>
+                          <span className="font-bold text-foreground">{scope.label}</span>
+                          <span className="block text-[10px] text-muted-foreground font-mono">{scope.id}</span>
                         </div>
                       </label>
                     );
@@ -1107,10 +1100,10 @@ echo $response;
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 mt-4">
-              <Button variant="outline" onClick={() => setIsCreateModalOpen(false)} className="rounded-xl text-xs font-semibold">
+              <Button variant="outline" onClick={() => setIsCreateModalOpen(false)} className="rounded-xl text-xs font-semibold border-border">
                 إلغاء
               </Button>
-              <Button onClick={handleCreateKey} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">
+              <Button onClick={handleCreateKey} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold">
                 تأكيد وإنشاء المفتاح
               </Button>
             </DialogFooter>
@@ -1119,29 +1112,29 @@ echo $response;
 
         {/* MODAL 2: REVEAL GENERATED KEY ONCE */}
         <Dialog open={isRevealedModalOpen} onOpenChange={setIsRevealedModalOpen}>
-          <DialogContent className="max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white p-6" dir="rtl">
+          <DialogContent className="max-w-xl bg-card rounded-3xl border border-border text-foreground p-6" dir="rtl">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+              <DialogTitle className="text-lg font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="w-5 h-5" />
                 تم توليد مفتاح API بنجاح
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 احفظ هذا المفتاح فوراً في مكان آمن، فلن تتمكن من رؤيته مرة أخرى!
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
-              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                 <span>
                   <strong>تنبيه أمني بالغ:</strong> نقوم بتخزين تجزئة SHA-256 المشفرة فقط لهذا المفتاح على السيرفر. لن تتمكن من قراءة المفتاح الخام مرة أخرى بعد إغلاق هذه النافذة.
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold">المفتاح السري الخام (Raw Secret Key)</Label>
-                <div className="flex items-center gap-2 bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                  <span className="font-mono text-xs text-emerald-400 font-bold flex-1 select-all break-all" dir="ltr">
+                <Label className="text-xs font-bold text-foreground">المفتاح السري الخام (Raw Secret Key)</Label>
+                <div className="flex items-center gap-2 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
+                  <span className="font-mono text-xs text-emerald-300 font-bold flex-1 select-all break-all" dir="ltr">
                     {revealedKey}
                   </span>
                   <Button
@@ -1164,7 +1157,7 @@ echo $response;
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-slate-500">أمر cURL جاهز للتجربة السريعة</Label>
+                  <Label className="text-xs font-bold text-muted-foreground">أمر cURL جاهز للتجربة السريعة</Label>
                   <button
                     onClick={() => {
                       if (revealedKey) {
@@ -1175,13 +1168,13 @@ echo $response;
                         toast({ title: "تم نسخ أمر cURL للحافظة" });
                       }
                     }}
-                    className="text-[11px] text-blue-600 hover:underline flex items-center gap-1 font-bold"
+                    className="text-[11px] text-primary hover:underline flex items-center gap-1 font-bold"
                   >
-                    {copiedCurl ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                    {copiedCurl ? <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3 h-3" />}
                     <span>نسخ الأمر</span>
                   </button>
                 </div>
-                <pre className="bg-slate-950 text-slate-300 p-3 rounded-xl font-mono text-[11px] overflow-auto border border-slate-800" dir="ltr">
+                <pre className="bg-zinc-950 text-zinc-100 p-3 rounded-xl font-mono text-[11px] overflow-auto border border-zinc-800" dir="ltr">
                   curl -H "Authorization: Bearer {revealedKey}" "https://zarwat.jo/api/v1/auth/verify"
                 </pre>
               </div>
@@ -1190,7 +1183,7 @@ echo $response;
             <DialogFooter className="mt-4">
               <Button
                 onClick={() => setIsRevealedModalOpen(false)}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:text-slate-900 rounded-xl text-xs font-bold"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold"
               >
                 لقد نسخت وحفظت المفتاح بأمان، متابعة
               </Button>
@@ -1200,13 +1193,13 @@ echo $response;
 
         {/* MODAL 3: VIEW LOG DETAILS */}
         <Dialog open={!!selectedLog} onOpenChange={() => setSelectedLog(null)}>
-          <DialogContent className="max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white p-6" dir="rtl">
+          <DialogContent className="max-w-2xl bg-card rounded-3xl border border-border text-foreground p-6" dir="rtl">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <Server className="w-5 h-5 text-purple-600" />
+              <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Server className="w-5 h-5 text-primary" />
                 تفاصيل الطلب: {selectedLog?.endpoint}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 كود الحالة: {selectedLog?.statusCode} | زمن التنفيذ: {selectedLog?.latencyMs} ms
               </DialogDescription>
             </DialogHeader>
@@ -1214,28 +1207,28 @@ echo $response;
             {selectedLog && (
               <div className="space-y-4 py-2">
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">
-                    <span className="text-slate-500 block mb-1">وقت الطلب:</span>
-                    <span className="font-mono font-bold">{new Date(selectedLog.timestamp).toLocaleString('ar-EG')}</span>
+                  <div className="p-3 bg-muted border border-border rounded-xl">
+                    <span className="text-muted-foreground block mb-1">وقت الطلب:</span>
+                    <span className="font-mono font-bold text-foreground">{new Date(selectedLog.timestamp).toLocaleString('ar-EG')}</span>
                   </div>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">
-                    <span className="text-slate-500 block mb-1">المفتاح المستخدم:</span>
-                    <span className="font-mono font-bold">{selectedLog.keyPrefix || 'عام'}</span>
+                  <div className="p-3 bg-muted border border-border rounded-xl">
+                    <span className="text-muted-foreground block mb-1">المفتاح المستخدم:</span>
+                    <span className="font-mono font-bold text-foreground">{selectedLog.keyPrefix || 'عام'}</span>
                   </div>
                 </div>
 
                 {selectedLog.requestBody && (
                   <div className="space-y-1.5">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400">جسم الطلب (Request Payload):</span>
-                    <pre className="bg-slate-950 text-slate-200 p-3 rounded-xl font-mono text-xs overflow-auto max-h-40 border border-slate-800" dir="ltr">
+                    <span className="text-xs font-bold text-muted-foreground">جسم الطلب (Request Payload):</span>
+                    <pre className="bg-zinc-950 text-zinc-100 p-3 rounded-xl font-mono text-xs overflow-auto max-h-40 border border-zinc-800" dir="ltr">
                       {JSON.stringify(selectedLog.requestBody, null, 2)}
                     </pre>
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400">الاستجابة المُعادة (Response Payload):</span>
-                  <pre className="bg-slate-950 text-emerald-400 p-3 rounded-xl font-mono text-xs overflow-auto max-h-60 border border-slate-800" dir="ltr">
+                  <span className="text-xs font-bold text-muted-foreground">الاستجابة المُعادة (Response Payload):</span>
+                  <pre className="bg-zinc-950 text-emerald-300 p-3 rounded-xl font-mono text-xs overflow-auto max-h-60 border border-zinc-800" dir="ltr">
                     {JSON.stringify(selectedLog.responseBody, null, 2)}
                   </pre>
                 </div>
@@ -1243,15 +1236,13 @@ echo $response;
             )}
 
             <DialogFooter>
-              <Button onClick={() => setSelectedLog(null)} className="rounded-xl text-xs font-bold">
+              <Button onClick={() => setSelectedLog(null)} className="rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
                 إغلاق
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-
-      </div>
-    </div>
+    </PageShell>
   );
 };
 

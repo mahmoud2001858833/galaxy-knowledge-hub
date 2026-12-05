@@ -10,8 +10,7 @@ import {
   GraduationCap, BookOpen, SlidersHorizontal, LayoutGrid, Check, ChevronDown,
   ArrowUpDown, Sparkle, Award, CheckCircle2, Bookmark
 } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import StarField from '@/components/StarField';
 
 const clickSound = '/message-notification.mp3';
@@ -46,7 +45,7 @@ const CATEGORIES: { id: Category | 'all'; label: string; color: string }[] = [
   { id: 'biology', label: 'الأحياء', color: 'from-pink-500 to-red-500' },
   { id: 'earth-space', label: 'الأرض والفضاء', color: 'from-amber-500 to-orange-500' },
   { id: 'math', label: 'الرياضيات', color: 'from-violet-500 to-fuchsia-500' },
-  { id: 'engineering', label: 'الهندسة والتقنية', color: 'from-slate-500 to-zinc-500' },
+  { id: 'engineering', label: 'الهندسة والتقنية', color: 'from-brand-from to-brand-to' },
 ];
 
 const GRADE_LEVELS: { id: GradeLevel; label: string; shortLabel: string; icon: string; desc: string }[] = [
@@ -474,7 +473,7 @@ const ExperimentsSection = () => {
       title: 'الإلكترونيات الرقمية وبوابات المنطق', 
       description: 'تصميم ومحاكاة بوابات AND, OR, NOT, XOR، الجامع النصفي والكامل، والعدادات الرقمية الثنائية', 
       icon: <Cpu className="w-6 h-6" />, 
-      color: 'from-slate-600 to-zinc-500', 
+      color: 'from-brand-from to-brand-to', 
       route: '/simulation/digital-electronics', 
       features: ['بوابات المنطق الأساسية والمشتقة', 'جدول الصواب (Truth Table)', 'تصميم الجامع النصفي 1-bit'], 
       category: 'engineering',
@@ -538,7 +537,7 @@ const ExperimentsSection = () => {
       title: 'علوم المواد واختبارات الإجهاد والصلابة', 
       description: 'دراسة الشبكات البلورية للمعادن، منحنى الإجهاد والانفعال، وتشكيل السبائك ومقاومة الكسر', 
       icon: <Layers className="w-6 h-6" />, 
-      color: 'from-stone-600 to-zinc-500', 
+      color: 'from-amber-600 to-orange-600', 
       route: '/simulation/materials-science', 
       features: ['منحنى الإجهاد والانفعال (Stress-Strain)', 'معامل يونغ والمرونة البلاستيكية', 'الهياكل البلورية FCC و BCC'], 
       category: 'engineering',
@@ -1445,21 +1444,21 @@ const ExperimentsSection = () => {
     switch (diff) {
       case 'سهل':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             مبتدئ
           </span>
         );
       case 'متوسط':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
             متوسط
           </span>
         );
       case 'متقدم':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
             متقدم
           </span>
@@ -1468,68 +1467,60 @@ const ExperimentsSection = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col text-right bg-[#F8FAFC] dark:bg-[#050714] text-slate-900 dark:text-white transition-colors duration-300 font-sans" dir="rtl">
+    <PageShell>
       {/* StarField for dark mode ambiance */}
       <div className="fixed inset-0 z-0 pointer-events-none hidden dark:block opacity-40">
         <StarField starCount={120} />
       </div>
 
-      <Navbar />
       <audio ref={audioRef} src={clickSound} preload="auto" />
 
-      <main className="flex-1 relative z-10 py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
-          
-          {/* Hero Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="text-center space-y-3.5 max-w-4xl mx-auto pt-2"
-          >
-            <div className="flex items-center justify-center gap-2">
+      <div className="relative z-10 space-y-6 sm:space-y-8">
+        <PageHeader
+          title="موسوعة التجارب العلمية والمحاكاة ثلاثية الأبعاد"
+          description={`منظومة تضم ${simulations.length} مختبراً رقمياً متكاملاً، مصنفة ومنظمة بدقة وفق المناهج التعليمية والصفوف الدراسية مع إمكانية القياس والتفاعل المباشر.`}
+          icon={Atom}
+          crumbs={[
+            { label: 'الرئيسية', to: '/' },
+            { label: 'المختبرات والمحاكاة', to: '/labs' },
+            { label: 'المختبرات ثلاثية الأبعاد' },
+          ]}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold">
+                <Sparkle size={13} />
+                <span>مختبر ذروة العلم التفاعلي المعرب</span>
+              </div>
               <button
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 shadow-sm transition-all"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-primary/40 shadow-sm transition-all"
               >
                 <ArrowRight size={13} className="rtl:rotate-0 rotate-180" />
                 <span>الرئيسية</span>
               </button>
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 dark:bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-400 text-xs font-bold">
-                <Sparkle size={13} />
-                <span>مختبر ذروة العلم التفاعلي المعرب</span>
-              </div>
             </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-              موسوعة التجارب العلمية والمحاكاة ثلاثية الأبعاد
-            </h1>
-            
-            <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
-              منظومة تضم <span className="font-extrabold text-blue-600 dark:text-blue-400 font-mono text-base">{simulations.length}</span> مختبراً رقمياً متكاملاً، مصنفة ومنظمة بدقة وفق المناهج التعليمية والصفوف الدراسية مع إمكانية القياس والتفاعل المباشر.
-            </p>
-          </motion.div>
+          }
+        />
 
           {/* Unified Control Toolbar (Corner Grade Filter + Search + Sort + View Mode) */}
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="bg-card/90 backdrop-blur-xl border border-border rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
             
             {/* Top Toolbar Row */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               {/* Search Box */}
               <div className="relative flex-1">
-                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="ابحث عن تجربة، قانون، صف دراسي أو مفهوم (مثل: سنيل، هوك، توجيهي، كريسبر)..."
-                  className="w-full pr-10 pl-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="w-full pr-10 pl-4 py-2.5 bg-muted border border-border rounded-2xl text-foreground placeholder:text-muted-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
                 />
                 {search && (
                   <button 
                     onClick={() => setSearch('')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <X size={14} />
                   </button>
@@ -1548,11 +1539,11 @@ const ExperimentsSection = () => {
                     }}
                     className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all border shadow-sm ${
                       activeGrade !== 'all'
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-blue-500/20'
-                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750'
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-card text-foreground border-border hover:bg-muted'
                     }`}
                   >
-                    <GraduationCap className="w-4 h-4 shrink-0 text-amber-400" />
+                    <GraduationCap className={`w-4 h-4 shrink-0 ${activeGrade !== 'all' ? 'text-primary-foreground' : 'text-primary'}`} />
                     <span>تقسيم حسب الصف:</span>
                     <span className="underline decoration-dotted underline-offset-2">
                       {GRADE_LEVELS.find(g => g.id === activeGrade)?.shortLabel}
@@ -1566,11 +1557,11 @@ const ExperimentsSection = () => {
                         initial={{ opacity: 0, y: 8, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                        className="absolute left-0 sm:right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1"
+                        className="absolute left-0 sm:right-0 mt-2 w-72 rounded-2xl bg-card border border-border shadow-2xl p-2 z-50 space-y-1"
                       >
-                        <div className="px-3 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div className="px-3 py-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border flex items-center justify-between">
                           <span>اختر الصف الدراسي المطلوب:</span>
-                          <span className="font-mono text-blue-500">{GRADE_LEVELS.length - 1} مراحل</span>
+                          <span className="font-mono text-primary">{GRADE_LEVELS.length - 1} مراحل</span>
                         </div>
                         {GRADE_LEVELS.map(g => (
                           <button
@@ -1581,18 +1572,18 @@ const ExperimentsSection = () => {
                             }}
                             className={`w-full flex items-center justify-between p-2.5 rounded-xl text-right transition-colors text-xs font-semibold ${
                               activeGrade === g.id
-                                ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-bold'
-                                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ? 'bg-primary/10 text-primary font-bold'
+                                : 'text-foreground hover:bg-muted'
                             }`}
                           >
                             <div className="flex items-center gap-2.5">
                               <span className="text-base">{g.icon}</span>
                               <div className="text-right">
                                 <span className="block leading-tight">{g.label}</span>
-                                <span className="text-[10px] text-slate-400 font-normal">{g.desc}</span>
+                                <span className="text-[10px] text-muted-foreground font-normal">{g.desc}</span>
                               </div>
                             </div>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-muted text-muted-foreground">
                               {gradeCounts[g.id] || 0}
                             </span>
                           </button>
@@ -1609,9 +1600,9 @@ const ExperimentsSection = () => {
                       setIsSortDropdownOpen(!isSortDropdownOpen);
                       setIsGradeDropdownOpen(false);
                     }}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-750 shadow-sm transition-all"
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-2xl bg-card border border-border text-foreground text-xs font-bold hover:bg-muted shadow-sm transition-all"
                   >
-                    <ArrowUpDown className="w-3.5 h-3.5 text-blue-500" />
+                    <ArrowUpDown className="w-3.5 h-3.5 text-primary" />
                     <span className="hidden sm:inline">الترتيب:</span>
                     <span className="max-w-[120px] truncate">{SORT_OPTIONS.find(s => s.id === sortBy)?.label}</span>
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSortDropdownOpen ? 'rotate-180' : ''}`} />
@@ -1623,9 +1614,9 @@ const ExperimentsSection = () => {
                         initial={{ opacity: 0, y: 8, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                        className="absolute left-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1"
+                        className="absolute left-0 mt-2 w-64 rounded-2xl bg-card border border-border shadow-2xl p-2 z-50 space-y-1"
                       >
-                        <div className="px-3 py-1.5 text-[11px] font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                        <div className="px-3 py-1.5 text-[11px] font-bold text-muted-foreground border-b border-border">
                           ترتيب التجارب وفق:
                         </div>
                         {SORT_OPTIONS.map(opt => (
@@ -1637,12 +1628,12 @@ const ExperimentsSection = () => {
                             }}
                             className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold transition-colors ${
                               sortBy === opt.id
-                                ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-bold'
-                                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ? 'bg-primary/10 text-primary font-bold'
+                                : 'text-foreground hover:bg-muted'
                             }`}
                           >
                             <span>{opt.label}</span>
-                            {sortBy === opt.id && <Check className="w-3.5 h-3.5 text-blue-500" />}
+                            {sortBy === opt.id && <Check className="w-3.5 h-3.5 text-primary" />}
                           </button>
                         ))}
                       </motion.div>
@@ -1651,13 +1642,13 @@ const ExperimentsSection = () => {
                 </div>
 
                 {/* View Mode Toggle: Grid vs Grouped */}
-                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center bg-muted p-1 rounded-2xl border border-border">
                   <button
                     onClick={() => setViewMode('grid')}
                     className={`p-1.5 px-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                       viewMode === 'grid'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                     title="عرض شبكي متصل"
                   >
@@ -1668,12 +1659,12 @@ const ExperimentsSection = () => {
                     onClick={() => setViewMode('grouped')}
                     className={`p-1.5 px-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                       viewMode === 'grouped'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                     title="تجميع منظم حسب الصفوف"
                   >
-                    <GraduationCap className="w-3.5 h-3.5 text-amber-500" />
+                    <GraduationCap className="w-3.5 h-3.5 text-primary" />
                     <span className="hidden md:inline">تقسيم بالصفوف</span>
                   </button>
                 </div>
@@ -1683,7 +1674,7 @@ const ExperimentsSection = () => {
 
             {/* Subject Categories Bar */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
-              <span className="text-xs font-bold text-slate-400 shrink-0 ml-1">التخصص:</span>
+              <span className="text-xs font-bold text-muted-foreground shrink-0 ml-1">التخصص:</span>
               {CATEGORIES.map((cat) => {
                 const active = activeCategory === cat.id;
                 return (
@@ -1692,13 +1683,13 @@ const ExperimentsSection = () => {
                     onClick={() => setActiveCategory(cat.id as Category | 'all')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 flex items-center gap-1.5 ${
                       active
-                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
-                        : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-750'
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-muted-foreground hover:text-foreground border-border hover:bg-muted'
                     }`}
                   >
                     <span>{cat.label}</span>
                     <span className={`inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-mono ${
-                      active ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                      active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
                     }`}>
                       {categoryCounts[cat.id] || 0}
                     </span>
@@ -1709,11 +1700,11 @@ const ExperimentsSection = () => {
 
             {/* Active Filters Pill Bar (if any filter active) */}
             {(activeGrade !== 'all' || activeCategory !== 'all' || search) && (
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <span className="text-slate-400 font-semibold">عوامل التصفية النشطة:</span>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border text-xs">
+                <span className="text-muted-foreground font-semibold">عوامل التصفية النشطة:</span>
                 
                 {activeGrade !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-bold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 font-bold">
                     <span>الصف: {GRADE_LEVELS.find(g => g.id === activeGrade)?.shortLabel}</span>
                     <button onClick={() => setActiveGrade('all')} className="hover:opacity-75">
                       <X size={12} />
@@ -1722,7 +1713,7 @@ const ExperimentsSection = () => {
                 )}
 
                 {activeCategory !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-bold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 font-bold">
                     <span>المادة: {CATEGORIES.find(c => c.id === activeCategory)?.label}</span>
                     <button onClick={() => setActiveCategory('all')} className="hover:opacity-75">
                       <X size={12} />
@@ -1731,7 +1722,7 @@ const ExperimentsSection = () => {
                 )}
 
                 {search && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-bold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-bold">
                     <span>البحث: "{search}"</span>
                     <button onClick={() => setSearch('')} className="hover:opacity-75">
                       <X size={12} />
@@ -1745,7 +1736,7 @@ const ExperimentsSection = () => {
                     setActiveCategory('all');
                     setSearch('');
                   }}
-                  className="text-xs text-rose-500 hover:text-rose-600 font-bold underline mr-auto"
+                  className="text-xs text-destructive hover:opacity-80 font-bold underline mr-auto"
                 >
                   إعادة ضبط الكل
                 </button>
@@ -1754,9 +1745,9 @@ const ExperimentsSection = () => {
           </div>
 
           {/* Metric Status Bar */}
-          <div className="flex items-center justify-between px-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between px-2 text-xs font-bold text-muted-foreground">
             <span>
-              عرض <strong className="text-slate-900 dark:text-white font-mono">{filteredSimulations.length}</strong> من أصل {simulations.length} تجربة علمية
+              عرض <strong className="text-foreground font-mono">{filteredSimulations.length}</strong> من أصل {simulations.length} تجربة علمية
             </span>
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">
@@ -1764,7 +1755,7 @@ const ExperimentsSection = () => {
                 جاهزة ومحاكاة مباشرة
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                <span className="w-2 h-2 rounded-full bg-primary" />
                 تعريب وتطوير ذروة العلم
               </span>
             </div>
@@ -1772,19 +1763,19 @@ const ExperimentsSection = () => {
 
           {/* No Results Fallback */}
           {filteredSimulations.length === 0 ? (
-            <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
+            <div className="text-center py-20 bg-card rounded-3xl border border-border p-8 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3 text-muted-foreground">
                 <Search className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
+              <h3 className="text-base font-bold text-foreground">
                 لم نجد أي تجربة مطابقة لمعايير البحث الحالية
               </h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 جرب تغيير الصف الدراسي أو الفئة أو كلمات البحث.
               </p>
               <button
                 onClick={() => { setSearch(''); setActiveCategory('all'); setActiveGrade('all'); }}
-                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-sm"
+                className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:bg-primary/90 transition-all shadow-sm"
               >
                 إظهار كافة التجارب
               </button>
@@ -1795,21 +1786,21 @@ const ExperimentsSection = () => {
               {groupedByGrade.map(({ gradeInfo, items }) => (
                 <div key={gradeInfo.id} className="space-y-4">
                   {/* Grade Group Header */}
-                  <div className="flex items-center justify-between p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                  <div className="flex items-center justify-between p-4 rounded-2xl bg-card/90 backdrop-blur-md border border-border shadow-sm">
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl p-2 rounded-xl bg-blue-50 dark:bg-blue-900/30">
+                      <span className="text-2xl p-2 rounded-xl bg-primary/10">
                         {gradeInfo.icon}
                       </span>
                       <div>
-                        <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                        <h2 className="text-lg sm:text-xl font-black text-foreground">
                           {gradeInfo.label}
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-muted-foreground">
                           {gradeInfo.desc}
                         </p>
                       </div>
                     </div>
-                    <span className="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                    <span className="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
                       {items.length} تجربة
                     </span>
                   </div>
@@ -1828,8 +1819,7 @@ const ExperimentsSection = () => {
             </div>
           )}
 
-        </div>
-      </main>
+      </div>
 
       {/* Modal for In-depth Simulation Info */}
       <AnimatePresence>
@@ -1838,7 +1828,7 @@ const ExperimentsSection = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 dark:bg-black/85 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md"
             onClick={() => setSelectedSimulation(null)}
           >
             <motion.div
@@ -1846,11 +1836,11 @@ const ExperimentsSection = () => {
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-lg rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 text-right font-sans max-h-[90vh] overflow-y-auto"
+              className="relative w-full max-w-lg rounded-3xl overflow-hidden bg-card border border-border shadow-2xl p-6 sm:p-7 text-right font-sans max-h-[90vh] overflow-y-auto"
             >
               <button
                 onClick={() => setSelectedSimulation(null)}
-                className="absolute top-4 left-4 p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors z-10"
+                className="absolute top-4 left-4 p-2 bg-muted text-muted-foreground hover:text-foreground rounded-full transition-colors z-10"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1863,40 +1853,40 @@ const ExperimentsSection = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
                         {selectedSimulation.grade}
                       </span>
                       {getDifficultyBadge(selectedSimulation.difficulty)}
                     </div>
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white leading-snug">
+                    <h3 className="text-xl font-black text-foreground leading-snug">
                       {selectedSimulation.title}
                     </h3>
                   </div>
                 </div>
 
                 {/* Concept Banner */}
-                <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
-                  <span className="text-[10px] text-slate-400 font-bold block mb-0.5">المفهوم الفيزيائي / العلمي الأساسي:</span>
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <div className="bg-muted p-3 rounded-2xl border border-border">
+                  <span className="text-[10px] text-muted-foreground font-bold block mb-0.5">المفهوم الفيزيائي / العلمي الأساسي:</span>
+                  <p className="text-xs font-semibold text-foreground">
                     {selectedSimulation.concept}
                   </p>
                 </div>
 
                 {/* Description */}
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold block mb-1">وصف التجربة والهدف التعليمي:</span>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <span className="text-[10px] text-muted-foreground font-bold block mb-1">وصف التجربة والهدف التعليمي:</span>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     {selectedSimulation.description}
                   </p>
                 </div>
 
                 {/* Features & Tools */}
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold block mb-1.5">الأدوات والمحاور التفاعلية:</span>
+                  <span className="text-[10px] text-muted-foreground font-bold block mb-1.5">الأدوات والمحاور التفاعلية:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedSimulation.features.map((feature, i) => (
-                      <span key={i} className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                      <span key={i} className="px-2.5 py-1 bg-muted rounded-xl text-[11px] font-semibold text-foreground border border-border flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
                         <span>{feature}</span>
                       </span>
                     ))}
@@ -1904,9 +1894,9 @@ const ExperimentsSection = () => {
                 </div>
 
                 {/* Duration & Category Strip */}
-                <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
                   <span className="flex items-center gap-1 font-semibold">
-                    <Clock className="w-3.5 h-3.5 text-amber-500" />
+                    <Clock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                     المدة التقديرية: {selectedSimulation.duration}
                   </span>
                   <span className="font-semibold">
@@ -1925,7 +1915,7 @@ const ExperimentsSection = () => {
                   </button>
                   <button
                     onClick={() => setSelectedSimulation(null)}
-                    className="px-5 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-2xl text-xs font-semibold transition-all border border-slate-200 dark:border-slate-700"
+                    className="px-5 py-3 bg-muted hover:bg-muted/80 text-foreground rounded-2xl text-xs font-semibold transition-all border border-border"
                   >
                     إغلاق
                   </button>
@@ -1935,9 +1925,7 @@ const ExperimentsSection = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <Footer />
-    </div>
+    </PageShell>
   );
 
   // Helper render for single experiment card with unified luxury aesthetic
@@ -1951,7 +1939,7 @@ const ExperimentsSection = () => {
         whileHover={{ y: -4 }}
         className="group h-full flex flex-col"
       >
-        <div className="relative h-full rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 hover:border-blue-500/60 dark:hover:border-blue-500/60 transition-all duration-300 overflow-hidden flex flex-col shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:shadow-2xl hover:shadow-blue-500/10">
+        <div className="relative h-full rounded-2xl bg-card border border-border hover:border-primary/50 transition-all duration-300 overflow-hidden flex flex-col shadow-sm hover:shadow-xl">
           
           {/* Top subtle gradient highlight bar */}
           <div className={`h-1.5 bg-gradient-to-r ${sim.color}`} />
@@ -1961,8 +1949,8 @@ const ExperimentsSection = () => {
             {/* Header: Grade & Difficulty + Icon */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                  <GraduationCap className="w-3 h-3 text-amber-500" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                  <GraduationCap className="w-3 h-3 text-primary" />
                   {sim.grade}
                 </span>
                 {getDifficultyBadge(sim.difficulty)}
@@ -1976,37 +1964,37 @@ const ExperimentsSection = () => {
 
             {/* Title & Category Line */}
             <div className="space-y-1">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+              <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
                 <span>{CATEGORIES.find(c => c.id === sim.category)?.label}</span>
                 <span>•</span>
-                <span className="text-slate-500 dark:text-slate-400 truncate max-w-[150px]">{sim.concept}</span>
+                <span className="truncate max-w-[150px]">{sim.concept}</span>
               </div>
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-primary transition-colors">
                 {sim.title}
               </h3>
             </div>
 
             {/* Unified Description (2 lines clamp) */}
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
               {sim.description}
             </p>
 
             {/* Meta Strip: Duration + Key Feature tag */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1 font-semibold">
-                <Clock className="w-3 h-3 text-amber-500" />
+                <Clock className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                 {sim.duration}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold truncate max-w-[130px]">
+              <span className="px-2 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold truncate max-w-[130px]">
                 {sim.badge || 'محاكاة تفاعلية'}
               </span>
             </div>
 
             {/* Features preview (Top 2) */}
-            <div className="space-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="space-y-1 text-[11px] text-muted-foreground">
               {sim.features.slice(0, 2).map((feat, i) => (
                 <div key={i} className="flex items-center gap-1.5 truncate">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                   <span className="truncate">{feat}</span>
                 </div>
               ))}
@@ -2023,11 +2011,11 @@ const ExperimentsSection = () => {
               </button>
               <button
                 onClick={() => { playSound(); setSelectedSimulation(sim); }}
-                className="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200 dark:border-slate-700 transition-all text-xs shrink-0"
+                className="p-2.5 bg-muted hover:bg-muted/80 text-foreground rounded-xl border border-border transition-all text-xs shrink-0"
                 aria-label="تفاصيل المحاكاة"
                 title="عرض الدليل والأهداف التعليمية"
               >
-                <BookOpen className="w-3.5 h-3.5 text-blue-500" />
+                <BookOpen className="w-3.5 h-3.5 text-primary" />
               </button>
             </div>
 

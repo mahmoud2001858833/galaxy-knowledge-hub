@@ -29,8 +29,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
@@ -552,46 +551,40 @@ export const AIImageGenerator: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 relative overflow-hidden" dir="rtl">
-      <Navbar />
-      
-      <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
-        {/* Navigation Breadcrumb */}
-        <Link to="/" className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-bold text-xs sm:text-sm">
-          <ArrowLeft className="h-4 w-4" />
-          العودة للرئيسية
-        </Link>
-
-        {/* Hero Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center space-y-3"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
-            <Sparkles className="h-4 w-4 text-blue-600" />
-            <span>استوديو توليد الصور والمخططات العلمية بالذكاء الاصطناعي</span>
+    <PageShell className="space-y-8">
+      <PageHeader
+        title="توليد المخططات والرسوم التعليمية بذكاء اصطناعي"
+        description="أنشئ رسومات علمية معيارية ومخططات تشريحية فائقة الدقة متوافقة مع مناهج التوجيهي ومسار BTEC بدون أي نصوص مشوهة."
+        icon={ImageIcon}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'أدوات الطالب الذكية', to: '/tools' },
+          { label: 'مولّد الصور' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/25 text-xs font-bold">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span>استوديو توليد الصور والمخططات العلمية بالذكاء الاصطناعي</span>
+            </div>
+            <Link to="/" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-primary hover:bg-muted font-bold text-xs transition-colors">
+              <ArrowLeft className="h-4 w-4" />
+              العودة للرئيسية
+            </Link>
           </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
-            توليد المخططات والرسوم التعليمية بذكاء اصطناعي
-          </h1>
-
-          <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            أنشئ رسومات علمية معيارية ومخططات تشريحية فائقة الدقة متوافقة مع مناهج التوجيهي ومسار BTEC بدون أي نصوص مشوهة.
-          </p>
-        </motion.div>
+        }
+      />
 
         {/* Master Curriculum Presets Library Bar */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+        <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-blue-600" />
-              <h3 className="text-sm sm:text-base font-black text-slate-900">
+              <BookOpen className="w-5 h-5 text-primary" />
+              <h3 className="text-sm sm:text-base font-black text-foreground">
                 مكتبة قوالب المناهج الدراسية الشاملة (1-Click Presets)
               </h3>
             </div>
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-xs text-muted-foreground font-medium">
               اختر مفهوماً علمياً لتعبئة الوصف بضغطة واحدة:
             </span>
           </div>
@@ -604,8 +597,8 @@ export const AIImageGenerator: React.FC = () => {
                 onClick={() => setSelectedCurriculumTab(sub.value)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 shrink-0 ${
                   selectedCurriculumTab === sub.value
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                    ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                    : 'bg-muted text-muted-foreground border-border hover:border-primary/40 hover:text-foreground'
                 }`}
               >
                 <span>{sub.icon}</span>
@@ -624,20 +617,20 @@ export const AIImageGenerator: React.FC = () => {
                   setSubject(preset.subject);
                   toast.success(`تم اختيار قالب: "${preset.title}"`);
                 }}
-                className="text-right p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 transition-all group flex flex-col justify-between"
+                className="text-right p-3.5 rounded-2xl bg-muted hover:bg-primary/10 border border-border hover:border-primary/40 transition-all group flex flex-col justify-between"
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-lg">{preset.icon}</span>
-                    <Badge variant="outline" className="text-[10px] border-slate-200 bg-white text-slate-600">
+                    <Badge variant="outline" className="text-[10px] border-border bg-card text-muted-foreground">
                       {preset.category}
                     </Badge>
                   </div>
-                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors pt-1">
+                  <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors pt-1">
                     {preset.title}
                   </h4>
                 </div>
-                <span className="text-[11px] text-blue-600 font-bold pt-2 flex items-center gap-1">
+                <span className="text-[11px] text-primary font-bold pt-2 flex items-center gap-1">
                   <span>تطبيق الوصف</span>
                   <ArrowLeft className="w-3 h-3" />
                 </span>
@@ -655,14 +648,14 @@ export const AIImageGenerator: React.FC = () => {
             animate={{ opacity: 1, x: 0 }}
             className="lg:col-span-7 space-y-6"
           >
-            <Card className="border border-slate-200/90 shadow-sm bg-white rounded-3xl overflow-hidden">
-              <CardHeader className="bg-slate-50/80 border-b border-slate-100 pb-4">
-                <CardTitle className="flex items-center justify-between text-slate-900 text-lg">
+            <Card className="border border-border shadow-sm bg-card rounded-3xl overflow-hidden">
+              <CardHeader className="bg-muted/60 border-b border-border pb-4">
+                <CardTitle className="flex items-center justify-between text-foreground text-lg">
                   <span className="flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5 text-blue-600" />
+                    <ImageIcon className="h-5 w-5 text-primary" />
                     إعدادات إنشاء المخطط التعليمي
                   </span>
-                  <Badge variant="outline" className="text-xs bg-white text-blue-700 border-blue-200 font-bold">
+                  <Badge variant="outline" className="text-xs bg-card text-primary border-primary/25 font-bold">
                     معايير المناهج المعتمدة
                   </Badge>
                 </CardTitle>
@@ -673,19 +666,19 @@ export const AIImageGenerator: React.FC = () => {
                 {/* Description Textarea + Magic AI Enhancer Button */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="prompt" className="text-sm font-bold text-slate-900">
+                    <Label htmlFor="prompt" className="text-sm font-bold text-foreground">
                       وصف المخطط أو الظاهرة العلمية:
                     </Label>
                     <button
                       type="button"
                       onClick={handleEnhancePrompt}
                       disabled={isEnhancing}
-                      className="px-3 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center gap-1.5 transition-all"
+                      className="px-3 py-1 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/25 hover:bg-primary/20 flex items-center gap-1.5 transition-all"
                     >
                       {isEnhancing ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <Wand2 className="w-3.5 h-3.5 text-blue-600" />
+                        <Wand2 className="w-3.5 h-3.5 text-primary" />
                       )}
                       <span>تعزيز الوصف بالذكاء الأكاديمي ✨</span>
                     </button>
@@ -696,16 +689,16 @@ export const AIImageGenerator: React.FC = () => {
                     placeholder="مثال: قطوع مخروطية، خلية نباتية، انكسار الضوء في المنشور، أو لولب الـ DNA..."
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    className="min-h-[120px] resize-none rounded-2xl bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 text-sm leading-relaxed"
+                    className="min-h-[120px] resize-none rounded-2xl bg-muted border-border text-foreground placeholder:text-muted-foreground focus:border-primary text-sm leading-relaxed"
                   />
                 </div>
 
                 {/* Subject & Grade Level Selectors */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">المادة والتخصص</Label>
+                    <Label className="text-xs font-bold text-foreground">المادة والتخصص</Label>
                     <Select value={subject} onValueChange={setSubject}>
-                      <SelectTrigger className="rounded-xl bg-slate-50 border-slate-200 text-slate-900 text-xs">
+                      <SelectTrigger className="rounded-xl bg-muted border-border text-foreground text-xs">
                         <SelectValue placeholder="اختر المادة" />
                       </SelectTrigger>
                       <SelectContent>
@@ -722,9 +715,9 @@ export const AIImageGenerator: React.FC = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">المرحلة الدراسية</Label>
+                    <Label className="text-xs font-bold text-foreground">المرحلة الدراسية</Label>
                     <Select value={gradeLevel} onValueChange={setGradeLevel}>
-                      <SelectTrigger className="rounded-xl bg-slate-50 border-slate-200 text-slate-900 text-xs">
+                      <SelectTrigger className="rounded-xl bg-muted border-border text-foreground text-xs">
                         <SelectValue placeholder="اختر المرحلة" />
                       </SelectTrigger>
                       <SelectContent>
@@ -740,8 +733,8 @@ export const AIImageGenerator: React.FC = () => {
 
                 {/* Aspect Ratio Selector */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Ratio className="w-3.5 h-3.5 text-blue-600" />
+                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Ratio className="w-3.5 h-3.5 text-primary" />
                     <span>نسبة الأبعاد والتوافق (Aspect Ratio):</span>
                   </Label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -752,8 +745,8 @@ export const AIImageGenerator: React.FC = () => {
                         onClick={() => setAspectRatio(ar.value)}
                         className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center ${
                           aspectRatio === ar.value
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-300'
+                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                            : 'bg-muted text-muted-foreground border-border hover:text-foreground hover:border-primary/40'
                         }`}
                       >
                         {ar.label}
@@ -764,7 +757,7 @@ export const AIImageGenerator: React.FC = () => {
 
                 {/* Style Selector */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-slate-700">النمط الإخراجي للمخطط:</Label>
+                  <Label className="text-xs font-bold text-foreground">النمط الإخراجي للمخطط:</Label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {styles.map((s) => (
                       <button
@@ -773,12 +766,12 @@ export const AIImageGenerator: React.FC = () => {
                         onClick={() => setStyle(s.value)}
                         className={`p-3 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                           style === s.value
-                            ? 'bg-blue-50 border-blue-500 text-blue-900 shadow-xs'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                            ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                            : 'bg-muted border-border text-foreground hover:border-primary/40'
                         }`}
                       >
                         <span className="text-xs font-black">{s.label}</span>
-                        <span className="text-[10px] text-slate-500 mt-1 line-clamp-1">{s.description}</span>
+                        <span className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{s.description}</span>
                       </button>
                     ))}
                   </div>
@@ -788,7 +781,7 @@ export const AIImageGenerator: React.FC = () => {
                 <Button
                   onClick={handleGenerate}
                   disabled={isGenerating || !prompt.trim()}
-                  className="w-full h-13 rounded-2xl text-base font-black bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20"
+                  className="w-full h-13 rounded-2xl text-base font-black bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
                 >
                   {isGenerating ? (
                     <>
@@ -804,8 +797,8 @@ export const AIImageGenerator: React.FC = () => {
                 </Button>
 
                 {/* Image Upload for Modifying Existing Diagrams */}
-                <div className="pt-4 border-t border-slate-100">
-                  <Label className="text-xs font-bold text-slate-600 mb-2 block">
+                <div className="pt-4 border-t border-border">
+                  <Label className="text-xs font-bold text-muted-foreground mb-2 block">
                     أو ارفع رسماً تخطيطياً للتعديل وإعادة البناء الذكي:
                   </Label>
                   <input
@@ -819,10 +812,10 @@ export const AIImageGenerator: React.FC = () => {
                     variant="outline"
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full border-dashed border-2 border-slate-200 h-16 rounded-2xl hover:bg-slate-50 text-slate-600 text-xs"
+                    className="w-full border-dashed border-2 border-border h-16 rounded-2xl hover:bg-muted text-muted-foreground text-xs"
                   >
                     <div className="flex items-center gap-2">
-                      <Upload className="h-4 w-4 text-blue-600" />
+                      <Upload className="h-4 w-4 text-primary" />
                       <span>اختر صورة أو مخططاً من جهازك للتحسين والتعديل</span>
                     </div>
                   </Button>
@@ -838,11 +831,11 @@ export const AIImageGenerator: React.FC = () => {
             animate={{ opacity: 1, x: 0 }}
             className="lg:col-span-5 space-y-6"
           >
-            <Card className="border border-slate-200/90 shadow-sm bg-white rounded-3xl overflow-hidden h-full flex flex-col justify-between">
-              <CardHeader className="bg-slate-50/80 border-b border-slate-100 pb-4">
-                <CardTitle className="flex items-center justify-between text-slate-900 text-base">
+            <Card className="border border-border shadow-sm bg-card rounded-3xl overflow-hidden h-full flex flex-col justify-between">
+              <CardHeader className="bg-muted/60 border-b border-border pb-4">
+                <CardTitle className="flex items-center justify-between text-foreground text-base">
                   <span className="flex items-center gap-2">
-                    <Atom className="h-5 w-5 text-blue-600" />
+                    <Atom className="h-5 w-5 text-primary" />
                     المعاينة والنتيجة الرقمية
                   </span>
                   {generatedImage && (
@@ -851,7 +844,7 @@ export const AIImageGenerator: React.FC = () => {
                         variant="outline" 
                         size="sm" 
                         onClick={handleDownload}
-                        className="rounded-xl text-xs gap-1 border-slate-200 text-slate-700 hover:text-blue-600"
+                        className="rounded-xl text-xs gap-1 border-border text-foreground hover:text-primary"
                       >
                         <Download className="h-3.5 w-3.5" />
                         تحميل 4K
@@ -860,7 +853,7 @@ export const AIImageGenerator: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => setShowEditMode(!showEditMode)}
-                        className="rounded-xl text-xs gap-1 border-slate-200 text-slate-700"
+                        className="rounded-xl text-xs gap-1 border-border text-foreground"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         تعديل
@@ -880,17 +873,17 @@ export const AIImageGenerator: React.FC = () => {
                       exit={{ opacity: 0, scale: 0.96 }}
                       className="space-y-4"
                     >
-                      <div className="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center min-h-[300px]">
+                      <div className="relative rounded-2xl overflow-hidden bg-muted border border-border flex items-center justify-center min-h-[300px]">
                         <img
                           src={uploadedImage || generatedImage || ''}
                           alt="المخطط العلمي المُنشأ"
                           className="w-full h-auto object-contain max-h-[460px]"
                         />
                         {(isGenerating || isEditing) && (
-                          <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center text-white">
+                          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center text-foreground">
                             <div className="text-center space-y-2">
-                              <Loader2 className="h-10 w-10 animate-spin text-blue-400 mx-auto" />
-                              <p className="text-xs font-bold text-slate-200">
+                              <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
+                              <p className="text-xs font-bold text-foreground">
                                 {isEditing ? 'جاري معالجة التعديلات...' : 'جاري رسم التفاصيل العلمية...'}
                               </p>
                             </div>
@@ -903,21 +896,21 @@ export const AIImageGenerator: React.FC = () => {
                         <motion.div
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
-                          className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
+                          className="p-4 rounded-2xl bg-muted border border-border space-y-3"
                         >
-                          <Label className="text-xs font-bold text-slate-800 block">
+                          <Label className="text-xs font-bold text-foreground block">
                             تعليمات التعديل والإضافة على الرسم:
                           </Label>
                           <Textarea
                             placeholder="مثال: أضف مسار الإلكترونات الخارجية، غير الخلفية إلى بيضاء نقية، أضف رمز الشحنة الموجبة..."
                             value={editPrompt}
                             onChange={(e) => setEditPrompt(e.target.value)}
-                            className="min-h-[70px] text-xs bg-white rounded-xl border-slate-200"
+                            className="min-h-[70px] text-xs bg-card text-foreground rounded-xl border-border"
                           />
                           <Button
                             onClick={handleEdit}
                             disabled={isEditing || !editPrompt.trim()}
-                            className="w-full rounded-xl text-xs font-bold bg-blue-600 text-white"
+                            className="w-full rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground"
                           >
                             {isEditing ? (
                               <>
@@ -941,14 +934,14 @@ export const AIImageGenerator: React.FC = () => {
                       animate={{ opacity: 1 }}
                       className="flex flex-col items-center justify-center min-h-[340px] text-center p-6 space-y-4"
                     >
-                      <div className="w-20 h-20 rounded-3xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
-                        <ImageIcon className="h-10 w-10 text-blue-600" />
+                      <div className="w-20 h-20 rounded-3xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
+                        <ImageIcon className="h-10 w-10 text-primary" />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-base font-black text-slate-900">
+                        <h3 className="text-base font-black text-foreground">
                           بانتظار إنشاء المخطط العلمي
                         </h3>
-                        <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
                           أدخل وصفاً للمخطط التعليمي المطلوب أو اختر من قوالب المناهج الجاهزة بالأعلى ثم اضغط "توليد المخطط".
                         </p>
                       </div>
@@ -958,8 +951,8 @@ export const AIImageGenerator: React.FC = () => {
 
                 {/* Generation History Pills */}
                 {generationHistory.length > 1 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-2">
-                    <Label className="text-xs font-bold text-slate-500 block">
+                  <div className="pt-4 border-t border-border space-y-2">
+                    <Label className="text-xs font-bold text-muted-foreground block">
                       الرسومات والمخططات المنشأة في هذه الجلسة:
                     </Label>
                     <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
@@ -967,7 +960,7 @@ export const AIImageGenerator: React.FC = () => {
                         <button
                           key={index}
                           onClick={() => setGeneratedImage(img)}
-                          className="shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 border-slate-200 hover:border-blue-600 transition-colors bg-slate-900"
+                          className="shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 border-border hover:border-primary transition-colors bg-muted"
                         >
                           <img
                             src={img}
@@ -986,40 +979,36 @@ export const AIImageGenerator: React.FC = () => {
         </div>
 
         {/* Quality Standards & Educational Guidelines Banner */}
-        <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
-          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
+          <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
             <span>معايير ذروة العلم للمخططات العلمية والرسوم المعتمدة:</span>
           </h3>
 
           <div className="grid md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-              <strong className="text-slate-900 block font-bold">1. دقة علمية بلا نصوص مشوشة</strong>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-4 rounded-2xl bg-muted border border-border space-y-1">
+              <strong className="text-foreground block font-bold">1. دقة علمية بلا نصوص مشوشة</strong>
+              <p className="text-muted-foreground leading-relaxed">
                 يتم توليد الأشكال والتراكيب الجزيئية بنظام بصري نظيف يمنع ظهور الحروف المقلوبة أو الكلمات العشوائية.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-              <strong className="text-slate-900 block font-bold">2. توافق مباشر مع المناهج</strong>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-4 rounded-2xl bg-muted border border-border space-y-1">
+              <strong className="text-foreground block font-bold">2. توافق مباشر مع المناهج</strong>
+              <p className="text-muted-foreground leading-relaxed">
                 نماذج فيزياء الكم، الكيمياء العضوية، الوراثة الجزيئية، والدوائر الكهربائية متوافقة مع كتب الثانوية والـ BTEC.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-              <strong className="text-slate-900 block font-bold">3. تصدير فوري بدقة فائقة 4K</strong>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-4 rounded-2xl bg-muted border border-border space-y-1">
+              <strong className="text-foreground block font-bold">3. تصدير فوري بدقة فائقة 4K</strong>
+              <p className="text-muted-foreground leading-relaxed">
                 جاهزة للإدراج المباشر في سلايدات PowerPoint، أوراق العمل المطبوعة، أو شاشات الصفوف التفاعلية.
               </p>
             </div>
           </div>
         </div>
-
-      </main>
-
-      <Footer />
-    </div>
+    </PageShell>
   );
 };
 

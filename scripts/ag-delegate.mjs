@@ -192,7 +192,10 @@ try {
   if (cmd === 'models') console.table(await models());
   else if (cmd === 'run') process.exitCode = await run(null);
   else if (cmd === 'continue') process.exitCode = await run(args.id);
-  else if (cmd === 'status') {
+  else if (cmd === 'cancel') {
+    await call('CancelCascadeInvocation', { cascadeId: args.id });
+    console.log('cancelled', args.id);
+  } else if (cmd === 'status') {
     // is a cascade still running? (e.g. after the watcher process died) + its last reply
     const all = await call('GetAllCascadeTrajectories', { excludeSubtrajectories: true });
     const steps = (await call('GetCascadeTrajectorySteps', { cascadeId: args.id, stepOffset: 0 })).steps ?? [];
