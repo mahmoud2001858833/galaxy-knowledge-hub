@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef } from 'react';
+import { usePerfTier } from '@/contexts/PerfTierContext';
 
 interface StarFieldProps {
   starCount?: number;
@@ -15,7 +16,9 @@ const StarField: React.FC<StarFieldProps> = ({
   maxSize = 2.5 
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  
+  // light tier (weak device / data saver / reduced motion): draw the stars once, no animation loop
+  const { isLight } = usePerfTier();
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -123,6 +126,19 @@ const StarField: React.FC<StarFieldProps> = ({
       });
     };
     
+    // Static frame for the light tier: same stars, drawn once (and again after a resize)
+    const drawStatic = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgb(255, 255, 255)';
+      stars.forEach(star => {
+        ctx.globalAlpha = star.brightness * 0.75;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    };
+
     // Handle resize with debouncing for performance
     let resizeTimeout: number;
     const handleResize = () => {
@@ -130,23 +146,25 @@ const StarField: React.FC<StarFieldProps> = ({
       resizeTimeout = window.setTimeout(() => {
         setCanvasDimensions();
         initStars();
+        if (isLight) drawStatic();
       }, 200);
     };
-    
+
     window.addEventListener('resize', handleResize);
-    
+
     // Initialize
     setCanvasDimensions();
     initStars();
-    animationFrameId = requestAnimationFrame(animate);
-    
+    if (isLight) drawStatic();
+    else animationFrameId = requestAnimationFrame(animate);
+
     // Cleanup
     return () => {
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationFrameId);
       clearTimeout(resizeTimeout);
     };
-  }, [starCount, speed, minSize, maxSize]);
+  }, [starCount, speed, minSize, maxSize, isLight]);
   
   return (
     <canvas 

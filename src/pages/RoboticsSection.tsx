@@ -48,7 +48,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import roboticsHeroBg from '@/assets/robotics-ai-section.jpg';
+import roboticsHeroBg from '@/assets/robotics-ai-section.webp';
 import { RoboticsPathways } from '@/components/robotics/RoboticsPathways';
 import { HardwareCircuitSandbox } from '@/components/robotics/HardwareCircuitSandbox';
 import { AIVisionPlayground } from '@/components/robotics/AIVisionPlayground';

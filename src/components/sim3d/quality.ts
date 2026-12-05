@@ -1,3 +1,5 @@
+import { getPerfTier } from '@/lib/perf/perfTier';
+
 export type SimQuality = 'high' | 'medium' | 'low';
 
 export function detectWebGL(): boolean {
@@ -15,6 +17,8 @@ export function detectWebGL(): boolean {
 
 export function detectQuality(): SimQuality {
   if (typeof window === 'undefined') return 'medium';
+  // platform light tier (weak device, data saver, reduced motion, or the user's choice) → lowest 3D quality
+  if (getPerfTier() === 'light') return 'low';
   const cores = (navigator as any).hardwareConcurrency ?? 4;
   const mem = (navigator as any).deviceMemory ?? 4;
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);

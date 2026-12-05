@@ -68,6 +68,16 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Shared runtime pieces get their own chunk. Left unassigned, Rollup folds them into whichever
+          // heavy vendor chunk uses them first (React ended up in vendor-charts, the CommonJS helpers in
+          // vendor-ai-vision, react-dom/client in vendor-three), so the home page had to download charts,
+          // PDF export, AI vision and Three.js just to start React.
+          if (
+            /^\0(commonjsHelpers|commonjs-dynamic-modules|vite\/preload-helper)/.test(id) ||
+            /node_modules\/(react|react-dom|scheduler|prop-types|react-is|object-assign|use-sync-external-store|clsx|tslib|@babel\/runtime)\//.test(id)
+          ) {
+            return "vendor-react";
+          }
           if (id.includes("node_modules")) {
             if (id.includes("three") || id.includes("@react-three")) {
               return "vendor-three";

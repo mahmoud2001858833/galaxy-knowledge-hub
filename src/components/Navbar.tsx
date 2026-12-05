@@ -201,7 +201,7 @@ const Navbar = () => {
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 p-1 flex items-center justify-center bg-white dark:bg-slate-900 shadow-sm group-hover:scale-105 transition-transform duration-300">
-              <img src="/logo.png" alt="ذروة العلم" className="h-full w-full object-contain" />
+              <img src="/logo-64.webp" srcSet="/logo-64.webp 2x, /logo-192.webp 3x" width={32} height={32} decoding="async" alt="ذروة العلم" className="h-full w-full object-contain" />
             </div>
             <div className="hidden min-[400px]:flex flex-col">
               <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-300 transition-colors tracking-tight">

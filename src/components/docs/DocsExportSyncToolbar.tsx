@@ -23,6 +23,7 @@ import {
   downloadComprehensivePlatformDossierPDF, 
   openPrintablePlatformDossierWindow,
   downloadComprehensiveDossierHtmlFile,
+  loadEncyclopediaData,
   PlatformLiveSnapshot 
 } from '@/services/platformDocsExportService';
 
@@ -39,6 +40,11 @@ export const DocsExportSyncToolbar: React.FC = () => {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [generationProgress, setGenerationProgress] = useState<number>(0);
   const [generationStatus, setGenerationStatus] = useState<string>('');
+
+  // fetch the encyclopedia data as soon as the export window opens, so the print tab opens without delay
+  useEffect(() => {
+    if (isExportModalOpen) void loadEncyclopediaData().catch(() => {});
+  }, [isExportModalOpen]);
 
   useEffect(() => {
     const handleSync = (e: Event) => {

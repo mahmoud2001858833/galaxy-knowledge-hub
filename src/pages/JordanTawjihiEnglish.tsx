@@ -8,7 +8,7 @@ import TawjihiSubjectLayout from '@/components/tawjihi/TawjihiSubjectLayout';
 import { FileQuestion, BookOpen, FileText, ClipboardList, PenTool } from 'lucide-react';
 import EnglishEssayWriter from '@/components/english/EnglishEssayWriter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import tawjihiLogo from '@/assets/tawjihi-logo.jpg';
+import tawjihiLogo from '@/assets/tawjihi-logo.webp';
 
 const JordanTawjihiEnglish = () => {
   const [searchParams] = useSearchParams();

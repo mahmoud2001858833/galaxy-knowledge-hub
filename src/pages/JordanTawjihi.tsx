@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BookOpen, GraduationCap, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import tawjihiLogo from '@/assets/tawjihi-logo.jpg';
+import tawjihiLogo from '@/assets/tawjihi-logo.webp';
 
 const JordanTawjihi = () => {
   const navigate = useNavigate();

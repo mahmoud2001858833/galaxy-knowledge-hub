@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,15 +8,27 @@ import './index.css';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
-import { ScreenRecorder } from "@/components/screenWatch/ScreenRecorder";
-import { offlineCacheService } from "@/services/offlineCacheService";
+import { PerfTierProvider } from "@/contexts/PerfTierContext";
+import { useIdleReady } from "@/lib/perf/whenIdle";
 
 const queryClient = new QueryClient();
+
+// Screen watch only matters for team/terminal users; load it after first paint, when the browser is idle.
+const ScreenRecorder = lazy(() =>
+  import("@/components/screenWatch/ScreenRecorder").then((m) => ({ default: m.ScreenRecorder }))
+);
+const IdleScreenRecorder = () => {
+  const ready = useIdleReady();
+  return ready ? <Suspense fallback={null}><ScreenRecorder /></Suspense> : null;
+};
 
 // Initialize Offline-First PWA Service Worker & IndexedDB Vault in the background
 if (typeof window !== 'undefined') {
   window.addEventListener('load', () => {
-    offlineCacheService.initializeOfflineVault().catch(() => {});
+    // loaded on demand: the service pulls in the medical-conditions data and the simulation catalogue
+    import("@/services/offlineCacheService")
+      .then(({ offlineCacheService }) => offlineCacheService.initializeOfflineVault())
+      .catch(() => {});
   });
 }
 
@@ -29,10 +41,12 @@ root.render(
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
-          <App />
-          <Toaster />
-          <ScreenRecorder />
-          <SonnerToaster richColors closeButton position="top-center" />
+          <PerfTierProvider>
+            <App />
+            <Toaster />
+            <IdleScreenRecorder />
+            <SonnerToaster richColors closeButton position="top-center" />
+          </PerfTierProvider>
         </LanguageProvider>
       </QueryClientProvider>
     </HelmetProvider>

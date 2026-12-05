@@ -6,7 +6,7 @@ import StarField from '@/components/StarField';
 import { useSearchParams } from 'react-router-dom';
 import TawjihiSubjectLayout from '@/components/tawjihi/TawjihiSubjectLayout';
 import { FileQuestion, BookOpen, FileText, ClipboardList } from 'lucide-react';
-import tawjihiLogo from '@/assets/tawjihi-logo.jpg';
+import tawjihiLogo from '@/assets/tawjihi-logo.webp';
 
 const JordanTawjihiHistory = () => {
   const [searchParams] = useSearchParams();

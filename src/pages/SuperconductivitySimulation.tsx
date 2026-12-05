@@ -41,6 +41,221 @@ const MATERIALS: SuperconductorMaterial[] = [
   { id: 'mercury', nameAr: 'الزئبق (Hg) - أونيس 1911', nameEn: 'Mercury', tcKelvin: 4.2, typeAr: 'أول فائق توصيل مكتشف', description: 'اكتشفه كامرلنغ أونس في الهيليوم السائل', color: '#94a3b8' },
 ];
 
+// ===================== Quiz Bank =====================
+interface QuizBankItem {
+  id: string;
+  question: string;
+  options: [string, string, string, string];
+  correct: number; // index of the correct option in `options`
+  explanation: string;
+}
+
+interface QuizRoundQuestion {
+  id: string;
+  question: string;
+  options: { text: string; isCorrect: boolean }[];
+  explanation: string;
+}
+
+const QUIZ_BANK: QuizBankItem[] = [
+  {
+    id: 'meissner_vs_perfect_conductor',
+    question: 'ما الذي يميز فائق التوصيل الحقيقي عن موصل مثالي ذي مقاومة صفرية فقط؟',
+    options: [
+      'أنه يوصل الحرارة بسرعة الضوء.',
+      'طرد المجال المغناطيسي من داخله (تأثير مايسنر B = 0) بغض النظر عن ترتيب تطبيق المجال والتبريد.',
+      'أنه يفقد كتلته عند التبريد.',
+      'أنه يعمل فقط في الفضاء الخارجي.',
+    ],
+    correct: 1,
+    explanation: 'تأثير مايسنر (الطرد التلقائي للمجال المغناطيسي) هو السمة الجوهرية التي تميز فائق التوصيل عن أي موصل مثالي كلاسيكي؛ فالموصل المثالي يحبس المجال الموجود قبل التبريد ولا يطرده.',
+  },
+  {
+    id: 'zero_resistance',
+    question: 'ماذا يحدث للمقاومة الكهربائية (للتيار المستمر) لمادة فائقة التوصيل عندما تُبرَّد تحت درجة حرارتها الحرجة Tc؟',
+    options: [
+      'تتضاعف المقاومة.',
+      'تنخفض تدريجيًا وتبقى قيمة صغيرة ثابتة.',
+      'تهبط فجأة إلى الصفر.',
+      'لا تتغير المقاومة إطلاقًا.',
+    ],
+    correct: 2,
+    explanation: 'عند Tc تهبط المقاومة الكهربائية للتيار المستمر فجأة إلى الصفر، وهذا هو الانتقال إلى الطور فائق التوصيل.',
+  },
+  {
+    id: 'cooper_pairs',
+    question: 'ما المقصود بـ «أزواج كوبر» في الموصلات الفائقة التقليدية؟',
+    options: [
+      'زوج من البروتونات يتحرك داخل النواة.',
+      'زوج من الإلكترونات يرتبطان عبر تفاعلهما مع اهتزازات الشبكة البلورية (الفونونات).',
+      'زوج من الذرات المغناطيسية المتجاورة.',
+      'إلكترون وفجوة يتحدان فيصدران ضوءًا.',
+    ],
+    correct: 1,
+    explanation: 'يتجاذب إلكترونان بشكل غير مباشر عبر تشوه الشبكة البلورية (الفونونات) فيكوّنان زوج كوبر الذي يتحرك عبر البلورة دون تبعثر.',
+  },
+  {
+    id: 'bcs_theory',
+    question: 'ما النظرية التي فسّرت الآلية المجهرية للموصلية الفائقة التقليدية عام 1957؟',
+    options: [
+      'النظرية النسبية الخاصة لأينشتاين.',
+      'نظرية الأوتار.',
+      'نظرية BCS لباردين وكوبر وشريفر.',
+      'نموذج رذرفورد للذرة.',
+    ],
+    correct: 2,
+    explanation: 'نظرية BCS (باردين – كوبر – شريفر) فسّرت تكوّن أزواج كوبر والفجوة الطاقية، ونال أصحابها جائزة نوبل في الفيزياء عام 1972.',
+  },
+  {
+    id: 'ybco_liquid_nitrogen',
+    question: 'لماذا يمكن تبريد مركب YBCO بالنيتروجين السائل للوصول إلى حالة الموصلية الفائقة؟',
+    options: [
+      'لأن درجته الحرجة (≈ 93 K) أعلى من درجة غليان النيتروجين السائل (≈ 77 K).',
+      'لأن النيتروجين السائل أبرد من الهيليوم السائل.',
+      'لأن YBCO يصبح فائق التوصيل عند درجة حرارة الغرفة.',
+      'لأن النيتروجين يتفاعل كيميائيًا مع YBCO.',
+    ],
+    correct: 0,
+    explanation: 'درجة YBCO الحرجة نحو 93 K، وهي أعلى من 77 K (غليان النيتروجين السائل)، لذلك يكفي النيتروجين الرخيص لتبريده بدل الهيليوم السائل.',
+  },
+  {
+    id: 'critical_field',
+    question: 'ماذا يحدث إذا زادت شدة المجال المغناطيسي المؤثر على فائق توصيل (من النوع الأول) عن قيمة المجال الحرج Hc؟',
+    options: [
+      'تزداد قوة الطرد المغناطيسي بلا حدود.',
+      'ترتفع درجة الحرارة الحرجة Tc.',
+      'تنصهر المادة فورًا.',
+      'تنهار الموصلية الفائقة وتعود المادة إلى حالتها العادية ذات المقاومة.',
+    ],
+    correct: 3,
+    explanation: 'لكل فائق توصيل مجال حرج؛ إذا تجاوزه المجال المؤثر يخترق المجال المادة وتفقد خاصية الموصلية الفائقة وتعود إلى الحالة العادية.',
+  },
+  {
+    id: 'type_two',
+    question: 'بماذا تتميز الموصلات الفائقة من النوع الثاني عن النوع الأول؟',
+    options: [
+      'ليس لها درجة حرارة حرجة.',
+      'لها مجالان حرجان Hc1 وHc2، وبينهما حالة مختلطة يخترق فيها الفيض المادة على شكل دوّامات مكمّاة.',
+      'تطرد المجال المغناطيسي كليًا مهما بلغت شدته.',
+      'مقاومتها لا تصل إلى الصفر أبدًا.',
+    ],
+    correct: 1,
+    explanation: 'في النوع الثاني، بين Hc1 وHc2 تدخل خطوط الفيض على شكل دوّامات (فورتكسات) مكمّاة بينما يبقى باقي المادة فائق التوصيل.',
+  },
+  {
+    id: 'flux_pinning',
+    question: 'ما الظاهرة التي تجعل قرص YBCO المبرَّد «يُقفل» في موضعه فوق المغناطيس أو حتى معلّقًا أسفله؟',
+    options: [
+      'تثبيت (تعليق) خطوط الفيض المغناطيسي داخل عيوب المادة (Flux Pinning).',
+      'الجاذبية المعكوسة داخل المادة.',
+      'التيارات الهوائية الناتجة عن تبخر النيتروجين.',
+      'الشحنات الكهروستاتيكية على سطح القرص.',
+    ],
+    correct: 0,
+    explanation: 'في موصلات النوع الثاني تُحبس دوّامات الفيض في عيوب البلورة، فتقاوم أي حركة للقرص وتثبته في موضعه — وهو ما يُسمى «الإقفال الكمي».',
+  },
+  {
+    id: 'perfect_diamagnet',
+    question: 'في حالة مايسنر الكاملة، ما قيمة القابلية المغناطيسية χ لفائق التوصيل؟',
+    options: [
+      'χ = +1 (مادة مغناطيسية حديدية).',
+      'χ = 0 (لا تتأثر بالمجال).',
+      'χ = −1 (مادة دايامغناطيسية مثالية).',
+      'χ = ∞',
+    ],
+    correct: 2,
+    explanation: 'لأن B = μ₀(H + M) = 0 داخل المادة، فإن M = −H أي χ = −1، وهذا يعني دايامغناطيسية مثالية.',
+  },
+  {
+    id: 'penetration_depth',
+    question: 'هل يتوقف المجال المغناطيسي فجأة عند سطح فائق التوصيل تمامًا؟',
+    options: [
+      'نعم، يصبح صفرًا عند السطح بالضبط.',
+      'لا، بل يخترق المادة بالكامل بالتساوي.',
+      'لا، بل يتضاعف داخل المادة.',
+      'لا، بل يتلاشى أسيًّا خلال طبقة رقيقة تُسمى عمق اختراق لندن (عشرات إلى مئات النانومترات).',
+    ],
+    correct: 3,
+    explanation: 'تسري تيارات حجب في طبقة سطحية رقيقة، ويضمحل المجال أسيًّا داخلها خلال عمق اختراق لندن λ_L.',
+  },
+  {
+    id: 'persistent_current',
+    question: 'إذا أُطلق تيار كهربائي في حلقة مغلقة فائقة التوصيل ثم فُصل مصدر الجهد، فماذا يحدث للتيار؟',
+    options: [
+      'يتوقف فورًا.',
+      'يستمر في السريان لفترات طويلة جدًا دون تناقص ملحوظ (تيار مستمر دائم).',
+      'يتناقص إلى النصف كل ثانية.',
+      'ينعكس اتجاهه بشكل دوري.',
+    ],
+    correct: 1,
+    explanation: 'لانعدام المقاومة لا يُفقد أي طاقة على شكل حرارة، لذلك يستمر التيار لسنوات دون تناقص يُقاس — وهذا مبدأ عمل مغناطيسات MRI في «الوضع الدائم».',
+  },
+  {
+    id: 'mri_application',
+    question: 'أي من التطبيقات التالية يعتمد بشكل رئيس على المغناطيسات فائقة التوصيل؟',
+    options: [
+      'المصباح المتوهج المنزلي.',
+      'البطارية القلوية.',
+      'أجهزة التصوير بالرنين المغناطيسي (MRI) في المستشفيات.',
+      'الميزان الزنبركي.',
+    ],
+    correct: 2,
+    explanation: 'تستخدم أجهزة MRI ملفات فائقة التوصيل (غالبًا من NbTi مبرّدة بالهيليوم السائل) لتوليد مجالات مغناطيسية قوية ومستقرة.',
+  },
+  {
+    id: 'discovery_mercury',
+    question: 'من اكتشف الموصلية الفائقة لأول مرة، وفي أي مادة؟',
+    options: [
+      'هايكه كامرلنغ أونس عام 1911 في الزئبق عند نحو 4.2 K.',
+      'ألبرت أينشتاين عام 1905 في النحاس.',
+      'مايكل فاراداي عام 1831 في الحديد.',
+      'ماري كوري عام 1898 في الراديوم.',
+    ],
+    correct: 0,
+    explanation: 'لاحظ كامرلنغ أونس عام 1911 أن مقاومة الزئبق تختفي فجأة عند نحو 4.2 K بعد أن نجح في تسييل الهيليوم.',
+  },
+];
+
+const QUIZ_ROUND_SIZE = 5;
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Picks a new round of questions, preferring questions that have not been seen yet.
+ * When the unseen pool runs out, the pool is reset but questions from the last round are avoided,
+ * so two consecutive rounds never repeat the same question.
+ */
+function buildQuizRound(usedIds: string[], lastRoundIds: string[]) {
+  let unseen = QUIZ_BANK.filter((q) => !usedIds.includes(q.id));
+  let picked: QuizBankItem[] = shuffleArray(unseen).slice(0, QUIZ_ROUND_SIZE);
+  let nextUsed = [...usedIds, ...picked.map((q) => q.id)];
+
+  if (picked.length < QUIZ_ROUND_SIZE) {
+    // Pool exhausted: start a new cycle, avoiding the last round and the ones already picked.
+    const excluded = new Set([...lastRoundIds, ...picked.map((q) => q.id)]);
+    unseen = QUIZ_BANK.filter((q) => !excluded.has(q.id));
+    const fill = shuffleArray(unseen).slice(0, QUIZ_ROUND_SIZE - picked.length);
+    picked = [...picked, ...fill];
+    nextUsed = fill.map((q) => q.id);
+  }
+
+  const questions: QuizRoundQuestion[] = picked.map((q) => ({
+    id: q.id,
+    question: q.question,
+    explanation: q.explanation,
+    options: shuffleArray(q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }))),
+  }));
+
+  return { questions, usedIds: nextUsed };
+}
+
 interface Superconductor3DProps {
   temperatureK: number;
   selectedMaterial: SuperconductorMaterial;
@@ -164,9 +379,15 @@ export default function SuperconductivitySimulation() {
   const [mission3Completed, setMission3Completed] = useState<boolean>(false);
 
   // Quiz States
+  const [quizRound, setQuizRound] = useState(() => buildQuizRound([], []));
+  const [quizIndex, setQuizIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
+  const [quizRoundScore, setQuizRoundScore] = useState<number>(0);
+  const [quizFinished, setQuizFinished] = useState<boolean>(false);
   const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizRoundNumber, setQuizRoundNumber] = useState<number>(1);
+  const currentQuizQuestion = quizRound.questions[quizIndex];
 
   const isSuperconducting = temperatureK < selectedMaterial.tcKelvin;
 
@@ -343,13 +564,36 @@ export default function SuperconductivitySimulation() {
   };
 
   const handleQuizSubmit = (selected: number) => {
+    if (quizSubmitted || !currentQuizQuestion) return;
     setQuizAnswer(selected);
     setQuizSubmitted(true);
-    if (selected === 1) {
+    if (currentQuizQuestion.options[selected]?.isCorrect) {
       setQuizScore((prev) => prev + 1);
+      setQuizRoundScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleQuizNext = () => {
+    if (quizIndex + 1 < quizRound.questions.length) {
+      setQuizIndex((prev) => prev + 1);
+      setQuizAnswer(null);
+      setQuizSubmitted(false);
+    } else {
+      setQuizFinished(true);
+    }
+  };
+
+  const handleQuizRestart = () => {
+    const lastRoundIds = quizRound.questions.map((q) => q.id);
+    setQuizRound(buildQuizRound(quizRound.usedIds, lastRoundIds));
+    setQuizIndex(0);
+    setQuizAnswer(null);
+    setQuizSubmitted(false);
+    setQuizRoundScore(0);
+    setQuizFinished(false);
+    setQuizRoundNumber((prev) => prev + 1);
   };
 
   return (
@@ -833,49 +1077,78 @@ export default function SuperconductivitySimulation() {
                 </Badge>
               </div>
 
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200">
-                  سؤال: ما الذي يميز فائق التوصيل الحقيقي عن موصل مثالي ذي مقاومة صفرية فقط؟
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { id: 0, text: 'أنه يوصل الحرارة بسرعة الضوء.' },
-                    { id: 1, text: 'طرد خطوط المجال المغناطيسي النشط من داخله (تأثير مايسنر B = 0) بغض النظر عن ترتيب تطبيق المجال والتبريد.' },
-                    { id: 2, text: 'أنه يفقد كتلته عند التبريد.' },
-                    { id: 3, text: 'أنه يعمل فقط في الفضاء الخارجي.' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      disabled={quizSubmitted}
-                      onClick={() => handleQuizSubmit(option.id)}
-                      className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
-                        quizSubmitted
-                          ? option.id === 1
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                            : quizAnswer === option.id
-                            ? 'bg-red-500/20 border-red-500 text-red-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-500'
-                          : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {option.text}
-                    </button>
-                  ))}
+              {quizFinished ? (
+                <div className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4 text-center">
+                  <Award className="w-10 h-10 text-amber-400 mx-auto" />
+                  <p className="text-lg font-bold text-slate-100">
+                    انتهت الجولة {quizRoundNumber}
+                  </p>
+                  <p className="text-sm text-slate-300">
+                    نتيجتك: {quizRoundScore} من {quizRound.questions.length}
+                  </p>
+                  <Button
+                    onClick={handleQuizRestart}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    إعادة الأسئلة (أسئلة جديدة)
+                  </Button>
                 </div>
-
-                {quizSubmitted && (
-                  <div className={`p-3 rounded-xl text-xs ${quizAnswer === 1 ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
-                    {quizAnswer === 1 ? (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>إجابة صحيحة ورائعة! تأثير مايسنر (طرد المجال المغناطيسي التلقائي) هو السمة الجوهرية المميزة لفائق التوصيل الحقيقي عن أي موصل كلاسيكي مثالي.</span>
-                      </div>
-                    ) : (
-                      <span>إجابة غير صحيحة. تأثير مايسنر وطرد خطوط الفيض المغناطيسي هو الخاصية المميزة للموصلية الفائقة.</span>
-                    )}
+              ) : currentQuizQuestion ? (
+                <div key={`${quizRoundNumber}-${currentQuizQuestion.id}`} className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span>الجولة {quizRoundNumber}</span>
+                    <span>السؤال {quizIndex + 1} من {quizRound.questions.length}</span>
                   </div>
-                )}
-              </div>
+                  <p className="font-semibold text-slate-200">
+                    سؤال: {currentQuizQuestion.question}
+                  </p>
+                  <div className="space-y-2">
+                    {currentQuizQuestion.options.map((option, idx) => (
+                      <button
+                        key={idx}
+                        disabled={quizSubmitted}
+                        onClick={() => handleQuizSubmit(idx)}
+                        className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
+                          quizSubmitted
+                            ? option.isCorrect
+                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                              : quizAnswer === idx
+                              ? 'bg-red-500/20 border-red-500 text-red-300'
+                              : 'bg-slate-900 border-slate-800 text-slate-500'
+                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {option.text}
+                      </button>
+                    ))}
+                  </div>
+
+                  {quizSubmitted && quizAnswer !== null && (
+                    <>
+                      <div className={`p-3 rounded-xl text-xs ${currentQuizQuestion.options[quizAnswer]?.isCorrect ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
+                        <div className="flex items-start gap-2">
+                          {currentQuizQuestion.options[quizAnswer]?.isCorrect && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          )}
+                          <span>
+                            {currentQuizQuestion.options[quizAnswer]?.isCorrect ? 'إجابة صحيحة! ' : 'إجابة غير صحيحة. '}
+                            {currentQuizQuestion.explanation}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleQuizNext}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                        >
+                          {quizIndex + 1 < quizRound.questions.length ? 'السؤال التالي' : 'عرض النتيجة'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
             </Card>
           </TabsContent>
         </Tabs>

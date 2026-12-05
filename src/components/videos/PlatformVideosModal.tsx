@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { usePerfTier } from '@/contexts/PerfTierContext';
 
 export interface PlatformVideo {
   id: string;
@@ -78,6 +79,8 @@ export const PlatformVideosModal: React.FC<PlatformVideosModalProps> = ({
   variant = 'nav-pill',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // light tier: the student presses play (no autoplay, no eager download of the film)
+  const { isLight } = usePerfTier();
   const [activeVideoId, setActiveVideoId] = useState<string>(PLATFORM_VIDEOS[0].id);
   const [videoError, setVideoError] = useState(false);
 
@@ -262,10 +265,10 @@ export const PlatformVideosModal: React.FC<PlatformVideosModalProps> = ({
               <video
                 key={activeVideo.src}
                 controls
-                autoPlay
+                autoPlay={!isLight}
                 playsInline
                 className="w-full aspect-video max-h-[62vh] bg-black object-contain mx-auto"
-                preload="auto"
+                preload={isLight ? 'metadata' : 'auto'}
                 onError={() => setVideoError(true)}
               >
                 <source src={activeVideo.src} type="video/mp4" />

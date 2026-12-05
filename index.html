@@ -24,13 +24,18 @@
     <!-- Fonts Preconnect & High-Performance Loading -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Cairo is a variable font: one file per script covers every weight, so a weight range costs no extra bytes.
+         Cairo includes Latin glyphs and comes first in the font stack, so Inter was never used and is not loaded. -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap" rel="stylesheet" />
 
     <!-- إضافة Favicon & PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#0284c7" />
-    <link rel="icon" href="/favicon.png" type="image/png" />
-    <link rel="shortcut icon" href="/favicon.png" />
+    <link rel="icon" href="/logo-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/logo-64.png" type="image/png" sizes="64x64" />
+    <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="/logo-512.png" type="image/png" sizes="512x512" />
+    <link rel="shortcut icon" href="/logo-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     
     <!-- Mobile App Optimization -->
@@ -40,11 +45,6 @@
     <meta name="apple-mobile-web-app-title" content="ذروة العلم">
     <meta name="format-detection" content="telephone=no">
     
-    <!-- App Icons -->
-    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon.png">
     <meta property="og:title" content="منصة ذروة العلم | المنظومة الوطنية للتعليم التفاعلي والمحاكاة 3D">
   <meta name="twitter:title" content="منصة ذروة العلم | المنظومة الوطنية للتعليم التفاعلي والمحاكاة 3D">
   <meta property="og:description" content="منصة ذروة العلم - البنية التحتية الرقمية الرائدة في العالم العربي للمختبرات العلمية ثلاثية الأبعاد (3D)، الذكاء الاصطناعي التطبيقي، وحلول الشمولية والتربية الخاصة مع مشروع دامج الوطني.">

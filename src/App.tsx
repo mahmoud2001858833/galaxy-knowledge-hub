@@ -14,7 +14,7 @@ import ScrollToTop from '@/components/ScrollToTop';
 import { AutoReadWrapper } from '@/components/accessibility/AutoReadWrapper';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import PlatformGuideAssistant from '@/components/PlatformGuideAssistant';
+import { useIdleReady } from '@/lib/perf/whenIdle';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
 import SafeBoundary from '@/components/common/SafeBoundary';
@@ -53,6 +53,7 @@ const Growth = wrap(lazy(() => import("./pages/Growth")));
 const Challenges = wrap(lazy(() => import("./pages/Challenges")));
 const NotFound = wrap(lazy(() => import("./pages/NotFound")));
 const SectionHubPage = wrap(lazy(() => import("./pages/sections/SectionHubPage")));
+const LabsPage = wrap(lazy(() => import("./features/labs/LabsPage")));
 const IdeaCompetition = wrap(lazy(() => import("./pages/IdeaCompetition")));
 const AnatomyMirror = wrap(lazy(() => import("./pages/AnatomyMirror")));
 const FutureProjectsPage = wrap(lazy(() => import("./pages/sections/FutureProjectsPage")));
@@ -329,6 +330,12 @@ if (typeof window !== 'undefined') {
 }
 // admin-only central AI orb (renders nothing unless is_platform_admin); lazy so it never delays first paint
 const AdminBrainOrb = lazy(() => import('./components/admin-brain/AdminBrainOrb'));
+// the floating guide (1600 lines + motion) is not needed for first paint: load it once the browser is idle
+const PlatformGuideAssistant = lazy(() => import('@/components/PlatformGuideAssistant'));
+const IdlePlatformGuideAssistant = () => {
+  const ready = useIdleReady();
+  return ready ? <Suspense fallback={null}><PlatformGuideAssistant /></Suspense> : null;
+};
 import './App.css';
 
 // Root layout component that includes the PlatformGuideAssistant, WelcomeGuide, and AccessibilityPanel
@@ -356,7 +363,7 @@ const RootLayout = () => {
     <AutoReadWrapper>
       <ScrollToTop />
       <Outlet />
-      {!isGJUMode && <SafeBoundary name="PlatformGuideAssistant"><PlatformGuideAssistant /></SafeBoundary>}
+      {!isGJUMode && <SafeBoundary name="PlatformGuideAssistant"><IdlePlatformGuideAssistant /></SafeBoundary>}
       {!isGJUMode && <SafeBoundary name="AccessibilityPanel"><AccessibilityPanel /></SafeBoundary>}
       <SafeBoundary name="AdminBrainOrb"><Suspense fallback={null}><AdminBrainOrb /></Suspense></SafeBoundary>
       {isGJUMode && !isDamijRoute && <SafeBoundary name="GJUFloatingNav"><GJUFloatingNav /></SafeBoundary>}
@@ -467,7 +474,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'labs',
-        element: <PublicRoute><SectionHubPage sectionId="labs" /></PublicRoute>,
+        element: <PublicRoute><LabsPage /></PublicRoute>,
       },
       {
         path: 'tools',

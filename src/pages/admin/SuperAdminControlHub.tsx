@@ -109,6 +109,8 @@ const TEAM_TAB_SECTION: Partial<Record<string, TeamSection>> = {
 import SafeBoundary from '@/components/common/SafeBoundary';
 import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassportCard';
 import { supabase } from '@/integrations/supabase/client';
+// admin-only and heavy: loaded when its tab is opened
+const LabsAdmin = React.lazy(() => import('@/features/labs/admin/LabsAdmin'));
 
 export type AdminTab = 
   | 'overview'
@@ -120,6 +122,7 @@ export type AdminTab =
   | 'page-files'
   | 'idea-competition'
   | 'challenges'
+  | 'labs-curriculum'
   | 'tasks-hub'
   | 'collective-tasks'
   | 'points'
@@ -683,6 +686,7 @@ export const SuperAdminControlHub: React.FC = () => {
         { id: 'lcm', label: 'إدارة المحتوى والمناهج LCM', icon: BookOpen, badge: '32 مقرر', description: 'إدارة الوحدات، الدروس، المناهج ومسارات BTEC' },
         { id: 'faculty', label: 'الكوادر والصلاحيات الأكاديمية', icon: GraduationCap, badge: `${realFacultyCount}`, description: 'إدارة المعلمين، المشرفين، ورتب التدريس' },
         { id: 'simulations', label: 'إدارة المحاكيات العلمية 3D', icon: Atom, badge: '49 تجربة', description: 'الفهرس المتكامل لكافة المختبرات ثلاثية الأبعاد' },
+        { id: 'labs-curriculum', label: 'المختبرات وتجارب المنهاج', icon: Atom, badge: 'خريطة', description: 'سجل التجارب الموحّد، استخراج تجارب الكتب، ربطها بالمحاكاة، وتقرير الفجوات حسب الصف والوحدة' },
         { id: 'challenges', label: 'التحديات والمسابقات', icon: Trophy, badge: 'تحكم كامل', description: 'تحديات الأسبوع، دوري المدارس، مبارزات الشعب والتحديات الخاصة: الأسئلة والإجابات، المشاركون، الاستبعاد، الشارات، الموسم، والتشغيل التلقائي' },
         { id: 'puzzles', label: 'إدارة الألغاز والذكاء الاصطناعي', icon: HelpCircle, badge: `${realPuzzlesCount} لغز`, description: 'بنك الألغاز التفاعلية ومسائل التفكير الناقد' },
         { id: 'exam-library', label: 'مكتبة ملفات الامتحانات وكل الامتحانات', icon: BookOpen, badge: 'جديد', description: 'ارفع ملفات يختارها كل المستخدمين، وراجع كل امتحان أُنشئ ونتائجه' },
@@ -1440,6 +1444,14 @@ export const SuperAdminControlHub: React.FC = () => {
                     )}
                   </div>
                 </div>
+              </SafeBoundary>
+            )}
+
+            {currentTab === 'labs-curriculum' && (
+              <SafeBoundary name="LabsAdmin">
+                <React.Suspense fallback={<div className="p-8 text-center text-muted-foreground text-sm">…</div>}>
+                  <LabsAdmin />
+                </React.Suspense>
               </SafeBoundary>
             )}
 

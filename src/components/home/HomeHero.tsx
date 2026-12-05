@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, BookOpenCheck, CheckCircle2, ClipboardCheck, FileDown, FlaskConical, Sparkles, type LucideIcon } from 'lucide-react';
 import { CORE_SECTIONS } from '@/config/platformSections';
-import logo from '@/assets/logo.png';
 
 const QUICK_STARTS: { label: string; to: string; icon: LucideIcon }[] = [
   { label: 'أراجع درساً', to: '/jordanian-assistant', icon: BookOpenCheck },
@@ -86,7 +85,7 @@ export const HomeHero: React.FC = () => (
     <div className="relative grid items-center gap-10 px-5 py-12 sm:px-10 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:px-14 lg:py-20">
       <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-right">
         <span className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-background/80 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur">
-          <img src={logo} alt="" className="h-5 w-5 rounded-md" />
+          <img src="/logo-64.webp" width={20} height={20} decoding="async" alt="" className="h-5 w-5 rounded-md" />
           منصة أردنية · مدرسة عنبه الثانوية الشاملة للبنين
         </span>
 

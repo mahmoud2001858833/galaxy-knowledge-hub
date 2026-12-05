@@ -1,9 +1,4 @@
-import { 
-  DETAILED_EXPERIMENTS_CATALOG, 
-  DETAILED_ROBOTICS_CURRICULUM, 
-  DETAILED_DAMEJ_SYSTEMS, 
-  DETAILED_ADMIN_LMS_SYSTEMS 
-} from '@/data/platformMegaEncyclopediaData';
+import type * as EncyclopediaModule from '@/data/platformMegaEncyclopediaData';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { ALL_PLATFORM_SOURCES, TOTAL_SOURCES_COUNT, PlatformSource, SOURCE_CATEGORIES } from '@/data/platformSourcesData';
@@ -11,6 +6,17 @@ import { PLATFORM_MENTION_RESOURCES as PLATFORM_MENTIONS_CATALOG } from '@/data/
 import { platformSettings, PlatformSettings } from '@/services/platformSettingsService';
 import { auditLogger } from '@/services/auditLogger';
 import { COMMUNITY_CHANNELS, INITIAL_COMMUNITY_MESSAGES } from '@/types/communityChat';
+
+// The encyclopedia data (~640KB of source) is only needed for the HTML/print dossier, so it is loaded on demand.
+let encyclopedia: typeof EncyclopediaModule | null = null;
+let encyclopediaLoading: Promise<typeof EncyclopediaModule> | null = null;
+
+/** Loads the encyclopedia data once; call it early (e.g. when the export window opens) to have it ready. */
+export function loadEncyclopediaData(): Promise<typeof EncyclopediaModule> {
+  if (encyclopedia) return Promise.resolve(encyclopedia);
+  encyclopediaLoading ??= import('@/data/platformMegaEncyclopediaData').then((m) => (encyclopedia = m));
+  return encyclopediaLoading;
+}
 
 export interface PlatformLiveSnapshot {
   timestamp: string;
@@ -518,6 +524,8 @@ export async function downloadComprehensivePlatformDossierPDF(
  * LMS engines, community channels, and 1,124+ authoritative academic sources.
  */
 export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveSnapshot): string {
+  if (!encyclopedia) throw new Error('Encyclopedia data not loaded: await loadEncyclopediaData() first');
+  const { DETAILED_EXPERIMENTS_CATALOG, DETAILED_ROBOTICS_CURRICULUM, DETAILED_DAMEJ_SYSTEMS, DETAILED_ADMIN_LMS_SYSTEMS } = encyclopedia;
   return `
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -1329,9 +1337,10 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
  * Opens a dedicated printable high-resolution HTML window/tab using a memory Blob URL.
  * Bypasses all browser security restrictions and document.write deprecation issues.
  */
-export function openPrintablePlatformDossierWindow(): void {
+export async function openPrintablePlatformDossierWindow(): Promise<void> {
   const snapshot = getPlatformLiveSnapshot();
   try {
+    await loadEncyclopediaData();
     const htmlContent = generateComprehensivePlatformDossierHtml(snapshot);
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
@@ -1352,9 +1361,10 @@ export function openPrintablePlatformDossierWindow(): void {
  * Directly downloads the complete 500+ page encyclopedic dossier as an offline standalone HTML file
  * which can be opened in any browser and saved as PDF with Ctrl+P / Cmd+P.
  */
-export function downloadComprehensiveDossierHtmlFile(): void {
+export async function downloadComprehensiveDossierHtmlFile(): Promise<void> {
   const snapshot = getPlatformLiveSnapshot();
   try {
+    await loadEncyclopediaData();
     const htmlContent = generateComprehensivePlatformDossierHtml(snapshot);
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
