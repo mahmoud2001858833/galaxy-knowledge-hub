@@ -916,3 +916,9 @@ body {
   font-weight: 700;
   box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.35);
 }
+
+/* الشريط السفلي للموبايل (MobileBottomNav): ارتفاعه، والأزرار العائمة بترتفع فوقه بنفس القيمة */
+:root { --bottom-nav: 0px; }
+@media (max-width: 1023.98px) {
+  html.has-bottom-nav { --bottom-nav: calc(4rem + env(safe-area-inset-bottom)); }
+}

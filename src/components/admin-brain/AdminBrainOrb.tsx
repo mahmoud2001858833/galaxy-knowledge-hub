@@ -59,6 +59,9 @@ function useViewport() {
   return vp;
 }
 
+/** ارتفاع الشريط السفلي للموبايل (MobileBottomNav) إذا ظاهر، عشان الكرة ما تغطيه. صفر على الحاسوب. */
+const bottomNav = () => (document.querySelector<HTMLElement>('nav[data-bottom-nav]')?.offsetHeight ?? 0);
+
 export default function AdminBrainOrb() {
   const { isAdmin } = useIsPlatformAdmin();
   if (!isAdmin) return null;
@@ -96,7 +99,7 @@ function Orb() {
     ? wide
       ? { left: (vp.w - panelW - 48) / 2 - size / 2, top: (vp.h - size) / 2 }
       : { left: (vp.w - size) / 2, top: 56 }
-    : { left: 20, top: vp.h - size - 20 };
+    : { left: 20, top: vp.h - size - 20 - bottomNav() };
 
   useEffect(() => { if (mode === 'center') setArrivals((n) => n + 1); }, [mode]);
 
@@ -541,7 +544,7 @@ function Orb() {
       {mode === 'docked' && live && (
         <motion.button onClick={stop} aria-label="إنهاء" initial={{ scale: 0 }} animate={{ scale: 1 }}
           className="fixed z-[9999] grid h-6 w-6 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow"
-          style={{ left: 20 + size - 12, top: vp.h - size - 26 }}>
+          style={{ left: 20 + size - 12, top: vp.h - size - 26 - bottomNav() }}>
           <X className="h-3.5 w-3.5" />
         </motion.button>
       )}

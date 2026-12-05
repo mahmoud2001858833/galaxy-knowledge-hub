@@ -556,7 +556,7 @@ export const AccessibilityPanel: React.FC = () => {
       {/* ======================================================== */}
       {settings.textToSpeech && (
         <div 
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 p-2.5 rounded-2xl bg-card border-2 border-primary/60 shadow-[0_0_25px_rgba(6,182,212,0.3)] backdrop-blur-xl text-xs text-foreground"
+          className="fixed bottom-[calc(1rem+var(--bottom-nav))] right-4 z-50 flex items-center gap-2 p-2.5 rounded-2xl bg-card border-2 border-primary/60 shadow-[0_0_25px_rgba(6,182,212,0.3)] backdrop-blur-xl text-xs text-foreground"
           data-no-tts="true"
         >
           <div className="flex items-center gap-2 pr-1">
@@ -601,7 +601,7 @@ export const AccessibilityPanel: React.FC = () => {
       {/* ======================================================== */}
       {settings.signLanguage && (
         <div 
-          className="fixed bottom-4 left-4 z-50 flex items-center gap-2"
+          className="fixed bottom-[calc(1rem+var(--bottom-nav))] left-4 z-50 flex items-center gap-2"
           data-no-tts="true"
         >
           <Button

@@ -1165,7 +1165,7 @@ export const PlatformGuideAssistant: React.FC = () => {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 15 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-5 start-5 z-40 flex items-center gap-2"
+            className="fixed bottom-[calc(1.25rem+var(--bottom-nav))] start-5 z-40 flex items-center gap-2"
           >
             <button
               onClick={() => setIsOpen(true)}

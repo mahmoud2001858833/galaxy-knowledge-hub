@@ -14,6 +14,8 @@ import { ThemeToggle } from '@/contexts/ThemeContext';
 import { CORE_SECTIONS, FUTURE_PROJECTS_PATH, findSectionByPath } from '@/config/platformSections';
 import { IDEA_COMPETITION } from '@/config/ideaCompetition';
 import { ConnectedPlatformsMenu, ConnectedPlatformsList } from '@/components/layout/ConnectedPlatformsMenu';
+import { openGlobalSearch } from '@/components/layout/globalSearchEvents';
+import { Search } from 'lucide-react';
 import { openAccessibilityModal } from '@/components/accessibility/AccessibilityPanel';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import PlatformVideosModal from '@/components/videos/PlatformVideosModal';
@@ -268,6 +270,16 @@ const Navbar = () => {
 
           <ConnectedPlatformsMenu />
 
+          <button
+            type="button"
+            onClick={openGlobalSearch}
+            aria-label="بحث في المنصة (Ctrl+K)"
+            title="بحث (Ctrl+K)"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+          </button>
+
           {isSuperAdmin && (
             <Link
               to="/super-admin-control-hub"
@@ -424,6 +436,15 @@ const Navbar = () => {
 
         {/* Mobile menu drawer */}
         <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={openGlobalSearch}
+            aria-label="بحث في المنصة (Ctrl+K)"
+            title="بحث (Ctrl+K)"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+          </button>
           {/* The competition stays visible in the phone top bar, not only inside the menu */}
           <Link
             to={IDEA_COMPETITION.path}

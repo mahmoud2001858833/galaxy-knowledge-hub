@@ -111,7 +111,7 @@ export function FloatingDictation({ onClose }: { onClose: () => void }) {
     <div
       data-dictation-pill
       data-no-tts="true"
-      className="fixed bottom-20 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-border bg-card p-2 text-xs text-card-foreground shadow-xl"
+      className="fixed bottom-[calc(5rem+var(--bottom-nav))] left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-border bg-card p-2 text-xs text-card-foreground shadow-xl"
       // ما نسرق التركيز من الحقل لما نضغط على الكبسولة
       onMouseDown={(e) => { if ((e.target as HTMLElement).tagName !== 'SELECT') e.preventDefault(); }}
     >

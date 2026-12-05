@@ -330,6 +330,8 @@ if (typeof window !== 'undefined') {
 }
 // admin-only central AI orb (renders nothing unless is_platform_admin); lazy so it never delays first paint
 const AdminBrainOrb = lazy(() => import('./components/admin-brain/AdminBrainOrb'));
+const GlobalSearch = lazy(() => import('./components/layout/GlobalSearch'));
+const MobileBottomNav = lazy(() => import('./components/layout/MobileBottomNav'));
 // the floating guide (1600 lines + motion) is not needed for first paint: load it once the browser is idle
 const PlatformGuideAssistant = lazy(() => import('@/components/PlatformGuideAssistant'));
 const IdlePlatformGuideAssistant = () => {
@@ -367,6 +369,10 @@ const RootLayout = () => {
       {!isGJUMode && <SafeBoundary name="AccessibilityPanel"><AccessibilityPanel /></SafeBoundary>}
       <SafeBoundary name="AdminBrainOrb"><Suspense fallback={null}><AdminBrainOrb /></Suspense></SafeBoundary>
       {isGJUMode && !isDamijRoute && <SafeBoundary name="GJUFloatingNav"><GJUFloatingNav /></SafeBoundary>}
+      {!isGJUMode && <SafeBoundary name="GlobalSearch"><Suspense fallback={null}><GlobalSearch /></Suspense></SafeBoundary>}
+      {!isGJUMode && !lab && !/^\/(admin|super-admin|terminal|auth|team)/.test(path) && (
+        <SafeBoundary name="MobileBottomNav"><Suspense fallback={null}><MobileBottomNav /></Suspense></SafeBoundary>
+      )}
     </AutoReadWrapper>
   );
 };
