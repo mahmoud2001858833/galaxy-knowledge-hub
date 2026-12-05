@@ -1,10 +1,5 @@
--- DRAFT — not applied. مُدام (mudam.althrow.com) tables in the main project, renamed mudam_*.
--- Same shape as smart-upcycling-platform/supabase/schema.sql (+ the role/school columns its code
--- writes), with RLS. No trigger on auth.users: the app upserts mudam_profiles itself on sign-in
--- (supabaseSync.syncUserProfileRecord), so the main platform's own sign-up flow is untouched.
--- Apply only with the owner's approval; test first with BEGIN; … ROLLBACK;
-
-BEGIN;
+-- مُدام (mudam.althrow.com): its tables in the main project as mudam_*, with RLS. No auth.users
+-- trigger: the app upserts mudam_profiles itself on sign-in.
 
 CREATE TABLE IF NOT EXISTS public.mudam_profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -100,5 +95,3 @@ ALTER TABLE public.mudam_usage_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mudam_generated_projects ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.mudam_usage_events FROM anon, authenticated;
 REVOKE ALL ON TABLE public.mudam_generated_projects FROM anon, authenticated;
-
-COMMIT;

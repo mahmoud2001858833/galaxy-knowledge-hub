@@ -1,9 +1,5 @@
--- DRAFT — not applied. مستقبل الطلاب (future.althrow.com) tables in the main project.
--- Same shape as students-future/supabase/migrations (final state), renamed future_*, with RLS.
--- Apply only with the owner's approval; test first with BEGIN; … ROLLBACK;
--- Admins of this platform are its two supervisors (future_user_roles), not the main platform's admins.
-
-BEGIN;
+-- مستقبل الطلاب (future.althrow.com): its tables in the main project as future_*, with RLS.
+-- Its admins are its two supervisors (future_user_roles), not the main platform's admins.
 
 CREATE TABLE IF NOT EXISTS public.future_user_roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -202,5 +198,3 @@ INSERT INTO public.future_scan_tokens (token) VALUES (encode(extensions.gen_rand
 INSERT INTO public.future_user_roles (user_id, role)
 SELECT id, 'admin' FROM auth.users WHERE lower(email) IN ('mralrba0@gmail.com', 'jowmahmoud6@gmail.com')
 ON CONFLICT (user_id, role) DO NOTHING;
-
-COMMIT;

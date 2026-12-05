@@ -73,8 +73,8 @@ Rows whose user has no match in `id_map` are skipped. List them before committin
 
 ## 4. Cut-over order
 
-1. Apply `00`–`02` (tables) after the owner approves.
-2. Deploy `platform-ai` (routes `/`, `/sso`, `/mudam`).
+1. ~~Create the tables~~ — done 2026-12-05 (`supabase/migrations/20261209100*`).
+2. ~~Deploy `platform-ai`~~ — done (routes `/`, `/sso`, `/mudam`).
 3. Copy the data (step 3) and re-check the counts.
 4. Merge each platform's branch and point its domain at the new build.
 5. Keep each old project read-only for 30 days, then pause it.
