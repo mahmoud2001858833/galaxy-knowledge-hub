@@ -193,38 +193,66 @@ const announceClaim = async (taskId: string) => {
 export const TEAM_MEMBERS_CHANGED = 'team-members-changed';
 export const notifyTeamMembersChanged = () => window.dispatchEvent(new Event(TEAM_MEMBERS_CHANGED));
 
-/** Current user's team roles; empty for non-members. */
+/** Current user's team roles; empty for non-members. `error` is set when the check itself failed. */
+const ROLES_CACHE = 'team-roles-cache';
+const cachedRoles = (userId: string): TeamRole[] | null => {
+  try {
+    const c = JSON.parse(localStorage.getItem(ROLES_CACHE) ?? 'null') as { userId: string; roles: TeamRole[] } | null;
+    return c?.userId === userId && Array.isArray(c.roles) ? c.roles : null;
+  } catch {
+    return null;
+  }
+};
+
 export function useTeamRoles() {
-  const [state, setState] = useState<{ loading: boolean; userId: string | null; roles: TeamRole[] }>({
+  const [state, setState] = useState<{ loading: boolean; userId: string | null; roles: TeamRole[]; error: string | null }>({
     loading: true,
     userId: null,
     roles: [],
+    error: null,
   });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let active = true;
+    let retryTimer: number | undefined;
+    let failures = 0;
     const load = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const userId = session?.user?.id ?? null;
-      if (!userId) {
-        if (active) setState({ loading: false, userId: null, roles: [] });
-        return;
+      let userId: string | null = null;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        userId = session?.user?.id ?? null;
+        if (!userId) {
+          if (active) setState({ loading: false, userId: null, roles: [], error: null });
+          return;
+        }
+        const { data, error } = await supabase.rpc('team_my_roles');
+        if (error) throw error;
+        if (!active) return;
+        failures = 0;
+        const roles = ((data as string[] | null) ?? []) as TeamRole[];
+        try { localStorage.setItem(ROLES_CACHE, JSON.stringify({ userId, roles })); } catch { /* storage full or blocked */ }
+        // same user and roles: keep the same state object so nothing below re-renders or remounts
+        setState((prev) =>
+          !prev.loading && !prev.error && prev.userId === userId && prev.roles.length === roles.length && prev.roles.every((r, i) => r === roles[i])
+            ? prev
+            : { loading: false, userId, roles, error: null },
+        );
+      } catch (e) {
+        if (!active) return;
+        // A failed check (weak network, a phone waking up, a token being refreshed) must not hide the team
+        // panel: keep what we had, fall back to the roles this device saw last time, and try again soon.
+        const message = (e as { message?: string })?.message || String(e);
+        console.warn('team roles check failed:', message);
+        setState((prev) => {
+          if (!prev.loading && prev.userId === userId && prev.roles.length) return prev;
+          const remembered = userId ? cachedRoles(userId) : null;
+          return { loading: false, userId, roles: remembered ?? prev.roles, error: remembered?.length ? null : message };
+        });
+        failures++;
+        if (failures <= 5) retryTimer = window.setTimeout(load, Math.min(2000 * 2 ** failures, 30_000));
       }
-      const { data, error } = await supabase.rpc('team_my_roles');
-      if (!active) return;
-      // A failed re-check (network blip, token refresh) must not drop the member out of their dashboard:
-      // keep what we had and try again on the next check.
-      if (error) {
-        setState((prev) => (prev.loading ? { loading: false, userId, roles: [] } : prev));
-        return;
-      }
-      const roles = ((data as string[] | null) ?? []) as TeamRole[];
-      // same user and roles: keep the same state object so nothing below re-renders or remounts
-      setState((prev) =>
-        !prev.loading && prev.userId === userId && prev.roles.length === roles.length && prev.roles.every((r, i) => r === roles[i])
-          ? prev
-          : { loading: false, userId, roles },
-      );
     };
     load();
     // Deferred: awaiting Supabase calls inside this callback can deadlock the auth client
@@ -240,15 +268,16 @@ export function useTeamRoles() {
     window.addEventListener(TEAM_MEMBERS_CHANGED, load);
     return () => {
       active = false;
+      window.clearTimeout(retryTimer);
       sub.subscription.unsubscribe();
       window.clearInterval(poll);
       window.removeEventListener('focus', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener(TEAM_MEMBERS_CHANGED, load);
     };
-  }, []);
+  }, [attempt]);
 
-  return state;
+  return { ...state, retry };
 }
 
 /** Team roster; one row per (member, role). */
