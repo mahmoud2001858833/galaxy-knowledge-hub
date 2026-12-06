@@ -1,0 +1,897 @@
+[
+ {
+  "route": "/simulation/blackbody-radiation",
+  "file": "src/pages/BlackbodyRadiationSimulation.tsx",
+  "title_ar": "محاكاة إشعاع الجسم الأسود المتطورة",
+  "issues": [
+   "غياب الاختبار التقييمي بالكامل: لا تحتوي الصفحة على أي قسم اختبار (`QuizSection` أو أسئلة مدمجة) للتحقق من فهم الطالب لقانون بلانك وإزاحة فين وطاقة الفوتون.",
+   "زر معطّل وثغرة حسابية في تبويب «الحسابات»: في بطاقة «حسابات مستويات الطاقة»، زر «حساب طاقة المستوى» يملك دالة `onClick` فارغة (`// Just for showing`) لا تنفّذ أي إجراء، كما أن إدخال `0` في حقل `levelInput` يُنتج `-Infinity` في التعبير `-13.6 / Math.pow(parseInt(levelInput), 2)` لغياب التحقق من `n >= 1`؛ إضافةً إلى أن الدالتين `calculateWavelengthFromFreq` و`calculateWavelengthFromEnergy` معرّفتان دون أي ربط بالواجهة.",
+   "أخطاء علمية في وحدات أمثلة النجوم ونطاق المنحنى وغياب وحدة الشدة: قيم `starExamples` (مثل سيريوس `9940` وفيجا `9602` ومصباح LED `6500`) هي درجات بالكلفن أصلاً لكنها تُعرَض وتُمرَّر كدرجات مئوية `°C` وتُضاف إليها `273.15` في `temperatureKelvin` مما يُفسد القيم الفيزيائية؛ كما تُعرض قراءة «الشدة القصوى» (`plotData.reduce(...)`) دون وحدة قياس، وبسبب تثبيت نطاق `plotData` عند `100–3000 nm` يختفي المنحنى تماماً وتظهر الشدة `0.00` عند درجات الحرارة المنخفضة (أقل من ~700°C).",
+   "غياب زر إعادة التعيين وأعطال أيقونة المساعد العائم: لا يوجد زر لإعادة تعيين درجة الحرارة والمدخلات للحالة الافتراضية؛ وتظهر الأيقونة العائمة (`showSmartGuide`) عند `left: 50, top: 50` فتتداخل مع زر العودة في الترويسة دون إمكانية إغلاقها (`setShowSmartGuide` غير مستخدم) ودون `aria-label`، كما يفتقر زر إغلاق نافذة المساعد (`<X />`) إلى `aria-label`، ويؤدي الجمع بين `drag` وتحديث `left/top` داخل `handleSmartGuideDrag` و`handleAssistantDrag` إلى قفز مضاعف عند السحب.",
+   "ضيق الترويسة والتبويبات ونصوص صغيرة على شاشة الجوال (375px): تستخدم الترويسة `flex items-center justify-between` دون `flex-wrap` مع عنصر فارغ `w-20` وعنوان `text-2xl` مما يسبب ازدحاماً على الشاشات الضيقة، كما يضغط شريط `TabsList` (`grid-cols-3`) ثلاث تبويبات مع أيقوناتها في صف واحد، وتستخدم أزرار `starExamples` خطوطاً صغيرة جداً (`text-[11px]` و`text-[10px]`)."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/build-atom",
+  "file": "src/pages/BuildAtomSimulation.tsx",
+  "title_ar": "مختبر بناء الذرة والفيزياء الذرية ثلاثي الأبعاد 3D",
+  "issues": [
+   "غياب الاختبار التقييمي بالكامل: لا تتضمن الصفحة أي اختبار (`QuizSection` أو `SimQuiz`) لقياس استيعاب الطالب للعدد الذري والكتلي والنظائر والتوزيع الإلكتروني، وتكتفي بثلاثة تحديات عملية في `LabChallengeEngine`.",
+   "مشهد 3D ثقيل بلا بديل خفيف وهدر أداء 60fps: يعرض المكوّن `AtomVisualization.tsx` مشهد Three.js عبر `<Canvas>` دون تغليفه بـ `SimQualityGate` أو توفير بديل 2D عند عدم توفر WebGL؛ كما يشغّل الخطاف `useAtomSimulation.ts` حلقة `requestAnimationFrame` (`animateElectrons`) تستدعي `setParticles` بمعدل 60 مرة في الثانية لحساب إحداثيات 2D غير مستخدمة في المشهد ثلاثي الأبعاد، مع ترك عدة عبارات `console.log` في دوال `addParticle` و`removeParticle` و`buildSuggestedElement` و`clearAll`.",
+   "عطل مؤقت التحديات (`NaN`) وخلل في زر إعادة توزيع الإلكترونات: مصفوفة `challenges` في `BuildAtomSimulation.tsx` لا تحدّد الخاصية `durationSeconds`، بينما يستدعي `LabChallengeEngine.tsx` دالة `setTimeLeft(activeChallenge.durationSeconds)` في `handleStart` و`handleReset` فيتحول العداد والنقاط النهائية إلى `undefined`/`NaN`؛ كما أن الدالة `handleRedistributeElectrons` في `AdvancedControls.tsx` تستدعي `autoDistributeElectrons(atomData.protons)` فتُفقد الإلكترونات الزائدة في الأنيونات السالبة أو تمسح كل الإلكترونات عند `protons === 0`.",
+   "أخطاء وتناقضات علمية في الاستقرار النووي وطاقة الربط والتوزيع الإلكتروني: يعتمد `calculateAtomData` في `src/utils/atomCalculations.ts` شرطاً خاطئاً للاستقرار النووي (`Math.abs(neutrons - commonNeutrons) <= 2 && Math.abs(charge) <= 1`) يربط الاستقرار النووي بالشحنة الكهربائية ويعتبر نظير التريتيوم المشع `³H` مستقراً، في تناقض مباشر مع `isStable` في `AtomVisualization.tsx` (`ratio >= 0.8 && ratio <= 1.6`) ومع التحدي الثالث `radioactive-isotope`؛ كما أن معادلة `bindingEnergy` (`protons * 7.8 + neutrons * 8.1`) خاطئة علمياً وتمنح بروتوناً منفرداً (`¹H`) طاقة ربط `7.8 MeV` بدلاً من `0`، وتنتج `generateElectronConfiguration` تنسيقاً غير متسق (`1s^2 2s¹`) وتتوقف عند `7s` (88 إلكتروناً) رغم السماح حتى 118 إلكتروناً.",
+   "نصوص إنجليزية غير مترجمة وتباين ضعيف في الوضع الفاتح ومشكلات إتاحة: تظهر عبارات إنجليزية مثل `STABLE NUCLEUS` و`ISOTOPE UNSTABLE` في `CyberLabHUD` و`SIGNAL` في `CyberLabHUD.tsx` و`Lab Challenge Mode` في `LabChallengeEngine.tsx`؛ ويستخدم `CyberLabHUD` و`LabChallengeEngine` خلفيات `bg-white/95 dark:bg-slate-950/75` دون `data-preserve-dark` فتظهر القيم الملونة (`text-yellow-400`, `text-cyan-400`, `text-emerald-400`) بوضوح ضعيف على خلفية بيضاء في الوضع الفاتح؛ كما توجد نصوص صغيرة (`text-[10px]`) في `AtomVisualization.tsx` وأزرار إغلاق بالأيقونة فقط (`<X />`) دون `aria-label` في نافذة معلومات العنصر و`SmartAssistant.tsx`."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/optics-lab",
+  "file": "src/pages/OpticsLabSimulation.tsx",
+  "title_ar": "مختبر البصريات التفاعلي",
+  "issues": [
+   "غياب الاختبار التقييمي بالكامل: لا تحتوي الصفحة على أي اختبار تقييمي (`QuizSection` أو أسئلة مدمجة) لقياس فهم الطالب لقانون سنل ومعادلة العدسات والانعكاس وتشتت الضوء.",
+   "أخطاء فيزيائية في تتبع الأشعة للعدسات والمنشور والمرايا: في `traceRay` داخل `src/hooks/useAdvancedOptics.ts` يُضرب انحراف العدسة في معامل عشوائي `0.6` (`(distanceFromAxis / safeFocal) * 0.6`) مما يجعل الأشعة المتوازية تتجمع بعيداً عن النقاط البؤرية الصفراء المرسومة عند `±f` في `OpticsLabSimulation.tsx`؛ وفي المنشور يُستخدم التعبير `(wavelength / 550 - 1)` فلا ينكسر الضوء الأخضر (`550 nm`) إطلاقاً وتنحرف الألوان في اتجاهين متعاكسين حوله بدلاً من انكسارها كلها نحو قاعدة المنشور؛ كما أن دالة قانون سنل `calculateRefraction` معرّفة وغير مستخدمة، ويتم تجاهل `element.rotation` كلياً في `findIntersection`.",
+   "عناصر تحكم معطّلة وخلل `Infinity px` وغياب الوحدات وزر إعادة التعيين: يظهر منزلق «البعد البؤري» في بطاقة «خصائص العنصر» لكل المرايا (`selectedEl.type.includes('mirror')`) بما فيها المرآة المستوية (`plane-mirror`) ذات البعد البؤري `Infinity` فيعرض `Infinity px`، كما أن تغيير البعد البؤري لا يؤثر إطلاقاً على انعكاس الأشعة في المرايا المقعرة والمحدبة لأن `findIntersection` يستخدم انحناءً ثابتاً `0.35` مع عكس إشارة المرآة المقعرة إلى سالب؛ ويفتقر منزلق «الارتفاع» إلى عرض القيمة والوحدة ويظهر لمصدر الضوء والمنشور والمرايا المنحنية رغم رسمها بأبعاد ثابتة لا تتأثر به، والبعد البؤري معروض بالبكسل (`px`) بدلاً من `cm`، ولا يوجد زر لإعادة التعيين للحالة الابتدائية (يوجد فقط `clearAll` الذي يمسح مصدر الضوء أيضاً).",
+   "صغر نصوص الكانفاس وتداخل العناصر على الجوال (375px): يعتمد `<canvas>` على أبعاد منطقية ثابتة `1000×500` (`canvasSize`) تُصغّر عبر `w-full` على شاشات 375px فتصبح نصوص الكانفاس المرسومة بخط `10px Arial` و`12px Arial` (مفتاح ألوان الطيف وتسمية «محدبة/مقعرة») شبه غير مقروءة، وتتداخل بطاقة «اتجاه الضوء» العائمة ومفتاح الطيف مع مساحة التجربة؛ كما تفتقر الترويسة (`header`) إلى `flex-wrap` ويستخدم عداد المصادر خطاً صغيراً `text-[11px]`.",
+   "تباين منخفض لبعض الألوان الفاتحة في الوضع الفاتح: لا تغطي الصفحة `data-preserve-dark` على الحاوية الرئيسية (استُخدمت فقط على شارة «اتجاه الضوء»)، بينما تعتمد الترويسة على عنوان بتدرج `from-yellow-400 to-orange-500` وأيقونة `text-yellow-400` وتستخدم بطاقة «القوانين» ألواناً فاتحة (`text-blue-400` و`text-green-400` و`text-purple-400`) على خلفية `bg-muted/30` مما يقلّل وضوحها في الوضع الفاتح."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/circuit-builder",
+  "file": "src/pages/CircuitBuilderSimulation.tsx",
+  "title_ar": "معمل بناء الدوائر واللوحات الإلكترونية 3D",
+  "issues": [
+   "انهيار وضع التحديات المعملية (LabChallengeEngine) ووجود console.log: المصفوفة challenges في CircuitBuilderSimulation.tsx لا تمرّر الدالة checkSuccess ولا durationSeconds ولا targetDescription التي يتطلبها LabChallengeEngine، فيظهر زر البدء بصيغة «(undefined ثانية)» وينهار التنفيذ بخطأ TypeError عند استدعاء activeChallenge.checkSuccess() بمجرد بدء أي تحدٍّ، كما تُمرَّر الخاصية onChallengeComplete (غير المستخدمة داخل LabChallengeEngine) وبداخلها console.log.",
+   "فيزياء محاكاة الدوائر غير صحيحة في useAdvancedCircuit.ts (runSimulation وloadPreset): الدالة runSimulation تتجاهل الأسلاك وتوصيلات الدائرة تماماً وتحسب كل المكوّنات على التوالي فقط (calculateSeriesResistance) بينما calculateParallelResistance غير مستخدمة، فيسري التيار حتى دون توصيل أسلاك وتُحسب دائرتا «مقاومات توازي» و«إشارة مرور» خطأً كدوائر توالٍ؛ كما أن loadPreset يفعّل isSimulating: true مع تصفير جميع القراءات (totalVoltage/Current/Resistance/Power = 0) دون تشغيل الحساب، وتبديل المفتاح (toggleSwitch) أو تغيير القيمة (updateComponent) لا يحدّث القياسات أثناء التشغيل.",
+   "انحراف إحداثيات الفأرة على اللوحة ثنائية الأبعاد وغياب بديل WebGL في العرض ثلاثي الأبعاد: الدالتان handleMouseDown وhandleMouseMove تستخدمان e.clientX - rect.left دون معايرة بنسبة canvasSize.width / rect.width، فينحرف النقر وسحب المكوّنات بشدة عندما يتقلّص <canvas width={800}> على الجوال (375px)؛ كما يعرض وضع workbench3d مكوّن <Canvas> مباشرة دون SimQualityGate أو بديل عند غياب WebGL، ويرسم ElectronicWorkbench3D ستة مكوّنات فقط من أصل 22 مكوّناً (بقية الـ 16 مكوّناً كالأميتر والفولتميتر والمحرك تختفي تماماً في الوضع ثلاثي الأبعاد).",
+   "قصور الاختبار (quizQuestions مع QuizSection): يحتوي الاختبار على 3 أسئلة فقط (أقل بكثير من الحد الأدنى 12 سؤالاً)، ولأن roundSize = 5 في QuizSection فإن إعادة المحاولة تُعيد الأسئلة الثلاثة نفسها في كل مرة.",
+   "مشكلات الوضع الفاتح وتزاحم الترويسة على الجوال ونصوص إنجليزية: الصفحة لا تستخدم data-preserve-dark لكنها تعتمد ألوان نص فاتحة ثابتة (text-yellow-300 وtext-cyan-300 في أزرار تبديل العرض ولوحة الخصائص، وtext-green-300 وbg-slate-700/40 في InfoSection وQuizSection) فتضعف المقروئية في الوضع الفاتح؛ والترويسة <header> تستخدم flex items-center justify-between بلا flex-wrap فتتزاحم على عرض 375px، وأزرار الكاميرا تستخدم خطاً صغيراً text-[10px]، كما يعرض CyberLabHUD تسميات إنجليزية (LIVE TELEMETRY وSIGNAL) مع موجة تتحرك دائماً حتى عند إيقاف الدائرة لأن الخاصيتين oscilloscopeWaveform وoscilloscopeFrequency مُهملتان داخله."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/circuit-builder-advanced",
+  "file": "src/pages/CircuitBuilderAdvanced.tsx",
+  "title_ar": "معمل بناء الدوائر الكهربائية المتقدم",
+  "issues": [
+   "غياب قسم الاختبار بالكامل: لا تحتوي الصفحة على أي اختبار تقييمي للطلاب (QuizSection أو SimQuiz)، وتقتصر اللوحة الجانبية على تبويبَي «الأمثلة (10)» و«المعلومات» فقط.",
+   "نمذجة فيزيائية غير دقيقة للـ LED وبطاريات التوالي في circuitSolver.ts: يُعامل الصمام الضوئي LED كمقاومة خطية عادية (R_LED = 120 Ω) دون جهد عتبة أمامي ودون قطبية (isActive = Math.abs(current) > 0.002) فيضيء حتى عند توصيله عكسياً؛ كما يحسب المحلّل totalVoltage = Math.max(totalVoltage, vBat)، فعند توصيل بطاريتين على التوالي يعرض الشريط العلوي جهد بطارية واحدة فقط بينما التيار والقدرة محسوبان على مجموع الجهدين (فيظهر تناقض مباشر مع P = V × I).",
+   "حساب ثابت الزمن rcStats ونسبة شحن المكثف لا يراعي طوبولوجيا الدائرة: الدالة rcStats في CircuitBuilderAdvanced.tsx تجمع قيم جميع المقاومات الموجودة على اللوحة لحساب τ = R × C حتى لو كانت مفصولة أو موصولة على التوازي، كما يحسب circuitSolver.ts نسبة chargePercent بالقسمة على maxBatteryVoltage فقط مما يعطي نسباً غير صحيحة في دوائر البطاريات المتوالية أو مجزّئ الجهد.",
+   "تعذّر حذف الأسلاك المفردة وغياب دعم اللمس وتشوه الأسلاك عند السحب في CircuitCanvas.tsx: لا توجد آلية لتحديد سلك مفرد أو حذفه دون حذف أحد المكوّنات المتصلة به أو مسح الدائرة كاملة (clearCircuit)؛ كما يعتمد <canvas> على أحداث الفأرة فقط (onMouseDown/Move/Up/DoubleClick) بلا أحداث لمس أو PointerEvents مما يصعّب السحب وتبديل المفاتيح على الجوال، وعند سحب مكوّنات الدوائر الجاهزة لا تتحدّث النقاط الوسطية الثابتة في wire.points فتتشابك الأسلاك بشكل مشوّه.",
+   "تداخل لوحة القياسات العائمة وصغر نصوص اللوحة على 375px وتسميات إنجليزية: يُكرّر CircuitCanvas.tsx عرض (الجهد والتيار والقدرة) في صندوق عائم (absolute top-3 right-3) موجود أصلاً في الترويسة فيحجب جزءاً كبيراً من الدائرة على شاشات 375px، كما تستخدم COMPONENT_ICONS خطوطاً بقياس 10px داخل لوحة 800×520 تصبح شبه غير مقروءة بعد تصغيرها على الجوال، وتظهر تسميات إنجليزية (ON/OFF على المفاتيح وفي لوحة الخصائص، وLED وDC)."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/projectile-motion",
+  "file": "src/pages/ProjectileMotion3D.tsx",
+  "title_ar": "حركة المقذوفات ثلاثية الأبعاد",
+  "issues": [
+   "تعطّل زر «إطلاق» الرئيسي بعد انتهاء أول رمية وتجمّد قراءات SimHUD عند التعديل: بعد هبوط المقذوف يبقى time.current مساوياً لـ total في ProjectileBody (داخل ProjectileScene3D.tsx)، وعند ضغط زر «إطلاق» (setPlaying(p => !p)) لا يُعاد ضبط الزمن إلى الصفر فتتوقف المحاكاة فوراً في الإطار التالي (أو يقفز المقذوف لمنتصف المسار عند زيادة المدى)، ما يُجبر الطالب على استخدام الزر الأيقوني relaunch (<RotateCcw />) فقط؛ كما أن تغيير المنزلقات (speed وheight وmass) أثناء التوقف عند t = 0 لا يحدّث قراءات SimHUD بسبب الشرط Math.abs(prev.t - s.t) > 0.03 في handleTick.",
+   "وضع التحدي يتجاهل زاوية الاتجاه الأفقي (azimuth) ويُظهر أيقونة نجاح خضراء عند الإخفاق: يوضع الهدف الأخضر في ProjectileScene3D.tsx على المحور +X عند (targetDistance, 0) بينما تحسب handleTick الخطأ بمقارنة المدى الشعاعي فقط Math.abs(stats.range - challengeTarget) بدل المسافة الحقيقية عن الهدف Math.hypot(landing.x - challengeTarget, landing.z)، فيحتسب إصابة ناجحة حتى لو أُطلق المقذوف بزاوية سمت 60° بعيداً عن الهدف؛ كما تُعرض أيقونة CheckCircle2 الخضراء (text-emerald-500) حتى بجانب رسالة الإخفاق.",
+   "فيضان شريط التبويبات على شاشات 375px وغياب aria-label عن الأزرار الأيقونية: يطبّق SimLessonShell.tsx الصنف grid-cols-2 sm:grid-cols-5 على TabsList ذي الارتفاع الثابت h-10 في src/components/ui/tabs.tsx دون h-auto، فتلتف التبويبات الخمسة إلى 3 صفوف وتفيض فوق المحتوى على عرض 375px؛ كما تفتقر أزرار الأيقونات فقط (زر relaunch في ProjectileMotion3D.tsx وزرّا إعادة ضبط الكاميرا والدوران التلقائي في SimViewButtons.tsx) إلى سمة aria-label، وتُعرض وحدات SimHUD بخط صغير text-[0.65rem].",
+   "غياب وحدات القياس في الرسوم البيانية ومنزلق مقاومة الهواء ونقص بيانات الدفتر: تفتقر محاور XAxis وYAxis وتلميحات Tooltip في مخططَي LineChart (قسم charts) إلى وحدات القياس (ث، م، J)، ويخلو منزلق «مقاومة الهواء (k)» وعمود «المقاومة k» في SimNotebook من وحدة القياس (1/ث)، ولا يسجّل onRecord قيمتَي azimuth وmass في الدفتر، كما يغفل السؤال الرابع في QUIZ وحدة تسارع الجاذبية (g = 1.62 دون م/ث²).",
+   "نصوص إنجليزية وتسمية متجه غير متسقة وتعميم معادلة المدى في الشرح: يبدأ العنوان الفرعي في SimLessonShell بعبارة إنجليزية «Projectile Motion 3D — ...»، ويظهر متجه السرعة الرأسية في ProjectileScene3D.tsx بالصيغة الخام v_y بدل vᵧ، كما ترد معادلة المدى R = v₀²·sin(2θ) / g في قسم explanation دون التنبيه أنها خاصة بالإطلاق من مستوى الأرض (h = 0) بخلاف analyticRange التي تأخذ الارتفاع h بالحسبان."
+  ],
+  "priority": "medium",
+  "quiz_questions": 25
+ },
+ {
+  "route": "/simulation/solar-system",
+  "file": "src/pages/SolarSystemSimulation.tsx",
+  "title_ar": "محاكاة النظام الشمسي والميكانيكا الكوكبية ثلاثية الأبعاد (3D Solar System)",
+  "issues": [
+   "تعطّل حركة الكواكب بالكامل في الوضعين ثلاثي وثنائي الأبعاد: في المكوّن SolarSystem3DScene يتم تحديث timeRef.current داخل useFrame دون تحريك مراجع المجسمات (mesh/group refs) أو إعادة التصيير فتبقى الكواكب ثابتة عند التشغيل، كما أن SolarSystemSimulation لا يستدعي دالة updatePositions من useSolarSystemPhysics أبداً فيظل state.elapsedDays يساوي 0 وتتجمد الكواكب في عرض 2D Canvas، إضافةً إلى خروج الكواكب الخارجية (من المشتري حتى بلوتو) عن لوحة 800×500 بسبب المقياس الخطي scale = 80.",
+   "تعطّل محرك التحديات LabChallengeEngine بحدوث خطأ وقت التشغيل: تُعرّف المصفوفة solarChallenges الخصائص check وholdDuration بينما يستدعي LabChallengeEngine الدالة activeChallenge.checkSuccess() ويعرض activeChallenge.durationSeconds وactiveChallenge.targetDescription، ما يؤدي إلى خطأ TypeError عند النقر على «ابدأ التحدي الآن» وظهور حقل «الهدف المطلوب» ومدة التحدي فارغين.",
+   "غياب تام لقسم الاختبار التفاعلي: لا تحتوي الصفحة على QuizSection أو SimQuiz أو أي أسئلة تقييمية لقياس فهم الطالب لقوانين كبلر وحركة الكواكب.",
+   "غياب بديل تلقائي لـ WebGL وعدم اكتمال إعادة التعيين وعناصر غير موصولة: يُعرض مشهد <Canvas> افتراضياً دون تغليفه بـ SimQualityGate، كما أن resetSimulation في useSolarSystemPhysics لا تُعيد ضبط selectedBody أو timeScale، وتوجد حالة viewScale وأيقونات ZoomIn/ZoomOut مستوردة دون ربطها بأي أزرار.",
+   "تراكب واجهة CyberLabHUD ومشكلات الوضع الفاتح والنصوص الدقيقة: لوحة CyberLabHUD المثبتة بـ absolute top-3 left-3 تغطي جزءاً كبيراً من مشهد 3D وتضيق على شاشة 375px كما تُمرّر لها ألوان Hex (#f59e0b وغيرها) داخل className دون id للمقاييس؛ وتفتقر الصفحة إلى data-preserve-dark مع ألوان فاتحة ثابتة (text-amber-300 وtext-sky-200 وtext-cyan-400) يضعف تباينها في الوضع الفاتح، إلى جانب نصوص صغيرة جداً text-[9px] وtext-[10px] في SolarSystem3DScene وقائمة الكواكب.",
+   "نصوص إنجليزية غير مترجمة وتناقض في شكل المدارات: تظهر عبارات إنجليزية مباشرة للطالب مثل (3D Solar System) و«عرض 3D Solar Arena» و«عرض 2D Canvas» و«الشمس (The Sun)» وLIVE TELEMETRY وSIGNAL ووحدات إنجليزية (AU وd وkm/s)؛ كما تُرسم المدارات في SolarSystem3DScene كدوائر مثالية مع تجاهل دالة getBodyPosition الإهليلجية وميل المدارات والدوران التراجعي رغم شرح المدارات الإهليلجية في تبويب «قوانين كبلر»."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/solar-system-3d",
+  "file": "src/pages/SolarSystem3D.tsx",
+  "title_ar": "النظام الشمسي ثلاثي الأبعاد",
+  "issues": [
+   "غياب تام للاختبار التفاعلي: لا تحتوي الصفحة على QuizSection أو SimQuiz أو أي أسئلة تقييمية للطلاب.",
+   "مشهد ثلاثي أبعاد ثقيل بلا بديل عند تعذّر WebGL: يُعرض <Canvas> مباشرة مع 8,000 نجمة (<Stars count={8000} />) و300 كويكب منفصل في AsteroidBelt (دون InstancedMesh) دون استخدام SimQualityGate أو توفير بديل ثنائي الأبعاد للأجهزة التي لا تدعم WebGL.",
+   "تعطّل التركيز على الكوكب وإعادة ضبط الكاميرا وقفز قمر الأرض: دالة focusOnPlanet تحسب زاوية عشوائية (Math.random() * Math.PI * 2) بدلاً من الموقع الفعلي للكوكب (angleRef.current في Planet3D) فتنتقل الكاميرا إلى نقطة فارغة؛ ويستمر CameraController في فرض lerp وlookAt كل إطار فيعطّل OrbitControls، كما أن resetCamera لا تُعيد الكاميرا إلى [0, 40, 60] ولا تُصفّر timeScale أو isPaused، بينما يقفز قمر الأرض ويعود للزاوية 0 عند الإيقاف المؤقت لاعتماده على state.clock.elapsedTime * 2 * timeScale.",
+   "تزاحم وتداخل اللوحات العائمة على شاشة 375px وغياب aria-label لأزرار الأيقونات: شريط العنوان (flex justify-between دون flex-wrap) يتصادم مع بطاقة التحكم (Slider بعرض w-40)، وتتداخل قائمة الكواكب (absolute left-4 top-1/2) مع بطاقة المعلومات (absolute right-4 bottom-4 max-w-md) على الشاشات الضيقة؛ كما تخلو أزرار التبديل الثلاثة في بطاقة التحكم وزر التكبير Maximize2 من نص مرئي أو خاصية aria-label.",
+   "تدهور شديد في القراءة في الوضع الفاتح: يفتقر الغلاف الجذري (min-h-screen bg-black) إلى data-preserve-dark، فتُحوّل قواعد .light فئة text-white إلى لون داكن (#0f172a) فوق خلفيات داكنة غير مُحوّلة مثل from-gray-900/95 to-black/95 في بطاقة الكوكب وfrom-yellow-900/90 to-orange-900/90 في بطاقة الشمس وشارات الكواكب bg-black/70 داخل <Html>.",
+   "قيم إحصائية غير علمية وناقصة الوحدات: تعرض بطاقة الكوكب أرقام الرسم القياسية كحقائق فلكية مثل «البعد: 10 وحدة» للأرض و«الحجم: 2.5x» للمشتري (مع أن نصف قطره الحقيقي ~11.2 ضعف الأرض)، وتظهر «سرعة المدار» و«سرعة الدوران» بلا أي وحدة قياس رغم أنها ترددات دورانية نسبية، مع إخفاء الدوران التراجعي للزهرة وأورانوس بسبب Math.abs(selectedPlanet.rotationSpeed) وعدم تطبيق ميل المحور أو خطوط المشتري (hasStripes) فعلياً على المجسمات."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/genetics-lab",
+  "file": "src/pages/GeneticsLabSimulation.tsx",
+  "title_ar": "مختبر الوراثة والجينات",
+  "issues": [
+   "توقّف تضاعف الـ DNA قسرياً عند 60% قبل الاكتمال: يُولّد useGeneticsSimulation تسلسلاً من 20 قاعدة وتُوقف الدالة advanceReplication التضاعف عند dnaSequence.length * 2 = 40 خطوة، بينما يرفع المؤقت في GeneticsLabSimulation قيمة replicationProgress بمقدار 1.5% فقط لكل خطوة فتتجمد المحاكاة عند 60% ولا تصل إلى 100% ولا تظهر رسالة «اكتمل التضاعف»، كما أن زر «تسلسل جديد» (generateNewDNASequence) لا يُعيد replicationProgress إلى الصفر.",
+   "غياب تام للاختبار التفاعلي: لا تحتوي الصفحة على QuizSection أو SimQuiz أو أي أسئلة اختبار لمربع بانيت وتضاعف الـ DNA والطفرات.",
+   "اختفاء ربع الطفرات وفراغ وصف الطفرتين «صامتة» و«مفيدة»: تختار applyMutation موضع الطفرة عشوائياً ضمن 20 قاعدة بينما يقتطع المكوّن MutationVisual العرض إلى 15 قاعدة فقط (slice(0, 15)) فتختفي الطفرة كلياً عندما تقع بين الموضع 15 و19؛ كما لا يعالج MutationVisual نوعَي silent وbeneficial في getMutationLabel ولا في فقرة «تأثير الطفرة» فيظهر صندوق التأثير فارغاً، وتظهر لهما أيقونة الإضافة ➕ خطأً في أزرار الاختيار.",
+   "انعدام التباين في الوضع الفاتح وتجاهل معامل isDarkMode: تفتقر الصفحة إلى data-preserve-dark وزر التبديل المحلي (Sun/Moon) بلا aria-label؛ كما يتجاهل المكوّنان PunnettSquareVisual وMutationVisual معامل isDarkMode ويُثبّتان خلفيات داكنة (from-gray-800 to-gray-900 وbg-gray-800/50)، بينما تبقى عناوين ثابتة بـ text-white فوق خلفيات فاتحة (النسب الجينية والمظهرية و«قواعد الارتباط» فوق bg-blue-50) فتختفي تماماً عند تعطيل isDarkMode أو تنقلب إلى نص داكن فوق خلفيات داكنة في الوضع الفاتح العام .light.",
+   "نصوص دقيقة جداً وضيق التخطيط على 375px وقفز الزخارف الخلفية: يستخدم PunnettSquareVisual أحجام خط text-[8px] وtext-[9px] وtext-[10px] مع حشوات متداخلة كبيرة تضغط خلايا الجدول (grid-cols-[64px_1fr_1fr]) على شاشة 375px؛ كما يُستدعى Math.random() مباشرة داخل style أثناء التصيير لرموز 🧬 الخلفية (السطر 589) فتقفز عشوائياً مع كل نبضة تحديث أثناء التضاعف.",
+   "تمثيل غير دقيق للروابط الهيدروجينية واقتطاع التسلسل وتسميات إنجليزية: يرسم DNAHelix الروابط الهيدروجينية كقطع أفقية في صف واحد بدلاً من رابطتين متوازيتين لـ A–T وثلاث روابط متوازية لـ G–C، ويقتطع العرض إلى 18 قاعدة (slice(0, 18)) بينما يحسب replicatedIndex على 20 قاعدة مع تموضع مؤشر DNA Polymerase خارج تزامن التمرير؛ إضافةً إلى بقاء نصوص إنجليزية ظاهرة مثل DNA Polymerase و(Genotypes) و(Phenotypes)."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/ecosystem",
+  "file": "src/pages/EcosystemSimulation.tsx",
+  "title_ar": "محاكاة النظام البيئي المتقدمة",
+  "issues": [
+   "الاختبار مفقود بالكامل: لا توجد أي أسئلة اختبار أو مكوّن QuizSection/SimQuiz في صفحة EcosystemSimulation.tsx لتقييم فهم الطالب بعد التجربة.",
+   "غياب التفاعل البيئي الحقيقي (خلل علمي جوهري): في حلقة الحركة animate، تتحرك الكائنات عشوائياً وتفقد طاقتها باستمرار (org.energy - 0.1 * speed) حتى تموت جميع الكائنات المتحركة خلال ثوانٍ دون أي تغذٍ على النباتات أو افتراس أو تكاثر أو تحلل، كما أن وصف كارثة الفيضان في DISASTERS.flood يذكر أنها «تزيد المائية» لكن applyDisaster('flood') لا تضيف أي كائنات مائية فعلياً.",
+   "تعطّل الرسم البياني بالكامل أثناء التشغيل: في useEffect الخاص بتحديث populationHistory وُضع time وorganisms في مصفوفة الاعتماديات مع setInterval(..., 1000)؛ وبما أنهما يتغيران في كل إطار (~60 مرة بالثانية) يُلغى المؤقّت قبل مرور ثانية ولا تُسجَّل أي بيانات في تبويب «الرسم البياني»، كما أن مفاتيح chartData (آكلات_العشب، آكلات_اللحوم) تظهر بشرطة سفلية في وسيلة الإيضاح ودون وحدات على المحورين.",
+   "انهيار محرك التحديات LabChallengeEngine عند البدء: مصفوفة ECO_CHALLENGES تستخدم الخاصية targetCondition بدلاً من الدالة checkSuccess وتفتقد durationSeconds وtargetDescription، مما يسبب خطأ وقت التشغيل (TypeError: activeChallenge.checkSuccess is not a function) فور الضغط على «ابدأ التحدي الآن» ويعرض مؤقّتاً مكسوراً (00:undefined) وحقل «الهدف المطلوب» فارغاً، إضافةً لعدم تحقق الشرط الأول فعلياً من أن المنتجات أكبر من المستهلكات كما يصف النص.",
+   "عناصر تحكم غير فعّالة وأخطاء تموضع وإمكانية وصول: زر الصوت في الهيدر يبدّل حالة soundEnabled فقط دون تشغيل أي صوت في الملف كله، ويفتقر هذا الزر وأزرار الإضافة <Plus> في بطاقات الفئات إلى aria-label، كما أن غلاف الكارثة activeDisaster يستخدم absolute inset-0 داخل <Card> لا يملك الصنف relative.",
+   "تكدّس شديد على شاشات الجوال (375px) وضعف تباين الألوان: شبكة إحصائيات الكائنات تستخدم grid-cols-7 ثابتة بلا نقاط توقّف فتُسحق التسميات العربية وتفيض أفقياً، والهيدر (flex items-center justify-between) لا يلتف (flex-wrap)، كما أن الألوان الداكنة الثابتة (bg-gray-900/70 وtext-white بلا data-preserve-dark) تتعارض مع الوضع الفاتح وتجعل العنوان والأزرار البيضاء غير مقروءة عند اختيار بيئة «قطب شمالي» (arctic) ذات الخلفية الفاتحة from-slate-200."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/electromagnetism",
+  "file": "src/pages/ElectromagnetismLabSimulation.tsx",
+  "title_ar": "مختبر الكهرومغناطيسية ومحرك لورنتز 3D",
+  "issues": [
+   "غياب بديل خفيف أو فحص WebGL لمشهد 3D: تعرض الصفحة مكوّن <Canvas> من @react-three/fiber مباشرة دون SimQualityGate أو أي بديل ثنائي الأبعاد، ما يترك التجربة معطّلة على الأجهزة أو المتصفحات التي لا تدعم WebGL.",
+   "انهيار نظام التحديات LabChallengeEngine عند البدء ووجود console.log: مصفوفة challenges تمرّر targetValue وcurrentValue وholdTimeRequired وتفتقد الدالة checkSuccess والخاصيتين durationSeconds وtargetDescription، فيقع خطأ وقت التشغيل (TypeError: activeChallenge.checkSuccess is not a function) كل 100ms عند التشغيل مع مؤقّت 00:undefined، كما تمرّر onChallengeComplete (غير المستدعاة داخل المحرك) وبداخلها console.log متروك.",
+   "اختفاء لوحة القياسات CyberLabHUD بالكامل بسبب القصّ: وُضع <CyberLabHUD> كعنصر شقيق عادي بعد <Canvas> داخل الحاوية ذات الارتفاع الثابت h-[520px] overflow-hidden دون تموضع absolute، وبما أن <Canvas> يشغل 100% من الارتفاع تُقصّ لوحة القياسات بالكامل ولا تظهر للطالب.",
+   "أخطاء علمية وهندسية في حساب المجال والتمثيل ثلاثي الأبعاد: في fieldAt5cmMicroTesla يُحسب مجال السولينويد كـ current * 45.0 µT رغم أن التعليق يذكر n = 1000 turns/m (وقيمة B = μ₀ n I في الهواء وحده 1256.6 * current µT وتتضاعف مئات المرات مع النواة الحديدية)، وفي وضع motor يُعرض current * 15.0 µT كمجال مغناطيسي متغير رغم ثبات مجال المغناطيس الدائم؛ كما أن حلقات السولينويد (torusGeometry في solenoid-turn-*) لم تُدوَّر بـ rotation={[Math.PI / 2, 0, 0]} فتقطع النواة الحديدية عمودياً بدلاً من الالتفاف حولها، وتُوجَّه إبر البوصلة الحمراء بزاوية -Math.PI / 2 لتشير مع عقارب الساعة خلافاً لقاعدة اليد اليمنى المذكورة في السؤال 11 من الاختبار.",
+   "إعادة ضبط ناقصة وأزرار بلا وصف ونصوص إنجليزية للطالب: زر إعادة الضبط (RotateCcw) ينفّذ setCurrent(5.0) فقط دون إعادة wireType أو isPlaying أو cameraPreset أو خيارات العرض، وزر التشغيل/الإيقاف الأيقوني يفتقد aria-label، كما يعرض InfoSection القيم الإنجليزية الخام لـ wireType (straight / loop / solenoid / motor) في خانة «المنظومة النشطة» إلى جانب نصوص إنجليزية مثل (Current) و(Turns/meter).",
+   "مشكلات تباين في الوضع الفاتح وتزاحم على عرض 375px: تعتمد الصفحة SimulationLayout وInfoSection وQuizSection وألواناً داكنة وباستيلية ثابتة (bg-slate-900/60، text-purple-300، text-fuchsia-300، text-amber-300) دون data-preserve-dark فتضعف قراءتها في الوضع الفاتح، كما أن شريط أزرار الكاميرا العائم (flex gap-1.5 بلا flex-wrap) وتبويبات الأنماط (grid-cols-4) تتكدس على شاشات الجوال مع خط صغير جداً text-[10px] داخل بطاقة Html للتيار."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/waves-sound",
+  "file": "src/pages/WavesAndSoundSimulation.tsx",
+  "title_ar": "مختبر الموجات والصوت ثلاثي الأبعاد (3D Acoustics Lab)",
+  "issues": [
+   "بنك اختبار قصير جداً وتكرار نفس الأسئلة وموضع الإجابة: تحتوي quizQuestions على 3 أسئلة فقط (أقل من 12 سؤالاً)، وبما أن QuizSection يعرض 5 أسئلة لكل جولة فإن إعادة المحاولة تعيد الأسئلة الثلاثة نفسها في كل مرة، كما أن الإجابة الصحيحة تقع في الموضع نفسه (correctIndex: 1) لجميع الأسئلة.",
+   "انهيار محرك التحديات LabChallengeEngine عند التشغيل: تُعرّف acousticChallenges الخاصيتين check وholdDuration بدلاً من checkSuccess وrequiredHoldSeconds وتغفل durationSeconds وtargetDescription، مما يطلق خطأ وقت التشغيل (TypeError: activeChallenge.checkSuccess is not a function) فور الضغط على «ابدأ التحدي الآن» ويعرض مؤقّتاً مكسوراً (00:undefined) وهدفاً فارغاً.",
+   "أعطال واضحة في وضع 2D وغياب فحص WebGL التلقائي لوضع 3D: تبدأ الصفحة في وضع 3D الافتراضي (<Canvas>) دون SimQualityGate أو كشف تلقائي لفشل WebGL للتبديل إلى 2D؛ وفي وضع 2D يرسم نمط doppler أيقونة 🚑 فقط دون أي دوائر موجية ويتجاهل شريطي dopplerSpeed وfrequency، ويتجاهل نمط interference التردد والسعة، كما أن وجود time في اعتماديات useEffect يعيد إنشاء الحلقة كل إطار ويمنع إعادة الرسم عند الإيقاف المؤقت (!isPlaying).",
+   "أخطاء علمية في تمثيل الموجات وتأثير دوبلر (AcousticChamber3D و2D): في AcousticChamber3D تتذبذب جزيئات الهواء عرضياً وطولياً معاً (baseY + displacement * ampNorm) مع أن الصوت في الهواء موجة طولية فقط، وتنتج معادلات الموجة المنشارية والمثلثية ((phase / (2 * Math.PI)) % 1) قيماً سالبة في JavaScript عند تناقص الطور فتشوّه شكل الموجة؛ وفي نمط دوبلر 3D تتحرك المركبة ذهاباً وإياباً بسرعة ثابتة (Math.sin(t * 1.5)) بينما تبقى تسميات الراصدين ثابتة («راصد أمامي تردد مرتفع» و«راصد خلفي تردد منخفض») حتى عند انعكاس اتجاه الحركة.",
+   "إعادة ضبط ناقصة ومولّد صوتي غير متزامن ونصوص إنجليزية متعددة: دالة resetSimulation لا تعيد waveType أو simulationType أو dopplerSpeed ولا توقف المولّد الصوتي عند إعادة الضبط، كما أن شريط «السعة الصوتية» لا يؤثر على شدة الصوت في toggleSound (المثبّتة عند gain = 0.08) ويختفي في نمط interference رغم اعتماده على amplitude؛ وتظهر عبارات إنجليزية عديدة مثل (3D Acoustics Lab) و3D Arena/2D Canvas و(Synthesizer) وMach، كما تمرّر ألوان Hex (#10b981) إلى CyberLabHUD التي تتوقع أصناف Tailwind.",
+   "تزاحم على شاشة الجوال (375px) وتباين ضعيف في الوضع الفاتح: الهيدر (flex items-center justify-between بلا flex-wrap) يضغط العنوان والأزرار في سطر واحد، وتُغطي لوحة CyberLabHUD العائمة (absolute top-3 left-3) معظم مشهد 3D على العرض الضيق، وتستخدم بطاقات AcousticChamber3D خطوطاً صغيرة جداً (text-[9px] وtext-[10px])، وتفتقر أزرار SimulationControls الأيقونية إلى aria-label، مع استخدام ألوان داكنة ثابتة (bg-slate-950، SimulationCard، InfoSection، QuizSection) دون data-preserve-dark."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/static-electricity",
+  "file": "src/pages/StaticElectricitySimulation.tsx",
+  "title_ar": "مختبر الكهرباء الساكنة ومولد فان دي غراف 3D",
+  "issues": [
+   "تعطّل محرك التحديات بانهيار برمجي فور البدء (LabChallengeEngine و challenges): كائنات التحديات في challenges لا توفر الدالة checkSuccess ولا الخصائص durationSeconds و targetDescription التي يعتمد عليها LabChallengeEngine، فيحدث خطأ TypeError: activeChallenge.checkSuccess is not a function فور الضغط على «ابدأ التحدي الآن»، كما يظهر زر البدء بدون مدة زمنية وحقل «الهدف المطلوب» فارغاً، مع وجود console.log داخل onChallengeComplete (غير المستخدمة أصلاً داخل المحرك).",
+   "اختفاء لوحة القياسات الحية (CyberLabHUD) تماماً عن الشاشة وغياب بديل WebGL: وُضع المكوّن <CyberLabHUD> داخل نفس حاوية المشهد ثلاثي الأبعاد ذات الارتفاع الثابت (h-[520px] overflow-hidden) بعد <Canvas> مباشرة دون تموضع absolute، فيُدفع أسفل الإطار ويُقصّ بالكامل فلا يرى الطالب مؤشرات hudMetrics؛ كما يُعرض <Canvas> مباشرة دون SimQualityGate أو بديل خفيف للأجهزة التي لا تدعم WebGL.",
+   "قلة أسئلة الاختبار وتكرارها عند الإعادة (quizQuestions و QuizSection): يحتوي الاختبار على 3 أسئلة فقط (أقل بكثير من 12 سؤالاً)، ولأن QuizSection يعرض 5 أسئلة في كل جولة، فإن إعادة المحاولة تُظهر نفس الأسئلة الثلاثة دائماً دون أي تنويع.",
+   "أخطاء فيزيائية عند الشحنة الصفرية وزر تشغيل خامل دون تسمية وصولية (ElectrostaticEngine3D و InfoSection): يسمح المنزلقان بضبط chargeQ1 أو chargeQ2 على 0 μC، لكن المشهد يلوّن الشحنة المتعادلة بالأزرق كأنها سالبة ويُبقي أسهم القوة (coneGeometry) موجهة للداخل وتعرض InfoSection عبارة «تجاذب (Attraction)» رغم أن القوة تساوي صفراً، كما يحسب hudMetrics شدة المجال E صفراً عند chargeQ2 = 0 رغم وجود مجال ناتج عن Q₁؛ إضافةً إلى أن زر التشغيل/الإيقاف (isPlaying، أيقونة فقط بلا aria-label أو title) لا يؤثر مطلقاً في وضعي coulomb و electroscope.",
+   "ظهور أسماء برمجية ومصطلحات إنجليزية غير مترجمة (InfoSection وعناصر التحكم): يعرض InfoSection القيمة الإنجليزية الخام لـ activeMode (coulomb / electroscope / vandegraaff) أمام «المنظومة النشطة»، كما تخلط التسميات الإنجليزية مع العربية في المنزلقات والبطاقات مثل Distance r و Charge Level و Repulsion و Attraction.",
+   "ضعف التباين في الوضع الفاتح وتزاحم شريط الكاميرا على 375px: تفتقر الصفحة إلى data-preserve-dark وتعتمد خلفيات ونصوصاً ثابتة (SimulationLayout، bg-slate-900/60، bg-slate-800/80، text-amber-300، text-yellow-300، text-teal-300، text-rose-300، بالإضافة إلى InfoSection و QuizSection) مما يضعف القراءة في الوضع الفاتح؛ كما أن شريط أزرار الكاميرا العائم (top-4 left-4 flex gap-1.5) يفتقر إلى flex-wrap فيتزاحم أو يفيض على عرض 375px."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/advanced-astronomy",
+  "file": "src/pages/AdvancedAstronomySimulation.tsx",
+  "title_ar": "الفلك المتقدم: الكسوف والخسوف وأطوار القمر",
+  "issues": [
+   "غياب الاختبار التفاعلي بالكامل: لا تحتوي الصفحة على أي مكوّن اختبار (QuizSection أو SimQuiz) ولا أي أسئلة تقييمية للطالب.",
+   "تعطّل محرك التحديات بانهيار برمجي عند البدء (ASTRONOMY_CHALLENGES و LabChallengeEngine): تعرف مصفوفة ASTRONOMY_CHALLENGES الخاصية targetCondition وتمرر currentParams، بينما يتجاهل LabChallengeEngine الخاصية currentParams ويستدعي activeChallenge.checkSuccess() مباشرة، مما يسبب خطأ TypeError فور الضغط على «ابدأ التحدي الآن»، كما تغيب خصائص durationSeconds و targetDescription فيظهر زر البدء بمدة فارغة وحقل «الهدف المطلوب» فارغاً.",
+   "اختفاء لوحة القياسات (CyberLabHUD) عن الشاشة وغياب بديل WebGL (AstronomyChamber3D): وُضع <CyberLabHUD> بعد <AstronomyChamber3D> (الذي يشغل h-full) داخل حاوية overflow-hidden دون تموضع absolute، فيُقصّ بالكامل خارج الشاشة (مع غياب الخاصية id لعناصر metrics المستخدمة كمفتاح React)؛ كما يستخدم AstronomyChamber3D مكوّن <Canvas> مباشرة دون SimQualityGate أو بديل 2D عند تعذر WebGL.",
+   "أخطاء هندسية وفيزيائية واضحة في الظلال والمدارات والأطوار (AstronomyChamber3D و AdvancedAstronomySimulation): في ShadowGeometry تُرسم أسطوانتا الظل التام (Umbra) وشبه الظل (Penumbra) عمودياً على محور Y دون تدويرهما باتجاه متجه الظل (direction)؛ وفي وضع solar يتحرك القمر خطياً ذهاباً وإياباً على محور X بين الشمس والأرض بدلاً من الدوران المداري، وتُوضع بقعة الكسوف على وجه الأرض الأمامي (position={[0, 0, 1.63]}) بدلاً من الوجه المقابل للشمس، بينما تبقى حلقة المدار (ringGeometry) بنصف قطر ثابت 5.2 لا يطابق مدار القمر في وضع lunar (6.5)؛ وفي وضع phases لا يُعرض اسم الطور القمري وتظل alignmentDegree ثابتة عند '142.5'، كما تعطي معادلتها في وضع lunar القيمة 180° حتى عند مرور القمر أمام الأرض.",
+   "فيضان الشريط العلوي على شاشات 375px وزر أيقونة بلا تسمية وصولية وخطوط صغيرة: يجمع الشريط العلوي (h-16 flex items-center justify-between) زر الرجوع (أيقونة ArrowLeft فقط بلا aria-label أو title) والعنوان الطويل وشارة 3D WebGL وأربعة أزرار للكاميرا في صف واحد غير قابل للالتفاف فيتداخل ويُقصّ على عرض 375px؛ كما تُستخدم خطوط صغيرة جداً (text-[10px] في الشارة وتسميات Html ثلاثية الأبعاد، و text-[11px] في المنزلقات).",
+   "ألوان داكنة ثابتة غير متوافقة مع الوضع الفاتح ومصطلحات إنجليزية غير مترجمة: تفتقر الصفحة إلى data-preserve-dark وتعتمد خلفيات داكنة وألوان نص فاتحة ثابتة (bg-slate-900/95، bg-slate-950/70، text-amber-300، text-red-300، text-blue-300) تضعف القراءة في الوضع الفاتح، كما تظهر نصوص إنجليزية كثيرة للطالب في الواجهة والمشهد (3D WebGL، Solar Totality، Umbra، Penumbra، Alignment، Blood Moon، Diamond Ring Effect، Rayleigh Scattering)."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/quantum-mechanics",
+  "file": "src/pages/QuantumMechanicsSimulation.tsx",
+  "title_ar": "مختبر ميكانيكا الكم",
+  "issues": [
+   "غياب الاختبار التفاعلي بالكامل: لا تحتوي الصفحة على أي مكوّن اختبار (QuizSection أو SimQuiz) ولا أي أسئلة لقياس فهم الطالب.",
+   "تعطّل وضع «التراكب الكمي» واختفاء زر «راقب» الموعود (superposition و isObserving): تعرض لوحة الرسم في وضع superposition العبارة «اضغط \"راقب\" لانهيار دالة الموجة»، لكن زر «راقب» يظهر فقط عندما يكون simulationType === 'doubleslit'، كما أن كود رسم وضع التراكب لا يستخدم isObserving ولا ينفذ انهيار دالة الموجة إطلاقاً، وتخلو لوحة التحكم من أي خيارات لهذا الوضع.",
+   "أخطاء فيزيائية في «النفق الكمي» و«الشق المزدوج» (tunneling و doubleslit): في وضع tunneling تُرسم الموجة داخل حاجز الجهد كموجة جيبية متذبذبة بدلاً من اضمحلال أسي خالص، ويُحسب معامل النفاذ transmissionCoeff بأُسّ مضاعف (/ 500) مقارنة بالاضمحلال داخل الحاجز (/ 1000) فيحدث انقطاع مفاجئ في السعة عند حافة الحاجز، ويُعرض مقدار السعة نفسه كـ «احتمال النفاذ» بدل مربع السعة، ويتداخل النص «حاجز الجهد» مع العنوان العلوي عند رفع barrierHeight إلى 100؛ وفي وضع doubleslit، إضافة طور عشوائي لكل جسيم (Math.sin(phaseDiff + p.phase)) تُفسد أهداب التداخل وتحولها لتشتت عشوائي.",
+   "خلل في حلقة التحريك وإعادة الضبط الناقصة وغياب الوحدات الفيزيائية (useEffect و resetSimulation والمنزلقات): إدراج particles و detectionPattern و time في اعتماديات useEffect مع تحديثها في كل إطار يسبب إعادة إنشاء الحلقة باستمرار وفقدان بعض ضربات الشاشة المتزامنة (ولا يُعاد الرسم عند تعديل المنزلقات أثناء الإيقاف المؤقت)، كما لا يعيد resetSimulation ضبط isObserving أو قيم المنزلقات؛ وتفتقر منزلقات «الطول الموجي» (particleWavelength) و«ارتفاع الحاجز» (barrierHeight) إلى وحدات قياس بينما تُستخدم وحدة px الإنجليزية في عرض الشق والمسافة بين الشقين.",
+   "أزرار أيقونات بلا تسميات وصولية وتصغير شديد لنصوص اللوحة وتضييق الرأس على 375px: زرا التشغيل/الإيقاف (Play/Pause) وإعادة الضبط (RotateCcw) يظهران كأيقونات فقط دون نص أو aria-label أو title؛ وتقليص <canvas width={800} height={500}> على عرض 375px يصغّر خطوط الرسم (10px و 12px) إلى حد يتعذر معه قراءتها، كما يحجز العنصر الفارغ <div className=\"w-24\" /> في الشريط العلوي 96px تضغط العنوان على الهواتف.",
+   "ألوان داكنة ثابتة غير متوافقة مع الوضع الفاتح وعناوين إنجليزية مدمجة: لا تحتوي الصفحة على data-preserve-dark وتعتمد خلفيات داكنة ونصوصاً فاتحة ثابتة (bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900، bg-slate-800/50، bg-slate-700/50، text-purple-400، text-pink-400، text-blue-400) تسبب ضعف تباين في الوضع الفاتح، كما تظهر عناوين إنجليزية داخل اللوحة مثل Quantum Tunneling و Quantum Superposition."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/analytical-chemistry",
+  "file": "src/pages/AnalyticalChemistrySimulation.tsx",
+  "title_ar": "مختبر الكيمياء التحليلية والمطيافية 3D",
+  "issues": [
+   "خطأ علمي في حساب الأس الهيدروجيني للمعايرة وإهمال متغيرات التجربة: في الدالة `calculateTitrationPH` يُضاف الرقم `1.0` بالخطأ إلى `1.0 - Math.log10(Math.max(unreacted * 0.1, 1e-6))` مما يعطي `pH = 2.0` بدلاً من `1.0` عند `0 mL` من NaOH (انحراف بوحدة pH كاملة أي 10 أضعاف في `[H⁺]`) ويُحدث هبوطاً عكسياً عند `24 mL`. كما أن حساب `absorbance` في `SpectroscopyRig3D` لا يتأثر بتغيير منزلق `wavelength`، وقراءة `cell_emf` في `hudMetrics` تثبّت ميل نيرنست عند `59.16` متجاهلةً منزلق الحرارة `temperature` بينما تبقى `cellVoltageMV` داخل `PHMeterRig3D` غير مستخدمة.",
+   "تعطّل محرك التحديات المعملية ووجود `console.log` متبقٍ: مصفوفة `challenges` الممرَّرة إلى `LabChallengeEngine` تفتقر إلى دالة `checkSuccess` وحقلي `durationSeconds` و`targetDescription`، فتظهر عبارة الهدف فارغة وزر البدء بصيغة «ابدأ التحدي الآن ( ثانية)»، وعند البدء ينهار الفحص بخطأ `TypeError: activeChallenge.checkSuccess is not a function` ويتحول العداد إلى `NaN`. كما يحتوي رد النداء `onChallengeComplete` على `console.log` متبقٍ ولا يستدعيه `LabChallengeEngine` أصلاً.",
+   "اختفاء شريط القياسات `CyberLabHUD` خلف المشهد ثلاثي الأبعاد وغياب بديل WebGL: يُوضع مكوّن `CyberLabHUD` شقيقاً لـ `<Canvas>` داخل حاوية `div.relative.h-[520px].overflow-hidden` دون تمرير `absolute` في `className`، وبما أن `<Canvas>` يشغل `100%` من الارتفاع فإن `CyberLabHUD` يُدفع لأسفل ويُقص تماماً فلا يراه الطالب. كما يفتقر `<Canvas>` إلى `SimQualityGate` أو أي بديل 2D عند عدم توفر WebGL.",
+   "ضوابط غير مربوطة أو ناقصة ونصوص إنجليزية خام: زر إعادة الضبط (`RotateCcw`) يعيد `titrantVolume` و`elutionTime` و`solutionPH` فقط ويتجاهل `wavelength` و`concentration` و`temperature` (فلا يعمل في وضع التحليل الطيفي)، وزر التشغيل/الإيقاف (`Play`/`Pause`) بلا `aria-label` أو `title` ولا يغيّر شيئاً في `SpectroscopyRig3D` و`ChromatographyRig3D`، كما أن الحالة `setExtinctionCoeff` غير مربوطة بأي منزلق. وتظهر أسماء الأوضاع بالإنجليزية الخام (`titration`، `spectroscopy`...) داخل `InfoSection` إلى جانب `LIVE TELEMETRY` و`SIGNAL` في `CyberLabHUD`.",
+   "مشكلات الوضع الفاتح وتزاحم شاشة الجوال (375px): تفتقر الصفحة إلى `data-preserve-dark`، فتتحول خلفيات لوحات التحكم (`bg-slate-900/60` و`bg-slate-950/40`) إلى الأبيض في الوضع الفاتح بينما تبقى ألوان النصوص الفاتحة (`text-cyan-300` و`text-teal-300` و`text-amber-300` في أزرار الكاميرا و`InfoSection`) ضعيفة التباين، وتنقلب نصوص `QuizSection` (`text-white` و`text-slate-200`) إلى الداكن فوق خلفية `from-slate-800/80 to-slate-900/80` الداكنة. وعلى شاشة `375px` يضغط `TabsList` ذو `grid-cols-4` التسميات العربية الأربع في أعمدة ضيقة جداً دون التفاف، كما يتزاحم شريط أزرار الكاميرا الأربعة داخل المشهد."
+  ],
+  "priority": "high",
+  "quiz_questions": 14
+ },
+ {
+  "route": "/simulation/electrochemistry",
+  "file": "src/pages/ElectrochemistrySimulation.tsx",
+  "title_ar": "مختبر الكيمياء الكهربائية والخلايا الكهروكيميائية 3D",
+  "issues": [
+   "أخطاء علمية في إشارة طاقة غيبس والتحليل الكهربائي وحركة أيونات الجسر الملحي: تُحسب `gibbsFreeEnergy` دائماً بصيغة `-2 * faradayConstant * (voltage / 1000)` فتبقى سالبة دائماً (وبوحدة `kJ` بدلاً من `kJ/mol` في `hudMetrics` و`InfoSection`) حتى في وضع التحليل الكهربائي غير التلقائي (`electrolysis`) حيث يجب أن تكون `ΔG° > 0`. كما تتصاعد فقاعات الغاز في `ElectrolysisCell3D` عند جهد `0.5 V` رغم أن جهد تفكك الماء القياسي `1.23 V`، وتتحرك جميع الأيونات في الجسر الملحي داخل `GalvanicCell3D` (`ionsGroupRef`) في اتجاه واحد (من الخارصين إلى النحاس) بدلاً من هجرة الأنيونات نحو الأنود والكاتيونات نحو الكاثود، كما يثبّت `InfoSection` نصفي تفاعل خلية دانييل (`Zn/Cu`) حتى عند التبديل للتحليل الكهربائي أو خلية الوقود.",
+   "تعطّل مؤقت ونقاط محرك التحديات `LabChallengeEngine`: كائنات التحديات الثلاثة في مصفوفة `challenges` لا تحدد الخاصية `durationSeconds`، فيظهر زر البدء بصيغة «ابدأ التحدي الآن ( ثانية)»، وعند بدء التحدي يضبط `LabChallengeEngine` المؤقت `timeLeft` على `undefined` فيعرض `00:undefined` ثم `00:NaN` ويحسب النقاط النهائية كـ `NaN نقطة`.",
+   "منزلق الجهد بلا أثر بصري في وضعين وغياب زر إعادة الضبط وبديل WebGL: يُمرَّر `voltage` إلى `GalvanicCell3D` دون استخدامه مطلقاً في سرعة الإلكترونات أو الأيونات، ولا يُمرَّر إلى `FuelCell3D` أصلاً، فلا يغيّر تحريك منزلق الجهد أي عنصر مرئي في هذين الوضعين. كما لا يوجد زر لإعادة ضبط التجربة (رغم استيراد أيقونة `RotateCcw` دون استخدام)، وزر التشغيل/الإيقاف أيقونة فقط بلا `aria-label` أو `title`، ويُعرض `<Canvas>` بلا `SimQualityGate` أو بديل 2D عند غياب WebGL.",
+   "نصوص وشارات إنجليزية غير مترجمة في الواجهة: تُعرض شارات الحالة في `CyberLabHUD` بالإنجليزية بالكامل (`GALVANIC ACTIVE`، `ELECTROLYSIS RUNNING`، `PEM FUEL CELL`، إضافة إلى `SIGNAL`)، كما تحتوي قيم `hudMetrics` على نصوص إنجليزية (`Spontaneous`، `Electrolytic`، `Fuel`) وتعرض ترويسة `LabChallengeEngine` عبارة `Lab Challenge Mode`.",
+   "ضعف التباين في الوضع الفاتح: الصفحة بلا `data-preserve-dark`، فتتحول خلفيات اللوحات (`bg-slate-900/80`) إلى الأبيض في الوضع الفاتح بينما تبقى ألوان النصوص الفاتحة (`text-amber-300` و`text-amber-400` و`text-emerald-300` و`text-red-300` و`text-cyan-300` في `hudMetrics` ولوحة الجهد و`InfoSection`) باهتة وصعبة القراءة، وتتحول نصوص `QuizSection` إلى الداكن فوق خلفية `from-slate-800/80 to-slate-900/80` الداكنة فتتعذر قراءتها.",
+   "تزاحم وفيضان على شاشة الجوال (375px): الشريط العلوي (`max-w-7xl flex items-center justify-between`) يضع زر العودة والعنوان الطويل وعنصراً فارغاً ثابت العرض `w-24` في صف واحد دون التفاف، وشريط تبويبات الأوضاع `TabsList` يصفّ 3 تسميات عربية طويلة جنباً إلى جنب دون التفاف أو `overflow-x-auto` فيفيض أفقياً، كما تُعرض القيم النصية الطويلة في `hudMetrics` (مثل «غير تلقائي (Electrolytic)») بخط `text-xl` داخل شبكة `grid-cols-2` على الجوال فتتشوه وتضيق."
+  ],
+  "priority": "high",
+  "quiz_questions": 14
+ },
+ {
+  "route": "/simulation/molecular-biology",
+  "file": "src/pages/MolecularBiologySimulation.tsx",
+  "title_ar": "علم الأحياء الجزيئي والجينات 3D",
+  "issues": [
+   "غياب الاختبار التفاعلي والملخص العلمي بالكامل: تفتقر الصفحة كلياً إلى مكوّن `QuizSection` أو أي أسئلة اختبار للطلاب (0 أسئلة)، كما لا تحتوي على قسم معلومات أو معادلات (`InfoSection`) لتثبيت المفاهيم.",
+   "انهيار محرك التحديات `LabChallengeEngine` عند البدء: مصفوفة `BIO_CHALLENGES` تعرّف `targetCondition` و`hint` وتفتقر إلى `checkSuccess` و`durationSeconds` و`targetDescription`، كما يتجاهل `LabChallengeEngine` الخاصية الممرَّرة `currentParams`؛ وعند النقر على «ابدأ التحدي» يفشل التنفيذ بخطأ `TypeError: activeChallenge.checkSuccess is not a function` بينما يظهر زر البدء فارغ المدة `( ثانية)` وحقل الهدف المطلوب فارغاً.",
+   "مؤشرات ثابتة غير متفاعلة ومشاهد 3D محدودة وتضارب علمي بين بدائيات وحقيقيات النوى: قياسات السرعة في `hudMetrics` نصوص ثابتة (`1,000 bp/sec`، `50 nt/sec`، `20 aa/sec`، و`95°C`) لا تتأثر بتغيير منزلق `speed` أو الإيقاف المؤقت؛ وفي `MolecularBio3DScene` تبقى كرات الببتيد في `Translation3D` ثابتة عند 6 كرات رغم تصاعد `peptideLength` حتى 45، ووضع `pcr` يعرض حلزونين دوّارين دون أي دورات حرارية أو انفصال أشرطة، كما تخلط `hudMetrics` بين `RNA Polymerase II` (حقيقيات النوى) ووحدات الريبوسوم `50S + 30S` ومعدل `1,000 bp/sec` (بدائيات النوى) دون توضيح.",
+   "غياب بديل WebGL ووجود نصوص إنجليزية وأزرار بلا تسمية وصول: يُعرض `<Canvas>` داخل `MolecularBio3DScene` دون `SimQualityGate` أو بديل 2D عند غياب WebGL؛ وتظهر نصوص إنجليزية للطلاب مثل شارة `Molecular Engine` في الترويسة و`LIVE TELEMETRY`/`SIGNAL` في `CyberLabHUD` وقيم `simulationType` الخام في `LiveAILabCoPilot` وملصقات `Leading`/`Lagging` في المشهد، كما يفتقر زر العودة (`ArrowLeft`) إلى `aria-label` أو `title`.",
+   "فيضان الشريط العلوي وتزاحم دليل القواعد على شاشة الجوال (375px) وصغر الخط: الشريط العلوي ذو الارتفاع الثابت `h-16` يحشر زر العودة والعنوان وشارة `Molecular Engine` و4 أزرار للكاميرا في صف واحد دون التفاف فيتجاوز عرض `375px`، كما يضغط دليل القواعد النيتروجينية (`grid-cols-5`) 5 عناصر في أعمدة ضيقة جداً بخط صغير `text-[10px]` (ويتكرر `text-[10px]` في شارة الترويسة وملصقات `<Html>` في المشهد 3D).",
+   "تعارض ألوان الوضع الفاتح: الصفحة بلا `data-preserve-dark`، فتتحول خلفيات الترويسة واللوحة الجانبية (`bg-slate-900/90` و`bg-slate-900/95` و`bg-slate-950/70`) إلى الأبيض في الوضع الفاتح، فتضعف قراءة العنوان `text-cyan-400` ومؤشر السرعة `text-cyan-400` وشارة `text-cyan-300`، بينما تبقى بطاقات القواعد النيتروجينية (`bg-red-950/70` و`bg-blue-950/70` وغيرها) بخلفيات داكنة متنافرة فوق البطاقة البيضاء."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/human-body",
+  "file": "src/pages/HumanBodySimulation.tsx",
+  "title_ar": "مختبر أجهزة جسم الإنسان ثلاثي الأبعاد",
+  "issues": [
+   "غياب الاختبار التفاعلي تماماً: لا تحتوي الصفحة على أي مكوّن اختبار (مثل QuizSection أو SimQuiz، عدد الأسئلة = 0)، وتكتفي بتحديين مؤقتين في LabChallengeEngine يغطيان الجهاز الدوري والتنفسي فقط دون العصبي أو الهضمي.",
+   "عدم وجود بديل خفيف أو فحص WebGL لمشهد 3D: يُرسم <Canvas> من @react-three/fiber مباشرة (السطر 630) دون SimQualityGate أو بديل ثنائي الأبعاد في حال تعطل WebGL أو ضعف الجهاز.",
+   "عناصر تحكم غير مربوطة بالمشهد وغياب زر إعادة الضبط: المعامل strokeVolume يمرَّر إلى CirculatoryScene3D لكنه لا يُستخدم أبداً في تعديل قوة الانقباض أو تدفق الدم (مقياس الانقباض ثابت على 0.12)، ولا يوجد زر لإعادة ضبط المنزلقات للقيم الطبيعية رغم استيراد أيقونة RotateCcw. كما تبقى قيم SpO₂ (98%) وسرعة التوصيل (105 m/s) وكفاءة الامتصاص (92%) ثابتة لا تتغير بالمنزلقات، وتعمل موجة CyberLabHUD دائماً بسرعة heartRate / 60 حتى عند اختيار الأجهزة الأخرى أو الإيقاف المؤقت.",
+   "أخطاء تشريحية وبصرية في النماذج ثلاثية الأبعاد: عضلة الحجاب الحاجز في RespiratoryScene3D (السطر 233) مُدوّرة بـ rotation={[Math.PI / 2, 0, 0]}، ما يقلب الأسطوانة المسطحة إلى قرص رأسي يواجه الكاميرا بدلاً من وضعها أفقياً أسفل الرئتين؛ وفي CirculatoryScene3D تُثبَّت ألوان خلايا الدم (أحمر/أزرق) مرة واحدة في useMemo ولا تتحدث مع دورانها، فتمر الخلايا المؤكسجة وغير المؤكسجة عبر الجانب المعاكس.",
+   "تباين ضعيف في الوضع الفاتح: الصفحة بلا data-preserve-dark، فتتحول الخلفيات الداكنة (bg-slate-950/80 وbg-slate-900/90 وبطاقة CyberLabHUD) إلى أبيض في الوضع الفاتح بينما تبقى ألوان النصوص الفاتحة الثابتة (text-cyan-300 وtext-purple-300 وtext-emerald-300 وtext-amber-300 وtext-red-300 في hudMetrics وبطاقة المنزلقات ووسوم <Html>) باهتة وصعبة القراءة.",
+   "نصوص إنجليزية غير مترجمة ووسوم دقيقة وزر صوت بلا أثر أو aria-label: تظهر عبارات إنجليزية مثل \"3D ANATOMY LAB\" و\"VITAL TELEMETRY\" و\"SIGNAL\" و\"Stroke Volume\" و\"Respiratory Rate\" و\"Tidal Volume\"، ويبقى نص زر التشغيل «تشغيل النبض» حتى في الأجهزة التنفسي والعصبي والهضمي، وتُستخدم خطوط دقيقة text-[10px] في وسوم الأعضاء، كما أن زر كتم الصوت (السطر 573) يفتقر إلى aria-label ولا تصدر المحاكاة نفسها أي أصوات أصلاً."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/advanced-nuclear",
+  "file": "src/pages/AdvancedNuclearSimulation.tsx",
+  "title_ar": "الفيزياء النووية المتقدمة",
+  "issues": [
+   "خطأ في رسم محور الزمن وتداخل وتجاوز حدود الرسم في drawHalfLife: في السطور 433-437 ينتقل المسار من (graphX, graphY) إلى (graphX, graphY - graphH) ثم مباشرة إلى (graphX + graphW, graphY) دون ctx.moveTo(graphX, graphY)، فيُرسم خط مائل قطري يقطع منحنى التناقص بدلاً من المحور الأفقي. كما تخرج علامات t1..t4 (السطور 462-478) خارج عرض اللوحة (800px) عند رفع منزلق halfLife فوق 7 ثوانٍ (حتى 15 ثانية)، ويتداخل مربع العينة (sampleX = 670، عرض 130px) مع الجزء الأيمن من الرسم البياني.",
+   "أخطاء علمية وبصرية في رسم النواة والانحلالات (drawNucleus وdrawAlphaDecay وdrawBetaDecay): في drawNucleus (السطور 204-220) تتوقف الحلقة عند Math.min(total, 50) مع شرط i < protons، ولأن اليورانيوم U-238 يملك 92 بروتوناً تُرسم كل الجسيمات الخمسين كبروتونات حمراء دون أي نيوترون واحد، كما أن نصف القطر (i / total) * radius * 0.85 يجعل نواة U-238 تظهر أصغر بكثير من نواة C-14. وفي انحلال بيتا يتحرك الإلكترون في موجة جيبية (Math.sin) بدلاً من مسار مستقيم، وتبقى تسمية U-238 وC-14 ظاهرة دون تحول كامل للنواة الابنة.",
+   "إعادة تصيير كاملة 60 مرة بالثانية ووميض النجوم وسرعة زمن غير حقيقية: تضع حلقة useEffect (السطور 165-528) المتغير time في مصفوفة التبعيات وتستدعي setTime(prev => prev + 0.02) كل إطار، ما يعيد تصيير كامل الصفحة وSimulationLayout 60 مرة في الثانية فيتسبب بتطاير نجوم ParticleBackground (المبنية على Math.random() داخل التصيير)، كما يجعل زمن عمر النصف بالثواني مرتبطاً بمعدل إطارات الشاشة لا بالزمن الفعلي.",
+   "فيض قائمة التبويبات وغياب تسميات الوصول لأزرار التحكم: مكوّن <TabsList className=\"grid grid-cols-2 gap-1 bg-slate-800/50\"> (السطر 554) يرث ارتفاعاً ثابتاً h-10 من src/components/ui/tabs.tsx دون h-auto، فيفيض الصف الثاني من التبويبات (غاما γ وعمر النصف) خارج إطار القائمة. كما أن زري التشغيل وإعادة الضبط في SimulationControls (السطر 585) هما بأيقونات فقط دون نص أو aria-label أو title.",
+   "تباين ضعيف جداً في الوضع الفاتح: الصفحة بلا data-preserve-dark وتعتمد على SimulationLayout (bg-gradient-to-br from-slate-900 via-green-900/30 to-slate-900) وSimulationCard (bg-slate-800/50) وInfoSection (bg-slate-700/50 وtext-green-300) وQuizSection (from-slate-800/80 to-slate-900/80)؛ وفي الوضع الفاتح تحوّل قواعد src/index.css نصوص text-white وtext-slate-300 إلى لون داكن (#0f172a/#334155) فوق هذه الخلفيات التي تبقى داكنة، ما يصعّب قراءة النصوص بشدة."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/digital-electronics",
+  "file": "src/pages/DigitalElectronicsSimulation.tsx",
+  "title_ar": "مختبر الإلكترونيات الرقمية والمعالجات 3D",
+  "issues": [
+   "تعطل محرك التحديات LabChallengeEngine عند البدء ووجود console.log: مصفوفة challenges (السطور 382-424) تستخدم خصائص غير متوافقة (targetMetric وtargetValue وcurrentValue وholdTimeRequired) وتفتقر إلى checkSuccess وdurationSeconds وtargetDescription؛ فيظهر «الهدف المطلوب» فارغاً وزر البدء بلا مدة «( ثانية)»، وعند الضغط على «ابدأ التحدي الآن» يرمي LabChallengeEngine خطأ TypeError: activeChallenge.checkSuccess is not a function كل 100 مللي ثانية، بالإضافة إلى تمرير onChallengeComplete (غير المستدعى) وبداخله console.log (السطر 764).",
+   "اختفاء لوحة المؤشرات CyberLabHUD بالكامل وتجاهل خصائص الموجة المربعة: وُضع <CyberLabHUD> (السطور 617-623) داخل حاوية المشهد ثلاثي الأبعاد ذات الارتفاع الثابت h-[520px] overflow-hidden بعد <Canvas> مباشرة دون تموضع absolute، فيُدفع أسفل المشهد ويُقتطع بالكامل ولا يظهر للطالب. كما يمرر oscilloscopeWaveform=\"square\" وoscilloscopeFrequency اللذين يتجاهلهما CyberLabHUD تماماً.",
+   "خطأ علمي في معادلة دي مورغان وتضاعف سرعة العداد 4 أضعاف: كُتب قانون دي مورغان في InfoSection (السطر 803) بصيغة \"(A · B) = A + B\" دون أي رمز نفي، وهو تعبير رياضي خاطئ تماماً (الصواب ¬(A · B) = ¬A + ¬B). كما أن clockTime يتقدم بمعدل dt * clockFrequency (السطر 317) ثم يُضرب في 4 داخل counterVal = Math.floor(clockTime * 4) % 256 (السطران 48 و337)، فيعدّ العداد الثنائي بسرعة 4 أضعاف التردد المعروض بـ Hz.",
+   "غياب فحص WebGL/بديل خفيف لمشهد 3D ومحدودية وضع الذاكرة وإعادة الضبط ووميض الخلفية: يُرسم <Canvas> (السطر 594) دون SimQualityGate أو بديل 2D؛ ولا يوفر وضع خلايا الذاكرة (memory) أي تحكم لكتابة أو تبديل البتات بل تومض عشوائياً مع الساعة فقط؛ ولا يعيد زر إعادة الضبط (السطر 643) ضبط clockFrequency أو selectedGate كما يفتقر زر التشغيل/الإيقاف (السطر 635) إلى aria-label أو title؛ ويستدعي requestAnimationFrame الدالة setClockTime كل إطار حتى في وضعي البوابات والجامع ما يعيد تصيير نجوم SimulationLayout العشوائية باستمرار.",
+   "تزاحم وفيض أفقي على الجوال (375px) ونصوص إنجليزية خام وخطوط مجهرية: <TabsList className=\"... grid grid-cols-4\"> (السطر 662) وصفوف أزرار المدخلات (flex items-center gap-4 دون flex-wrap في السطور 687 و719) تفيض أفقياً على شاشة 375px؛ وتعرض InfoSection (السطر 797) قيمة activeMode الإنجليزية الخام (gates/adder/counter/memory) للطالب العربي، مع وسوم <Html> إنجليزية بخط دقيق text-[9px] وtext-[10px] مثل HIGH/LOW وSum/Carry وREG.",
+   "مشاكل تباين في الوضع الفاتح: الصفحة بلا data-preserve-dark، فتتحول حاويات bg-slate-900/60 وbg-slate-950/40 إلى أبيض بينما تبقى نصوص الألوان الفاتحة (text-cyan-300 وtext-teal-300 وtext-amber-300 وtext-purple-300 وtext-green-300) باهتة على الأبيض، في حين تحتفظ بطاقات InfoSection وQuizSection بخلفيات داكنة مع تحوّل نصوص text-white/text-slate-300 إلى لون داكن (#0f172a/#334155)."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/earth-sciences",
+  "file": "src/pages/EarthSciencesSimulation.tsx",
+  "title_ar": "علوم الأرض والجيولوجيا التفاعلية 3D",
+  "issues": [
+   "لا تحتوي الصفحة على أي اختبار (Quiz) مطلقاً (`quiz_questions = 0` بدون `QuizSection` أو `SimQuiz`)، فلا يستطيع الطالب تقييم فهمه للظواهر الجيولوجية.",
+   "التحديات في `LabChallengeEngine` معطّلة تماماً: مصفوفة `EARTH_CHALLENGES` تمرّر `targetCondition` و`hint` بدلاً من `checkSuccess` و`targetDescription` و`durationSeconds` التي يتطلبها `LabChallengeEngine`، فيظهر «الهدف المطلوب» فارغاً وزر البدء بصيغة «ابدأ التحدي الآن ( ثانية)»، وعند الضغط عليه يحدث خطأ برمجي متكرر `TypeError: activeChallenge.checkSuccess is not a function` يمنع إكمال أي تحدٍّ.",
+   "المشهد ثلاثي الأبعاد `EarthSciences3DScene` يعرض `<Canvas>` مباشرة دون `SimQualityGate` أو بديل WebGL/2D، كما أن `CameraPresetController` ينفّذ `camera.position.lerp` و`camera.lookAt` داخل `useFrame` في كل إطار فيقاوم `OrbitControls` ويمنع الطالب من تدوير المشهد أو تقريبه بحرية.",
+   "قصور وظيفي وعلمي واضح في الأوضاع: تبويب «دورة الصخور» (`rocks`) يفتقر لمؤشراته وتلميحاته فيعرض بيانات وتلميح الصفائح التكتونية (`plates`) بالخطأ، ووضعا `Plates3D` و`RockCycle3D` جامدان لا يتأثران بـ `time` بينما يستمر تحريك جسيمات `Volcano3D` رغم الضغط على «إيقاف»، ولا توجد أي أشرطة تحكم سوى لوضع الزلازل (مع قيم ثابتة غير متفاعلة في `CyberLabHUD` للبركان والصفائح)، كما أن رسم `seismographRef` يحسب سعة خطية `(magnitude / 9) * 22` بدلاً من التدرج اللوغاريتمي لمقياس ريختر ولا يفصل وصول موجات P عن S، و`resetSimulation` يعيد الشدة إلى `6.0` بدل القيمة الابتدائية `6.2`.",
+   "مشاكل تصميم واستجابة في الوضع الفاتح وشاشات 375px: غياب `data-preserve-dark` مع خلفيات داكنة وألوان نص فاتحة ثابتة (`bg-slate-950`، `bg-slate-900/90`، `text-amber-300`، `text-emerald-300`، `text-orange-300`، `text-blue-300`، `text-purple-300`) يضعف القراءة في الوضع الفاتح؛ الشريط العلوي (`h-16 flex justify-between`) يجمع زر الرجوع والعنوان وشارة `Three.js Geophysics` و4 أزرار كاميرا في سطر واحد دون التفاف فيفيض أفقياً على عرض 375px؛ وجود نصوص صغيرة جداً (`text-[10px]` و`text-[11px]`)؛ زرا الرجوع (`ArrowLeft`) وإعادة الضبط (`RotateCcw`) أيقونيان بدون `aria-label`.",
+   "انتشار عبارات إنجليزية غير مترجمة في الواجهة والمشهد ثلاثي الأبعاد مثل `Three.js Geophysics` و`Richter` و`Magnitude` و`Seismograph Live Trace` و`Hypocenter` و`Magma Chamber` و`Continental` و`Oceanic Trench` و`Igneous` و`Sedimentary` و`Metamorphic` إضافة إلى `LIVE TELEMETRY` و`SIGNAL` داخل `CyberLabHUD`."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/rocket-science",
+  "file": "src/pages/RocketScience3D.tsx",
+  "title_ar": "علوم الصواريخ والفضاء ثلاثية الأبعاد",
+  "issues": [
+   "خطأ علمي في حساب حرق التوقف وسرعة الهبوط داخل `computeRocket` (`src/lib/sim-physics/rocket.ts`): يُحسب `suicideBurnAlt = landSpeed² / (2 * decel)` متجاهلاً التسارع بالجاذبية أثناء السقوط الحر من `landAltitude` حتى بدء الحرق، مما يجعل `touchdownSpeed` تساوي `√(2·g₀·remaining)` وتزداد كلما ارتفع الخانق أو الدفع أو ارتفاع البداية، فتستحيل تقريباً تلبية الخطوة السادسة («سرعة الملامسة أقل من 6 م/ث») بالقيم الافتراضية.",
+   "عدم اتساق فيزيائي في الصعود والمدارات داخل `src/lib/sim-physics/rocket.ts`: دالة `simulateAscent` لا تستخدم `params.isp` مطلقاً (معدل التدفق `massFlow = propellant / burnTime` منفصل عن الدفع و`I_sp` بما يخالف `F = ṁ·I_sp·g₀`) فتغيير شريط الاندفاع النوعي يغيّر `Δv` فقط دون أثر على المسار أو الأوج أو الرسوم البيانية؛ وفي نمط المدارات يُحسب `period` و`orbitSpeed` من نصف قطر الحضيض `orbitRadius` بدلاً من نصف المحور الأكبر `a` (`T = 2π√(a³/GM)`) عند زيادة الاختلاف المركزي `eccentricity > 0`.",
+   "لهب المحرك ومتجه الدفع في الهبوط لا يظهران أبداً في `RocketScene3D`: كل من `flameRef.current` في `LaunchScene` و`flame.current` في `LandingScene` يُعدَّلان داخل `useFrame` دون إحداث إعادة تصيير لـ JSX، فيبقى `flame` صفراً ولا يظهر اللهب ولا المتجه الأخضر؛ كما أن متجهي القوة في `LaunchScene` ثابتا الطول ويدور متجه الجاذبية الأحمر مع جسم الصاروخ بدلاً من بقائه عمودياً للأسفل.",
+   "زر «إعادة» (`reset`) في `RocketScience3D` يغيّر `resetKey` ويشغّل المحاكاة فقط دون إعادة ضبط قيم الأشرطة أو إعادة تمرير `resetKey` إلى `OrbitScene`؛ كما تدمج رسوم `LineChart` كميات بمقاييس متباينة على محور `YAxis` واحد بلا تسميات وحدات لمحوري `XAxis`/`YAxis` (مثل `الارتفاع (km)` مع `السرعة (m/s)`، و`السرعة (km/s)` مع `الزمن الدوري (دقيقة)`) مما يسطّح المنحنى الأصغر، بينما يفتقر شريط `نسبة الخانق` لوحدة `%` ويخلط العنوان والوحدات بين الإنجليزية والعربية (`Rocket Science 3D`، `kN`، `kPa`، `MJ/kg`، `km/s` مقابل `كم/ث`).",
+   "ملاحظات إتاحة واستجابة على شاشات 375px: زرا إعادة ضبط الكاميرا (`RotateCcw`) والدوران التلقائي (`Maximize2`) في `SimViewButtons` أيقونيان بدون `aria-label`، كما أن تراكب `SimHUD` (6 صفوف أعلى اليمين) مع `SimViewButtons` أسفل اليسار يغطي جزءاً كبيراً من مساحة العرض (`h-[420px]`) على الهواتف الضيقة."
+  ],
+  "priority": "high",
+  "quiz_questions": 20
+ },
+ {
+  "route": "/simulation/advanced-optics",
+  "file": "src/pages/AdvancedOpticsSimulation.tsx",
+  "title_ar": "مختبر البصريات المتقدمة ثلاثي الأبعاد (3D Pro)",
+  "issues": [
+   "الاختبار (`quizQuestions`) يقتصر على 5 أسئلة فقط (أقل من 12 سؤالاً) مع تمريرها إلى `QuizSection` ذي الجولة الافتراضية `roundSize = 5`، لذلك تعيد المحاولة نفس الأسئلة الخمسة في كل مرة دون تنويع، كما أن `QuizSection` يستخدم ألواناً داكنة ثابتة.",
+   "التحديات في `LabChallengeEngine` معطّلة كلياً: مصفوفة `challenges` لا توفر `checkSuccess` ولا `targetDescription` ولا `durationSeconds` (بل تستخدم `targetValue`/`holdTimeRequired`/`hint`)، فيظهر الهدف فارغاً وزر البدء «ابدأ التحدي الآن ( ثانية)»، ويؤدي النقر عليه إلى خطأ `TypeError: activeChallenge.checkSuccess is not a function` كل 100ms.",
+   "عناصر تحكم وواجهة غير مترابطة أو معطّلة: في وضع الاستقطاب ثنائي الأبعاد (`drawPolarizationSimulation`) تدور زاوية المحلل تلقائياً (`analyzerAngle = time * 0.4`) متجاهلة شريط `polarizerAngle` تماماً؛ في وضع 3D (`OpticsBench3D`) لا يُستخدم `isPlaying` فزر الإيقاف/التشغيل بلا أثر، ولا يوجد `SimQualityGate`/بديل WebGL تلقائي، ويقاتل `OpticsCameraHandler` أداة `OrbitControls` عبر `lerp` في كل إطار؛ والأخطر أن `<CyberLabHUD>` وُضع بالتدفق العادي أسفل `<OpticsBench3D>` داخل حاوية `h-[480px]` ذات `overflow-hidden` فيُقص ويختفي كلياً؛ كما أن `resetSimulation` لا يعيد ضبط المعاملات.",
+   "أخطاء علمية وهندسية وتضارب في الوحدات: في `PrismMode3D` (`OpticsBench3D.tsx`) أُنشئ شعاع الليزر الأبيض بـ `rotation={[0, 0, 0]}` (عمودياً بدل أفقياً) وتُحسب زوايا سنل ثم تُهمَل وتنحرف الأشعة للأعلى نحو رأس المنشور بدل قاعدته؛ في `InterferenceMode3D` أهداب التداخل تستخدم معادلة ثابتة `Math.cos(m * 0.4)²` لا تتأثر بـ `slitDistance`؛ في `drawLensSimulation` يسبب `focalLength = 200` (الحد الأقصى للشريط) قسمة على صفر (`objectDistance - f = 0`) وينحرف الشعاع الموازي في العدسة المقعرة للأسفل بدل التفرّق للأعلى؛ وتتضارب الوحدات بين `px` و`mm` للبعد البؤري (مع قوة عدسة موجبة دائماً بالديوبتر حتى للمقعرة) وبين `px` و`μm` لمسافة الشقين.",
+   "مشاكل الوضع الفاتح وشاشات 375px واللغة والإتاحة: الصفحة تستخدم `SimulationLayout` دون `data-preserve-dark` مع بطاقات داكنة ثابتة (`from-slate-900/80 to-orange-900/40` و`InfoSection`) ونصوص باستيل فاتحة (`text-orange-300`، `text-yellow-300`، `text-blue-300`، `text-purple-300`، `text-green-300`) تفقد التباين في الوضع الفاتح؛ شريط تبديل الوضع العلوي (`3D Bench` و`2D Ray Tracer` + ملء الشاشة) لا يلتف فيفيض على عرض 375px مع نصوص صغيرة (`text-[10px]` و`text-[11px]`)؛ زرا إعادة الضبط (`RotateCcw`) وملء الشاشة أيقونيان بدون `aria-label`؛ ووجود نصوص إنجليزية كثيرة غير مترجمة مثل `(3D Pro)` و`(3D Bench)` و`(2D Ray Tracer)` و`(Apex A)` و`(Glass IOR)` و`bands` و`(Diopters)` و`(Rainbow Dispersion)` و`(Malus Extinction)`."
+  ],
+  "priority": "high",
+  "quiz_questions": 5
+ },
+ {
+  "route": "/simulation/materials-science",
+  "file": "src/pages/MaterialsScienceSimulation.tsx",
+  "title_ar": "علوم المواد",
+  "issues": [
+   "منزلق درجة الحرارة (temperature) ظاهر في وضع «أطوار» (simulationType === 'phase') لكن دالة drawPhaseDiagram لا تقرؤه إطلاقاً وتعتمد فقط على موضع النقطة phasePoint.y؛ كما أن معالجات الفأرة handleCanvasMouseDown وhandleCanvasMouseMove تتحقق من isDragging قبل تحديثه وتفتقر لأحداث اللمس (touch/pointer)، ما يمنع النقر المباشر ويعطّل سحب النقطة على الهواتف.",
+   "خطأ علمي وحسابي في مخطط الأطوار (drawPhaseDiagram): يُرسم خطا السيولة والصلابة كمنحنيين مقعّرين للأسفل عند المنتصف (x = 50%)، بينما تحسب معادلتا تحديد الطور liquidusY وsolidusY العكس تماماً (أعلى قيمة عند 50% وأدناها عند الأطراف)، فيظهر الطور المكتوب مخالفاً للمنطقة اللونية التي تقع فيها النقطة؛ كما لا يلتقي الخطان عند التركيب النقي 0% و100%.",
+   "تناقضات علمية في محاكاة الإجهاد والانفعال (drawStressStrainSimulation): أسهم القوة على جانبي العينة متجهة نحو الداخل (انضغاط) بينما تستطيل العينة للخارج كشدّ؛ كما تُحسب strain = stress / 100 لتصل إلى 100% وتُوضع قيمة منزلق الإجهاد على محور الانفعال الأفقي مع عرض «σ = E × ε (قانون هوك)» حتى في منطقتَي اللدونة والكسر، دون تسمية أو وحدة لمحور الإجهاد الرأسي.",
+   "عطل في فيزياء «سبائك» (drawAlloySimulation) واقتطاع وسيلة الإيضاح: تحسب الدالة متغيّري السرعة p.vx وp.vy لزيادة حركة الذرات في الحالة السائلة (materialState === 'liquid') لكنها لا تضيفهما أبداً إلى مواقع الذرات p.x وp.y فتبقى الشبكة جامدة حتى عند 1500°C؛ كما يُرسم نصا «عنصر A» عند x=55 بمحاذاة right و«عنصر B» عند canvas.width - 55 بمحاذاة left فيُقتطعان خارج حدود الكانفاس.",
+   "تعارض الألوان مع الوضع الفاتح ومشكلات الوصول: تفتقر الصفحة إلى data-preserve-dark رغم استخدام SimulationLayout وInfoSection وQuizSection وبطاقات داكنة ثابتة (from-slate-900/80 to-purple-900/40) مع نصوص فاتحة (text-purple-300 وtext-orange-300 وtext-blue-300 وtext-red-300) تقلّ قراءتها في الوضع الفاتح؛ كما يفتقر زر إعادة الضبط الأيقوني (RotateCcw) إلى نص ظاهر أو aria-label.",
+   "غموض في السؤال الثالث من الاختبار وخطأ هندسي في عرض البلورات: في quizQuestions (السؤال حول «ماذا يحدث عند خط السيولة») يُعدّ الخياران «يبدأ التبلور» (عند التبريد) و«يذوب الصلب تماماً» (عند التسخين) صحيحين علمياً وفق الشرح نفسه لعدم تحديد اتجاه التغير الحراري؛ كما ترسم drawCrystalStructure إطار خلية مكعّبة حتى عند عرض البنية السداسية HCP وتبدّل البنى تلقائياً دون زر اختيار للطالب."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/thermodynamics",
+  "file": "src/pages/Thermodynamics3D.tsx",
+  "title_ar": "الديناميكا الحرارية ثلاثية الأبعاد",
+  "issues": [
+   "عطل كامل وخطأ وقت التشغيل في محرّك التحديات (LabChallengeEngine): تُمرّر مصفوفة thermoChallenges حقولاً لا يقرؤها المكوّن (targetValue وcurrentValue وholdTimeRequired) وتغفل الحقول المطلوبة (checkSuccess وdurationSeconds وtargetDescription)، ما يترك «الهدف المطلوب» فارغاً ويعرض «ابدأ التحدي الآن ( ثانية)» ومؤقتاً «00:undefined» ويُطلق استثناء TypeError عند استدعاء activeChallenge.checkSuccess()؛ كما أن زر إعادة الضبط في LabChallengeEngine يستخدم text-slate-200 وborder-white/20 على خلفية بيضاء في الوضع الفاتح.",
+   "أزرار وعناصر تحكّم غير فعّالة في المشهد ثلاثي الأبعاد: دالة reset ترفع resetKey وتضبط playing فقط دون إعادة أي منزلق إلى قيمته الافتراضية ولا يقرأ ThermoScene3D الخاصية resetKey أصلاً؛ كما أن مفتاح «إظهار المؤشرات» (showVectors) غير مستخدم في أيّ من IdealGasScene أو CarnotScene أو HeatTransferScene؛ وفي CarnotScene سُمك أسطوانة الحرارة Q_ساخن مثبّت على beamW(1200) بدلاً من qHot ولا يعرض قيمتها.",
+   "أخطاء علمية في محرّك الفيزياء (src/lib/sim-physics/thermo.ts): في دالة processCurve لحالة العملية الأيزوكورية (isochoric) يتغيّر الحجم V وتُحسب P = P0 * (V / V0) فيظهر خط مائل صاعد بدلاً من خط عمودي ثابت الحجم على مخطط P–V؛ كما تجمع computeThermo التوصيل والحمل والإشعاع بالتوازي على نفس ΔT (totalFlux)، ما يجعل تحدي العزل الحراري insulation_shield (< 50 W) غير قابل للتحقيق عند اختيار الفوم بأقصى سماكة بالقيم الافتراضية (~1883 W).",
+   "قصور في الرسوم البيانية (charts): تفتقر جميع محاور XAxis وYAxis في مخططات effSweep وthickSweep وpv وmaxwell إلى عناوين ووحدات قياس، كما تدمج المخططات كميات بوحدات ونطاقات متباعدة جداً على محور YAxis واحد (مثل «الكفاءة %» مع «الشغل (J)» و«التوصيل (W)» مع «المقاومة R»)، ما يسحق المنحنى الأصغر قريباً من الصفر ويجعله غير مقروء.",
+   "نصوص إنجليزية غير مترجمة وتفاصيل واجهة ووصول: تظهر عبارات إنجليزية للطالب في عنوان الصفحة الفرعي (Thermodynamics 3D) وعناوين thermoChallenges (Carnot η ≥ 65% وIsothermal Expansion وThermal Insulation) وفي LabChallengeEngine (Lab Challenge Mode) وLiveAILabCoPilot (AI Co-Pilot)، إلى جانب نصوص صغيرة (text-[10px] وtext-[0.7rem]) وغياب aria-label عن الأزرار الأيقونية (زر RotateCcw وSimViewButtons)."
+  ],
+  "priority": "high",
+  "quiz_questions": 20
+ },
+ {
+  "route": "/simulation/fluid-mechanics",
+  "file": "src/pages/FluidMechanics3D.tsx",
+  "title_ar": "ميكانيكا الموائع ثلاثية الأبعاد",
+  "issues": [
+   "أخطاء علمية بارزة في محرّك الموائع (src/lib/sim-physics/fluids.ts): تثبّت دالة computeFluid لزوجة السائل على قيمة الماء (mu = 1.0e-3) لجميع السوائل في FLUIDS بما فيها الجليسرين والزيت، مما يضخّم رقم رينولدز Re للجليسرين بأكثر من 1400 ضعف ويصنّف الجريان الصفائحي خطأً كمضطرب؛ كما أن شرط الطفو floats = ratio < 1 يجعل الجسم عند تساوي الكثافتين (objectDensity === fluidDensity) يغوص في ArchimedesScene مع رسالة «الوزن أكبر من قوة الطفو» رغم أن المحصّلة تساوي صفراً.",
+   "منزلق «فرق الارتفاع Δh» (heightDrop) غير موصول بالمشهد ولا بالرسم البياني مع تسميات جامدة: لا تُمرّر heightDrop إلى FluidScene3D فلا يميل أنبوب فنتوري ولا تتأثر أعمدة المانومتر، كما تتجاهلها دالة venturiProfile في fluids.ts فلا يتغيّر مخطط برنولي عند تحريكها؛ وفي BernoulliScene تبقى التسميتان «P₁ عالٍ» و«P₂ منخفض» و«الضغط أقل» ثابتتين حتى عندما يعكس فرق الارتفاع إشارة pressureDrop، كما يتقلص ارتفاع أنبوب المانومتر الزجاجي الخارجي نفسه مع العمود (h).",
+   "زر إعادة الضبط (reset) غير فعّال وتعارض أزرار السوائل/المواد مع المنزلقات: تكتفي دالة reset بزيادة resetKey وتفعيل playing دون إعادة أي معامل (fluidDensity أو objectDensity أو side أو depth أو flowRate إلخ) ولا يستخدم FluidScene3D الخاصية resetKey إطلاقاً؛ وعند تعديل الكثافة يدوياً عبر المنزلق يبقى زر السائل أو المادة السابق (fluidKey/solidKey) مفعّلاً ويحافظ المشهد على لونه القديم.",
+   "محدودية نطاق المخطط وغياب وحدات المحاور في charts: دالة densitySweep في fluids.ts تغطي الكثافة بين 100 و3000 kg/m³ فقط رغم امتداد منزلق objectDensity إلى 9000 kg/m³ (فلا يظهر الحديد 7870 في الزئبق المطلوب في خطوات التجربة على المخطط)؛ كما تفتقر جميع محاور XAxis وYAxis لعناوين ووحدات، وتُجمع وحدات مختلفة على YAxis واحد («جزء مغمور %» مع «الوزن (N)»، و«السرعة (م/ث)» مع «الضغط النسبي (kPa)»).",
+   "ملاحظات في التمثيل البصري واللغة والوصول: في PressureScene (FluidScene3D.tsx) تشير أسهم الضغط الستة إلى الخارج بعيداً عن المسبار بدلاً من الضغط للداخل على سطحه؛ وفي BernoulliScene تفتقر تسميتا متجهَي السرعة v₁ وv₂ إلى وحدة «م/ث»؛ كما يظهر عنوان فرعي إنجليزي (Fluid Mechanics 3D) وتفتقر الأزرار الأيقونية (زر RotateCcw وSimViewButtons) إلى aria-label مع استخدام خطوط صغيرة (text-[0.7rem])."
+  ],
+  "priority": "high",
+  "quiz_questions": 20
+ },
+ {
+  "route": "/simulation/circular-motion",
+  "file": "src/pages/CircularMotion3D.tsx",
+  "title_ar": "الحركة الدائرية ثلاثية الأبعاد",
+  "issues": [
+   "في المشهد ثلاثي الأبعاد (`CircularScene3D.tsx`) يقرأ ملصق نصف القطر `SimLabel3D` القيمة `(worldRadius / 1.6).toFixed(2)` بدلاً من نصف القطر الحقيقي `radius`؛ ولأن دالة `sceneRadius` في `src/lib/sim-physics/circular.ts` تقيّد `worldRadius` بحد أدنى `1.5`، يعرض المشهد `r = 0.94 م` خطأً كلما ضبط الطالب المنزلق بين `0.3 م` و`0.9 م`.",
+   "تحدي «اضبط التسارع المركزي» (`challengeCard` ودالة `newChallenge`) يولّد هدفاً عشوائياً بين `20` و`200 م/ث²` ويطلب ضبط `ω`، لكن في نمط المدار (`mode === 'orbit'`) يختفي منزلق `ω` وتنحصر قيمة `stats.ac` بين `0.22` و`9.23 م/ث²` فقط، ما يجعل التحدي مستحيل الحل دون تنبيه أو تبديل النمط.",
+   "في قسم الرسم البياني (`charts` مع `radiusSweep` و`LineChart`) يبقى العنوان ثابتاً «تأثير نصف القطر عند ثبات ω» رغم أن `ω` متغيرة في نمط المدار؛ كما تُرسم السرعة (`~7800 م/ث` في المدار) مع التسارع والقوة (`< 10`) على محور `YAxis` واحد بلا تسميات أو وحدات للمحورين `XAxis` و`YAxis` فتُسطَّح منحنيات التسارع والقوة بالكامل.",
+   "في نمط البندول المخروطي (`CircularScene3D.tsx`) يوضع ملصق `SimLabel3D` الخاص بـ «نقطة التعليق» عند ارتفاع ثابت `bodyY + 1.6` بينما تقع نقطة التعليق الفعلية `anchor` عند `bodyY + coneHeight`، فيبتعد الملصق عن موضع التعليق الحقيقي عند تغيّر السرعة الزاوية أو نصف القطر.",
+   "مفتاح «أثر الحركة» (`showTrail`) في لوحة التحكم معطّل فعلياً في وضع الجودة المنخفضة لأن `CircularScene3D.tsx` يربط عرض `Trail` بالشرط `showTrail && settings.shadows` دون إعلام الطالب؛ كما يفتقر زر إعادة الضبط الأيقوني (`RotateCcw`) إلى `aria-label`، وتخلو أعمدة دفتر القياسات `SimNotebook` (`ω`, `m`, `v`, `a_c`, `F_c`, `T`) من الوحدات، ويظهر نص إنجليزي `\"Circular Motion 3D\"` في `subtitle`."
+  ],
+  "priority": "medium",
+  "quiz_questions": 20
+ },
+ {
+  "route": "/simulation/special-relativity",
+  "file": "src/pages/SpecialRelativitySimulation.tsx",
+  "title_ar": "النسبية الخاصة والزمكان ثلاثي الأبعاد",
+  "issues": [
+   "قسم التحديات (`LabChallengeEngine` مع مصفوفة `relativityChallenges`) معطّل وينهار عند التشغيل: تعرف التحديات الخصائص `check` و`holdDuration` وتفتقد `checkSuccess` و`durationSeconds` و`targetDescription`، بينما يتجاهل `LabChallengeEngine` الخاصية `currentMetrics` ويعرض صندوق «الهدف المطلوب» فارغاً وزر «ابدأ التحدي الآن ( ثانية)»، ثم يرمي خطأ وقت تشغيل عند استدعاء `activeChallenge.checkSuccess()`.",
+   "في المشهد ثلاثي الأبعاد (`RelativityLab3DScene.tsx`) داخل تبويب `mass-energy` تبقى الكرة النسبية المدارية متجمّدة لا تتحرك لأن موضعها يُحسب مباشرة في JSX من `timeRef.current` دون `ref` محدَّث داخل `useFrame`؛ كما أن ساعة الضوء المتحركة (`lightClockRef`) في تبويب `time-dilation` لا تتحرك أفقياً ولا ترسم مساراً قطرياً للفوتون رغم أن تلميح المساعد (`LiveAILabCoPilot`) يصف مساراً قطرياً أطول.",
+   "يُعرض `<Canvas>` من `@react-three/fiber` مباشرة كوضع افتراضي (`viewMode === '3d'`) دون تغليفه بـ `SimQualityGate` أو حاجز خطأ لتحويل تلقائي عند غياب WebGL؛ كما لا يوجد زر إعادة ضبط رغم استيراد أيقونة `RotateCcw` غير المستخدمة، وزر التشغيل/الإيقاف (`Play`/`Pause`) أيقوني بلا تسمية أو `aria-label`.",
+   "قراءة `تمدد الزمن Δt` في `CyberLabHUD` تعرض `+${timeDilationPct}%` محسوبة كـ `(1 - 1/γ) × 100` (وهي نسبة تباطؤ الساعة، أي `50%` عند `γ = 2`، وليست نسبة زيادة الزمن المتمدد `(γ - 1) × 100 = +100%`)؛ كما يتناقض الطول الساكن بين العرض ثنائي الأبعاد (`drawLengthContraction`: `L₀ = 220 m`) وثلاثي الأبعاد (`RelativityLab3DScene`: `L₀ = 100 m`)، بينما لا يعرض `drawMassEnergy` ثنائي الأبعاد سوى سطر نصي ثابت بلا أي رسم محاكاة.",
+   "يُمرَّر إلى `CyberLabHUD` ألوان hex مثل `'#f59e0b'` و`'#38bdf8'` في `color` رغم أن المكوّن يضعها داخل `className` (فتُهمل تماماً)، مع غياب مفاتيح `id`، ووضع البطاقة الكاملة لـ `CyberLabHUD` بتموضع `absolute top-3 left-3` فوق نافذة المشهد `h-[460px]` فيغطي معظم المشهد على شاشات الجوال (`375px`)؛ كما أن شريط التبويبات `TabsList` يضم 3 عناوين عربية طويلة في صف واحد دون `flex-wrap` أو `overflow-x-auto` فيفيض أفقياً على `375px`.",
+   "تعتمد الصفحة على ألوان داكنة ونصوص فاتحة ثابتة دون `data-preserve-dark` (`SimulationLayout` و`bg-slate-900/90` و`bg-slate-900/80` و`text-amber-300` و`text-rose-300` و`text-purple-300` و`text-cyan-400` و`InfoSection` و`QuizSection`) ما يضعف التباين والقراءة في الوضع النهاري، مع نصوص دقيقة جداً `text-[10px]` وعبارات إنجليزية غير مترجمة (`عرض 3D Warp Arena`، `عرض 2D Canvas`، `relativistic`، `Lorentz Factor γ`، `Rest Clock`، `LIVE TELEMETRY`)."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/interference-diffraction",
+  "file": "src/pages/InterferenceDiffractionSimulation.tsx",
+  "title_ar": "التداخل والحيود الضوئي ثلاثي الأبعاد",
+  "issues": [
+   "يحتوي الاختبار (`quizQuestions` مع `QuizSection`) على 5 أسئلة فقط (أقل من 12 سؤالاً وتساوي `roundSize = 5`)، لذا فإن إعادة المحاولة تعيد الأسئلة الخمسة نفسها دائماً؛ علاوة على ذلك، جميع الأسئلة الخمسة لها `correctIndex: 0` وبما أن الجولة الأولى في `QuizSection` لا تعيد ترتيب الخيارات يكون الخيار الأول هو الصحيح دائماً في المحاولة الأولى.",
+   "قسم التحديات (`LabChallengeEngine` مع مصفوفة `waveChallenges`) معطّل وينهار عند الضغط على البدء: تعرف التحديات `check` و`holdDuration` بدلاً من `checkSuccess` و`durationSeconds` و`targetDescription`، فيظهر «الهدف المطلوب» فارغاً والزر «ابدأ التحدي الآن ( ثانية)» ثم يحدث خطأ وقت تشغيل في `activeChallenge.checkSuccess()`.",
+   "أخطاء علمية وبصرية في البصريات: يصف جدول المعادلات `formulas` العلاقة `rₙ = √(nλR)` بأنها «نصف قطر الحلقة المضيئة رقم n» رغم أنها نصف قطر الحلقة المظلمة (مع المركز المظلم بتغير طور `π`، بينما الحلقة المضيئة هي `√((n - ½)λR)`)، وتحسب `newtonRing1Mm` القيمة بثابت مخفي `R = 1.5 m` غير معروض للطالب؛ وفي العرض ثنائي الأبعاد (`drawDoubleSlit` و`drawSingleSlit`) تُرسم هدب الشاشة بلون بيج ثابت `rgb(rgb, rgb*0.8, rgb*0.6)` يتجاهل لون الطول الموجي، وفي `InterferenceDiffraction3DScene.tsx` لا يعتمد غلاف الحيود `singleSlitBeta` في الشق المزدوج على `wavelength`.",
+   "منزلق «عرض الشق (Slit Width a)» (`slitWidth`) يبقى ظاهراً في تبويب حلقات نيوتن (`activeTab === 'newton-rings'`) ولا يؤثر على أي شيء في المشهد أو القراءات؛ كما يُعرض `<Canvas>` مباشرة دون `SimQualityGate` للتحويل التلقائي عند غياب WebGL، ويغيب زر إعادة الضبط رغم استيراد `RotateCcw` غير المستخدم، ويفتقر زر التشغيل/الإيقاف الأيقوني (`Play`/`Pause`) إلى `aria-label`.",
+   "شريط التبويبات `TabsList` يضم 3 عناوين عربية-إنجليزية طويلة في صف واحد بلا التفاف أو تمرير أفقي فيفيض على شاشة الجوال `375px`؛ كما تُمرَّر إلى `CyberLabHUD` ألوان hex (`wavelengthToColor(wavelength)` و`'#10b981'` وغيرها) داخل `className` فتُهمل، دون مفاتيح `id`، وتُوضع بطاقة `CyberLabHUD` بتموضع `absolute top-3 left-3` فتغطي المشهد ثلاثي الأبعاد على الشاشات الضيقة.",
+   "ألوان داكنة ونصوص باستيل ثابتة دون `data-preserve-dark` (`SimulationLayout` و`bg-slate-900/90` و`bg-slate-900/80` و`text-indigo-300` و`text-purple-300` و`text-pink-300` و`text-cyan-400` و`InfoSection` و`QuizSection`، وكذلك ملصقات `<Html>` في `InterferenceDiffraction3DScene.tsx` ذات `bg-slate-900/90` دون صنف لون نص) تسبب تداخلاً وصعوبة قراءة في الوضع النهاري، مع نصوص `text-[10px]` ومصطلحات إنجليزية غير مترجمة (`عرض 3D Optical Bench`، `عرض 2D Canvas`، `Young`، `Fraunhofer`، `Newton Rings`، `Wavelength`، `Slit Distance`، `Slit Width`، `LIVE TELEMETRY`)."
+  ],
+  "priority": "high",
+  "quiz_questions": 5
+ },
+ {
+  "route": "/simulation/plasma-physics",
+  "file": "src/pages/PlasmaPhysicsSimulation.tsx",
+  "title_ar": "فيزياء البلازما",
+  "issues": [
+   "أزرار التشغيل/الإيقاف وإعادة الضبط (السطور 261–268) تظهر أسفل لوحة الرسم في جميع التبويبات، لكن دالتي drawMagneticConfinement وdrawApplications تعتمدان على Date.now() وتتجاهلان حالة isPlaying تماماً فلا يتوقف التحريك عند الإيقاف المؤقت، كما أن زر إعادة الضبط يستدعي initParticles فقط ولا يعيد temperature أو magneticField إلى قيمهما الافتراضية ولا يؤثر على تبويبي الحصر والتطبيقات.",
+   "في دالة drawIonization (السطور 61–64) يتم تحديث سرعة الجسيمات تحت قوة لورنتز بطريقة أويلر الصريحة (p.vx += fx * 0.1; p.vy += fy * 0.1) دون تثبيت مقدار السرعة، مما يسبب تضخماً أُسّياً غير فيزيائي في طاقة وسرعة الجسيمات بمرور الوقت عند رفع magneticField بدلاً من دورانها بمسار ثابت؛ كما أن شدة المجال المغناطيسي تُعرض بوحدة النسبة المئوية (%) بدلاً من التسلا (T)، وتُرسَم جميع الجسيمات دائماً كأيونات مشحونة (±1) حتى عند انخفاض درجة التأين المحسوبة خطياً (temperature / 500).",
+   "زرا التشغيل/الإيقاف وإعادة الضبط في PlasmaPhysicsSimulation (السطور 262–267) يحتويان على أيقونات Play/Pause وRotateCcw فقط دون نص مرئي أو سمة aria-label أو title، مما يضعف إمكانية الوصول ووضوح الوظيفة للطلاب.",
+   "تستخدم الصفحة SimulationLayout دون data-preserve-dark مع خلفيات داكنة ثابتة (bg-slate-800/50 وbg-slate-800/40) ونصوص باستيل فاتحة ثابتة (text-purple-300 وtext-pink-300 وtext-cyan-300)، إضافةً إلى مكوني InfoSection وQuizSection اللذين يستخدمان ألواناً داكنة ثابتة (bg-slate-700/30 وfrom-slate-800/80 وtext-green-300)، ما يؤدي لتدني التباين وضعف القراءة في الوضع الفاتح.",
+   "عنصر <canvas width={600} height={400}> (السطر 260) يتقلص نسبياً إلى نحو 0.57× على شاشات الهاتف بعرض 375px، فتصبح نصوص أسماء التطبيقات في drawApplications المكتوبة بخط 12px Arial (السطر 204) صغيرة جداً (قرابة 7px فعلياً) وصعبة القراءة على الجوال."
+  ],
+  "priority": "medium",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/chemical-kinetics",
+  "file": "src/pages/ChemicalKineticsSimulation.tsx",
+  "title_ar": "مختبر الحركية الكيميائية ونظرية التصادم ثلاثي الأبعاد 3D",
+  "issues": [
+   "في مكون CollisionChamber3D (السطور 109 و215) يتم تعديل p1.pos مباشرة داخل useFrame دون استخدام refs لمجسمات Three.js، فلا يحدّث React Three Fiber مواقع الكرات إلا عند تغيّر productCount عبر setProductCount (فتتجمد الجزيئات أو تقفز بشكل متقطع بين التفاعلات)؛ كما أن تغيير temperature أو concentration يعيد إنشاء مصفوفة particles كمتفاعلات جديدة دون تصفير productCount، ما ينتج عدداً سالباً للمتفاعلات في عبارة totalMolecules - productCount (السطر 423).",
+   "رغم استيراد أيقونات Play وPause وRotateCcw وتعريف حالة isPlaying (السطر 238)، لا توجد أي أزرار في واجهة الصفحة لإيقاف المحاكاة أو إعادة ضبط التفاعل بعد تحوّل الجزيئات إلى نواتج؛ كما يعتمد المشهد ثلاثي الأبعاد على <Canvas> مع خامة meshPhysicalMaterial الثقيلة (transmission={0.92}) دون تغليفه بـ SimQualityGate أو توفير بديل خفيف عند غياب WebGL.",
+   "مصفوفة challenges (السطور 295–323) لا تحتوي على الخاصية durationSeconds التي يعتمدها LabChallengeEngine، فيظهر زر البدء ناقصاً «( ثانية)» ويتحول المؤقت عند التشغيل إلى 00:undefined ثم 00:NaN؛ كما يشترط التحدي الثاني speed-doubling تحقيق rateConstantK >= 20 مع رفع الحرارة فوق 450 K دون ذكر تفعيل المحفز، بينما بمعادلة أرينيوس في السطر 250 (Ea = 75 kJ/mol) لا يتجاوز k قيمة 9.39 حتى عند أقصى حرارة 650 K بدون محفز.",
+   "في منطق التصادم داخل CollisionChamber3D (السطور 142–150) لا يتم فصل الجزيئات المتداخلة هندسياً وتُضاف سرعة ثابتة مقدارها 0.4 في كل إطار دون حفظ الزخم أو الطاقة، ما يرفع سرعة الجزيئات المتداخلة بشكل غير فيزيائي؛ كما تظهر وحدة طاقة التنشيط ناقصة في تسمية المحفز (السطر 378: Ea = 45 kJ بدلاً من kJ/mol) وتغيب وحدة s⁻¹ عن قيمة ثابت معدل السرعة k في InfoSection (السطر 524).",
+   "يمرر مكون CyberLabHUD (السطر 354) شارات حالة إنجليزية غير مترجمة («CATALYZED CASCADE» و«UNCATALYZED REGIME»)، بالإضافة إلى نص «SIGNAL» داخل CyberLabHUD و«Lab Challenge Mode» داخل LabChallengeEngine، وهي مصطلحات إنجليزية مكشوفة للطالب العربي.",
+   "تستخدم الصفحة SimulationLayout دون data-preserve-dark مع خلفيات داكنة ثابتة (bg-slate-900/80 وbg-slate-800/80) ونصوص فاتحة ثابتة (text-amber-300 وtext-cyan-300 وtext-emerald-300 وtext-rose-300) إضافة إلى InfoSection وQuizSection، ما يسبب ضعف التباين في الوضع الفاتح؛ كما تُستخدم نصوص صغيرة جداً text-[10px] لعلامات حدود أشرطة التمرير (السطور 459 و483)."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/organic-chemistry",
+  "file": "src/pages/OrganicChemistrySimulation.tsx",
+  "title_ar": "مختبر الكيمياء العضوية والفراغية 3D",
+  "issues": [
+   "مصفوفة challenges (السطور 544–586) مكتوبة ببنية غير متوافقة وتفتقد الدالة checkSuccess والخاصيتين durationSeconds وtargetDescription اللتين يطلبهما LabChallengeEngine، فيظهر «الهدف المطلوب» فارغاً وزر البدء ناقصاً «( ثانية)»، وعند الضغط على «ابدأ التحدي الآن» يحدث خطأ تشغيل متكرر (activeChallenge.checkSuccess is not a function) كل 100ms؛ كما يترك السطر 838 عبارة console.log داخل onChallengeComplete التي لا يستدعيها LabChallengeEngine أصلاً.",
+   "مكون CyberLabHUD (السطور 659–665) موضوع داخل حاوية المشهد h-[520px] overflow-hidden كعنصر عادي بعد <Canvas> دون تموضع absolute، فيُقصّ بالكامل أسفل المشهد ويختفي عن الطالب (كما يمرّر خصائص غير مستخدمة مثل oscilloscopeWaveform وstatus بدلاً من progressPercent)؛ ولا يوجد SimQualityGate أو بديل ثنائي الأبعاد عند عدم توفر WebGL.",
+   "بنك الأسئلة quizQuestions (السطور 588–623) يضم 4 أسئلة فقط (أقل بكثير من 12 سؤالاً وأقل من حجم الجولة الافتراضي 5 في QuizSection)، لذلك تعيد إعادة الاختبار نفس الأسئلة الأربعة في كل محاولة، كما أن جميع الإجابات الصحيحة في الجولة الأولى تقع عند الفهرس نفسه (correctIndex: 1).",
+   "شريط التحكم السفلي العائم داخل المشهد (السطور 704–753: absolute bottom-4 left-4 flex items-center gap-2) وشريط الكاميرا العلوي (السطر 668) ورأس لوحة اختيار الجزيئات (السطر 758) تفتقر إلى flex-wrap مما يؤدي لتجاوز العرض واقتصاص أزرار طراز العرض على شاشات 375px؛ كما أن زر التشغيل/الإيقاف (السطور 705–712) أيقوني فقط دون نص أو aria-label، وزر إعادة الضبط (السطر 716) لا يعيد الجزيء المحدد أو الكاميرا أو طراز العرض لقيمها الافتراضية.",
+   "أزرار اختيار الجزيئات (السطور 787–805) تعرض الأسماء الإنجليزية فقط (m.name مثل Methane وAcetic Acid وAlanine (Chiral)) بدلاً من m.arabicName إلى جانب زر «(Invert)» (السطر 781)؛ كما تستخدم الصفحة SimulationLayout دون data-preserve-dark مع خلفيات داكنة ثابتة (bg-slate-900/60 وbg-emerald-950/50) ونصوص فاتحة (text-emerald-300 وtext-cyan-300 وtext-teal-300 وtext-amber-300) تتأثر قراءتها سلباً في الوضع الفاتح، إضافةً لنصوص صغيرة text-[10px] على تسميات الذرات ثلاثية الأبعاد (السطر 478).",
+   "تحتوي بيانات MOLECULES على أخطاء علمية مباشرة: وصف البنزين (السطر 226) يذكر أن إلكترونات باي «متمركزة» بينما الصحيح علمياً أنها «غير متمركزة» (delocalized)، كما تُسند قيم torsionEnergy غير دقيقة لكل من الميثان (12.5 kJ/mol وهو حاجز التواء الإيثان لا الميثان الذي لا يملك رابطة C-C) والأسيتيلين الخطي (380.0 kJ/mol رغم انعدام حاجز الالتواء حول الرابطة الثلاثية الخطية)."
+  ],
+  "priority": "high",
+  "quiz_questions": 4
+ },
+ {
+  "route": "/simulation/states-of-matter",
+  "file": "src/pages/StatesOfMatterSimulation.tsx",
+  "title_ar": "مختبر حالات المادة والديناميكا الحرارية 3D",
+  "issues": [
+   "تعطّل محرك التحديات (LabChallengeEngine) عند بدء أي تحدٍ: كائنات مصفوفة challenges تفتقد الحقول المطلوبة checkSuccess وdurationSeconds وtargetDescription (وتستخدم حقولاً غير مدعومة مثل targetValue وholdTimeRequired)، فعند الضغط على زر «ابدأ التحدي الآن» يستدعي LabChallengeEngine الدالة activeChallenge.checkSuccess() مما يسبب خطأ وقت تشغيل (TypeError) ويظهر العداد كـ 00:undefined والهدف المطلوب فارغاً، إضافةً لوجود console.log في onChallengeComplete.",
+   "اختفاء لوحة القياسات (CyberLabHUD) بالكامل عن الشاشة: يُعرض المكوّن CyberLabHUD كعنصر عادي دون تموضع absolute أسفل <Canvas> داخل حاوية بارتفاع ثابت h-[520px] مع overflow-hidden، فيستحوذ <Canvas> على كامل الارتفاع وتُقص لوحة HUD بالكامل فلا يراها الطالب، كما أن الخاصيتين oscilloscopeWaveform وoscilloscopeFrequency الممررتين إليه غير مستخدمتين في CyberLabHUD.",
+   "منزلق الضغط (pressure) غير فعّال علمياً أو بصرياً وأخطاء في الحسابات الفيزيائية: تغيير pressure من 0.1 إلى 10 atm لا يحرّك أي مكبس في MatterChamber3D ولا يغيّر درجات الانصهار والغليان المثبتة عند 0°C و100°C (خلافاً لمعادلة كلاوزيوس-كلابيرون المعروضة في InfoSection). كما يبدأ حساب الإنتروبيا entropy من 188.8 J/mol·K (وهي إنتروبيا بخار الماء لا السائل 69.9) ثم يضيف +109 فوق 100°C فيضاعف القيمة، بينما تستخدم حركة الجسيمات الصلبة في useFrame قيمة delta اللحظية بدلاً من الزمن التراكمي.",
+   "غياب بديل WebGL خفيف للمشهد ثلاثي الأبعاد: تعتمد الصفحة على <Canvas> من @react-three/fiber مباشرةً دون تغليفه بـ SimQualityGate أو توفير عرض ثنائي الأبعاد بديل للأجهزة التي لا تدعم WebGL.",
+   "تزاحم الواجهة على شاشة 375px وغياب عزل الوضع الداكن وتسميات إنجليزية/مضللة: شبكة أزرار الحالات السريعة تستخدم grid-cols-4 بلا نقطة كسر للهاتف، وعلامات منزلق الحرارة (0°C و100°C) موزعة بالتساوي بصرياً رغم أن المنزلق خطي من -50 إلى 3500°C وتتداخل على الهاتف، وزر التشغيل/الإيقاف أيقوني بلا aria-label أو title، وتظهر نصوص إنجليزية/مضللة مثل «درجة حرارة الغرفة (Temperature)» و«(Pressure)»، كما تفتقد الصفحة data-preserve-dark مع ألوان داكنة وباستيل ثابتة (bg-slate-900/60، text-sky-300، text-amber-300) تضعف المقروئية في الوضع الفاتح."
+  ],
+  "priority": "high",
+  "quiz_questions": 14
+ },
+ {
+  "route": "/simulation/acids-bases",
+  "file": "src/pages/AcidsBasesSimulation.tsx",
+  "title_ar": "مختبر الأحماض والقواعد والمعايرة الكيميائية 3D",
+  "issues": [
+   "خطأ علمي ورياضي واضح في منحنى المعايرة (currentTitrationPh وTitrationApparatus3D) وفي المحلول المنظم: المعادلة الخطية المجزأة تقفز صعوداً بشكل غير فيزيائي عند acidVolume = 24.5 mL من pH ≈ 8.1 إلى pH = 11.0 رغم إضافة المزيد من الحمض ولا تستخدم الحساب اللوغاريتمي الحقيقي وتتجاهل المتغير baseVolume. كما يُسمّى الكأس الأيمن في تبويب المنظم (BufferComparison3D) «محلول أسيتات منظم» بقيمة ابتدائية pH = 7.4 بينما نطاق الأسيتات الفعلي حمضي حول pKa ≈ 4.76 (3.8–5.8).",
+   "تعطّل مؤقت ونقاط محرك التحديات (LabChallengeEngine): كائنات مصفوفة challenges لا تعرّف الحقل durationSeconds، فعند بدء أي تحدٍ ينفذ LabChallengeEngine السطر setTimeLeft(activeChallenge.durationSeconds) فتتحول القيمة إلى undefined ثم NaN، فيظهر العداد 00:NaN وتُحسب النتيجة NaN نقطة ويظهر زر البدء ناقصاً «ابدأ التحدي الآن ( ثانية)».",
+   "زر التشغيل/الإيقاف في المعايرة (isPlaying) لا يغيّر حجم الحمض + أزرار أيقونية بلا تسمية: في TitrationApparatus3D تسقط القطرات الحمراء بصرياً أثناء التشغيل دون أي مؤقت يزيد acidVolume أو يغيّر الـ pH (إذ يجب سحب المنزلق يدوياً). كما أن زري التشغيل وإعادة الضبط في تبويب المعايرة أيقونيان بلا aria-label أو title، وتبويب مقياس الـ pH يفتقد زر إعادة ضبط، والكأسان في تبويب المنظم غير موسومين داخل المشهد.",
+   "غياب بديل WebGL خفيف للمشهد ثلاثي الأبعاد: تعتمد الصفحة مباشرةً على <Canvas> من @react-three/fiber دون SimQualityGate أو بديل ثنائي الأبعاد عند عدم توفر WebGL.",
+   "نصوص إنجليزية غير مترجمة وتجاوز عرض التبويبات على 375px ومشكلات الوضع الفاتح: يمرر CyberLabHUD شارات إنجليزية (STRONG ACIDIC، STRONG BASIC، OPTIMAL REGIME) وتظهر Acidic/Basic/Neutral وSIGNAL. كما تضم <TabsList> ثلاثة تبويبات طويلة دون التفاف أو تمرير أفقي فتتجاوز عرض 375px، وتتزاحم تسميات منزلق المعايرة (flex justify-between) وبطاقات المنظم (grid-cols-2) على الهاتف، وتفتقد الصفحة data-preserve-dark مع خلفيات داكنة وألوان باستيل ثابتة (bg-slate-900/80، text-amber-300، text-rose-300) تضعف المقروئية في الوضع الفاتح."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/nuclear-applications",
+  "file": "src/pages/NuclearApplicationsSimulation.tsx",
+  "title_ar": "الكيمياء النووية التطبيقية",
+  "issues": [
+   "بنك الاختبار قصير جداً (5 أسئلة فقط) والإعادة تكرر نفس الأسئلة: تحتوي quizQuestions على 5 أسئلة فقط (أقل من الحد المطلوب 12 سؤالاً)، وبما أن QuizSection يعرض 5 أسئلة في كل جولة (roundSize = 5) فإن الضغط على «إعادة الاختبار» يعرض نفس الأسئلة الخمسة دائماً دون أسئلة جديدة.",
+   "غياب أدوات التفاعل والتشغيل/الإعادة وبقاء لوحة InfoSection ثابتة على الكربون-14: تستورد الصفحة Button وPlay وPause وRotateCcw وتعرّف الحالتين isPlaying وtime دون استخدام أيٍّ منها، فلا يوجد زر تشغيل/إيقاف أو إعادة ضبط. كما يفتقر تبويبا «الطب النووي» و«المفاعل النووي» لأي أدوات تحكم تفاعلية، وتواصل InfoSection عرض بيانات ومعادلة التأريخ بالكربون-14 فقط حتى عند التبديل إلى التبويبين الآخرين.",
+   "تداخل عناصر ونقص محاور ووحدات في رسم <canvas> (drawCarbonDating وdrawNuclearReactor): يخلو منحنى التحلل في drawCarbonDating من تسميات المحاور والتدريجات والوحدات، ويتداخل مفتاح الرسم (C-14 وN-14 عند w - 40) مع الزاوية العليا اليمنى لإطار المنحنى (gx=300, gw=250) بلون منخفض التباين لـ N-14 (#475569 على #0f172a)، بينما يفتقر مولد البخار في drawNuclearReactor إلى تسمية وتظهر القدرة بوحدة إنجليزية (~1000 MW).",
+   "خطوط صغيرة جداً داخل <canvas> يصعب قراءتها على شاشات 375px: تُرسم تسميات الأعضاء والنظائر وأجزاء المفاعل في drawNuclearMedicine وdrawNuclearReactor بحجم 10px Arial على لوحة width={600}، فتنكمش على شاشة هاتف 375px إلى نحو 6px فعلياً وتصبح شبه غير مقروءة.",
+   "ألوان داكنة وباستيل ثابتة بلا data-preserve-dark تؤثر على الوضع الفاتح: تعتمد الصفحة على SimulationLayout وبطاقات bg-slate-800/50 وbg-slate-800/40 وألوان باستيل فاتحة في InfoSection (text-green-300، text-yellow-300، text-cyan-300) وتنسيقات QuizSection الداكنة دون data-preserve-dark، مما يسبب ضعف تباين في الوضع الفاتح."
+  ],
+  "priority": "medium",
+  "quiz_questions": 5
+ },
+ {
+  "route": "/simulation/living-cell",
+  "file": "src/pages/LivingCellSimulation.tsx",
+  "title_ar": "مختبر بيولوجيا الخلية والمجهر الإلكتروني ثلاثي الأبعاد",
+  "issues": [
+   "الاختبار مفقود تماماً: لا تحتوي الصفحة على أي قسم اختبار (`QuizSection` أو `SimQuiz`) لتقييم فهم الطالب لعضيات الخلية والضغط الإسموزي، بل تكتفي بمحرك التحديات `LabChallengeEngine` فقط.",
+   "مشهد 3D ثقيل بلا بديل عند تعطل WebGL: يعرض المكوّن `<Canvas>` من `@react-three/fiber` مباشرة (السطر 865) دون تغليفه بـ `SimQualityGate` أو توفير بديل ثنائي الأبعاد، مما يعطّل المحاكاة على الأجهزة الضعيفة أو غير الداعمة لـ WebGL.",
+   "عطل برمجي وتناقض علمي في تحديات `LabChallengeEngine`: تفتقد مصفوفة `challenges` (الأسطر 747–775) خاصية `durationSeconds` التي يعتمد عليها `LabChallengeEngine`، فيظهر زر البدء ناقصاً ويتحول العداد والنقاط إلى `NaN`؛ كما يذكر تحدي `osmotic-balance` أن التوازن الإسموزي هو `45 - 55 mOsm/L` وهو خطأ علمي يناقض لوحة `CyberLabHUD` التي تحسبه حول `280 mOsm/L`، ويقارن تحدي `atp-boost` قيمة `atpRate >= 85` بينما تعرض اللوحة `atpRate * 1.4` بوحدة `nmol/s`.",
+   "عناصر غير مكتملة وغياب زر إعادة الضبط ونصوص إنجليزية: لا يوجد زر لإعادة ضبط المتغيرات (`atpRate` و`osmoticPressure` ونوع الخلية)، وتغيير `osmoticPressure` لا يؤثر بصرياً على الخلية البكتيرية لعدم ربط `membraneRef` بها في `CellScene3D`، كما تفتقر `organelleDetails` لبيانات «جدار الخلية السليولوزي» و«الجسيمات الحالة» و«المحفظة البكتيرية» فتظهر نصوصاً عامة، مع وجود حالات إنجليزية في `statusBadge` مثل `CRITICAL OSMOSIS` و`HYPERTONIC` و`ISOTONIC STABLE`.",
+   "مشكلات تباين في الوضع الفاتح وتخطيط الجوال (375px): غياب `data-preserve-dark` مع استخدام خلفيات داكنة ثابتة (`bg-slate-800/80` و`from-slate-900/90 to-purple-950/40`) وألوان نص باستيلية (`text-amber-400` و`text-cyan-400` و`text-purple-400`) فوق بطاقات `CyberLabHUD` البيضاء في الوضع الفاتح؛ إضافة إلى نصوص صغيرة `text-[10px]` أسفل المنزلقات وبطاقة العضية العائمة (`max-w-xs`) التي تغطي جزءاً كبيراً من المشهد على شاشة 375px."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/cell-division",
+  "file": "src/pages/CellDivisionSimulation.tsx",
+  "title_ar": "الانقسام الخلوي",
+  "issues": [
+   "أخطاء علمية واضحة في رسم ومراحل الانقسام المنصف (`drawMeiosis` و`meiosisPhases`): تبدأ المحاكاة بخلية ثنائية المجموعة بها 4 كروموسومات (`2n = 4`)، لكن في المرحلة الأخيرة (`phase === 5`) ترسم `cellColors` كروموسوماً واحداً فقط (`n = 1`) داخل كل خلية ناتجة بدلاً من كروموسومين (`n = 2`)؛ كما تحذف `meiosisPhases` الطورين النهائيين I وII، وتعرض شرح «الكروماتيدات الشقيقة تنفصل» خلال الطورين التمهيدي II والاستوائي II بدلاً من الطور الانفصالي II.",
+   "أخطاء بصرية وعلمية في رسم الانقسام المتساوي (`drawMitosis`): استدعاء `Math.random()` داخل حلقة `requestAnimationFrame` في الطور البيني (`phase === 0`) يسبب ارتعاشاً ووميضاً عشوائياً مستمراً لخيوط الكروماتين، كما تُرسم أقطاب المغزل عند `cx ± 120` خارج دائرة الخلية (نصف قطرها `100`)، وتتأرجح الكروماتيدات ذهاباً وإياباً في الطور الانفصالي (`Math.sin(t * 2)`) بدلاً من التقدم نحو القطبين.",
+   "زر الإيقاف المؤقت لا يوقف حركة الرسم وأزرار أيقونية بلا وصف: حلقة الرسم في `useEffect` تتجاهل حالة `isPlaying` فلا تتوقف الحركة أو الوميض عند الإيقاف المؤقت (يتوقف التبديل التلقائي للأطوار فقط)، كما أن زري التشغيل/الإيقاف وإعادة الضبط (`Play`/`Pause` و`RotateCcw` في الأسطر 405–410) عبارة عن أيقونات فقط بلا نص ظاهر أو `aria-label`.",
+   "ضعف تباين الألوان في الوضع الفاتح: الصفحة بدون `data-preserve-dark` وتستخدم في `CellDivisionSimulation` و`InfoSection` و`QuizSection` خلفيات داكنة ثابتة (`bg-slate-800/50`، `bg-slate-700/30`) وألوان نص فاتحة (`text-violet-300`، `text-fuchsia-300`، `text-cyan-300`، `text-green-300`) تفقد وضوحها في الوضع الفاتح.",
+   "نصوص صغيرة جداً على شاشات الجوال: أزرار اختيار الأطوار (السطر 417) تستخدم حجم خط `text-[10px]` الصغير، كما أن نصوص الشرح المرسومة داخل `<canvas>` بخط `12px` تصغر بصرياً مع تقليص اللوحة على شاشة 375px فتصعب قراءتها."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/photosynthesis-respiration",
+  "file": "src/pages/PhotosynthesisRespirationSimulation.tsx",
+  "title_ar": "البناء الضوئي والتنفس الخلوي 3D",
+  "issues": [
+   "الاختبار مفقود تماماً: لا تتضمن الصفحة أي اختبار (`QuizSection` أو `SimQuiz`) لتقييم استيعاب الطالب لمسارات البناء الضوئي والتنفس الخلوي.",
+   "عطل برمجي (`TypeError`) يعطّل التحديات بالكامل: تعرّف `BIOENERGETICS_CHALLENGES` (الأسطر 17–39) خاصيتي `targetCondition` و`hint` وتغفل `checkSuccess` و`durationSeconds` و`targetDescription` التي يعتمد عليها `LabChallengeEngine`؛ لذا عند الضغط على «ابدأ التحدي الآن» يُطلق خطأ `activeChallenge.checkSuccess is not a function` كل 100 مللي ثانية، ويظهر العداد `00:NaN` ويبقى «الهدف المطلوب» فارغاً ويستحيل إتمام أي تحدٍ.",
+   "مشهد 3D ثقيل بلا بديل عند تعطل WebGL: يعرض المكوّن `Bioenergetics3DScene` (السطر 299) عنصر `<Canvas>` مباشرة دون `SimQualityGate` أو بديل ثنائي الأبعاد للأجهزة غير الداعمة لـ WebGL.",
+   "تجاوز عرض الشريط العلوي على شاشة 375px ونصوص صغيرة: يضع الشريط العلوي الثابت (`h-16` في الأسطر 97–157) زر الرجوع (أيقونة `ArrowLeft` بلا `aria-label`) والعنوان وشارة `Bioenergetics 3D` وأزرار الكاميرا الأربعة في صف واحد دون `flex-wrap` أو تمرير أفقي مما يسبب ازدحاماً وقصاً على الجوال، مع استخدام خط `text-[10px]` في الشارات والتسميات.",
+   "عدم توافق مع الوضع الفاتح ومؤشرات ثابتة غير تفاعلية: تغيب `data-preserve-dark` مع استخدام خلفيات داكنة ونصوص باستيلية (`bg-slate-900/95`، `text-emerald-300`، `text-orange-300`، `text-blue-300`)؛ كما أن شريط `lightIntensity` لا يغيّر أياً من مؤشرات `hudMetrics` في وضعي `respiration` و`cycle` (المكتوبة كقيم ثابتة مثل `دوران 6000 RPM` و`94.2%`)، وتغيب خاصية `id` عن عناصر `hudMetrics` رغم اعتماد `CyberLabHUD` عليها كمفتاح `key`، كما أن `resetSimulation` لا يعيد ضبط `mode`.",
+   "تضارب علمي في قيم الطاقة والنسب المولية ونصوص إنجليزية: تعرض `hudMetrics` إنتاج `36 ATP / glucose` بينما تعرض بطاقة المعادلة الكيميائية `38 ATP` ويعرض المشهد ثلاثي الأبعاد `36-38 ATP`، كما لا تتوافق نسبة الجلوكوز (`1.8 mmol/h`) مع معدل الأكسجين (`6.0 mL/min`) حسابياً (المفترض ~`4.0–4.4 mL/min`)، وتظهر نصوص إنجليزية للطلاب مثل `Bioenergetics 3D` و`Light Intensity` و`ATP / glucose` و`LIVE TELEMETRY`."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/immune-system",
+  "file": "src/pages/ImmuneSystemSimulation.tsx",
+  "title_ar": "الجهاز المناعي والأجسام المضادة 3D",
+  "issues": [
+   "غياب الاختبار بالكامل: الصفحة (ImmuneSystemSimulation.tsx) لا تحتوي على أي قسم اختبار (QuizSection أو SimQuiz أو اختبار مدمج)، ما يحرم الطالب من اختبار فهمه بعد استكشاف المحاكاة.",
+   "تعطّل محرك التحديات عند التشغيل: تمرّر الصفحة مصفوفة IMMUNE_CHALLENGES بحقول targetCondition وhint مع الخاصية currentParams إلى LabChallengeEngine (src/components/simulations/LabChallengeEngine.tsx)، لكن المكون يتجاهل currentParams ويستدعي activeChallenge.checkSuccess() (السطر 71) ويقرأ targetDescription وdurationSeconds غير المعرّفة، فيظهر «الهدف المطلوب» فارغاً وزر البدء بلا مدة زمنية وينهار التحدي عند الضغط على «ابدأ التحدي الآن».",
+   "مشهد 3D ثقيل بلا بديل عند غياب WebGL: يعرض ImmuneSystem3DScene (src/components/biology/ImmuneSystem3DScene.tsx) مكون Canvas من @react-three/fiber مباشرة دون SimQualityGate أو بديل ثنائي الأبعاد أو ErrorBoundary، ما يؤدي لفشل عرض المشهد على الأجهزة الضعيفة أو عند تعطّل WebGL.",
+   "عدم اتساق أزرار الكاميرا ووضع الذاكرة ونقص إعادة الضبط: تبقى أزرار الكاميرا الأربعة (البلعم، الأجسام المضادة، الفيروس، شامل) ظاهرة دائماً رغم أن Macrophage3D لا يُرسم إلا في وضع innate وAntibody3D لا يُرسم في وضع innate، فيوجّه النقر الكاميرا نحو فراغ؛ كما أن الأجسام المضادة في antibodies ثابتة بلا حركة نحو الفيروس، وفي وضع memory يُخفى شريط antibodyCount لكن المشهد يظل يعتمد قيمته السابقة، ودالة resetSimulation لا تعيد mode إلى الوضع الافتراضي.",
+   "أخطاء علمية وتصنيفية في المساعد والمؤشرات: يُستدعى LiveAILabCoPilot دون تمرير subject=\"biology\" فيعمل بوضع الفيزياء الافتراضي ويعرض وصف «تحليل فيزيائي» داخل مختبر أحياء؛ كما تخلط مؤشرات hudMetrics بين جزيئات IgG وأذرعها («أذرع IgG» مقابل «جزيئات» في الشريط رغم أن كل جزيء يملك ذراعي Fab)، وتخلط في وضع memory بين الذاكرة المناعية الفردية و«مناعة قطيع».",
+   "نصوص إنجليزية غير مترجمة وأزرار أيقونات بلا تسمية وخطوط دقيقة: تظهر عبارات إنجليزية مثل شارة Immunology 3D وAntibody Concentration وMemory B & T Cells و(Neutralized)/(Pathogen)/(Macrophage) في ImmuneSystem3DScene.tsx وLIVE TELEMETRY/SIGNAL في CyberLabHUD وLab Challenge Mode وAI Co-Pilot؛ كما يفتقر زر الرجوع (ArrowLeft) وزر إعادة الضبط (RotateCcw) إلى aria-label وتسمية ظاهرة، وتُستخدم خطوط دقيقة (text-[10px]) في تلميحات التفاعل ووصف بنية IgG."
+  ],
+  "priority": "high",
+  "quiz_questions": 0
+ },
+ {
+  "route": "/simulation/evolution",
+  "file": "src/pages/EvolutionSimulation.tsx",
+  "title_ar": "التطور والانتخاب الطبيعي",
+  "issues": [
+   "بنك أسئلة صغير ولا يتجدد عند الإعادة: تحتوي مصفوفة quizQuestions في EvolutionSimulation.tsx على 5 أسئلة فقط (أقل من 12 سؤالاً)، وبما أن QuizSection يعرض 5 أسئلة في الجولة (roundSize = 5)، فإن النقر على «إعادة الاختبار» يعيد الأسئلة الخمسة نفسها في كل مرة.",
+   "تعطّل محرك التحديات ومفاتيح مكررة في لوحة المؤشرات: تمرّر الصفحة EVOLUTION_CHALLENGES بحقول targetCondition وhint مع currentParams إلى LabChallengeEngine الذي يتوقع checkSuccess وdurationSeconds وtargetDescription، فيظهر «الهدف المطلوب» فارغاً وزر البدء بلا مدة زمنية وينهار التحدي عند تشغيله؛ كما تفتقر عناصر metrics الممررة إلى CyberLabHUD لخاصية id بينما يستخدم المكون key={m.id}.",
+   "محاكاة الانتخاب الطبيعي مفصولة عن البيئة ومعرّضة لأخطاء برمجية: المتغير envColor ليس له أي أداة تحكم ويُطمس فوراً بالخلفية #0f172a في drawNaturalSelection (السطور 61–64)، كما أن اللياقة fitness عشوائية بالكامل ولا تعتمد على التمويه أو لون البيئة خلافاً لما يدّعيه liveHint؛ ولا يقيّد الكود size من الهبوط تحت الصفر أثناء التكاثر (السطر 241) ما قد يسبب خطأ IndexSizeError في ctx.arc، مع تراكم الكائنات الميتة في organismsRef.current دون تنظيف.",
+   "أزرار الإيقاف وإعادة الضبط معطّلة في تبويبين وتنسيق الأرقام خاطئ: تعتمد دالتا drawMutations وdrawAdaptation على Date.now() مباشرة دون فحص isPlaying، فلا يتوقف الرسم عند الإيقاف المؤقت ولا يتأثر بزر initOrganisms؛ كما يطبّق InfoSection الدالة toFixed(2) على الأعداد الصحيحة فتظهر «الجيل: 1.00» و«أحياء: 30.00» و«معدل الطفرات: 10.00%».",
+   "ضعف التباين في الوضع الفاتح: الصفحة بلا data-preserve-dark وتعتمد SimulationLayout بخلفيته الداكنة الثابتة وألواناً صلبة في الصفحة والمكونات الفرعية (bg-slate-800/50 في TabsList، وbg-slate-800/40، وtext-amber-300 وtext-green-300 وtext-cyan-300 في الأزرار وInfoSection، وخلفيات QuizSection الداكنة) ما يضعف المقروئية في الوضع الفاتح.",
+   "نصوص كانفاس دقيقة على الجوال وأزرار أيقونات بلا تسمية وعبارات إنجليزية: يُرسم الكانفاس (width={600} height={400}) بخطوط 9px Arial و10px Arial في drawMutations وdrawAdaptation فتتقلص على شاشة 375px لتصبح شبه غير مقروءة (~5–6px)، ويفتقر زرا التشغيل/الإيقاف (Play/Pause) وإعادة الضبط (RotateCcw) إلى تسمية نصية أو aria-label، مع ظهور عبارات إنجليزية مثل (Fitness) وLIVE TELEMETRY وSIGNAL وLab Challenge Mode وAI Co-Pilot."
+  ],
+  "priority": "high",
+  "quiz_questions": 5
+ },
+ {
+  "route": "/simulation/spatial-geometry",
+  "file": "src/pages/SpatialGeometrySimulation.tsx",
+  "title_ar": "الهندسة الفراغية التفاعلية",
+  "issues": [
+   "خطأ رياضي في معادلة الإسقاط ثلاثي الأبعاد: في دالة project (السطور 59–65) يُحسب ry = y * cosB - rz * sinB دون تحديث قيمة rz بعد الدوران الثاني، كما يُحسب معامل المنظور بصيغة خاطئة scale = 300 / (300 + rz * sinA) بضرب rz في sinA، ما يسبب تشوهاً هندسياً متذبذباً للمجسمات أثناء الدوران.",
+   "تسمية مضلّلة لشريط التحكم وغياب الوحدات: يُسمّى شريط التحكم بمتغير size في السطر 206 «الحجم: {size}» بلا وحدة قياس، وهي نفس كلمة «الحجم» المستخدمة للحجم الهندسي (Volume) في InfoSection والكانفاس، رغم أن size يمثل طول الضلع أو القطر/الارتفاع لا الحجم؛ كما تخلو قراءات الحجم والمساحة داخل صندوق الكانفاس (ctx.fillText، السطور 148–150) من الوحدات وتُعرض بمحاذاة textAlign = 'left' وخط 14px monospace داخل مربع ضيق عرضه 200px.",
+   "اختفاء أسماء القوانين وغياب قوانين مساحة السطح: تمرّر الصفحة 5 قوانين حجم في خاصية formulas لـ InfoSection مع حقل name لكل شكل (السطور 219–225)، لكن InfoSection.tsx (السطور 87–99) لا يعرض item.name مطلقاً فتظهر المعادلات بلا عنوان يوضح الشكل المقابل لها، كما تغيب قوانين مساحة السطح رغم عرض قيمتها.",
+   "زر إعادة الضبط ناقص وغياب التدوير التفاعلي: زر «إعادة» (السطر 192) يصفّر angleRef.current فقط دون إعادة size أو rotationSpeed أو shape أو isPlaying للقيم الافتراضية، كما يقتصر الكانفاس على الدوران التلقائي دون دعم السحب بالفأرة أو اللمس لفحص المجسمات من زوايا حرة.",
+   "ضعف التباين في الوضع الفاتح وارتفاع كانفاس ثابت على الجوال: الصفحة بلا data-preserve-dark وتعتمد SimulationLayout وبطاقة التحكم bg-slate-800/60 وألواناً فاتحة صلبة (text-indigo-300 وtext-purple-300 وtext-cyan-300 وbg-slate-700 على أزرار الأشكال، إضافةً إلى InfoSection وQuizSection) تفقد وضوحها في الوضع الفاتح؛ كما يفرض canvas ارتفاعاً ثابتاً 500px يستهلك معظم شاشة 375px قبل ظهور أدوات التحكم، ويضغط عنصر w-24 في ترويسة SimulationLayout العنوان على الشاشات الضيقة."
+  ],
+  "priority": "medium",
+  "quiz_questions": 16
+ },
+ {
+  "route": "/simulation/probability",
+  "file": "src/pages/ProbabilitySimulation.tsx",
+  "title_ar": "نظرية الاحتمالات",
+  "issues": [
+   "قصّ الرسوم والنصوص خارج حدود اللوحة (Canvas) في دالة draw(): بعد تطبيق ctx.scale(2, 2) يصبح مركز اللوحة المنطقي (W / 2, H / 2) وليس (W, H)، لكن draw() يرسم رسالة البداية عند (W, H)، ومركز المخطط الدائري في وضع العملة (mode === 'coin') عند cx = W, cy = H، وعنوان «عدد التجارب» عند x = W؛ مما يقصّ ثلاثة أرباع المخطط الدائري ويُخفي تسميتي «صورة» و«كتابة» ونصف العنوان خارج الحافة اليمنى والسفلية.",
+   "اختفاء نصوص اللوحة وتدهور التباين في الوضع الفاتح: تستخدم الصفحة SimulationLayout بدون data-preserve-dark مع <canvas className=\"... bg-slate-900/80\"> وبطاقة bg-slate-800/60 وألوان باستيل (text-green-300 وtext-cyan-300)؛ في الوضع الفاتح يحوّل src/index.css الصنف .light .bg-slate-900/80 إلى خلفية بيضاء (#ffffff !important) فتختفي تماماً النصوص البيضاء المرسومة على اللوحة (#fff وrgba(255,255,255,0.3))، كما يتعارض النص الداكن المفروض من .light مع الخلفيات الداكنة في InfoSection وQuizSection.",
+   "نقص المحاور والقراءات العلمية وتنسيق خاطئ لعدد التجارب: في وضع التوزيع الطبيعي (mode === 'normal') يظهر المدرج التكراري ومنحنى الجرس دون محاور أو تدريجات أو عرض لقيمة الانحراف المعياري σ رغم حساب std داخل draw()، كما لا يحمي runExperiment() المتغير u1 = Math.random() من القيمة 0 في تحويل Box-Muller (مما قد ينتج Infinity/NaN عند Math.log(0)). إضافةً إلى ذلك، يُمرَّر results.length كرقم إلى InfoSection فيُعرض بفاصلتين عشريتين مثل 100.00 (بسبب toFixed(2) في InfoSection.tsx) دون وحدة، ويُعرض «المتوسط» في وضع العملة دون توضيح أن 0 = كتابة و1 = صورة.",
+   "عدم استجابة أبعاد اللوحة لتغيير حجم الشاشة وحلقة رسم دائمة بلا داعٍ: يُضبط canvas.width وcanvas.height مرة واحدة فقط عند التحميل في useEffect(..., []) دون ResizeObserver أو مستمع resize فتتشوه اللوحة أو تُقصّ عند تدوير الهاتف أو تغيير حجم النافذة؛ كما تشغّل الصفحة حلقة requestAnimationFrame دائمة (السطور 148–155) تعيد رسم بيانات ثابتة باستمرار، وتبدّل حالة isRunning بشكل متزامن داخل runExperiment فلا يظهر أي مؤشر لحالة التشغيل."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/robotics",
+  "file": "src/pages/RoboticsSimulation.tsx",
+  "title_ar": "الروبوتات والتحكم",
+  "issues": [
+   "تجاوز الشبكة حدود شاشة الهاتف (375px) وقصّ نقطة البداية والهدف: تعتمد اللوحة أبعاداً ثابتة للشبكة (GRID = 20 وCELL = 25 أي 500×500px) مع إزاحة offsetX = (W - GRID * CELL) / 2، وعلى شاشة عرضها 375px تصبح offsetX سالبة (نحو -78px) فتُقصّ أكثر من 3 أعمدة من اليمين واليسار بما فيها نقطة البداية (2, 2) والهدف (17, 17)، كما لا يوجد مستمع resize لتحديث أبعاد <canvas> عند تغيير حجم الشاشة.",
+   "خلل منطقي في الوضع التلقائي (auto) وتسريب مؤقتات في وضع البرمجة (code): في الوضع التلقائي (السطور 160–170)، الشرط if (r.sensors.right > 1) يجعل الروبوت يدور يميناً ويتقدم في كل خطوة داخل المساحة المفتوحة فيدور في حلقة مربعة 2×2 إلى ما لا نهاية ولا يتوقف حتى عند بلوغ goalPos؛ وفي وضع البرمجة تنشئ الدالة runCode() مؤقت setInterval دون حفظه أو إيقافه عند الضغط على reset() أو تكرار النقر أو مغادرة الصفحة، كما قد تغلق العوائق العشوائية (السطور 29–38) المسار إلى الهدف دون فحص قابلية الحل، ولا تستدعي reset() الدالة updateSensors() فتبقى قراءات المستشعرات صفراً.",
+   "أزرار تحكم بأيقونات فقط دون تسميات وأوامر برمجة بالإنجليزية فقط: في الوضع اليدوي (mode === 'manual'، السطور 200–202) تعرض أزرار الحركة (ArrowUp وArrowLeft وArrowRight) أيقونات فقط دون نص ظاهر أو aria-label يوضح أن السهمين الجانبيين للدوران في المكان؛ وفي وضع البرمجة (mode === 'code') تُكتب الأوامر الافتراضية ونص placeholder بالإنجليزية فقط (forward / turn-left / turn-right) دون شرح عربي أو إشعار عند إدخال أمر غير صالح.",
+   "مشاكل التباين في الوضع الفاتح: تستخدم الصفحة SimulationLayout بدون data-preserve-dark مع <canvas className=\"... bg-slate-900/80\"> وحقل textarea بألوان داكنة (bg-slate-800 وtext-green-300) وألوان باستيل في InfoSection (text-cyan-300 وtext-blue-300 وtext-green-300)؛ في الوضع الفاتح يحوّل src/index.css خلفية <canvas> إلى بيضاء (#ffffff !important) فتكاد تختفي خلايا الشبكة (rgba(100,150,255,0.05)) وشعاع المستشعر (rgba(100,255,100,0.3))، كما تتعارض نصوص .light الداكنة مع بطاقات InfoSection وQuizSection الداكنة.",
+   "نقص عرض المستشعرات والوحدات وتنسيق عشري غير مناسب للخطوات: تحسب updateSensors() ثلاثة مستشعرات (left وfront وright) لكن draw() لا يرسم سوى المستشعر الأمامي (r.sensors.front) دون عرض قيم المسافات أو وحداتها؛ كما يُمرَّر steps كرقم إلى InfoSection فيُعرض بشكل عشري (مثل 0.00 و12.00) بدلاً من عدد صحيح، وتُستخدم خطوط صغيرة 10px لأيقونة الهدف على اللوحة."
+  ],
+  "priority": "high",
+  "quiz_questions": 15
+ },
+ {
+  "route": "/simulation/mechanical-engineering",
+  "file": "src/pages/MechanicalEngineeringSimulation.tsx",
+  "title_ar": "الهندسة الميكانيكية",
+  "issues": [
+   "تضارب علمي مباشر بين اللوحة ولوحة البيانات في وضع البكرات (pulley): داخل draw() (السطور 303–305) تُعامل قيمة effortForce على أنها «الحمل» وتُعرض «القوة المطبقة» كـ effortForce / numPulleys، بينما في InfoSection المجاورة (السطور 411–412) تُعامل effortForce نفسها على أنها «القوة المطبقة» وتُعرض «القوة الناتجة» كـ effortForce * ma؛ فيرى الطالب قيمتين متناقضتين تماماً للقوة المطبقة والحمل في آن واحد.",
+   "أخطاء علمية وفيزيائية في وضعي التروس (gears) والرافعة (lever): في وضع التروس يقود الترس الكبير (teeth1 = 20) الترس الصغير (teeth2 = Math.round(20 / gearRatio)) لزيادة السرعة الزاوية بمقدار gearRatio، لكن getMechanicalAdvantage() تُعيد gearRatio بدلاً من 1 / gearRatio فتزعم InfoSection أن القوة الناتجة تتضاعف هي الأخرى بمقدار gearRatio في مخالفة لقانون حفظ الطاقة، كما يترك رسم التروس فجوة 20px بينهما (g1x = cx - gearR1 - 10 وg2x = cx + gearR2 + 10) فلا تتعاشق الأسنان وتنهار أسنان الترس الصغير إلى 3 أسنان فقط عند gearRatio = 6؛ وفي وضع الرافعة من النوع الأول (السطور 229–255) يُرسم سهم القوة للأعلى (ey = -effortForce * 0.5) وسهم الحمل للأسفل (ly = loadForce * 0.3) وكلاهما يولّد عزماً في الاتجاه نفسه بدلاً من اتجاهين متعاكسين للاتزان.",
+   "قصّ الرسوم والنصوص خارج حدود اللوحة على الهاتف (375px) وعند القيم العالية: في وضع البكرات عند اختيار numPulleys = 6 تُرسم التسميات الثلاث عند y = 510 و535 و560 خارج ارتفاع <canvas> الثابت (500px) فتختفي تماماً؛ وفي وضع الرافعة على شاشة 375px مع beamLen = 300 وleverArm = 5 يمتد طرف القوة إلى إحداثي سالب (نحو -79px) فيُقصّ سهم القوة وتسميتها خارج الحافة اليسرى، كما يخرج سهم الحمل أسفل اللوحة عند effortForce = 200 وleverArm = 5 (ly = 300px)؛ فضلاً عن غياب مستمع resize لتحديث أبعاد اللوحة.",
+   "زر إعادة الضبط ناقص ومنزلق القوة غير فعّال في وضع التروس: زر «إعادة» (السطر 378) يصفّر زاوية الدوران angleRef.current = 0 فقط دون إعادة ضبط effortForce أو leverArm أو numPulleys أو gearRatio أو حالة التشغيل؛ وفي وضع التروس (mode === 'gears') يبقى منزلق «القوة: {effortForce}N» ظاهراً دون أن يؤثر بصرياً على حركة التروس أو عرضها داخل draw().",
+   "اختفاء التسميات البيضاء وتعارض الألوان في الوضع الفاتح: تستخدم الصفحة SimulationLayout بدون data-preserve-dark مع <canvas className=\"... bg-slate-900/80\"> ولوحة تحكم bg-slate-800/60 وألوان باستيل (text-amber-300 وtext-green-300 وtext-red-300)؛ في الوضع الفاتح يفرض src/index.css خلفية بيضاء (#ffffff !important) على <canvas> فتختفي النصوص البيضاء المرسومة (#fff مثل «القوة» و«الحمل» و«ترس كبير» و«ترس صغير») ويضعف تباين الأصفر (#fbbf24)، كما تتعارض نصوص .light الداكنة مع بطاقات التحكم وInfoSection وQuizSection الداكنة."
+  ],
+  "priority": "high",
+  "quiz_questions": 20
+ },
+ {
+  "route": "/simulation/photoelectric-effect",
+  "file": "src/pages/PhotoelectricEffectSimulation.tsx",
+  "title_ar": "الظاهرة الكهروضوئية وثابت بلانك ثلاثية الأبعاد (3D Pro)",
+  "issues": [
+   "تعطّل مكون التحديات `LabChallengeEngine` فور البدء واختفاء لوحة `CyberLabHUD`: مصفوفة `challenges` (السطور 510–552) الممرَّرة إلى `LabChallengeEngine` لا تحتوي على الحقول المطلوبة (`checkSuccess`، `durationSeconds`، `targetDescription`، `requiredHoldSeconds`)، لذا فإن الضغط على «ابدأ التحدي الآن» يطلق خطأ `TypeError: activeChallenge.checkSuccess is not a function` ويظهر حقل «الهدف المطلوب» فارغاً ومدة الزر فارغة. كما أن `CyberLabHUD` (السطور 886–891) موضوع داخل `CardContent` بارتفاع ثابت `h-[460px]` دون `absolute` تحت `Card` يحمل `overflow-hidden`، ما يؤدي إلى قصّ اللوحة وإخفائها أسفل المشهد ثلاثي الأبعاد.",
+   "تشوّه علمي في الرسم البياني لثابت بلانك وظهور رموز LaTeX خام وتيار غير صفري عند جهد الإيقاف: الدالة `graphData` (السطور 580–594) تولّد النقاط بزيادة `wl` من 200 إلى 650 نانومتر مما يجعل التردد `frequencyPHz` مرتباً تنازلياً وبمسافات غير متساوية، ومع غياب `type=\"number\"` في `<XAxis dataKey=\"frequencyPHz\" />` (السطر 1135) ينقلب المستقيم الخطي `K_max = hf − Φ` إلى منحنى معكوس بميل سالب. كذلك تظهر صيغ LaTeX خام غير مُصيَّرة `\\(h = 4.136 \\times 10^{-15} eV·s\\)` و`\\(f_0\\)` في السطر 1129، وتفرض معادلة `photocurrentUA` (السطر 464) حداً أدنى `Math.max(0.05, ...)` فيبقى التيار موجباً حتى عند `voltage === -stoppingVoltage`.",
+   "عدم وجود بديل خفيف عند تعذّر WebGL وغياب زر إعادة ضبط التجربة: المشهد `<Canvas>` (السطور 863–883) يُعرض مباشرةً دون تغليفه بـ `SimQualityGate` أو بديل ثنائي الأبعاد. كما تفتقر أزرار الإجراءات السريعة (السطور 724–760) إلى زر لإعادة ضبط متغيرات التجربة (المعدن، الطول الموجي، الشدة، الجهد، والمهام) وتكتفي بـ «إعادة الكاميرا»، وزر كتم الصوت (`toggleSound`، السطور 725–732) أيقوني فقط دون نص ظاهر أو `aria-label`.",
+   "نقص عدد أسئلة الاختبار وارتباك آلية الانتقال والنتيجة: يحتوي بنك `PHOTOELECTRIC_QUIZ_BANK` (السطور 49–190) على 10 أسئلة فقط (أقل من الحد المطلوب 12 سؤالاً)، ويُستخدم زر بعنوان «إعادة الأسئلة» (`handleResetQuestions`، السطور 1190 و1253) للانتقال إلى السؤال التالي بدلاً من «السؤال التالي»، كما لا تُعاد تصفير `quizScore` عند بدء دورة جديدة فيمكن أن تتجاوز النقاط إجمالي عدد الأسئلة.",
+   "تدهور حاد في التباين بالوضع النهاري (Light Mode) لغياب `data-preserve-dark`: في `src/index.css` تتحول خلفيات `bg-slate-900/*` إلى الأبيض ويتحول `text-slate-200` إلى داكن `#0f172a` بينما تبقى `bg-slate-800` داكنة، مما يجعل أزرار زوايا الكاميرا (السطور 897–915) وزر إعادة الأسئلة (السطر 1187) نصاً داكناً فوق خلفية داكنة غير مقروءة، كما يبهت عنوان `h1` المتدرج (`from-amber-300 via-yellow-200 to-orange-400`، السطر 713) والنصوص الفاتحة (`text-amber-300`، `text-emerald-300`، `text-sky-300`) فوق البطاقات البيضاء.",
+   "فيضان شريط التبويبات على شاشات الهواتف (375px) مع نصوص دقيقة وعبارات إنجليزية غير مترجمة: يعرض `TabsList` (السطور 815–836) 5 تبويبات طويلة بخاصية `whitespace-nowrap` داخل `inline-flex h-10` دون `overflow-x-auto` أو `flex-wrap` فتنقطع خارج الشاشة في العرض 375px، وتنتشر نصوص صغيرة جداً `text-[10px]` (السطور 358، 371، 769–808، 965) مع عبارات إنجليزية ظاهرة للطالب مثل `3D Pro` و`3D Lab` و`Target Metal` و`Wavelength λ` و`Light Intensity` و`Guided Lab Challenges` و`K_max vs Frequency`."
+  ],
+  "priority": "high",
+  "quiz_questions": 10
+ },
+ {
+  "route": "/simulation/millikan-oil-drop",
+  "file": "src/pages/MillikanOilDropSimulation.tsx",
+  "title_ar": "تجربة قطرة الزيت لميليكان وتكميم الشحنة (3D Pro)",
+  "issues": [
+   "خلل علمي ووظيفي يعطّل التجربة الأساسية والمهام: جهد الاتزان المحسوب `balanceVoltage` (السطور 415–421) لجميع القطرات الخمس الابتدائية في مصفوفة `droplets` (السطور 401–409) يتراوح بين `2101 V` و`3112 V` (مثلاً القطرة 1 بنصف قطر `1.25 µm` وشحنة `3e` تحتاج `2363 V`)، بينما أقصى حد لمنزلق الجهد `<Slider>` (السطور 842–849) هو `max={1000}` فقط! نتيجةً لذلك لا يمكن موازنة أي قطرة ابتدائياً، ويبقى زر «تسجيل قراءة الاتزان في السجل» (`disabled={!isBalanced}`، السطر 868) معطلاً، وتتعذر المهمتان 1 و3، بل وتظل القطرتان 3 و5 مستحيلتي الموازنة حتى عند بلوغ الحد الأقصى للتأيين `8e` (`1383 V` و`1116 V`).",
+   "عدم استقرار عددي في فيزياء حركة القطرات وتناقض في حساب الطفو بالسجل: داخل `MillikanChamber3D` (السطور 246–257) يؤدي تكامل أويلر الصريح `d.vy += accel * 0.0005` مع معامل لزوجة ستوكس `6πηr / m ≈ 5.88×10⁴ s⁻¹` إلى عامل تضخيم يتجاوز `29` في كل إطار، فتتذبذب السرعة `d.vy` بعنف وترتطم القطرات باللوحين عند `±1.65` بدلاً من الوصول السلس للسرعة الحدية. إضافةً إلى ذلك تحسب `handleRecordMeasurement` (السطر 460) الشحنة `qExp` باستخدام `selectedDroplet.massKg` (`OIL_DENSITY`) دون طرح كثافة الهواء `AIR_DENSITY` خلافاً لـ `balanceVoltage` (السطر 416).",
+   "غياب بديل WebGL وزر إعادة ضبط التجربة مع ظهور صيغ LaTeX خام وزر صوت غير معنون: يُعرض `<Canvas>` (السطور 742–764) دون `SimQualityGate` أو بديل خفيف عند غياب WebGL، ولا يوجد زر لإعادة ضبط الجهد والقطرات وسجل القياسات والمهام (فقط «إعادة الكاميرا» في السطر 635)، وزر كتم الصوت (`toggleSound`، السطور 605–612) أيقوني بلا نص أو `aria-label`، كما تظهر رموز LaTeX خام غير مُصيَّرة `\\(1.6 \\times 10^{-19}\\)` (السطر 945) و`\\(e\\)` (السطر 1014).",
+   "تدهور التباين في الوضع النهاري (Light Mode) لعدم وجود `data-preserve-dark`: عند تفعيل الوضع الفاتح يحوّل `src/index.css` خلفية البطاقات `bg-slate-900/*` إلى أبيض و`text-slate-200` إلى `#0f172a` بينما تبقى أزرار `bg-slate-800` داكنة (أزرار الكاميرا في السطور 769–785 وزر الاختبار في السطر 1048)، فتصبح داكنة على داكن، كما تبهت ألوان عنوان `h1` (`from-amber-300 via-yellow-200 to-orange-400`، السطر 593) والنصوص الفاتحة (`text-amber-300`، `text-sky-300`، `text-purple-300`، `text-emerald-300`) على الخلفية البيضاء.",
+   "فيضان وتزاحم التخطيط على شاشات الهواتف (375px) مع نصوص دقيقة وعبارات إنجليزية: يحتوي `TabsList` (السطور 694–715) على 5 تبويبات طويلة بـ `whitespace-nowrap` دون `overflow-x-auto` أو `flex-wrap` فيفيض أفقياً على عرض 375px، وتستخدم أزرار اختيار القطرات `grid-cols-5` (السطر 816) دون تدرج متجاوب للهاتف فتتكدس 5 أزرار في صف ضيق. كما تظهر نصوص دقيقة جداً `text-[9px]` (السطر 358) و`text-[10px]` (السطور 300، 313، 650–687، 850) إلى جانب عبارات إنجليزية مثل `3D Pro` و`3D Chamber` و`3D View` و`Voltage` و`Lab Challenges` و`X-Ray Ionization`.",
+   "ارتباك واجهة التنقل والنقاط في الاختبار: رغم احتواء `MILLIKAN_QUIZ_BANK` على 12 سؤالاً سليماً علمياً، لا يوجد زر «السؤال التالي» في تبويب الاختبار (السطور 1037–1118) بل يُضطر الطالب للضغط على «إعادة الأسئلة» (`handleResetQuestions`) للانتقال إلى سؤال جديد، ولا تُصفَّر `quizScore` عند انتهاء الدورة الـ12 فتتجاوز النقاط المعروضة عدد الأسئلة."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/black-hole-relativity",
+  "file": "src/pages/BlackHoleSimulation.tsx",
+  "title_ar": "الثقوب السوداء وتمدد الزمن الثقالي ثلاثية الأبعاد (3D Pro)",
+  "issues": [
+   "تعطّل محرك التحديات `LabChallengeEngine` فور البدء وانفصاله عن أدوات التحكم: تعرّف مصفوفة `blackHoleChallenges` (السطور 37–68) الحقلين `check` و`holdDuration` بدلاً من `checkSuccess` و`requiredHoldSeconds` و`durationSeconds` و`targetDescription` التي يعتمد عليها `LabChallengeEngine.tsx`؛ لذا يسبب النقر على «ابدأ التحدي الآن» خطأً فورياً `TypeError: activeChallenge.checkSuccess is not a function` ويترك «الهدف المطلوب» ومدة الزر فارغين. كما أن وضع `LabChallengeEngine` داخل تبويب منفصل (`challenges`، السطور 798–807) يخفي المشهد ومنزلق مسافة المسبار فيستحيل تعديل `probeDistanceMultiplier` أثناء التحدي.",
+   "تلف خصائص لوحة `CyberLabHUD` وتداخلها الشديد فوق المشهد ثلاثي الأبعاد والهاتف: يمرّر `<CyberLabHUD>` (السطور 661–677) ألواناً بصيغة Hex (`'#c084fc'` وغيرها) بينما يتوقع المكون صفوف Tailwind في السطر 138 من `CyberLabHUD.tsx`، ويغفل خاصية `id` للمقاييس الأربعة (مما يولّد مفاتيح React مكررة `undefined`)، ويمرّر `status` و`waveformData` غير مستخدمين مع نصوص إنجليزية ثابتة (`LIVE TELEMETRY`، `SIGNAL`). بصرياً، يتسبب تموضع اللوحة بـ `absolute top-3 left-3` في تصادمها مع أزرار زوايا الكاميرا (`absolute top-3 right-3`، السطر 680) وتغطية معظم المشهد ثلاثي الأبعاد على عرض 375px.",
+   "خطأ علمي في صيغة تمدد الزمن بتلميح المساعد وإهمال `timeDilationFactor` في الحركة ثلاثية الأبعاد: يعرض تلميح `LiveAILabCoPilot` (السطر 790) علاقة مقلوبة `dt/dτ = √(1 - rs/r)` بدلاً من `dτ/dt = √(1 - rs/r)` بما يناقض قسم النظرية (السطر 826). وفي `src/components/astronomy/BlackHoleChamber3D.tsx` (السطور 27 و88–90) يُستقبل المعامل `timeDilationFactor` دون استخدامه إطلاقاً، فتزداد سرعة دوران المسبار كلما اقترب من أفق الحدث (`0.02 * Math.sqrt(eventHorizonRadius / Math.max(1.05, probeDistanceMultiplier))`) بدلاً من التباطؤ الظاهري للراصد البعيد.",
+   "غياب بديل WebGL للمشهد ثلاثي الأبعاد وزر صوت بلا وسم إتاحة: يُعرض `<Canvas>` (السطور 641–658) مباشرةً دون تغليفه بـ `SimQualityGate` أو تقديم بديل خفيف عند تعذّر WebGL، كما يظهر زر كتم الصوت (`toggleSound`، السطور 511–518) كأيقونة فقط دون نص ظاهر أو `aria-label`.",
+   "مشاكل تباين حادة في الوضع النهاري (Light Mode) لغياب `data-preserve-dark`: عند التبديل إلى الوضع الفاتح تتحول البطاقات إلى خلفية بيضاء و`text-slate-200` إلى `#0f172a` بينما تبقى أزرار `bg-slate-800` داكنة (أزرار الكاميرا في السطور 683–701 وأزرار اختيار الثقب الأسود في السطور 734–737 وأزرار الاختبار في السطور 871 و962)، فتصبح النصوص داكنة فوق خلفية داكنة، كما يصعب قراءة عنوان `h1` الفاتح (`from-purple-300 via-pink-200 to-amber-200`، السطر 499) والنصوص الباستيلية (`text-purple-300`، `text-amber-300`، `text-emerald-300`).",
+   "فيضان شريط التبويبات على الهواتف (375px) ونصوص دقيقة وعبارات إنجليزية: يضم `TabsList` (السطور 597–614) 4 تبويبات طويلة بخاصية `whitespace-nowrap` داخل `inline-flex h-10` دون `overflow-x-auto` أو `flex-wrap` فتنقطع خارج الشاشة في عرض 375px، وتظهر نصوص صغيرة جداً `text-[9px]` (`BlackHoleChamber3D.tsx` السطر 198) و`text-[10px]` (السطور 555–590 و738) مع عبارات إنجليزية غير مترجمة مثل `3D Pro` و`3D Space` و`3D Scene` و`Redshift` و`Free Fall` و`ISCO Orbit` و`Photon Sphere` و`Q#`."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/rutherford-scattering",
+  "file": "src/pages/RutherfordScatteringSimulation.tsx",
+  "title_ar": "تشتت رذرفورد واكتشاف النواة الذرية ثلاثية الأبعاد (3D Pro)",
+  "issues": [
+   "خلل حرج في محاكاة التشتت الفيزيائي داخل `RutherfordChamber3D` (`useFrame`): تُطلق جسيمات ألفا من `p.x = -4.8` ويُفحص الشرط `radFromCenter >= 3.8` (`Math.sqrt(p.x² + p.z²)`) في الإطار الأول مباشرة، فتتحقق النهاية فوراً عند `p.x ≈ -4.64` قبل وصول أي جسيم للرقيقة (`x = 0`)، وتحسب `Math.atan2(..., p.x)` زاوية تفوق `90°` لكل جسيم؛ النتيجة أن 100% من الجسيمات تُحسب «ارتداداً خلفياً» (`backScattered`) حتى في نموذج طومسون، ويبقى `forwardDeflected` صفراً للأبد وتستحيل المهمة 1.",
+   "زر «تصفير عدادات التشتت» ودالة `handleResetCounters` يعيدان ضبط حالة React في المكوّن الأب فقط دون تصفير `statsRef.current` داخل `RutherfordChamber3D`، فتعود الأرقام التراكمية القديمة بعد 250ms وتبقى حتى عند التبديل بين نموذج رذرفورد وطومسون أو تغيير مادة الرقيقة.",
+   "المشهد ثلاثي الأبعاد `<Canvas>` في التبويب الأول لا يستخدم `SimQualityGate` ولا يوفر أي بديل خفيف أو ثنائي الأبعاد عند غياب دعم WebGL، كما يظهر النص الخام غير المُعالج `\\(\\alpha\\)` حرفياً في الوصف أسفل عنوان الصفحة.",
+   "غياب `data-preserve-dark` يسبب مشاكل تباين حادة في الوضع الفاتح: أزرار `bg-slate-800` (أزرار زوايا الكاميرا وملء الشاشة واختيار النموذج والرقيقة وتصفير العدادات) تبقى داكنة بينما تفرض `.light .text-slate-200` لون نص داكناً فوقها، كما يضعف تباين العنوان `h1` المتدرج الفاتح (`from-yellow-300 via-amber-200`) والنصوص الفاتحة (`text-yellow-300`, `text-emerald-300`) فوق الخلفيات البيضاء.",
+   "شريط التبويبات `TabsList` يضم 4 عناوين طويلة بخاصية `whitespace-nowrap` وارتفاع ثابت `h-10` دون `flex-wrap` أو `overflow-x-auto` فيفيض ويُقص أفقياً على شاشة موبايل 375px؛ كما يفتقر زر كتم الصوت الأيقوني (`Volume2`/`VolumeX`) إلى `aria-label`، وتظهر نصوص إنجليزية (`3D Pro`, `3D Chamber`, `Energy`, `Intensity`, `Rutherford Missions`) وخطوط صغيرة جداً (`text-[9px]`, `text-[10px]`).",
+   "بنك الاختبار `RUTHERFORD_QUIZ_BANK` يحتوي 10 أسئلة فقط (أقل من 12 سؤالاً)، و7 منها إجابتها الصحيحة هي الخيار الأول (`correctAnswer: 0`) دون خلط للخيارات؛ كما أن `handleResetQuestions` ينتقل لسؤال آخر دون تصفير `quizScore` أو عرض ملخص نهاية الجولة فيمكن أن تتجاوز النقاط عدد أسئلة البنك."
+  ],
+  "priority": "high",
+  "quiz_questions": 10
+ },
+ {
+  "route": "/simulation/chemical-equilibrium",
+  "file": "src/pages/ChemicalEquilibriumSimulation.tsx",
+  "title_ar": "الاتزان الكيميائي ومبدأ لوشاتيليه ثلاثي الأبعاد (3D Pro)",
+  "issues": [
+   "خلل علمي ووظيفي جوهري في حساب الاتزان: منزلق الضغط `pressureAtm` لا يدخل نهائياً في حساب `Q` أو `currentKc` أو التراكيز (`concA`, `concB`, `concC`) ويقتصر أثره على تحريك المكبس بصرياً في `ReactorChamber3D`، ما يجعل انزياح الضغط المطلوب في المهمة 1 لا يحدث فعلياً؛ كما أن صيغة `Q` (`concC / (concA * concB)`) تتجاهل الأسس الستوكيومترية للتفاعلات الثلاثة، وحلقة التحديث في `useEffect` لا تحفظ الكتلة وتدفع `concC` للتضخم بعشرات المولات عند ارتفاع `currentKc`.",
+   "خطأ كيميائي في بيانات تفاعل `hi-synthesis` داخل مصفوفة `REACTIONS` والسؤال رقم 6 في `EQUILIBRIUM_QUIZ_BANK`: كُتب التفاعل مع اليود الغازي `H₂(g) + I₂(g) ⇌ 2HI(g)` بقيمة `ΔH = +53.0 kJ` (ماص للحرارة)، بينما هذه القيمة تخص اليود الصلب `I₂(s)` فقط؛ أما التفاعل الغازي مع `I₂(g)` فهو طارد للحرارة فعلياً (`ΔH° ≈ -9.5 kJ`).",
+   "تعطل عداد الوقت والنقاط في تحديات `LabChallengeEngine`: كائنات التحديات الثلاثة الممررة من `ChemicalEquilibriumSimulation` لا تحدد الخاصية `durationSeconds`، فيعرض زر البدء `( ثانية)` فارغة، وعند الضغط على «ابدأ التحدي الآن» يضبط `handleStart` القيمة `timeLeft` على `undefined` فيظهر المؤقت `00:NaN` وتظهر نقاط الفوز `NaN نقطة`.",
+   "المشهد ثلاثي الأبعاد `<Canvas>` غير محمي بـ `SimQualityGate` ولا يوجد بديل ثنائي الأبعاد لغياب WebGL؛ كما يَعِد وصف الصفحة بمحاكاة تغيّر «التركيز» دون وجود أي أزرار لإضافة أو سحب المتفاعلات والنواتج، ومحور الزمن في `LineChart` مكتوب «الزمن (ثوانٍ)» رغم أن التحديث يجري كل 300ms.",
+   "السمة `data-preserve-dark` مضافة فقط على بطاقة الاختبار `<Card>` وليس على الصفحة كاملة، فتُعاني بقية الأقسام في الوضع الفاتح من أزرار `bg-slate-800` الداكنة مع نص داكن مقسور عبر `.light .text-slate-200` (أزرار الكاميرا وملء الشاشة واختيار التفاعل)، وتلاشي تدرج `h1` الفاتح (`from-emerald-300 via-teal-200`) وعناوين التبويبات (`text-teal-300`, `text-sky-300`) على الخلفية البيضاء.",
+   "شريط `TabsList` يضم 5 تبويبات طويلة بـ `whitespace-nowrap` دون `flex-wrap` أو `overflow-x-auto` فيتجاوز عرض شاشة 375px بشكل واضح؛ كما تظهر نصوص إنجليزية للطالب مثل `EQUILIBRIUM LOCKED` و`FORWARD SHIFT` و`REVERSE SHIFT` و`SIGNAL` في `CyberLabHUD` و`(Temperature)` و`(Pressure)`، ويفتقر زر كتم الصوت الأيقوني إلى `aria-label`."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/crispr-gene-editing",
+  "file": "src/pages/CrisprGeneEditingSimulation.tsx",
+  "title_ar": "مختبر كريسبر والمقص الجيني Cas9 ثلاثي الأبعاد (3D Pro)",
+  "issues": [
+   "أخطاء بيولوجية فادحة في مصفوفة `TARGET_GENES`: في جين `hbb` (أنيميا الخلايا المنجلية) تم عكس التسلسل المصاب والسليم؛ إذ يحتوي `targetSequence` على الكودون الطبيعي `GAG` بينما يحتوي `correctSequence` على الكودون المسبب للمرض `GTG` (أي إن المحاكاة تُدخل الطفرة بدل علاجها!)، كما أن `mutantBaseIndex: 11` يشير لقاعدة `T` غير متغيرة بدل الفهرس `13`؛ وفي جين `cftr` (طفرة الحذف ΔF508) فإن `targetSequence` و`correctSequence` متطابقان تماماً (`ATCATCTTTGGTGTTTCCTA`) ولا يتضمنان طفرة حذف `CTT` أصلاً.",
+   "صندوق عرض التسلسل الوراثي (`Sequence Preview Box`) لا يميز موضع الطفرة `mutantBaseIndex` ولا يتحدث لإظهار `correctSequence` بعد الوصول لمرحلة `repaired`؛ كما أن الخاصية `selectedGene` الممررة إلى `CrisprComplex3D` غير مستخدمة إطلاقاً في المشهد ثلاثي الأبعاد، وتُعرض قيمتان ثابتتان («99.8%» ومسار «HDR») دون أي تفاعل لتصميم `gRNA` أو مقارنة مسار `NHEJ` بـ `HDR`.",
+   "المشهد ثلاثي الأبعاد `<Canvas>` لا يستخدم `SimQualityGate` ولا يوفر أي بديل ثنائي الأبعاد عند عدم توفر دعم WebGL، مما يعرّض المستخدمين على الأجهزة الضعيفة لشاشة محاكاة فارغة أو معطلة.",
+   "غياب `data-preserve-dark` يسبب مشاكل قراءة حادة في الوضع الفاتح: عنوان `h1` المتدرج الفاتح (`from-pink-300 via-purple-200 to-indigo-300`) يكاد يختفي فوق خلفية `#f8fafc`، وأزرار `bg-slate-800` (زوايا الكاميرا وملء الشاشة واختيار الجين وإعادة الأسئلة) تبقى داكنة بينما تفرض `.light .text-slate-200` نصاً داكناً فوقها، كما تضعف مقروئية العناوين الفاتحة (`text-pink-300`, `text-emerald-300`, `text-amber-300`).",
+   "شريط `TabsList` بأربع علامات تبويب طويلة بـ `whitespace-nowrap` دون `flex-wrap` أو `overflow-x-auto` يفيض أفقياً على شاشة 375px، وكذلك تزدحم ترويسة بطاقة المشهد (`CardHeader` بـ `flex-row` دون التفاف)؛ كما يفتقر زر كتم الصوت الأيقوني إلى `aria-label`، وتوجد نصوص صغيرة (`text-[9px]`, `text-[10px]`) وتسميات إنجليزية غير مترجمة (`3D Pro`, `3D Lab`, `3D CRISPR-Cas9 Complex`, `CRISPR Missions`, `HDR Template`, `Q#`)."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/xray-diffraction",
+  "file": "src/pages/XRayDiffractionSimulation.tsx",
+  "title_ar": "حيود الأشعة السينية وقانون براغ ثلاثية الأبعاد (3D Pro)",
+  "issues": [
+   "تعطل محرك التحديات المعملية (LabChallengeEngine) فور البدء: مصفوفة challenges تُمرّر خصائص غير متوافقة (holdTimeRequired وtolerance وcurrentValue) وتفتقر إلى checkSuccess وdurationSeconds وtargetDescription التي يتطلبها LabChallengeEngine، ما يؤدي إلى ظهور نص ناقص على زر البدء («ابدأ التحدي الآن ( ثانية)») وفراغ حقل «الهدف المطلوب» ثم حدوث خطأ وقت التشغيل (activeChallenge.checkSuccess is not a function) ومؤقت 00:undefined فور الضغط على البدء.",
+   "لوحة القياس (CyberLabHUD) مقصوصة ومخفية وزر التشغيل/الإيقاف المؤقت لا يعمل: يُدرج CyberLabHUD كعنصر تالٍ لـ <Canvas> داخل CardContent بارتفاع ثابت h-[460px] وبطاقة overflow-hidden دون تموضع absolute فيُقصّ خارج الشاشة ولا يظهر للطالب (كما يتجاهل خصائص waveformMode وstatus). بالإضافة إلى ذلك، تُمرّر حالة isPlaying المرتبطة بزر «إيقاف مؤقت / تشغيل» إلى Goniometer3DScene لكنها غير مستخدمة إطلاقاً، فلا يوقف الزر أي شيء.",
+   "غياب بديل WebGL وأخطاء علمية وفي الرسم البياني: يُعرض <Canvas> دون SimQualityGate أو بديل ثنائي الأبعاد. وفي Goniometer3DScene يدور ذراع الكاشف بزاوية موجبة (+2θ) عكس اتجاه دوران البلورة (-θ)، كما يتجاهل حساب relativeIntensity وisConstructive قمة الرتبة الثانية (n=2) رغم رسمها في xrdData، ويذكر التحدي الأول أن القمة هي NaCl (100) بينما المسافة d = 2.82 Å تخص المستوى NaCl (200) لأن الانعكاس (100) ممنوع في بنية FCC؛ كما لا يظهر خط المرجع الأخضر <ReferenceLine x={+(2 * theoreticalPeakTheta).toFixed(1)}> لأن XAxis فئوي (type=\"category\") وقيم 2θ في xrdData أعداد صحيحة بينما القيم النظرية عشرية (مثل 31.6 و28.4).",
+   "تجاوز أفقي شديد لشريط التبويبات (TabsList) على شاشات الهواتف (375px): شريط <TabsList> يضم 5 تبويبات بعناوين عربية وإنجليزية طويلة (whitespace-nowrap) دون flex-wrap أو overflow-x-auto max-w-full، ما يسبب خروج التبويبات خارج عرض شاشة الهاتف، إضافةً إلى وجود نصوص صغيرة بقياس text-[10px] في بطاقات القياس وملصقات Html ثلاثية الأبعاد وعناصر إنجليزية غير مترجمة (مثل Q# وa.u. و3D Goniometer وBragg XRD Missions).",
+   "ضعف التباين في الوضع الفاتح (Light Mode) ونقص إمكانية الوصول وإعادة الضبط: الصفحة لا تستخدم data-preserve-dark، فتتحول خلفيات bg-slate-950 وbg-slate-900/90 إلى أبيض بينما تبقى ألوان التدرج الفاتح في <h1> (from-cyan-300 via-sky-200 to-blue-400) ونصوص الباستيل (text-cyan-300 وtext-emerald-300 وtext-sky-300 وtext-amber-300) باهتة غير مقروءة، كما تبقى أزرار bg-slate-800 داكنة بينما ينقلب text-slate-200 إلى داكن (#0f172a) فتتعذر قراءتها؛ ويفتقر زر كتم الصوت (toggleSound) إلى aria-label أو title، ولا يوجد زر لإعادة ضبط زاوية السقوط أو العينة."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/aerodynamics-wind-tunnel",
+  "file": "src/pages/AerodynamicsWindTunnelSimulation.tsx",
+  "title_ar": "نفق الرياح والديناميكا الهوائية ثلاثي الأبعاد (3D Pro)",
+  "issues": [
+   "تعطل محرك التحديات المعملية (LabChallengeEngine) وعزله في تبويب منفصل: مصفوفة aeroChallenges تُعرّف خاصيتي check وholdDuration بدل checkSuccess وdurationSeconds وtargetDescription التي يعتمد عليها LabChallengeEngine، ما يعرض نصاً ناقصاً («ابدأ التحدي الآن ( ثانية)») ويُحدث خطأ وقت التشغيل (activeChallenge.checkSuccess is not a function) فور بدء التحدي؛ كما أن وضع LabChallengeEngine داخل تبويب challenges المنفصل يمنع الطالب من تعديل زاوية الهجوم أو سرعة الهواء ومشاهدة نفق الرياح أثناء عمل المؤقت.",
+   "معادلة معامل الرفع (Cl) خاطئة علمياً وتناقض سؤال الاختبار الرابع: تحسب Cl بالصيغة 0.2 + (selectedAirfoil.camber * 0.08) + alphaDeg * 0.105، فتنتج Cl = 0.20 وقوة رفع موجبة لمقطع متماثل تماماً (NACA 0012 ذي انحناء 0%) عند زاوية هجوم α = 0°، وهو ما يناقض الفيزياء والسؤال الرابع في AERO_QUIZ_BANK نفسه الذي يؤكد أن الرفع النظري عند 0° يساوي صفراً؛ كما تقصّ liftForceN القيم السالبة عند زوايا الهجوم السالبة عبر Math.max(0, ...).",
+   "زر «موجات الصدمة» (showShockwave) معطّل فعلياً لأن حدود السرعة لا تصل لرقم ماخ الحرج: الحد الأقصى لمنزلق سرعة الهواء windSpeedMs هو 110 m/s أي Mach 0.32 فقط، بينما يشترط WindTunnelChamber3D لإظهار مخروط الصدمة أن يكون machNumber >= 0.75 (أي سرعة ≥ 255 m/s)؛ وبذلك لا تظهر موجات الصدمة أبداً ويصبح زر التبديل بلا تأثير، كما يصف تحدي transonic_cruise سرعة 75 m/s (Mach 0.22) خطأً بأنها Transonic.",
+   "غياب بديل WebGL ومشكلات تمرير خصائص وتداخل لوحة CyberLabHUD: يُعرض <Canvas> دون SimQualityGate أو بديل ثنائي الأبعاد. وتُمرّر قيم ألوان hex (مثل #10b981) إلى خاصية color في CyberLabHUD التي تضعها داخل className فتُهمل بالكامل، كما تغيب خاصية id عن المقاييس (key={m.id}) وتُتجاهل waveformData، وتظهر نصوص إنجليزية غير مترجمة (LIVE TELEMETRY وSIGNAL وMach No و⚠️ STALL وAngle of Attack α وAirspeed)؛ وفوق ذلك تتداخل لوحة CyberLabHUD (top-3 left-3) مع أزرار الكاميرا (top-3 right-3) وتغطي الجناح على شاشة 375px.",
+   "تجاوز أفقي لشريط التبويبات (TabsList) على الهواتف وضعف التباين في الوضع الفاتح: يضم <TabsList> أربع تبويبات بعناوين طويلة (whitespace-nowrap) دون flex-wrap أو overflow-x-auto max-w-full فتتجاوز عرض 375px. وتخلو الصفحة من data-preserve-dark، ما يجعل تدرج <h1> (from-sky-300 via-cyan-200 to-indigo-300) ونصوص الباستيل (text-sky-300 وtext-emerald-300 وtext-amber-300) غير مقروءة على الخلفية الفاتحة، ويجعل أزرار bg-slate-800 داكنة بنص داكن (text-slate-200)؛ كما يفتقر زر كتم الصوت (toggleSound) إلى aria-label وتفتقر التجربة لزر إعادة ضبط للقيم الفيزيائية، وتظهر نصوص صغيرة بقياس text-[10px]."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/superconductivity",
+  "file": "src/pages/SuperconductivitySimulation.tsx",
+  "title_ar": "الموصلية الفائقة وتأثير مايسنر ثلاثي الأبعاد (3D Pro)",
+  "issues": [
+   "تعطل محرك التحديات (LabChallengeEngine) ووجود console.log وإكمال تلقائي للمهام عند الفتح: مصفوفة challenges تفتقر إلى checkSuccess وdurationSeconds وtargetDescription المطلوبة في LabChallengeEngine، فيظهر زر البدء ناقصاً («ابدأ التحدي الآن ( ثانية)») ويقع خطأ وقت التشغيل (activeChallenge.checkSuccess is not a function) فور البدء، كما يحتوي onChallengeComplete (غير المستدعى أصلاً) على console.log متروك. وفوق ذلك، تبدأ الصفحة افتراضياً بمادة YBCO (Tc = 93 K) وحرارة 77.0 K، فتكتمل المهمتان 1 و2 تلقائياً عبر useEffect فور تحميل الصفحة قبل أي تفاعل من الطالب.",
+   "خلل في عتبة الزئبق عند الهيليوم السائل (4.2 K) وأخطاء علمية وفي مخطط R vs T: يعتمد الشرط isSuperconducting = temperatureK < selectedMaterial.tcKelvin مقارنة صارمة (<)، فعند اختيار الزئبق (tcKelvin = 4.2) والضغط على زر «هيليوم سائل (4.2 K)» كما توجّه المهمة الثالثة والتحدي الثاني يبقى الشرط 4.2 < 4.2 خاطئاً فلا يطفو المغناطيس ولا تهبط المقاومة لصفر. كما تُسمّي بطاقة القياس المقاومة الكهربائية المقاسة بالأوم (Ω) خطأً «المقاومة النوعية (R)» وتصف الصفر أوم بـ«الصفر المطلق (0.0000)»، ولا يظهر خط <ReferenceLine x={selectedMaterial.tcKelvin}> في مخطط resistanceCurveData لأن XAxis فئوي (type=\"category\") ودرجات الحرارة تقفز بمقدار 4 (2, 6, 10...) فلا تطابق أياً من قيم Tc (93 و108 و18.3 و4.2).",
+   "لوحة القياس (CyberLabHUD) مقصوصة ومخفية وغياب بديل WebGL: يُعرض <Canvas> دون SimQualityGate أو بديل ثنائي الأبعاد. ويُدرج <CyberLabHUD> كعنصر تالٍ لـ <Canvas> داخل CardContent بارتفاع ثابت h-[460px] وبطاقة overflow-hidden دون تموضع absolute فيُقصّ بالكامل خارج البطاقة ولا يظهر للطالب (كما يتجاهل خصائص oscilloscopeWaveform وoscilloscopeFrequency وstatus).",
+   "تجاوز أفقي لشريط التبويبات (TabsList) على شاشات الهواتف (375px) ونصوص بالغة الصغر: شريط <TabsList> يحوي 5 تبويبات بعناوين طويلة (whitespace-nowrap) دون flex-wrap أو overflow-x-auto max-w-full فيتجاوز عرض شاشة الهاتف، كما تُستخدم أحجام خط دقيقة جداً (text-[9px] في ملصق المغناطيس داخل Meissner3DScene وtext-[10px] في بطاقات القياس واختيار المادة) وعبارات إنجليزية غير مترجمة (مثل 3D Levitation وSuperconductivity Missions وTemperature و3D Meissner Effect).",
+   "ضعف التباين في الوضع الفاتح (Light Mode) ونقص إمكانية الوصول وإعادة الضبط: الصفحة لا تحتوي على data-preserve-dark، فتصبح ألوان التدرج الفاتح في <h1> (from-cyan-300 via-sky-200 to-blue-400) ونصوص الباستيل (text-cyan-300 وtext-emerald-300 وtext-sky-300 وtext-amber-300) غير واضحة على الخلفية البيضاء، بينما تبقى أزرار bg-slate-800 داكنة مع نص text-slate-200 الذي ينقلب إلى داكن فتصعب قراءتها؛ ويفتقر زر كتم الصوت (toggleSound) إلى aria-label أو title، ولا يوجد زر لإعادة ضبط درجة الحرارة والمادة، كما يتراكم عدّاد quizScore في ترويسة الاختبار عبر الجولات دون إعادة ضبط أو مقام توضيحي."
+  ],
+  "priority": "high",
+  "quiz_questions": 13
+ },
+ {
+  "route": "/simulation/orbital-mechanics",
+  "file": "src/pages/OrbitalMechanicsSimulation.tsx",
+  "title_ar": "ميكانيكا المدارات الفضائية ومناورات هوهمان ثلاثية الأبعاد (3D Pro)",
+  "issues": [
+   "تعطل تبويب التحديات (LabChallengeEngine) تماماً عند التشغيل: تعريف مصفوفة orbitalChallenges يمرّر خصائص غير متوافقة (check وholdDuration وtargetMetric) بدلاً من الخصائص التي يتوقعها المكون (checkSuccess وdurationSeconds وtargetDescription)، فيظهر زر البدء بدون مدة زمنية وتُترك خانة «الهدف المطلوب» فارغة، ويحدث خطأ وقت التشغيل (activeChallenge.checkSuccess is not a function) فور بدء التحدي.",
+   "غياب بديل خفيف أو فحص WebGL لمشهد Canvas ثلاثي الأبعاد (OrbitalMechanics3DScene): يُحمَّل المشهد مباشرة دون تغليفه بمكون SimQualityGate أو توفير عرض ثنائي الأبعاد للأجهزة غير الداعمة لـ WebGL، كما يفتقر الشريط العلوي إلى زر لإعادة ضبط معاملات المدار (الموجود هو زر «إعادة الكاميرا» فقط) ويفتقر زر كتم الصوت (toggleSound) إلى aria-label أو نص وصفي.",
+   "مخالفة قانون كبلر الثاني في حركة القمر وخطأ في حلقة المدار الثابت: في useEffect الخاص بتحديث trueAnomalyDeg تزداد زاوية القمر بمعدل ثابت بدلاً من التسارع عند الحضيض والتباطؤ عند الأوج (مما يناقض ما يشرحه الاختبار والمساعد الذكي)، كما أن حلقة المدار الجغرافي الثابت في OrbitalMechanics3DScene تستخدم scaleDistance(35786) دون إضافة نصف قطر الأرض (6371) فلا تتطابق مع مدار GEO الفعلي.",
+   "عدم توافق خصائص CyberLabHUD وتداخل العناصر على شاشة 375px: تمرّر الصفحة ألواناً بصيغة Hex (مثل color: '#10b981') ومقاييس بلا معرف id وخصائص مهملة (status وwaveformData) لمكون CyberLabHUD فتظهر شارات إنجليزية غير معرّبة (LIVE TELEMETRY وSIGNAL)؛ وعلى الهواتف (375px) يفيض شريط TabsList أفقياً لعدم وجود التفاف أو تمرير، كما يتداخل CyberLabHUD (top-3 left-3) مع أزرار الكاميرا (top-3 right-3) فوق المشهد.",
+   "مشاكل قراءة حادة في الوضع الفاتح ونص LaTeX خام في العنوان: الصفحة تفتقر إلى data-preserve-dark وتعتمد خلفيات داكنة وتدرجات باستيل فاتحة (from-blue-300 via-sky-200 to-indigo-300 في h1 وألوان text-sky-300 وtext-amber-300 وtext-emerald-300) تصبح ضعيفة التباين في الوضع الفاتح، كما يظهر النص الخام \\(\\Delta v\\) دون تصيير في الوصف الفرعي للعنوان، وتوجد نصوص إنجليزية غير معرّبة (3D Space Arena وKeplerian Orbit 3D وPerigee Alt وApogee Alt) وخطوط صغيرة جداً (text-[9px] في بطاقات Html داخل OrbitalMechanics3DScene وtext-[10px] في بطاقات القياس)."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/laser-physics",
+  "file": "src/pages/LaserPhysicsSimulation.tsx",
+  "title_ar": "فيزياء الليزر والتجويف الرنيني 3D Pro",
+  "issues": [
+   "تعطل مؤقت التحديات وحساب النقاط في LabChallengeEngine: كائنات التحديات الثلاثة المُمرَّرة (ruby-threshold وhene-coherence وndyag-max-power) تفتقر إلى خاصية durationSeconds، مما يجعل زر البدء يظهر بدون رقم ثوانٍ، وعند التشغيل يتحول timeLeft إلى undefined ثم NaN (00:NaN)، وعند إتمام التحدي تُعرض النتيجة كـ «NaN نقطة».",
+   "غياب بديل خفيف أو فحص WebGL لمشهد Canvas ثلاثي الأبعاد (CavitySimulationMesh): لا يُغلَّف المشهد بمكون SimQualityGate ولا يوفر بديلاً ثنائي الأبعاد عند تعذّر WebGL، كما أن زر «إعادة الضبط» (handleResetLab) لا يعيد زاوية الكاميرا إذا حرّكها الطالب يدوياً بينما كانت حالة cameraPreset لا تزال 'overview' لأن CavityCameraController يتحقق من تغيّر القيمة فقط.",
+   "تناقض علمي وتداخل/قص نصي في مخطط مستويات الطاقة (EnergyLevelDiagram): في الليزر رباعي المستويات (He-Ne وNd:YAG) تُعرَض نسبة n1Fraction الخاصة بالمستوى الليزري السفلي على شريط «E₁ الأرضي»، فيظهر المستوى الأرضي ممتلئاً بنسبة 14% فقط حتى عند ضخ 0%؛ كما أن عنصر <svg viewBox=\"0 0 360 220\"> يرث dir=\"rtl\" دون dir=\"ltr\" أو textAnchor، فتتجه النصوص يساراً من x=\"220\" متداخلة مع الخطوط والأسهم بينما يُقص نص «ضخ» عند x=\"12\" خارج حدود الرسم.",
+   "انحياز واضح في ترتيب خيارات الاختبار (LASER_QUIZ_BANK): 10 أسئلة من أصل 12 لها الإجابة الصحيحة في الخيار الثاني (correctIndex: 1) والسؤالان المتبقيان في الخيار الأول (0) دون خلط عشوائي للخيارات في selectNextLaserQuizRound، مما يجعل النمط سهل التخمين للطلاب.",
+   "نصوص إنجليزية غير معرَّبة في لوحة القياس وخطوط صغيرة جداً: تمرّر الصفحة شارات إنجليزية صريحة في statusBadge (LASING ACTIVE • COHERENT وBELOW THRESHOLD • SPONTANEOUS) إلى CyberLabHUD إلى جانب SIGNAL وLab Challenge Mode وE_low وOptical Cavity وGain Medium، كما تستخدم التسميات ثلاثية الأبعاد (<Html>) وشارة ΔN خطاً صغيراً (text-[10px])."
+  ],
+  "priority": "high",
+  "quiz_questions": 12
+ },
+ {
+  "route": "/simulation/quantum-wave-interference",
+  "file": "src/pages/QuantumWaveInterferenceSimulation.tsx",
+  "title_ar": "تداخل الموجات الكمية وازدواجية المادة",
+  "issues": [
+   "نقص كبير في بنك الأسئلة وعدم وجود زر إعادة محاولة للاختبار: يحتوي QUIZ_QUESTIONS على 3 أسئلة فقط (أقل بكثير من 12 سؤالاً)، وبعد تسليم الاختبار عبر handleSubmitQuiz يختفي زر التصحيح ولا يوجد أي زر لإعادة الاختبار أو تصفير quizSubmitted وquizAnswers، فلا يمكن للطالب إعادة المحاولة دون تحديث الصفحة بالكامل.",
+   "واجهة المحاكاة المضمنة داخل iframe باللغة الإنجليزية بالكامل: يحمّل عنصر <iframe> ملف /simulations/quantum-wave-interference.html بنسخته الإنجليزية (locale = 'en')، فتظهر جميع أدوات التحكم والقياسات والشاشات التفاعلية بالإنجليزية للطلاب العرب، كما أن تبويب «مهام التحدي» (LAB_MISSIONS) يعرض بطاقات نصية ثابتة غير مرتبطة بالمحاكاة أو قابلة للتحقق التفاعلي.",
+   "غياب data-preserve-dark وتعارض الألوان في الوضع الفاتح: تعتمد الحاوية الرئيسية على لون داكن ثابت غير مدعوم بتحويلات الوضع الفاتح (bg-[#030712]) مع نصوص وخلفيات باستيل/داكنة (text-cyan-300 وtext-blue-300 وbg-cyan-950/20 وbg-emerald-950/50 وbg-blue-950/30 داخل الدرج الجانبي والاختبار)، مما يؤدي إلى ضعف التباين وتشوه القراءة في الوضع الفاتح.",
+   "ازدحام الشريط العلوي على شاشة 375px وصغر الخطوط: الشريط العلوي (<header className=\"h-14 ...\">) يجمع زر الرجوع والعنوان الطويل («تداخل الموجات الكمية وازدواجية المادة» الموضوع داخل span بدل h1) وزر الدليل وزرَي الإعادة وملء الشاشة في صف واحد ثابت الارتفاع دون التفاف، فيتزاحم أو يُقص على شاشات 375px، كما تعتمد بطاقات الدرج والاختبار خطوطاً صغيرة جداً (text-[10px] وtext-[10.5px] وtext-[11px]).",
+   "أزرار أيقونات بدون aria-label ومنع تحديد النصوص: تفتقر أزرار الأيقونات فقط — زر إعادة التشغيل (handleResetIframe)، زر ملء الشاشة (handleToggleFullscreen)، وزر إغلاق الدرج الجانبي (setIsGuideOpen(false) الذي يفتقر أيضاً إلى title) — إلى خاصية aria-label، كما يمنع الصنف select-none على الحاوية الجذرية الطلاب من تحديد ونسخ المعادلات والشروحات داخل الدليل العلمي."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/energy-skate-park",
+  "file": "src/pages/EnergySkateParkSimulation.tsx",
+  "title_ar": "حديقة التزلج وحفظ الطاقة",
+  "issues": [
+   "عدم وجود سمة data-preserve-dark مع ألوان داكنة ثابتة وفئات Tailwind v3 غير صالحة: حاوية الدرج الجانبي (motion.div) تستخدم bg-slate-900/98 (وغطاء الخلفية backdrop-blur-xs) وهي فئات غير معرّفة في Tailwind v3 فتظهر خلفية الدرج شفافة، وفي الوضع الفاتح (.light في src/index.css) تتحول bg-black/60 وbg-slate-950/95 وbg-slate-950/80 إلى أبيض خالص #ffffff بينما تبقى بطاقات bg-slate-800/40 داكنة مع انقلاب text-white وtext-slate-300 إلى نص داكن (#0f172a/#334155)، كما يصبح زر «دليل ومهمات التجربة» (bg-emerald-950/20 text-emerald-300) وصناديق المعادلات (text-emerald-300 وtext-cyan-300) باهتة وصعبة القراءة على الخلفية البيضاء.",
+   "اختبار الفهم المدمج (QUIZ_QUESTIONS وhandleSubmitQuiz داخل تبويب activeGuideTab === 'quiz') يحتوي على 3 أسئلة فقط (أقل بكثير من 12 سؤالاً) ولا يستخدم QuizSection لتدوير الأسئلة، والأسوأ أنه بعد التسليم (quizSubmitted === true) تقفل handleAnswerQuiz الإجابات نهائياً دون وجود زر لإعادة المحاولة رغم أن رسالة النتيجة تطلب من الطالب «إعادة التجربة لتحقيق الدرجة الكاملة».",
+   "تزاحم شريط الرأس (header بارتفاع ثابت h-14) على شاشة بعرض 375px لاحتوائه على 6 عناصر وعنوان «حديقة التزلج وحفظ الطاقة» دون min-w-0 أو truncate (مع فئات h-8.5 w-8.5 غير الصالحة في Tailwind v3)، كما يعتمد عنصر main على h-[calc(100vh-56px)] مع overflow-hidden بدلاً من 100dvh مما يقتطع شريط التحكم السفلي للمحاكاة على متصفحات الجوال، بالإضافة لوجود نصوص دقيقة بحجم text-[10px] وtext-[10.5px] وtext-[11px].",
+   "خلل مزامنة ملء الشاشة ونقص الوصولية وإغلاق الدرج: دالة handleToggleFullscreen تغيّر حالة isFullscreen دون الاستماع لحدث fullscreenchange (فإذا خرج الطالب بزر Esc يبقى الزر عالقاً على أيقونة Minimize2)، والنقر على خلفية الدرج (fixed inset-0 z-50) لا يغلقه، كما أن زر إغلاق الدرج الأيقوني (X) يفتقر تماماً إلى aria-label وtitle، وزرا إعادة التشغيل (RotateCcw) وملء الشاشة يفتقران إلى aria-label.",
+   "إطار المحاكاة (iframe) يحمّل ملف public/simulations/energy-skate-park.html الكبير (~4.9 ميجابايت) فوق خلفية bg-black دون مؤشر تحميل أو رسالة بديلة عند بطء الاتصال أو فشل التحميل، كما تُعرض المعادلات في تبويب theory بترميز برمجي غير منسّق (E_total = E_k + E_p = ثابت مع خلط العربية داخل dir=\"ltr\"، وE_p وE_k) مع وجود عبارة إنجليزية (Thermal Energy) داخل الشرح العربي."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/circuit-construction-kit-dc",
+  "file": "src/pages/CircuitConstructionKitDcSimulation.tsx",
+  "title_ar": "بناء الدوائر الكهربائية (DC)",
+  "issues": [
+   "عدم وجود سمة data-preserve-dark مع ألوان داكنة ثابتة وفئات Tailwind v3 غير صالحة: حاوية الدرج الجانبي (motion.div) تستخدم bg-slate-900/98 (وخلفية الغطاء backdrop-blur-xs) وهي غير معرّفة في Tailwind v3 فتترك الدرج بلا خلفية صلبة، وفي الوضع الفاتح (.light في src/index.css) تتحول bg-black/60 وbg-slate-950/95 وbg-slate-950/80 إلى أبيض خالص #ffffff بينما تبقى بطاقات bg-slate-800/40 داكنة مع انقلاب text-white وtext-slate-300 إلى لون داكن (#0f172a/#334155)، ويصبح زر «دليل ومهمات التجربة» (bg-amber-950/20 text-amber-300) وصناديق القوانين (text-amber-300 وtext-cyan-300) باهتة جداً وغير مقروءة.",
+   "اختبار الفهم المدمج (QUIZ_QUESTIONS وhandleSubmitQuiz داخل تبويب activeGuideTab === 'quiz') يقتصر على 3 أسئلة ثابتة فقط (أقل من 12 سؤالاً) دون استخدام QuizSection لتنويع الأسئلة، وبعد التسليم (quizSubmitted === true) تمنع handleAnswerQuiz التفاعل دون توفير أي زر لإعادة الاختبار رغم أن رسالة النتيجة تدعو الطالب لإعادة التجربة لتحقيق الدرجة الكاملة.",
+   "تكدس عناصر شريط الرأس (header بارتفاع ثابت h-14) على عرض 375px لاحتوائه على 6 عناصر وعنوان «بناء الدوائر الكهربائية (DC)» دون min-w-0 أو truncate (مع استخدام h-8.5 w-8.5 غير المدعومة في Tailwind v3)، كما يستخدم عنصر main ارتفاع h-[calc(100vh-56px)] مع overflow-hidden بدلاً من 100dvh مما يقص شريط الشاشات السفلي للمحاكاة على متصفحات الهواتف، إلى جانب نصوص دقيقة بحجم text-[10px] وtext-[10.5px] وtext-[11px].",
+   "عدم مزامنة حالة ملء الشاشة ونقص وصولية الأزرار وإغلاق الدرج: دالة handleToggleFullscreen لا تستمع لحدث fullscreenchange فينفصل رمز Minimize2/Maximize2 عن الحالة الفعلية عند الخروج بزر Esc، كما أن النقر على خلفية الدرج (fixed inset-0 z-50) لا يغلق الدرج، وزر الإغلاق الأيقوني (X) خالٍ من aria-label وtitle، وزرا إعادة التشغيل (RotateCcw) وملء الشاشة يفتقران إلى aria-label.",
+   "إطار المحاكاة (iframe) يحمّل ملف public/simulations/circuit-construction-kit-dc.html (~3.5 ميجابايت) فوق خلفية bg-black دون مؤشر تحميل أو رسالة بديلة عند فشل التحميل، كما تظهر معادلات التوالي والتوازي في تبويب theory بترميز برمجي (R_eq = R_1 + R_2 + ... و1/R_eq = 1/R_1 + 1/R_2 + ...) وتستخدم المهمة الأولى في LAB_MISSIONS رمز الوحدة الإنجليزي 0.90 A بدلاً من توحيده مع «أمبير»."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/membrane-transport",
+  "file": "src/pages/MembraneTransportSimulation.tsx",
+  "title_ar": "النقل عبر الغشاء الخلوي",
+  "issues": [
+   "عدم وجود سمة data-preserve-dark مع ألوان داكنة ثابتة وفئات Tailwind v3 غير صالحة: حاوية الدرج الجانبي (motion.div) تستخدم bg-slate-900/98 (وغطاء الخلفية backdrop-blur-xs) وهي غير صالحة في Tailwind v3 فتظهر خلفية الدرج شفافة، وفي الوضع الفاتح (.light في src/index.css) تتحول bg-black/60 وbg-slate-950/95 وbg-slate-950/80 إلى أبيض خالص #ffffff بينما تبقى بطاقات bg-slate-800/40 داكنة مع تحول text-white وtext-slate-300 إلى ألوان داكنة (#0f172a/#334155)، ويصبح زر «دليل ومهمات التجربة» (bg-sky-950/20 text-sky-300) وعنوان النتيجة (text-sky-300) منخفضي التباين وصعبي القراءة.",
+   "اختبار الفهم المدمج (QUIZ_QUESTIONS وhandleSubmitQuiz داخل تبويب activeGuideTab === 'quiz') يحتوي على 3 أسئلة فقط (أقل من 12 سؤالاً) ولا يستخدم QuizSection لتدوير الأسئلة، وبعد تسليم الإجابات (quizSubmitted === true) تقفل handleAnswerQuiz الاختبار نهائياً دون وجود زر لإعادة المحاولة رغم أن نص النتيجة يشجع الطالب على إعادة التجربة لتحقيق الدرجة الكاملة.",
+   "تزاحم شريط الرأس (header بارتفاع ثابت h-14) على شاشة 375px لوجود 6 عناصر وعنوان «النقل عبر الغشاء الخلوي» دون min-w-0 أو truncate (مع استخدام فئات h-8.5 w-8.5 غير الصالحة في Tailwind v3)، كما يعتمد main على h-[calc(100vh-56px)] مع overflow-hidden بدلاً من 100dvh مما يقص شريط الشاشات السفلي للمحاكاة على الجوال، إضافةً لنصوص صغيرة بحجم text-[10px] وtext-[10.5px] وtext-[11px].",
+   "عدم مزامنة زر ملء الشاشة ونقص وصولية الأزرار وإغلاق الدرج: دالة handleToggleFullscreen لا تستمع لحدث fullscreenchange فيبقى isFullscreen عالقاً على true عند الخروج بزر Esc، والنقر على خلفية الدرج (fixed inset-0 z-50) لا يغلقه، كما أن زر إغلاق الدرج الأيقوني (X) لا يحتوي على aria-label أو title، وزري إعادة التشغيل (RotateCcw) وملء الشاشة يفتقران إلى aria-label.",
+   "إطار المحاكاة (iframe) يحمّل ملف public/simulations/membrane-transport.html?initialScreen=1 (~3.3 ميجابايت) فوق bg-black دون مؤشر تحميل أو حالة خطأ بديلة، كما يفتح المعامل initialScreen=1 مباشرة على شاشة «الانتشار البسيط» فقط دون أن توضح المهمتان الثانية والثالثة في LAB_MISSIONS (قنوات التسريب ومضخة Na⁺/K⁺) للطالب ضرورة التبديل إلى شاشتي «الانتشار الميسر» و«النقل النشط» من الشريط السفلي داخل المحاكاة."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/models-of-the-hydrogen-atom",
+  "file": "src/pages/ModelsOfHydrogenAtomSimulation.tsx",
+  "title_ar": "نماذج ذرة الهيدروجين",
+  "issues": [
+   "الاختبار قصير جداً ومغلق نهائياً بعد المحاولة الأولى (`QUIZ_QUESTIONS` و`handleSubmitQuiz`): يضم بنك الأسئلة 3 أسئلة فقط (أقل بكثير من 12 سؤالاً، وكلها تضع الإجابة الصحيحة في الخيار الثاني `correctIndex: 1`)، وبعد التسليم وتحول `quizSubmitted` إلى `true` يمتنع `handleAnswerQuiz` عن استقبال أي نقر ولا يوجد أي زر لإعادة الاختبار أو تدوير الأسئلة (لا يستخدم `QuizSection`)، رغم أن رسالة النتيجة تطلب من الطالب «إعادة التجربة لتحقيق الدرجة الكاملة».",
+   "انهيار التباين وخلفية الدرج الجانبي في الوضع الفاتح وتكسر أصناف Tailwind v3 (`bg-slate-900/98` و`bg-black/60` و`bg-[#030712]` و`bg-slate-800/40`): لا تستخدم الصفحة `data-preserve-dark`، كما أن المشروع يعمل بـ Tailwind v3.4.11 الذي يسقط الصنفين غير المعرّفين `bg-slate-900/98` و`backdrop-blur-xs` فتصبح خلفية الدرج الجانبي (`motion.div`) شفافة؛ وفي الوضع الفاتح تحوّل `src/index.css` الغطاء `bg-black/60` إلى أبيض مصمت `#ffffff` بينما تبقى بطاقات `bg-slate-800/40` داكنة مع نصوص `text-white` و`text-slate-300` المحوّلة إلى داكن، وتظهر المعادلات (`bg-slate-950/80`) وزر الدليل بنصوص باهتة (`text-fuchsia-300` و`text-cyan-300`) غير مقروءة فوق الأبيض.",
+   "أحجام أزرار شريط الأدوات غير صالحة ونقص تسميات الوصول (`h-8.5 w-8.5` وزر إغلاق الدرج `<X />`): يعتمد شريط الرأس `<header>` على صنفي `h-8.5` و`w-8.5` غير الموجودين في Tailwind v3 مع `p-0` لأزرار إعادة التشغيل (`RotateCcw`) وملء الشاشة (`Maximize2`/`Minimize2`)، مما يقلّص مساحة النقر إلى عرض الأيقونة فقط (14px)؛ كما يفتقر زر إغلاق الدرج الجانبي (`<X />`) إلى `aria-label` و`title`، ولا يُغلق الدرج عند النقر على الخلفية المعتمة أو الضغط على `Esc`.",
+   "تزاحم شريط الرأس على شاشات الجوال 375px وصغر بعض النصوص (`<header>`): يُعرض عنوان التجربة «نماذج ذرة الهيدروجين» داخل `<span>` بلا `truncate` أو `min-w-0` داخل شريط ثابت الارتفاع `h-14` إلى جانب 4 أزرار وأيقونة مما يسبب التفاف النص وتضييق الشريط على عرض 375px، كما تُستخدم أحجام خط صغيرة مثل `text-[10px]` و`text-[10.5px]` و`text-[11px]` في الشارة والوصف الفرعي وتفسير الأسئلة.",
+   "عدم مزامنة حالة ملء الشاشة عند الخروج بزر `Esc` (`handleToggleFullscreen` و`isFullscreen`): تُبدّل قيمة `isFullscreen` يدوياً دون مستمع لحدث `fullscreenchange`، فإذا خرج الطالب بمفتاح `Esc` أو فشل `requestFullscreen()` تبقى الأيقونة عالقة على `Minimize2` ويضطر الطالب للنقر مرتين لإعادة التفعيل."
+  ],
+  "priority": "high",
+  "quiz_questions": 3
+ },
+ {
+  "route": "/simulation/build-a-nucleus",
+  "file": "src/pages/InteractiveSimulationWorkbench.tsx",
+  "title_ar": "بناء النواة الذرية والاستقرار النووي",
+  "issues": [
+   "واجهة المحاكاة الداخلية بالإنجليزية بالكامل وتتناقض مع المهمات العربية (`iframe` و`public/simulations/build-a-nucleus.html` و`SIMULATION_DATABASE['build-a-nucleus'].missions`): يُحمِّل الإطار ملف `build-a-nucleus.html` المضبوط على `window.phet.chipper.locale = 'en'` دون أي نصوص عربية في `window.phet.chipper.strings`، فتظهر كامل واجهة المحاكاة بالإنجليزية (`Decay` و`Chart Intro` و`Available Decays` و`Stable` و`Unstable` و`Proton` و`Neutron` و`α decay`)، ما يناقض تعليمات المهمات العربية التي تطلب التحقق من ظهور كلمة «مستقرة» و«عمر نصف لانهائي» و«اضمحلال ألفا».",
+   "اختبار التجربة يحتوي على سؤالين فقط ومغلق بعد التسليم دون إعادة محاولة (`SIMULATION_DATABASE['build-a-nucleus'].quiz` و`handleSubmitQuiz`): رغم وجود 16 سؤالاً في الملف ككل فهي موزعة على 15 تجربة مختلفة، ولا يحصل مسار `/simulation/build-a-nucleus` إلا على سؤالين فقط (أقل بكثير من 12 سؤالاً)؛ وبعد التسليم (`quizSubmitted = true`) لا يوجد أي زر لإعادة الاختبار أو تدوير الأسئلة (لا يستخدم `QuizSection`) رغم رسالة التشجيع على الإعادة، كما لا تُعاد تهيئة حالات الاختبار (`quizAnswers` و`quizSubmitted` و`quizScore`) عبر `useEffect` عند تبديل `currentSimId`.",
+   "انهيار التباين وخلفية الدرج الجانبي في الوضع الفاتح وتكسر أصناف Tailwind v3 (`bg-slate-900/98` و`bg-black/60` و`bg-[#030712]` و`bg-slate-800/40`): لا تحمل الصفحة `data-preserve-dark`، ويسقط Tailwind v3.4.11 الصنفين غير المعرّفين `bg-slate-900/98` و`backdrop-blur-xs` فتصبح خلفية الدرج الجانبي (`motion.div`) شفافة؛ وفي الوضع الفاتح تحوّل `src/index.css` الغطاء `bg-black/60` إلى أبيض مصمت `#ffffff`، بينما تبقى بطاقات `bg-slate-800/40` داكنة مع نصوص `text-white`/`text-slate-300` المحوّلة إلى داكن، وتظهر المعادلات (`bg-slate-950/80`) وزر الدليل وصندوق النتيجة بنص `text-cyan-300` الباهت فوق الأبيض فيصعب قراءتها.",
+   "تزاحم وانكسار شريط الرأس على شاشة 375px مع أزرار مصغّرة ونصوص صغيرة (`<header>` و`h-8.5 w-8.5`): عنوان التجربة الطويل «بناء النواة الذرية والاستقرار النووي» موضوع داخل `<span>` بلا `truncate` أو `min-w-0` داخل `<header>` بارتفاع ثابت `h-14` مع 4 أزرار وأيقونة، ما يسبب التفاف النص وتزاحم الشريط على شاشة 375px؛ كما يسقط Tailwind v3 الصنفين `h-8.5` و`w-8.5` فيتقلص زرا إعادة التشغيل (`RotateCcw`) وملء الشاشة (`Maximize2`/`Minimize2`) مع `p-0` إلى 14px فقط، وتُستخدم خطوط صغيرة مثل `text-[10px]` و`text-[10.5px]` و`text-[11px]`.",
+   "نقص إتاحة الوصول وإغلاق الدرج الجانبي (`isGuideOpen` وزر `<X />`): يفتقر زر إغلاق الدرج الجانبي إلى `aria-label` و`title`، وتفتقر أزرار الأيقونات في الشريط العلوي (`RotateCcw` و`Maximize2`/`Minimize2`) إلى `aria-label`، كما لا يُغلق الدرج عند النقر على الخلفية الخارجية (`fixed inset-0`) أو الضغط على `Esc`.",
+   "عدم مزامنة حالة ملء الشاشة عند الخروج بزر `Esc` (`handleToggleFullscreen` و`isFullscreen`): يغيّر `handleToggleFullscreen` قيمة `isFullscreen` مباشرة دون مستمع `fullscreenchange`، مما يُبقي الأيقونة عالقة على `Minimize2` عند الخروج من ملء الشاشة بمفتاح `Esc` أو عند رفض `requestFullscreen()`."
+  ],
+  "priority": "high",
+  "quiz_questions": 16
+ }
+]
