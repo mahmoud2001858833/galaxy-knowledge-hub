@@ -9,6 +9,7 @@
 //       time limit) and returns { next_page, done }; the panel calls again until done. dry_run returns the experiments
 //       and writes nothing. pages = explicit page list (sampling).
 //   curriculum-suggest-links { limit?=10 }   AI link suggestions for experiments not yet checked
+//   curriculum-units-books / curriculum-units { book_id, dry_run? }   units index of every book (curriculum-units.ts)
 //
 // AI goes through _shared/ai-gateway.ts (provider fallback + ai_usage_log). The model reads whole pages;
 // see curriculum-extract.ts for why a keyword search alone cannot read these PDFs.
@@ -19,6 +20,7 @@ import {
   assemblePages, buildUserPrompt, headingsBefore, isCandidatePage, MATCH_PROMPT, parseGrade, parseMatchJson,
   parseModelJson, parseSemester, SCIENCE_SUBJECTS, SYSTEM_PROMPT, tableOfContents, type Extracted, type Page,
 } from "./curriculum-extract.ts";
+import { extractUnits, unitsBooks } from "./curriculum-units.ts";
 
 const FN = "reference-books/curriculum";
 
@@ -213,6 +215,8 @@ export async function handleCurriculum(req: Request, body: { action?: string } &
       case "curriculum-books": return json({ books: await scienceBooks() });
       case "curriculum-extract": return json(await extract(uid, body));
       case "curriculum-suggest-links": return json(await suggestLinks(uid, body));
+      case "curriculum-units-books": return json({ books: await unitsBooks({ service, providers: providers(), uid }) });
+      case "curriculum-units": return json(await extractUnits({ service, providers: providers(), uid }, body));
     }
     return json({ error: "unknown action" }, 400);
   } catch (e) {

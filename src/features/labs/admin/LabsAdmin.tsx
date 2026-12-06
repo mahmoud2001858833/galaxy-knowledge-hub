@@ -10,6 +10,7 @@ import {
   saveLabExperiment, SUBJECT_LABEL, SUBJECT_ORDER, updateCurriculumExperiment,
   type CurriculumExperiment, type ExperimentLink, type ExtractBook, type ExtractResult, type LabExperiment, type LabKind, type LabSubject,
 } from '../api';
+import { UnitsTab } from './UnitsTab';
 
 /**
  * Admin → «المختبرات وتجارب المنهاج»: extract the experiments from the science books, review them,
@@ -477,12 +478,14 @@ const LabsAdmin: React.FC = () => {
           <TabsTrigger value="links">الربط بالمحاكاة {toConfirm ? `(${toConfirm})` : ''}</TabsTrigger>
           <TabsTrigger value="gaps">تقرير الفجوات {gaps ? `(${gaps})` : ''}</TabsTrigger>
           <TabsTrigger value="registry">سجل التجارب ({labs.length})</TabsTrigger>
+          <TabsTrigger value="units">فهرس الوحدات</TabsTrigger>
         </TabsList>
         <TabsContent value="extract"><ExtractTab onChanged={() => void reload()} /></TabsContent>
         <TabsContent value="review"><ReviewTab cxs={cxs} reload={() => void reload()} /></TabsContent>
         <TabsContent value="links"><LinksTab cxs={cxs} labs={labs} links={links} reload={() => void reload()} /></TabsContent>
         <TabsContent value="gaps"><GapsTab cxs={cxs} links={links} /></TabsContent>
         <TabsContent value="registry"><RegistryTab labs={labs} reload={() => void reload()} /></TabsContent>
+        <TabsContent value="units"><UnitsTab /></TabsContent>
       </Tabs>
     </div>
   );

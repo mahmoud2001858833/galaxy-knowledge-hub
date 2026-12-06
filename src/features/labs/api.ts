@@ -176,3 +176,43 @@ export const extractApi = {
     invoke<ExtractResult>({ action: 'curriculum-extract', book_id: bookId, dry_run: opts.dryRun, from_page: opts.fromPage, pages: opts.pages }),
   suggestLinks: () => invoke<{ checked: number; suggested: number; remaining: number }>({ action: 'curriculum-suggest-links' }),
 };
+
+// ── units index (curriculum_units, migration 20261209110000) ─────────────────
+export type UnitSubject =
+  | 'physics' | 'chemistry' | 'biology' | 'earth' | 'math' | 'arabic' | 'english' | 'islamic'
+  | 'history' | 'geography' | 'computer' | 'finance';
+
+export const UNIT_SUBJECT_LABEL: Record<UnitSubject, string> = {
+  physics: 'الفيزياء', chemistry: 'الكيمياء', biology: 'الأحياء', earth: 'علوم الأرض', math: 'الرياضيات',
+  arabic: 'اللغة العربية', english: 'اللغة الإنجليزية', islamic: 'التربية الإسلامية', history: 'التاريخ',
+  geography: 'الجغرافيا', computer: 'الحاسوب', finance: 'الثقافة المالية',
+};
+
+export interface UnitLesson { no: number | null; title: string; page: number | null }
+export interface CurriculumUnit {
+  book_id: string | null;
+  subject: UnitSubject;
+  grade: number;
+  semester: number | null;
+  unit_no: number | null;
+  unit_title: string;
+  lessons: UnitLesson[];
+  page_start: number | null;
+  page_end: number | null;
+}
+export interface UnitsBook {
+  id: string; title: string; subject: UnitSubject | null; subject_ar: string | null;
+  grade: number | null; semester: number | null; units: number;
+}
+export interface UnitsResult {
+  book: { id: string; title: string; subject: UnitSubject; grade: number; semester: number | null };
+  last_page: number | null;
+  dry_run: boolean;
+  units: CurriculumUnit[];
+}
+
+export const unitsApi = {
+  books: () => invoke<{ books: UnitsBook[] }>({ action: 'curriculum-units-books' }).then((r) => r.books),
+  extract: (bookId: string, opts: { dryRun?: boolean } = {}) =>
+    invoke<UnitsResult>({ action: 'curriculum-units', book_id: bookId, dry_run: opts.dryRun }),
+};

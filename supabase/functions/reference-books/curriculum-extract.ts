@@ -154,12 +154,12 @@ export function buildUserPrompt(opts: {
   return parts.filter(Boolean).join("\n");
 }
 
-const clean = (v: unknown, max: number): string | null => {
+export const clean = (v: unknown, max: number): string | null => {
   if (typeof v !== "string") return null;
   const s = v.replace(/\s+/g, " ").trim();
   return s ? s.slice(0, max) : null;
 };
-const int = (v: unknown, lo: number, hi: number): number | null => {
+export const int = (v: unknown, lo: number, hi: number): number | null => {
   const n = typeof v === "string" ? Number(v.replace(/[^\d]/g, "")) : typeof v === "number" ? v : NaN;
   return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
 };
