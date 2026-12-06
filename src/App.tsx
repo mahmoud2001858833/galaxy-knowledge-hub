@@ -18,6 +18,7 @@ import { useIdleReady } from '@/lib/perf/whenIdle';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
 import SafeBoundary from '@/components/common/SafeBoundary';
+import { reloadIfNewBuild } from '@/lib/staleBuild';
 import Index from './pages/Index';
 
 // Removed: UploadTextbooks, UploadJordanianContent, ManageJordanianContent
@@ -354,6 +355,8 @@ const RootLayout = () => {
   const path = (location.pathname || '').toLowerCase();
   const { setForcedTheme } = useTheme();
   const lab = isLabRoute(path);
+  // a new release came out while this page was open: switch pages with a full load to pick it up
+  useEffect(() => { reloadIfNewBuild(); }, [location.pathname]);
   useEffect(() => {
     setForcedTheme(lab ? 'dark' : null);
   }, [lab, setForcedTheme]);

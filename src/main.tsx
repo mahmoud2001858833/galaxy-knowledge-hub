@@ -11,9 +11,10 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { PerfTierProvider } from "@/contexts/PerfTierContext";
 import { useIdleReady } from "@/lib/perf/whenIdle";
 import SafeBoundary from "@/components/common/SafeBoundary";
-import { installStaleBuildRecovery } from "@/lib/staleBuild";
+import { installStaleBuildRecovery, watchForNewBuild } from "@/lib/staleBuild";
 
 installStaleBuildRecovery();
+watchForNewBuild();
 
 const queryClient = new QueryClient();
 
