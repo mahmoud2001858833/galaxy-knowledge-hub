@@ -25,9 +25,22 @@ type SubRow = {
   id: string; position: number; title: string; detail: string | null; assignee_email: string | null; day_from: number; status: string;
   delivered_at: string | null; due_at: string | null; completed_at: string | null;
 };
-const PLAN_START = new Date('2026-11-22T00:00:00+03:00');
-const PLAN_DAYS = 13; // 22/11 → 4/12
+/** Each plan is a window of days shown as its own table; the newest one that has started opens first. */
+type Plan = { key: string; label: string; start: Date; days: number; sendAt: string; hints: Partial<Record<string, string>> };
+const PLANS: Plan[] = [
+  {
+    key: 'intensive-2026-12', label: 'الأسبوع المكثّف · ٦–٩/١٢', start: new Date('2026-12-06T00:00:00+03:00'), days: 4, sendAt: '٢:٠٠ ظهراً',
+    hints: {
+      file_manager: 'كتب المنهاج الناقصة وكتب التمارين ومراجعة فهرس الوحدات (من المشرف عمر)',
+      auditor: 'تدقيق مكثّف للصفحات والتجارب والتعديلات الأخيرة',
+      ai_manager: 'إصلاح التجارب كلها وملاحظات المدققين',
+    },
+  },
+  { key: 'plan-2026-11', label: 'الخطة الأولى · ٢٢/١١–٥/١٢', start: new Date('2026-11-22T00:00:00+03:00'), days: 14, sendAt: '٨:٠٠ مساءً', hints: {} },
+];
 const DAY_MS = 86_400_000;
+const defaultPlan = () => PLANS.find((p) => p.start.getTime() <= Date.now()) ?? PLANS[PLANS.length - 1];
+const planTo = (p: Plan) => new Date(p.start.getTime() + (p.days + 1) * DAY_MS);
 const SUP_TAG = '__SUPERVISOR_TASK__';
 const ALIAS: Record<string, string> = {
   aliramadan140832: 'علي', omarrabbaa515: 'عمر', yaman: 'يمان', abodlit2012: 'عبود', moh2012th: 'محمد',
@@ -39,6 +52,7 @@ const GROUPS: { key: string; title: string; hint: string }[] = [
   { key: 'supervisor', title: 'المشرف', hint: 'توزيع مهام المدققين' },
   { key: 'auditor', title: 'المدققون', hint: 'فحص منصة خطى التطوع' },
   { key: 'programmers', title: 'المبرمجون', hint: 'بناء خطى التطوع مع الذكاء الاصطناعي' },
+  { key: 'ai_manager', title: 'مبرمجو الذكاء الاصطناعي', hint: 'مهام الذكاء الاصطناعي' },
 ];
 
 type Member = { user_id: string | null; email: string; display_name: string | null; role: string };
@@ -49,8 +63,9 @@ type Item = {
 type Mark = { id: string; day: string; role: string | null; member_email: string | null; label: string; kind: string };
 type Lane = { key: string; name: string; group: string };
 
-const dayIndex = (iso: string) => Math.floor((new Date(iso).getTime() - PLAN_START.getTime()) / DAY_MS);
-const dayDate = (i: number) => new Date(PLAN_START.getTime() + i * DAY_MS);
+const dayIndex = (p: Plan, iso: string) => Math.floor((new Date(iso).getTime() - p.start.getTime()) / DAY_MS);
+const dayDate = (p: Plan, i: number) => new Date(p.start.getTime() + i * DAY_MS);
+const hintOf = (p: Plan, g: { key: string; hint: string }) => p.hints[g.key] ?? g.hint;
 const weekday = (d: Date) => d.toLocaleDateString('ar-JO', { timeZone: 'Asia/Amman', weekday: 'long' });
 const dm = (d: Date) => d.toLocaleDateString('ar-JO', { timeZone: 'Asia/Amman', day: 'numeric', month: 'numeric' });
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ar-JO', { timeZone: 'Asia/Amman', weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -68,15 +83,15 @@ const STATE: Record<Item['state'], { label: string; cls: string }> = {
   scheduled: { label: 'مجدولة', cls: 'border-dashed border-border bg-card text-foreground' },
 };
 
-function useGrandPlan() {
+function useGrandPlan(plan: Plan) {
   const [items, setItems] = useState<Item[]>([]);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const from = PLAN_START.toISOString();
-    const to = new Date(PLAN_START.getTime() + (PLAN_DAYS + 1) * DAY_MS).toISOString();
+    const from = plan.start.toISOString();
+    const to = planTo(plan).toISOString();
     const [t, m, k, c] = await Promise.all([
       db.from('team_tasks').select('id,title,details,assignee_role,assignee_user_id,status,publish_at,due_at,points,extra_requirements,completed_at')
         .gte('publish_at', from).lt('publish_at', to).order('publish_at'),
@@ -101,7 +116,7 @@ function useGrandPlan() {
         : r.due_at && Date.parse(r.due_at) < now ? 'late' : 'live';
       const group = sup ? 'supervisor' : r.assignee_role;
       out.push({
-        id: r.id, kind: 'task', group, day: dayIndex(pub), title: clean(r.title), details, points: r.points, state,
+        id: r.id, kind: 'task', group, day: dayIndex(plan, pub), title: clean(r.title), details, points: r.points, state,
         lane: member?.email ?? `role:${r.assignee_role}`, laneName: member ? nameFor(member) : `أي ${GROUPS.find((g) => g.key === group)?.title ?? ''}`,
         publish: pub, due: r.due_at, done: r.completed_at,
       });
@@ -112,8 +127,8 @@ function useGrandPlan() {
         .select('id,position,title,detail,assignee_email,day_from,status,delivered_at,due_at,completed_at').eq('task_id', active.id);
       const start = new Date(active.send_at).getTime();
       for (const s of (subs ?? []) as SubRow[]) {
-        const d = dayIndex(new Date(start + (s.day_from - 1) * DAY_MS).toISOString());
-        if (d < 0 || d >= PLAN_DAYS || !s.assignee_email) continue;
+        const d = dayIndex(plan, new Date(start + (s.day_from - 1) * DAY_MS).toISOString());
+        if (d < 0 || d >= plan.days || !s.assignee_email) continue;
         const member = mem.find((x) => x.email.toLowerCase() === String(s.assignee_email).toLowerCase());
         const state: Item['state'] = s.status === 'done' ? 'done' : !s.delivered_at ? 'scheduled'
           : s.due_at && Date.parse(s.due_at) < now ? 'late' : 'live';
@@ -127,7 +142,7 @@ function useGrandPlan() {
     setMarks((k.data ?? []) as Mark[]);
     setMembers(mem);
     setLoading(false);
-  }, []);
+  }, [plan]);
 
   useEffect(() => {
     void load();
@@ -138,12 +153,13 @@ function useGrandPlan() {
 }
 
 export default function GrandPlan() {
-  const { items, marks, members, loading, reload } = useGrandPlan();
+  const [plan, setPlan] = useState<Plan>(defaultPlan);
+  const { items, marks, members, loading, reload } = useGrandPlan(plan);
   const [open, setOpen] = useState<Item | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [full, setFull] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const today = Math.floor((Date.now() - PLAN_START.getTime()) / DAY_MS);
+  const today = Math.floor((Date.now() - plan.start.getTime()) / DAY_MS);
 
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement === root.current);
@@ -174,7 +190,7 @@ export default function GrandPlan() {
     return m;
   }, [items]);
   const restFor = (lane: Lane, d: number) => {
-    const iso = dayDate(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Amman' });
+    const iso = dayDate(plan, d).toLocaleDateString('en-CA', { timeZone: 'Asia/Amman' });
     return marks.find((k) => k.day === iso && ((k.member_email && k.member_email === lane.key) || (!k.member_email && k.role === lane.group)));
   };
 
@@ -196,9 +212,23 @@ export default function GrandPlan() {
             <p className="text-sm font-semibold opacity-90">منصة ذروة العلم · فريق العمل</p>
             <h1 className="mt-1 text-3xl font-black sm:text-4xl">المهام الكبرى</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed opacity-90">
-              خطة الفريق كاملة من {weekday(dayDate(0))} {dm(dayDate(0))} إلى {weekday(dayDate(PLAN_DAYS - 1))} {dm(dayDate(PLAN_DAYS - 1))}:
-              كل مهمة، لمين، وإمتى. المهام بتوصل لأصحابها الساعة ٨:٠٠ مساءً، وكل واحد بيشوف مهمته بس.
+              خطة الفريق كاملة من {weekday(dayDate(plan, 0))} {dm(dayDate(plan, 0))} إلى {weekday(dayDate(plan, plan.days - 1))} {dm(dayDate(plan, plan.days - 1))}:
+              كل مهمة، لمين، وإمتى. المهام بتوصل لأصحابها الساعة {plan.sendAt}، وكل واحد بيشوف مهمته بس.
             </p>
+            <div role="tablist" aria-label="فترة الخطة" className="mt-4 flex flex-wrap gap-2 print:hidden">
+              {PLANS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={p.key === plan.key}
+                  onClick={() => setPlan(p)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground ${p.key === plan.key ? 'bg-primary-foreground text-primary' : 'bg-primary-foreground/15 hover:bg-primary-foreground/25'}`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex gap-2 print:hidden">
             <Button size="sm" variant="secondary" className="gap-1.5 rounded-xl" onClick={() => setAiOpen(true)}><Bot className="h-4 w-4" /> مساعد الجدول</Button>
@@ -227,9 +257,9 @@ export default function GrandPlan() {
       <PlanConstellation
         items={items}
         groups={GROUPS}
-        days={PLAN_DAYS}
+        days={plan.days}
         today={today}
-        dayLabel={(d) => ({ wd: weekday(dayDate(d)), dm: dm(dayDate(d)) })}
+        dayLabel={(d) => ({ wd: weekday(dayDate(plan, d)), dm: dm(dayDate(plan, d)) })}
         onOpen={(id) => setOpen(items.find((i) => i.id === id) ?? null)}
       />
 
@@ -245,14 +275,14 @@ export default function GrandPlan() {
       {/* the table */}
       <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1400px] border-collapse text-right">
+          <table className="w-full border-collapse text-right" style={{ minWidth: 176 + plan.days * 112 }}>
             <thead>
               <tr>
                 <th className="sticky right-0 z-20 w-44 border-b border-l border-border bg-card p-3 text-xs font-bold text-muted-foreground">الفريق</th>
-                {Array.from({ length: PLAN_DAYS }, (_, d) => (
+                {Array.from({ length: plan.days }, (_, d) => (
                   <th key={d} className={`border-b border-l border-border p-2 text-center text-xs ${d === today ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground'}`}>
-                    <div className="font-bold">{weekday(dayDate(d))}</div>
-                    <div className="tabular-nums opacity-80">{dm(dayDate(d))}</div>
+                    <div className="font-bold">{weekday(dayDate(plan, d))}</div>
+                    <div className="tabular-nums opacity-80">{dm(dayDate(plan, d))}</div>
                   </th>
                 ))}
               </tr>
@@ -263,15 +293,15 @@ export default function GrandPlan() {
                 return (
                   <tbody key={g.key}>
                     <tr>
-                      <td colSpan={PLAN_DAYS + 1} className="sticky right-0 border-b border-border bg-muted/70 px-3 py-2">
+                      <td colSpan={plan.days + 1} className="sticky right-0 border-b border-border bg-muted/70 px-3 py-2">
                         <span className="text-sm font-black">{g.title}</span>
-                        <span className="ms-2 text-xs text-muted-foreground">{g.hint} · {items.filter((i) => i.group === g.key).length.toLocaleString('ar')} مهمة</span>
+                        <span className="ms-2 text-xs text-muted-foreground">{hintOf(plan, g)} · {items.filter((i) => i.group === g.key).length.toLocaleString('ar')} مهمة</span>
                       </td>
                     </tr>
                     {rows.map((lane) => (
                       <tr key={lane.key} className="align-top">
                         <th scope="row" className="sticky right-0 z-10 border-b border-l border-border bg-card p-3 text-sm font-bold">{lane.name}</th>
-                        {Array.from({ length: PLAN_DAYS }, (_, d) => {
+                        {Array.from({ length: plan.days }, (_, d) => {
                           const list = cell.get(`${lane.key}|${d}`) ?? [];
                           const rest = !list.length ? restFor(lane, d) : undefined;
                           return (
@@ -303,7 +333,7 @@ export default function GrandPlan() {
             <tfoot>
               <tr>
                 <th className="sticky right-0 z-10 border-t-2 border-border bg-muted p-3 text-xs font-black">مهام اليوم</th>
-                {Array.from({ length: PLAN_DAYS }, (_, d) => {
+                {Array.from({ length: plan.days }, (_, d) => {
                   const n = items.filter((i) => i.day === d).length;
                   return (
                     <td key={d} className={`border-l border-t-2 border-border p-2 text-center text-sm font-black tabular-nums ${d === today ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
@@ -317,25 +347,25 @@ export default function GrandPlan() {
         </div>
       </section>
 
-      <PlanText items={items} marks={marks} />
+      <PlanText plan={plan} items={items} marks={marks} />
 
-      <ItemView item={open} onClose={() => setOpen(null)} />
-      {aiOpen && <PlanAssistant onClose={() => setAiOpen(false)} onChanged={() => void reload()} />}
+      <ItemView plan={plan} item={open} onClose={() => setOpen(null)} />
+      {aiOpen && <PlanAssistant plan={plan} onClose={() => setAiOpen(false)} onChanged={() => void reload()} />}
     </div>
   );
 }
 
 /** The same schedule told as text: one paragraph per team, then each person's days. */
-function PlanText({ items, marks }: { items: Item[]; marks: Mark[] }) {
+function PlanText({ plan, items, marks }: { plan: Plan; items: Item[]; marks: Mark[] }) {
   const range = (list: Item[]) => {
     const days = list.map((i) => i.day).sort((a, b) => a - b);
-    return days.length ? `من ${weekday(dayDate(days[0]))} ${dm(dayDate(days[0]))} إلى ${weekday(dayDate(days[days.length - 1]))} ${dm(dayDate(days[days.length - 1]))}` : '';
+    return days.length ? `من ${weekday(dayDate(plan, days[0]))} ${dm(dayDate(plan, days[0]))} إلى ${weekday(dayDate(plan, days[days.length - 1]))} ${dm(dayDate(plan, days[days.length - 1]))}` : '';
   };
   return (
     <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
       <h2 className="text-2xl font-black">معلومات الجدول</h2>
       <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">
-        هاي نفس الخطة مكتوبة: شو دور كل فريق، ومين عليه شو كل يوم. كل المهام بتوصل الساعة ٨:٠٠ مساءً، والمتكلمين بيوصلهم موعد زيارة اليوم الأول الصبح.
+        هاي نفس الخطة مكتوبة: شو دور كل فريق، ومين عليه شو كل يوم. كل المهام بتوصل الساعة {plan.sendAt}، والمتكلمين بيوصلهم موعد زيارة اليوم الأول الصبح.
       </p>
       <div className="mt-6 space-y-8">
         {GROUPS.map((g) => {
@@ -346,7 +376,7 @@ function PlanText({ items, marks }: { items: Item[]; marks: Mark[] }) {
           const rest = marks.filter((k) => k.role === g.key);
           return (
             <article key={g.key}>
-              <h3 className="text-lg font-black">{g.title} <span className="text-sm font-semibold text-muted-foreground">· {g.hint}</span></h3>
+              <h3 className="text-lg font-black">{g.title} <span className="text-sm font-semibold text-muted-foreground">· {hintOf(plan, g)}</span></h3>
               <p className="mt-1 leading-relaxed text-foreground/90">
                 {list.length.toLocaleString('ar')} مهمة {range(list)}{pts ? `، مجموعها ${pts.toLocaleString('ar')} نقطة` : ''}، لـ {people.join('، ')}.
                 {rest.length > 0 && ` استراحة: ${rest.map((k) => `${weekday(new Date(`${k.day}T12:00:00+03:00`))} ${dm(new Date(`${k.day}T12:00:00+03:00`))}`).join('، ')}.`}
@@ -358,7 +388,7 @@ function PlanText({ items, marks }: { items: Item[]; marks: Mark[] }) {
                     <ul className="space-y-1 text-sm leading-relaxed">
                       {list.filter((i) => i.laneName === p).sort((a, b) => a.day - b.day).map((i) => (
                         <li key={i.id} className="flex gap-2">
-                          <span className="w-24 shrink-0 text-muted-foreground">{weekday(dayDate(i.day))} {dm(dayDate(i.day))}</span>
+                          <span className="w-24 shrink-0 text-muted-foreground">{weekday(dayDate(plan, i.day))} {dm(dayDate(plan, i.day))}</span>
                           <span>{i.title}{i.points ? ` (${i.points.toLocaleString('ar')} نقاط)` : ''}{i.state === 'done' ? ' ✓' : ''}</span>
                         </li>
                       ))}
@@ -374,7 +404,7 @@ function PlanText({ items, marks }: { items: Item[]; marks: Mark[] }) {
   );
 }
 
-function ItemView({ item, onClose }: { item: Item | null; onClose: () => void }) {
+function ItemView({ plan, item, onClose }: { plan: Plan; item: Item | null; onClose: () => void }) {
   if (!item) return null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -382,7 +412,7 @@ function ItemView({ item, onClose }: { item: Item | null; onClose: () => void })
         <DialogHeader className="text-right">
           <DialogTitle>{item.title}</DialogTitle>
           <DialogDescription className="text-right">
-            {item.laneName} · {weekday(dayDate(item.day))} {dm(dayDate(item.day))}{item.points ? ` · ${item.points.toLocaleString('ar')} نقطة` : ''}
+            {item.laneName} · {weekday(dayDate(plan, item.day))} {dm(dayDate(plan, item.day))}{item.points ? ` · ${item.points.toLocaleString('ar')} نقطة` : ''}
           </DialogDescription>
         </DialogHeader>
         <span className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${STATE[item.state].cls}`}>{STATE[item.state].label}</span>
@@ -398,9 +428,9 @@ function ItemView({ item, onClose }: { item: Item | null; onClose: () => void })
 }
 
 type Turn = { role: 'user' | 'assistant'; content: string };
-const QUICK = ['شو مهام بكرة؟', 'مين عنده أكثر نقاط بالجدول؟', 'لخّصلي الخطة لمدير المدرسة بفقرة', 'ضيف استراحة للمدققين يوم الجمعة 4/12'];
+const QUICK = ['شو مهام بكرة؟', 'مين عنده أكثر نقاط بالجدول؟', 'لخّصلي الخطة لمدير المدرسة بفقرة', 'مين من المبرمجين عنده مهام أكثر بكرة؟'];
 
-function PlanAssistant({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
+function PlanAssistant({ plan, onClose, onChanged }: { plan: Plan; onClose: () => void; onChanged: () => void }) {
   const [msgs, setMsgs] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -415,7 +445,7 @@ function PlanAssistant({ onClose, onChanged }: { onClose: () => void; onChanged:
     setText('');
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('grand-plan-ai', { body: { messages: next } });
+      const { data, error } = await supabase.functions.invoke('grand-plan-ai', { body: { messages: next, from: plan.start.toISOString(), to: planTo(plan).toISOString() } });
       if (error) throw error;
       setMsgs([...next, { role: 'assistant', content: data?.reply ?? data?.error ?? '—' }]);
       if (data?.changed) onChanged();

@@ -23,8 +23,15 @@ const ROLE: Record<string, string> = {
   ai_manager: "مسؤول الذكاء الاصطناعي", supervisor: "المشرف", principal: "الرئيس",
 };
 const SUP_TAG = "__SUPERVISOR_TASK__";
-const PLAN_FROM = "2026-11-21T21:00:00Z"; // 22/11 00:00 Amman
-const PLAN_TO = "2026-12-05T21:00:00Z";   // 6/12 00:00 Amman
+// Default window = the first plan (22/11 → 5/12 Amman). The page sends the window of the plan on screen;
+// it is accepted only when it is a valid range of at most 21 days.
+const DEFAULT_FROM = "2026-11-21T21:00:00Z";
+const DEFAULT_TO = "2026-12-05T21:00:00Z";
+function planWindow(body: Row): { from: string; to: string } {
+  const f = Date.parse(String(body?.from ?? "")), t = Date.parse(String(body?.to ?? ""));
+  if (!Number.isFinite(f) || !Number.isFinite(t) || t <= f || t - f > 21 * 86_400_000) return { from: DEFAULT_FROM, to: DEFAULT_TO };
+  return { from: new Date(f).toISOString(), to: new Date(t).toISOString() };
+}
 const amman = (iso: string | null) => iso
   ? new Date(iso).toLocaleString("ar-JO", { timeZone: "Asia/Amman", weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })
   : "—";
@@ -34,7 +41,7 @@ const detailsText = (t: Row) => {
   return t.details ?? "";
 };
 
-async function snapshot() {
+async function snapshot({ from: PLAN_FROM, to: PLAN_TO }: { from: string; to: string }) {
   const [{ data: tasks }, { data: members }, { data: marks }] = await Promise.all([
     service.from("team_tasks").select("id,title,details,assignee_role,assignee_user_id,status,publish_at,due_at,points,extra_requirements,completed_at")
       .or(`publish_at.gte.${PLAN_FROM},due_at.gte.${PLAN_FROM}`).lt("publish_at", PLAN_TO).order("publish_at"),
@@ -191,7 +198,8 @@ Deno.serve(async (req) => {
       .filter((m: Row) => m.content);
     if (!msgs.length) return json({ error: "اكتب طلبك" }, 400);
 
-    let snap = await snapshot();
+    const win = planWindow(body);
+    let snap = await snapshot(win);
     const today = new Date().toLocaleString("ar-JO", { timeZone: "Asia/Amman", dateStyle: "full", timeStyle: "short" });
     const convo: Row[] = [{ role: "system", content: SYSTEM(snap.text, today) }, ...msgs];
     let changed = false;
@@ -218,7 +226,7 @@ Deno.serve(async (req) => {
             if (!("error" in out)) changed = true;
             convo.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(out) });
           }
-          if (changed) snap = await snapshot();
+          if (changed) snap = await snapshot(win);
         }
         return json({ reply: "خلّصت التعديلات.", changed });
       } catch (e) {

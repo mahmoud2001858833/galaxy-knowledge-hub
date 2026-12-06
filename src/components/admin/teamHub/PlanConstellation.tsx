@@ -29,9 +29,9 @@ const R_BAR0 = R_DAYS + 10; // daily load bars sit just outside the day ring
 const BAR_MAX = 44;
 const R_RING0 = R_BAR0 + BAR_MAX + 40;
 const RING_GAP = 46;
-const R_OUT = R_RING0 + RING_GAP * 5 + RING_GAP * 0.4;
+const R_OUT = R_RING0 + RING_GAP * 6 + RING_GAP * 0.4; // room for 7 team rings
 const R_LABEL = R_OUT + 70;
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', 'hsl(var(--success))'];
 const STATE_LABEL = { done: 'منجزة', late: 'متأخرة', live: 'وصلت', scheduled: 'مجدولة' } as const;
 
 const rad = (deg: number) => ((deg - 90) * Math.PI) / 180; // 0° at the top, clockwise
