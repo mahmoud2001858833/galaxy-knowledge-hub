@@ -90,22 +90,24 @@ const Workspace: React.FC<{ role: WorkerRole; me: string; isLead: boolean; membe
 export const TeamDashboard: React.FC<{ tab: string; me: string; roles: TeamRole[]; previewOnly?: boolean }> = ({ tab, me, roles, previewOnly }) => {
   const { members } = useTeamMembers();
   return (
-    <div className="space-y-4" dir="rtl">
-      <DayOffMemberNotice me={me} roles={roles} members={members} windowKey={tab} />
-      {tab === 'control' ? (
-        <EmployeesControlCenter />
-      ) : tab === 'page-files' ? (
-        <PageManagerFilesHub readOnly />
-      ) : tab === 'reference-library' ? (
-        <ReferenceLibraryPanel me={me} isLead={isLeadRole(roles)} />
-      ) : tab === 'terminal' ? (
-        <Suspense fallback={<Loader2 className="mx-auto my-16 h-6 w-6 animate-spin text-muted-foreground" />}>
-          <TerminalWorkspace />
-        </Suspense>
-      ) : (
-        <Workspace role={tab as WorkerRole} me={me} isLead={isLeadRole(roles)} members={members} previewOnly={previewOnly} />
-      )}
-    </div>
+    <HidePointsContext.Provider value={hidesPoints(roles)}>
+      <div className="space-y-4" dir="rtl">
+        <DayOffMemberNotice me={me} roles={roles} members={members} windowKey={tab} />
+        {tab === 'control' ? (
+          <EmployeesControlCenter />
+        ) : tab === 'page-files' ? (
+          <PageManagerFilesHub readOnly />
+        ) : tab === 'reference-library' ? (
+          <ReferenceLibraryPanel me={me} isLead={isLeadRole(roles)} />
+        ) : tab === 'terminal' ? (
+          <Suspense fallback={<Loader2 className="mx-auto my-16 h-6 w-6 animate-spin text-muted-foreground" />}>
+            <TerminalWorkspace />
+          </Suspense>
+        ) : (
+          <Workspace role={tab as WorkerRole} me={me} isLead={isLeadRole(roles)} members={members} previewOnly={previewOnly} />
+        )}
+      </div>
+    </HidePointsContext.Provider>
   );
 };
 

@@ -47,7 +47,7 @@ export const TaskCountdown: React.FC<{ task: Pick<TeamTask, 'due_at' | 'status' 
   const bonus = useOnTimeBonus();
   const hidePoints = useHidePoints();
   const points = hidePoints ? null : task.points;
-  if (!task.due_at && points === null) return null;
+  if (!open && points === null) return null;
 
   const left = task.due_at ? new Date(task.due_at).getTime() - now : null;
   const late = left !== null && left <= 0;
