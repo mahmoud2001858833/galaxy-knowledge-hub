@@ -26,12 +26,12 @@ import DamijAuthGuard from './components/damij/DamijAuthGuard';
 
 // Universal sleek fallback for lazy loaded routes
 const GlobalFallback = () => (
-  <div className="min-h-[60vh] flex flex-col items-center justify-center bg-transparent text-white font-sans">
+  <div className="min-h-[60vh] flex flex-col items-center justify-center bg-transparent text-foreground font-sans" role="status">
     <div className="relative w-12 h-12 mb-3">
-      <div className="absolute inset-0 rounded-full border-2 border-cyan-500/20 border-t-cyan-400 animate-spin" />
-      <div className="absolute inset-1.5 rounded-full border-2 border-purple-500/20 border-b-purple-400 animate-[spin_1.2s_linear_infinite_reverse]" />
+      <div className="absolute inset-0 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+      <div className="absolute inset-1.5 rounded-full border-2 border-brand-to/20 border-b-brand-to animate-[spin_1.2s_linear_infinite_reverse]" />
     </div>
-    <div className="text-xs font-semibold text-slate-300/80 animate-pulse">...جاري التحميل</div>
+    <div className="text-xs font-semibold text-muted-foreground animate-pulse">...جاري التحميل</div>
   </div>
 );
 
@@ -51,7 +51,8 @@ const wrap = <P extends object>(Comp: React.LazyExoticComponent<ComponentType<P>
 const StudyScheduleCreator = wrap(lazy(() => import("./pages/StudyScheduleCreator")));
 const Growth = wrap(lazy(() => import("./pages/Growth")));
 const Challenges = wrap(lazy(() => import("./pages/Challenges")));
-const NotFound = wrap(lazy(() => import("./pages/NotFound")));
+// not lazy: it is also the error screen, so it must not depend on loading another file
+import NotFound from "./pages/NotFound";
 const SectionHubPage = wrap(lazy(() => import("./pages/sections/SectionHubPage")));
 const LabsPage = wrap(lazy(() => import("./features/labs/LabsPage")));
 const SubjectHub = wrap(lazy(() => import("./features/subjects/SubjectHub")));

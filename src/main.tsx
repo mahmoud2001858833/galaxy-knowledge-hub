@@ -10,6 +10,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { PerfTierProvider } from "@/contexts/PerfTierContext";
 import { useIdleReady } from "@/lib/perf/whenIdle";
+import SafeBoundary from "@/components/common/SafeBoundary";
+import { installStaleBuildRecovery } from "@/lib/staleBuild";
+
+installStaleBuildRecovery();
 
 const queryClient = new QueryClient();
 
@@ -44,7 +48,8 @@ root.render(
           <PerfTierProvider>
             <App />
             <Toaster />
-            <IdleScreenRecorder />
+            {/* outside the router: without its own boundary a failure here would blank the whole app */}
+            <SafeBoundary name="ScreenRecorder"><IdleScreenRecorder /></SafeBoundary>
             <SonnerToaster richColors closeButton position="top-center" />
           </PerfTierProvider>
         </LanguageProvider>

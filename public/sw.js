@@ -6,7 +6,7 @@
  * - Offline SPA Navigation Fallback
  */
 
-const CACHE_VERSION = 'zarwat-sovereign-v2.4';
+const CACHE_VERSION = 'zarwat-sovereign-v2.5'; // v2.5: drops caches that may hold an HTML page stored as a script
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const SIMULATIONS_CACHE = `${CACHE_VERSION}-simulations`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
@@ -155,14 +155,17 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         const fetchPromise = fetch(request)
           .then((networkRes) => {
-            if (networkRes && networkRes.status === 200) {
+            // never keep an HTML page under a script/image address (a missing old file used to come back as the app page)
+            const type = networkRes?.headers.get('content-type') || '';
+            if (networkRes && networkRes.status === 200 && !type.includes('text/html')) {
               cache.put(request, networkRes.clone());
             }
             return networkRes;
           })
           .catch(() => cached);
 
-        return cached || fetchPromise;
+        const cachedType = cached?.headers.get('content-type') || '';
+        return (cached && !cachedType.includes('text/html') ? cached : null) || fetchPromise;
       })
     );
     return;
@@ -173,8 +176,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then(async (response) => {
-          const cache = await caches.open(STATIC_CACHE);
-          cache.put('/index.html', response.clone());
+          if (response.ok) {
+            const cache = await caches.open(STATIC_CACHE);
+            cache.put('/index.html', response.clone());
+          }
           return response;
         })
         .catch(async () => {

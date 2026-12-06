@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useLocation, useNavigate, useRouteError, isRouteErrorResponse, Link } from "react-router-dom";
 import { AlertCircle, ArrowLeft, RefreshCw, Home, Compass, Atom, HeartHandshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isChunkLoadError, reloadForNewBuild } from "@/lib/staleBuild";
 
 const NotFound = () => {
   const location = useLocation();
@@ -14,6 +15,8 @@ const NotFound = () => {
     : null;
 
   useEffect(() => {
+    // the page's code belongs to an older build that is gone: reload once to get the new one
+    if (routeError && isChunkLoadError(routeError) && reloadForNewBuild()) return;
     if (is404) {
       console.warn("404 Route Not Found:", location.pathname);
     } else {
