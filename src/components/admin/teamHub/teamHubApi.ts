@@ -51,11 +51,11 @@ const safe = async <T,>(p: PromiseLike<{ data: T | null; error: unknown }>, fall
 
 /** One read of everything the overview shows; each part fails on its own without breaking the rest. */
 export async function fetchTeamSnapshot(): Promise<TeamSnapshot> {
-  type TaskRow = { id: string; title: string; status: 'todo' | 'in_progress' | 'done'; due_at: string | null; publish_at: string | null; assignee_role: string; extra_requirements: string | null; completed_at?: string | null; updated_at?: string | null };
+  type TaskRow = { id: string; title: string; status: 'todo' | 'in_progress' | 'done'; due_at: string | null; publish_at: string | null; assignee_role: string; extra_requirements: string[] | null; completed_at: string | null; updated_at: string | null };
   type SubRow = { title: string; position: number; assignee_email: string | null; status: string; delivered_at: string | null; due_at: string | null; on_time: boolean | null; postponed_count: number; postponed_reason: string | null; task_id: string };
   const [members, tasks, cTasks, approvals, sessions] = await Promise.all([
     safe(db.from('team_members').select('id,email,role,display_name').order('created_at'), [] as TeamSnapshot['members']),
-    safe(db.from('team_tasks').select('*').order('created_at', { ascending: false }).limit(500), [] as TaskRow[]),
+    safe(db.from('team_tasks').select('id,title,status,due_at,publish_at,assignee_role,extra_requirements,completed_at,updated_at').order('created_at', { ascending: false }).limit(500), [] as TaskRow[]), // no long texts: this refreshes every minute
     safe(db.from('collective_tasks').select('id,status').in('status', ['active', 'scheduled']), [] as { id: string; status: string }[]),
     safe(db.from('terminal_deploy_requests').select('id').eq('status', 'pending'), [] as { id: string }[]),
     safe(db.from('user_terminal_sessions').select('id,expires_at').eq('status', 'active'), [] as { id: string; expires_at: string | null }[]),

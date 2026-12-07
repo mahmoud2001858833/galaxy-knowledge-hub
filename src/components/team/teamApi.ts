@@ -323,31 +323,109 @@ export const uniquePeople = (members: TeamMember[]) => {
  * minute: a scheduled task becomes visible to members when its time comes, and the leads' board
  * moves it out of «مجدولة».
  */
-export function useTeamTasks() {
-  const [tasks, setTasks] = useState<TeamTask[]>([]);
-  const [loading, setLoading] = useState(true);
+// ---- Shared, incremental task store -------------------------------------------------------------
+// Every dashboard used to download ALL tasks (with their long texts) every minute and again after every
+// change, once per component on the page — tens of MB an hour per open tab, which pushed the project over
+// its free traffic and log quotas. Now one store per tab serves every component: a full load once, then
+// each sync fetches only the id list (to drop deleted tasks) plus rows edited or published since the last
+// sync, and nothing at all while the tab is hidden.
+const FULL_RELOAD_MS = 15 * 60_000;
+const taskStore = {
+  rows: new Map<string, TeamTask>(),
+  loaded: false,
+  since: '' as string, // newest updated_at seen (server clock)
+  lastSync: 0,
+  lastFull: 0,
+  running: null as Promise<void> | null,
+  listeners: new Set<() => void>(),
+  snapshot: [] as TeamTask[],
+};
 
-  const reload = useCallback(async () => {
-    const { data, error } = await supabase.from('team_tasks').select('*').order('created_at', { ascending: false });
-    // a failed refresh keeps the tasks on screen instead of emptying the dashboard
-    if (!error) setTasks((data ?? []).filter((t) => !isSpecialTeamTaskRow(t)));
-    setLoading(false);
-  }, []);
+const publishStore = () => {
+  taskStore.snapshot = [...taskStore.rows.values()]
+    .filter((t) => !isSpecialTeamTaskRow(t))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  taskStore.listeners.forEach((l) => l());
+};
+
+const noteSince = (rows: TeamTask[]) => {
+  for (const r of rows) if (r.updated_at && r.updated_at > taskStore.since) taskStore.since = r.updated_at;
+};
+
+async function syncTasks(full = false): Promise<void> {
+  if (taskStore.running) return taskStore.running;
+  taskStore.running = (async () => {
+    const now = Date.now();
+    if (full || !taskStore.loaded || now - taskStore.lastFull > FULL_RELOAD_MS) {
+      const { data, error } = await supabase.from('team_tasks').select('*').order('created_at', { ascending: false });
+      // a failed refresh keeps the tasks on screen instead of emptying the dashboard
+      if (!error) {
+        taskStore.rows = new Map((data ?? []).map((t) => [t.id, t]));
+        taskStore.since = '';
+        noteSince(data ?? []);
+        taskStore.loaded = true;
+        taskStore.lastFull = now;
+        taskStore.lastSync = now;
+        publishStore();
+      }
+      return;
+    }
+    const from = new Date(taskStore.lastSync - 5 * 60_000).toISOString();
+    const to = new Date(now + 60_000).toISOString();
+    const filter = taskStore.since
+      ? `updated_at.gt."${taskStore.since}",and(publish_at.gt."${from}",publish_at.lte."${to}")`
+      : `and(publish_at.gt."${from}",publish_at.lte."${to}")`;
+    const [ids, changed] = await Promise.all([
+      supabase.from('team_tasks').select('id'),
+      supabase.from('team_tasks').select('*').or(filter),
+    ]);
+    if (ids.error || changed.error) return;
+    let dirty = false;
+    const visible = new Set((ids.data ?? []).map((r) => r.id));
+    for (const id of [...taskStore.rows.keys()]) if (!visible.has(id)) { taskStore.rows.delete(id); dirty = true; }
+    for (const r of changed.data ?? []) { taskStore.rows.set(r.id, r); dirty = true; }
+    noteSince(changed.data ?? []);
+    taskStore.lastSync = now;
+    if (dirty) publishStore();
+  })().finally(() => { taskStore.running = null; });
+  return taskStore.running;
+}
+
+let syncTimer: number | undefined;
+/** Many realtime events arrive together (bulk edits): fold them into one sync. */
+const scheduleSync = (delay = 800) => {
+  window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => { if (document.visibilityState === 'visible') void syncTasks(); }, delay);
+};
+
+let storeStarted = false;
+function startTaskStore() {
+  if (storeStarted) return;
+  storeStarted = true;
+  supabase
+    .channel(`team-tasks-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'team_tasks' }, () => scheduleSync())
+    .subscribe();
+  window.setInterval(() => { if (document.visibilityState === 'visible') void syncTasks(); }, 60_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(0); });
+  claimListeners.add(() => scheduleSync(0));
+}
+
+export function useTeamTasks() {
+  const [tasks, setTasks] = useState<TeamTask[]>(taskStore.snapshot);
+  const [loading, setLoading] = useState(!taskStore.loaded);
 
   useEffect(() => {
-    reload();
-    const channel = supabase
-      .channel(`team-tasks-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_tasks' }, () => reload())
-      .subscribe();
-    const tick = window.setInterval(reload, 60_000);
-    return () => {
-      supabase.removeChannel(channel);
-      window.clearInterval(tick);
-    };
-  }, [reload]);
-  useTaskClaims(() => reload());
+    const on = () => { setTasks(taskStore.snapshot); setLoading(false); };
+    taskStore.listeners.add(on);
+    startTaskStore();
+    claims();
+    void syncTasks().finally(() => setLoading(false));
+    return () => { taskStore.listeners.delete(on); };
+  }, []);
 
+  /** After this tab changed something: pull just the changes. */
+  const reload = useCallback(() => syncTasks(), []);
   return { tasks, loading, reload };
 }
 

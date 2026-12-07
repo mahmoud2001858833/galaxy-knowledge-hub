@@ -146,7 +146,7 @@ function useGrandPlan(plan: Plan) {
 
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => document.visibilityState === 'visible' && void load(), 60_000);
+    const id = window.setInterval(() => document.visibilityState === 'visible' && void load(), 5 * 60_000); // big payload: every 5 min
     return () => window.clearInterval(id);
   }, [load]);
   return { items, marks, members, loading, reload: load };
