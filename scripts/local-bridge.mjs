@@ -138,7 +138,7 @@ function pair(code) {
 // up to 3 times (storage uploads get 60s): a fresh connection usually gets through, so one bad route costs seconds, not the
 // 20-30s that made the platform think this computer was offline.
 const FETCH_ATTEMPTS = 3;
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 5000;
 async function resilientFetch(url, opts = {}) {
   // image uploads (up to 10 MB) legitimately take longer than an RPC
   const href = typeof url === 'string' ? url : String(url?.url ?? url);
@@ -246,6 +246,8 @@ class Output {
     this.preview = '';
     this.status = 'running';
     this.chain = Promise.resolve();
+    this.flushing = false;
+    this.lastRpcAt = 0;
     this.timer = setInterval(() => this.flush(), 200);
   }
   push(stream, data) {
@@ -254,23 +256,35 @@ class Output {
     if (last && last.stream === stream && last.data.length < 8000) last.data += data;
     else this.queue.push({ stream, data: String(data) });
     if (this.preview.length < 2000) this.preview += String(data).replace(/\x1b\[[0-9;]*m/g, '').slice(0, 2000 - this.preview.length);
+    if (this.lastRpcAt === 0 && !this.flushing) queueMicrotask(() => this.flush());
   }
-  flush() {
+  flush(force = false) {
+    if (this.flushing && !force) return this.chain;
+    // Skip empty heartbeats unless 3s passed since last RPC, so real output never queues behind idle polls.
+    if (!force && !this.queue.length && Date.now() - this.lastRpcAt < 3000) return this.chain;
     this.chain = this.chain.then(async () => {
+      if (!force && !this.queue.length && Date.now() - this.lastRpcAt < 3000) return;
+      this.flushing = true;
       const chunks = this.queue.splice(0, 200).map((c) => ({ stream: c.stream, data: c.data.slice(0, 20000) }));
       try {
+        this.lastRpcAt = Date.now();
         this.status = await this.rpc('bridge_output', { p_job_id: this.jobId, p_chunks: chunks });
         if (this.status === 'cancelled') this.onCancel?.();
       } catch (e) {
         log('output error:', e.message);
         this.queue.unshift(...chunks);
+      } finally {
+        this.flushing = false;
       }
     });
     return this.chain;
   }
   async close() {
     clearInterval(this.timer);
-    await this.flush();
+    let tries = 0;
+    do {
+      await this.flush(true);
+    } while (this.queue.length && ++tries < 20);
   }
 }
 
@@ -1140,17 +1154,20 @@ async function agModelList() {
   };
 }
 
-// Remaining share of each model's quota in the Antigravity plan (quotaInfo on the model configs)
-async function agQuotas() {
-  const data = await agCall('GetCascadeModelConfigData', {});
+function extractAgQuotas(data) {
   const out = {};
-  for (const c of data.clientModelConfigs ?? []) {
+  for (const c of data?.clientModelConfigs ?? []) {
     const q = c.quotaInfo;
     const id = c.modelOrAlias?.model;
     if (!id || !q || q.remainingFraction == null) continue;
     out[id] = { label: c.label ?? id, used: Math.max(0, Math.min(1, 1 - Number(q.remainingFraction))), resets: String(q.resetTime ?? '') };
   }
   return out;
+}
+
+// Remaining share of each model's quota in the Antigravity plan (quotaInfo on the model configs)
+async function agQuotas() {
+  return extractAgQuotas(await agCall('GetCascadeModelConfigData', {}));
 }
 
 async function agModel(cfg, override) {
@@ -1160,7 +1177,7 @@ async function agModel(cfg, override) {
   const pick = (want && list.find((c) => c.label === want || c.modelOrAlias?.model === want)) || null;
   const id = pick?.modelOrAlias?.model ?? data.defaultOverrideModelConfig?.modelOrAlias?.model ?? list[0]?.modelOrAlias?.model;
   if (!id) throw new Error('Antigravity: no model available for this account');
-  return { id, label: list.find((c) => c.modelOrAlias?.model === id)?.label ?? id };
+  return { id, label: list.find((c) => c.modelOrAlias?.model === id)?.label ?? id, quotas: extractAgQuotas(data) };
 }
 
 const IMAGE_EXT = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
@@ -1315,6 +1332,7 @@ async function runAntigravity(cfg, job, out, api) {
   if (!existsSync(AG_APP)) return { code: -1, error: 'Antigravity is not installed on this computer' };
   await agConnect(out);
   const model = await agModel(cfg, job.model);
+  out.push('sys', `\x1b[2mAntigravity · ${model.label}${job.resume_session ? ' · continuing' : ''}\x1b[0m\n`);
 
   let cascadeId = job.resume_session;
   let offset = 0;
@@ -1329,7 +1347,6 @@ async function runAntigravity(cfg, job, out, api) {
     cascadeId = (await agCall('StartCascade', { source: 'CORTEX_TRAJECTORY_SOURCE_JETBOX', workspaceUris: [pathToFileURL(cfg.workdir).href] })).cascadeId;
     offset = 0;
   }
-  out.push('sys', `\x1b[2mAntigravity · ${model.label}${offset ? ' · continuing' : ''}\x1b[0m\n`);
   const quotaOf = async () => {
     try {
       const q = (await agQuotas())[model.id];
@@ -1338,7 +1355,8 @@ async function runAntigravity(cfg, job, out, api) {
       return null;
     }
   };
-  const limitsBefore = await quotaOf();
+  const q0 = model.quotas?.[model.id];
+  const limitsBefore = q0 ? { at: Date.now(), windows: { quota: { used: q0.used, resets: q0.resets } } } : null;
   await agCall('SendUserCascadeMessage', {
     cascadeId,
     items: [{ text: `${job.input}\n\n(${AG_NOTE})\n\n${REPORT_NOTE}` }],
@@ -1503,7 +1521,13 @@ async function handle(baseCfg, rpc, job, state) {
   state.running.set(job.id, { out, workdir: cfg.workdir });
   let r;
   // the model the principal chose for this agent in /admin?tab=terminal (null = the agent's default)
-  if (job.kind === 'claude' || job.kind === 'antigravity') job.model = (await rpc('bridge_agent_settings', {}).catch(() => null))?.[job.kind] ?? null;
+  if (job.kind === 'claude' || job.kind === 'antigravity') {
+    const settingsReq = rpc('bridge_agent_settings', {})
+      .then((s) => { state.agentSettings = s; return s; })
+      .catch(() => state.agentSettings ?? null);
+    const s = await Promise.race([settingsReq, sleep(2500).then(() => state.agentSettings ?? null)]);
+    job.model = s?.[job.kind] ?? null;
+  }
   // files the job changes are sent for approval afterwards
   let before = null;
   if (job.kind === 'claude' || job.kind === 'shell' || (job.kind === 'antigravity' && cfg.antigravity?.app !== 'ide')) {
@@ -1681,6 +1705,21 @@ async function main() {
       delay = 5000;
       if (failures) log(`connection back after ${failures} failed poll(s)`);
       failures = 0;
+      // Start incoming jobs immediately before deploy/project/preview housekeeping so a queued message never waits on them.
+      if (jobs?.length) {
+        const job = jobs[0];
+        handle(cfg, rpc, job, state)
+          .catch((e) => {
+            state.running.delete(job.id);
+            log(`job ${job.id.slice(0, 8)} crashed:`, e.message);
+          })
+          .finally(() => {
+            // a free slot, and maybe approvals that waited for the agents to stop
+            state.kick = true;
+            state.wake?.();
+          });
+        continue; // there may be more queued
+      }
       // commits, restores and batch requests only while no agent is editing files
       if (!state.running.size) {
         await processDecisions(cfg, rpc);
@@ -1695,20 +1734,6 @@ async function main() {
         // the platform may not have the projects feature yet (migration not applied)
         if (!state.projectsWarned) log('projects:', e.message);
         state.projectsWarned = true;
-      }
-      if (jobs?.length) {
-        const job = jobs[0];
-        handle(cfg, rpc, job, state)
-          .catch((e) => {
-            state.running.delete(job.id);
-            log(`job ${job.id.slice(0, 8)} crashed:`, e.message);
-          })
-          .finally(() => {
-            // a free slot, and maybe approvals that waited for the agents to stop
-            state.kick = true;
-            state.wake?.();
-          });
-        continue; // there may be more queued
       }
     } catch (e) {
       if (e.unauthorized) {
