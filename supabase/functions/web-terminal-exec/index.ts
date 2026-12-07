@@ -601,8 +601,17 @@ serve(async (req) => {
   }
 
   if (body.action !== 'exec' || !body.session_id || typeof body.command !== 'string') return json({ error: 'bad request' }, 400);
-  const line = body.command.trim().slice(0, 1000);
+  // 8000, not 1000: a task pasted for Antigravity/Claude runs to a few thousand characters, and a cut
+  // prompt made the agent work from its first third only.
+  let line = body.command.trim().slice(0, 8000);
   if (!line) return json({ error: 'empty command' }, 400);
+  // A task pasted without `antigravity`/`ai` in front (Arabic text or a "# heading") is meant for the
+  // user's agent, not the shell: send it there instead of answering "command not found".
+  {
+    const first = line.split(/\s+/)[0].toLowerCase();
+    const known = !!COMMANDS[first] || /^(submit|request-push|claude|antigravity|agy|ai|sh)$/.test(first) || line.startsWith('$');
+    if (!known && (/[\u0600-\u06FF]/.test(line) || line.startsWith('#'))) line = `ai ${line}`;
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -618,7 +627,7 @@ serve(async (req) => {
       const { data: begin, error: beginError } = await service.rpc('terminal_begin_command', {
         p_user_id: user.id,
         p_session_id: body.session_id,
-        p_command: line,
+        p_command: line.slice(0, 1000), // the log column holds 1000; the job itself gets the full text
       });
       if (beginError || !begin) {
         out(c.red(`error: ${beginError?.message ?? 'could not start command'}`));

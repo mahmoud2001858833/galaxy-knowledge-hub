@@ -3,7 +3,11 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { toast } from 'sonner';
+
 import { supabase } from '@/integrations/supabase/client';
+
+// A task for Antigravity/Claude is often a few thousand characters (steps, links); the server allows the same.
+const MAX_COMMAND = 8000;
 
 /**
  * Browser terminal (xterm.js). Commands go to the web-terminal-exec Edge Function, which checks the
@@ -684,10 +688,10 @@ export const WebTerminal: React.FC<Props> = ({ session, onEnded, onQuota, fixedM
         return;
       }
       if (data.startsWith('\x1b')) return; // other escape sequences
-      // printable text, including paste (first line only)
-      const text = data.split(/\r?\n/)[0].replace(/[\x00-\x1f]/g, '');
+      // printable text, including a multi-line paste (a whole task): its lines join into one command
+      const text = data.replace(/\s*[\r\n]+\s*/g, ' ').replace(/[\x00-\x1f]/g, '');
       if (!text) return;
-      s.line = (s.line.slice(0, s.cursor) + text + s.line.slice(s.cursor)).slice(0, 1000);
+      s.line = (s.line.slice(0, s.cursor) + text + s.line.slice(s.cursor)).slice(0, MAX_COMMAND);
       s.cursor = Math.min(s.cursor + text.length, s.line.length);
       redraw();
     };
@@ -894,7 +898,7 @@ export const WebTerminal: React.FC<Props> = ({ session, onEnded, onQuota, fixedM
         className={`flex gap-2 border-t border-border bg-card p-2 ${touch ? (images.length ? '' : 'rounded-b-3xl') : 'hidden'}`}
         onSubmit={(e) => {
           e.preventDefault();
-          const text = composer.replace(/[\r\n]+/g, ' ').slice(0, 1000);
+          const text = composer.replace(/[\r\n]+/g, ' ').slice(0, MAX_COMMAND);
           setComposer('');
           if (text) feedRef.current(text);
           feedRef.current('\r');
