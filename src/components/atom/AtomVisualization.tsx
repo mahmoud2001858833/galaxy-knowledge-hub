@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { Particle } from '@/types/atom';
 import { ORBITAL_CAPACITY } from '@/types/atom';
-import { Sparkles, Eye, Zap, Layers, RefreshCw } from 'lucide-react';
+import { isNucleusStable } from '@/utils/atomCalculations';
+import { Sparkles, Eye, Layers } from 'lucide-react';
 import { labSound } from '@/utils/labAudio';
 
 interface AtomVisualizationProps {
@@ -332,12 +333,10 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
   const neutrons = useMemo(() => particles.filter(p => p.type === 'neutron'), [particles]);
   const electrons = useMemo(() => particles.filter(p => p.type === 'electron'), [particles]);
 
-  // Nuclear stability check: N/Z ratio ~ 1.0 to 1.5
+  // Nuclear stability check unified with atomCalculations
   const isStable = useMemo(() => {
     if (protons.length === 0) return true;
-    if (protons.length === 1 && neutrons.length <= 1) return true;
-    const ratio = neutrons.length / protons.length;
-    return ratio >= 0.8 && ratio <= 1.6;
+    return isNucleusStable(protons.length, neutrons.length);
   }, [protons.length, neutrons.length]);
 
   // Trigger quantum excitation jump & photon emission
@@ -350,35 +349,48 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
   const hoveredParticle = particles.find(p => p.id === hoveredParticleId);
 
   return (
-    <Card className="bg-slate-950/80 backdrop-blur-xl border border-cyan-500/20 rounded-3xl overflow-hidden shadow-2xl">
+    <Card className="bg-card border border-border rounded-3xl overflow-hidden shadow-sm">
       <CardContent className="p-0">
         
         {/* TOP VIEWPORT BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/90 border-b border-white/[0.08]">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/50 border-b border-border">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="text-xs font-bold text-cyan-300">محاكي الذرة المجسم ثلاثي الأبعاد 3D</span>
-            <Badge variant="outline" className={isStable ? "text-emerald-400 border-emerald-500/40 text-[10px]" : "text-rose-400 border-rose-500/40 text-[10px] animate-pulse"}>
-              {isStable ? "نواة مستقرة" : "نواة غير مستقرة (نشاط إشعاعي)"}
+            <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+            <span className="text-xs font-bold text-foreground">محاكي الذرة المجسم ثلاثي الأبعاد</span>
+            <Badge
+              variant="outline"
+              className={
+                protons.length === 0
+                  ? 'text-muted-foreground border-border text-[10px]'
+                  : isStable
+                  ? 'text-success border-success/40 text-[10px]'
+                  : 'text-destructive border-destructive/40 text-[10px] animate-pulse'
+              }
+            >
+              {protons.length === 0
+                ? 'أضف بروتونات لبناء النواة'
+                : isStable
+                ? 'نواة مستقرة'
+                : 'نواة غير مستقرة (نشاط إشعاعي)'}
             </Badge>
           </div>
 
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              variant={showQuantumCloud ? "default" : "outline"}
+              variant={showQuantumCloud ? 'default' : 'outline'}
               onClick={() => { setShowQuantumCloud(!showQuantumCloud); labSound.play('click'); }}
-              className="text-xs h-7 gap-1.5 border-white/20"
+              className="text-xs h-7 gap-1.5"
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>{showQuantumCloud ? "إخفاء السحابة الكمية" : "السحابة الاحتمالية الكمية"}</span>
+              <span>{showQuantumCloud ? 'إخفاء السحابة الكمية' : 'السحابة الاحتمالية الكمية'}</span>
             </Button>
 
             <Button
               size="sm"
               onClick={triggerQuantumJump}
               disabled={electrons.length === 0}
-              className="text-xs h-7 gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white"
+              className="text-xs h-7 gap-1.5 bg-gradient-to-r from-brand-from to-brand-to text-white"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>قفزة كمية وانبعاث فوتون</span>
@@ -387,7 +399,7 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
         </div>
 
         {/* 3D CANVAS VIEWPORT */}
-        <div className="relative w-full h-[520px] md:h-[620px] bg-radial from-slate-900 via-slate-950 to-black overflow-hidden">
+        <div className="relative w-full h-[520px] md:h-[600px] bg-background overflow-hidden">
           
           <Canvas camera={{ position: [0, 8, 12], fov: 45 }}>
             <ambientLight intensity={0.7} />
@@ -425,36 +437,57 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
 
           {/* OVERLAY: HOVERED PARTICLE TELEMETRY */}
           {hoveredParticle && (
-            <div className="absolute top-4 left-4 p-3 bg-slate-900/90 backdrop-blur-md border border-cyan-500/40 rounded-2xl text-xs text-white shadow-xl animate-in fade-in">
-              <div className="font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+            <div className="absolute top-4 left-4 p-3 bg-card/95 backdrop-blur-md border border-border rounded-2xl text-xs text-foreground shadow-lg animate-in fade-in">
+              <div className="font-bold text-primary mb-1 flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5" />
-                <span>جسيم محدد: {hoveredParticle.type === 'proton' ? 'بروتون (P+)' : hoveredParticle.type === 'neutron' ? 'نيوترون (n°)' : 'إلكترون (e-)'}</span>
+                <span>
+                  جسيم محدد:{' '}
+                  {hoveredParticle.type === 'proton'
+                    ? 'بروتون (p⁺)'
+                    : hoveredParticle.type === 'neutron'
+                    ? 'نيوترون (n⁰)'
+                    : 'إلكترون (e⁻)'}
+                </span>
               </div>
-              <div className="text-[11px] text-slate-300 space-y-0.5">
-                <div>الشحنة: {hoveredParticle.type === 'proton' ? '+1.602 × 10⁻¹⁹ C' : hoveredParticle.type === 'neutron' ? '0 C (متعادل)' : '-1.602 × 10⁻¹⁹ C'}</div>
-                <div>الكتلة: {hoveredParticle.type === 'electron' ? '9.109 × 10⁻³¹ kg' : '1.673 × 10⁻²⁷ kg'}</div>
+              <div className="text-[11px] text-muted-foreground space-y-0.5">
+                <div>
+                  الشحنة:{' '}
+                  {hoveredParticle.type === 'proton'
+                    ? '+1.602 × 10⁻¹⁹ كولوم'
+                    : hoveredParticle.type === 'neutron'
+                    ? '0 كولوم (متعادل)'
+                    : '-1.602 × 10⁻¹⁹ كولوم'}
+                </div>
+                <div>
+                  الكتلة:{' '}
+                  {hoveredParticle.type === 'electron'
+                    ? '9.109 × 10⁻³¹ كغ'
+                    : hoveredParticle.type === 'proton'
+                    ? '1.673 × 10⁻²⁷ كغ'
+                    : '1.675 × 10⁻²⁷ كغ'}
+                </div>
               </div>
             </div>
           )}
 
           {/* QUICK BOTTOM LEGEND */}
-          <div className="absolute bottom-4 left-4 flex flex-wrap items-center gap-3 p-2.5 bg-black/70 backdrop-blur-md rounded-2xl border border-white/10 text-xs text-white">
+          <div className="absolute bottom-4 left-4 flex flex-wrap items-center gap-3 p-2.5 bg-card/90 backdrop-blur-md rounded-2xl border border-border text-xs text-foreground shadow-sm">
             <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-red-500 shadow-md shadow-red-500/50" />
+              <span className="w-3 h-3 rounded-full bg-destructive" />
               <span>بروتون ({protons.length})</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-slate-500 shadow-md shadow-slate-500/50" />
+              <span className="w-3 h-3 rounded-full bg-muted-foreground" />
               <span>نيوترون ({neutrons.length})</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-cyan-400 shadow-md shadow-cyan-400/50" />
+              <span className="w-3 h-3 rounded-full bg-primary" />
               <span>إلكترون ({electrons.length})</span>
             </div>
           </div>
 
           {/* TOUCH/MOUSE INSTRUCTION */}
-          <div className="absolute bottom-4 right-4 text-[10px] text-slate-400 bg-black/60 px-3 py-1.5 rounded-full border border-white/10 pointer-events-none">
+          <div className="absolute bottom-4 right-4 text-[10px] text-muted-foreground bg-card/90 px-3 py-1.5 rounded-full border border-border pointer-events-none shadow-sm">
             تدوير 360° حر • عجلة الفأرة للتكبير والاقتراب من النواة
           </div>
 

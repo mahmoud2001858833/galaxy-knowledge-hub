@@ -152,29 +152,21 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
       className="w-96 max-w-[90vw]"
       whileDrag={{ scale: 1.05 }}
     >
-      <Card
-        data-preserve-dark
-        className="backdrop-blur-md shadow-2xl"
-        style={{
-          background: 'linear-gradient(180deg, #0F172A 0%, #1E1B4B 100%)',
-          border: '2px solid #FACC15',
-          color: '#FFFFFF',
-        }}
-      >
+      <Card className="bg-card border-2 border-primary/50 text-foreground shadow-2xl">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center text-sm font-bold" style={{ color: '#FACC15' }}>
-              <MessageCircle className="w-4 h-4 mr-2" style={{ color: '#FACC15' }} />
+            <CardTitle className="flex items-center gap-2 text-sm font-bold text-primary">
+              <MessageCircle className="w-4 h-4 text-primary" />
               المساعد الذكي للفيزياء الذرية
             </CardTitle>
             <div className="flex items-center gap-2">
-              <Move className="w-4 h-4 cursor-move" style={{ color: '#CBD5E1' }} />
+              <Move className="w-4 h-4 cursor-move text-muted-foreground" />
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="p-1"
-                style={{ color: '#FFFFFF' }}
+                className="p-1 text-muted-foreground hover:text-foreground"
+                aria-label="إغلاق المساعد الذكي"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -186,14 +178,9 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="اكتب اسم المنصة للانتقال فوراً أو اسأل عن الذرات..."
-              className="flex-1"
-              style={{
-                backgroundColor: '#1E293B',
-                borderColor: '#38BDF8',
-                color: '#FFFFFF',
-              }}
-              onKeyPress={(e) => {
+              placeholder="اكتب اسم القسم للانتقال فوراً أو اسأل عن الذرات..."
+              className="flex-1 bg-background border-border text-foreground"
+              onKeyDown={(e) => {
                 if (e.key === 'Enter' && query.trim()) {
                   queryGeminiAPI(query);
                 }
@@ -203,8 +190,7 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
               onClick={() => query.trim() && queryGeminiAPI(query)}
               disabled={isLoading || !query.trim()}
               size="sm"
-              className="font-bold"
-              style={{ backgroundColor: '#2563EB', color: '#FFFFFF', border: '1.5px solid #93C5FD' }}
+              className="font-bold bg-primary text-primary-foreground"
             >
               {isLoading ? '...' : 'سؤال'}
             </Button>
@@ -212,9 +198,9 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
           
           {/* عرض تحذيرات التوزيع */}
           {atomData.warnings.length > 0 && (
-            <div className="p-3 rounded-lg" style={{ backgroundColor: 'rgba(133, 77, 14, 0.35)', border: '1px solid #FACC15' }}>
-              <h4 className="font-bold text-sm mb-2" style={{ color: '#FACC15' }}>تحذيرات التوزيع:</h4>
-              <ul className="text-xs space-y-1" style={{ color: '#FEF08A' }}>
+            <div className="p-3 rounded-xl bg-warning/10 border border-warning/40">
+              <h4 className="font-bold text-sm mb-2 text-warning">تحذيرات التوزيع:</h4>
+              <ul className="text-xs space-y-1 text-foreground">
                 {atomData.warnings.map((warning, index) => (
                   <li key={index}>• {warning}</li>
                 ))}
@@ -223,19 +209,19 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
           )}
           
           {response && (
-            <div className="p-3 rounded-lg max-h-64 overflow-y-auto" style={{ backgroundColor: 'rgba(30, 41, 59, 0.85)', border: '1px solid rgba(56, 189, 248, 0.4)' }}>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: '#FFFFFF' }}>
+            <div className="p-3 rounded-xl max-h-64 overflow-y-auto bg-muted/50 border border-border">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                 {response}
               </p>
             </div>
           )}
           
           {!response && !isLoading && (
-            <div className="text-center text-sm" style={{ color: '#E2E8F0' }}>
-              <div className="mb-2 font-semibold" style={{ color: '#FFFFFF' }}>مرحباً! اسألني عن بناء الذرات</div>
-              <div className="text-xs space-y-1" style={{ color: '#CBD5E1' }}>
-                <div><strong>للتنقل الفوري:</strong> اكتب "كيمياء"، "فيزياء"، "رياضيات"، "أحياء"، "محادثة"...</div>
-                <div><strong>للأسئلة:</strong> اسأل عن التوزيع الإلكتروني أو خصائص العناصر</div>
+            <div className="text-center text-sm text-muted-foreground">
+              <div className="mb-2 font-semibold text-foreground">مرحباً! اسألني عن بناء الذرات</div>
+              <div className="text-xs space-y-1">
+                <div><strong>للتنقل الفوري:</strong> اكتب «كيمياء»، «فيزياء»، «رياضيات»، «أحياء»، «محادثة»...</div>
+                <div><strong>للأسئلة:</strong> اسأل عن التوزيع الإلكتروني أو خصائص العناصر والنظائر</div>
               </div>
             </div>
           )}

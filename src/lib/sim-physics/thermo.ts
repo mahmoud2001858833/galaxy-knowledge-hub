@@ -3,10 +3,10 @@
 export type ThermoMode = 'ideal-gas' | 'carnot' | 'heat-transfer';
 export type GasProcess = 'isothermal' | 'isobaric' | 'isochoric' | 'adiabatic';
 
-export const R = 8.314; // J/(mol·K)
-export const N_A = 6.02214076e23;
-export const K_B = 1.380649e-23;
-export const SIGMA = 5.670374419e-8; // Stefan–Boltzmann
+export const R = 8.314462618; // J/(mol·K) — exact CODATA 2018 (N_A * K_B)
+export const N_A = 6.02214076e23; // mol⁻¹
+export const K_B = 1.380649e-23; // J/K
+export const SIGMA = 5.670374419e-8; // W/(m²·K⁴) Stefan–Boltzmann
 
 export interface Material {
   key: string;
@@ -87,10 +87,11 @@ export function computeThermo(p: ThermoParams): ThermoStats {
   const T = Math.max(p.temperature, 1);
   const pressure = (p.moles * R * T) / V;
 
-  const molarMass = 0.028; // N₂ kg/mol as the working gas
+  const molarMass = 0.0280134; // N₂ kg/mol as the working gas
   const vRms = Math.sqrt((3 * R * T) / molarMass);
   const kineticPerMolecule = 1.5 * K_B * T;
-  const internalEnergy = 1.5 * p.moles * R * T;
+  // U = n * C_v * T = n * R * T / (gamma - 1); equals (3/2)nRT for monatomic (gamma=5/3) and (5/2)nRT for diatomic (gamma=7/5)
+  const internalEnergy = (p.moles * R * T) / Math.max(p.gamma - 1, 0.1);
   const molecules = p.moles * N_A;
 
   const tHot = Math.max(p.tHot, p.tCold + 1);
@@ -134,10 +135,11 @@ export function processCurve(p: ThermoParams) {
   const V0 = Math.max(p.volume, 0.1) / 1000;
   const T0 = Math.max(p.temperature, 1);
   const P0 = (p.moles * R * T0) / V0;
-  const out: { volume: number; 'الضغط (kPa)': number; 'الحرارة (K)': number }[] = [];
+  const out: { volume: number; 'الضغط (كيلو باسكال)': number; 'الحرارة (كلفن)': number }[] = [];
 
   for (let i = 0; i <= 40; i++) {
-    const V = ((0.4 + (i / 40) * 1.6) * V0);
+    const frac = 0.4 + (i / 40) * 1.6;
+    let V = frac * V0;
     let P: number;
     let T: number;
     switch (p.process) {
@@ -150,8 +152,10 @@ export function processCurve(p: ThermoParams) {
         T = (P * V) / (p.moles * R);
         break;
       case 'isochoric':
-        P = P0 * (V / V0); // shown as a vertical-ish reference (V fixed in practice)
-        T = (P0 * V0) / (p.moles * R) * (V / V0);
+        // Constant volume: V = V0, pressure scales linearly with temperature (Gay-Lussac's law)
+        V = V0;
+        T = T0 * frac;
+        P = (p.moles * R * T) / V0;
         break;
       case 'adiabatic':
       default:
@@ -161,8 +165,8 @@ export function processCurve(p: ThermoParams) {
     }
     out.push({
       volume: +(V * 1000).toFixed(1),
-      'الضغط (kPa)': +(P / 1000).toFixed(2),
-      'الحرارة (K)': +T.toFixed(1),
+      'الضغط (كيلو باسكال)': +(P / 1000).toFixed(2),
+      'الحرارة (كلفن)': +T.toFixed(1),
     });
   }
   return out;
@@ -170,7 +174,7 @@ export function processCurve(p: ThermoParams) {
 
 /** Maxwell–Boltzmann speed distribution (N₂). */
 export function speedDistribution(temperature: number) {
-  const m = 0.028 / N_A;
+  const m = 0.0280134 / N_A;
   const T = Math.max(temperature, 1);
   const out: { speed: number; 'التوزيع': number }[] = [];
   for (let v = 0; v <= 2000; v += 40) {
@@ -187,10 +191,14 @@ export function speedDistribution(temperature: number) {
 
 /** Carnot efficiency as a function of hot-reservoir temperature. */
 export function efficiencySweep(p: ThermoParams) {
-  const out: { tHot: number; 'الكفاءة %': number; 'الشغل (J)': number }[] = [];
+  const out: { tHot: number; 'الكفاءة (%)': number; 'الشغل (جول)': number }[] = [];
   for (let t = p.tCold + 20; t <= 1500; t += 40) {
     const eff = 1 - p.tCold / t;
-    out.push({ tHot: t, 'الكفاءة %': +(eff * 100).toFixed(1), 'الشغل (J)': +(p.qHot * eff).toFixed(0) });
+    out.push({
+      tHot: t,
+      'الكفاءة (%)': +(eff * 100).toFixed(1),
+      'الشغل (جول)': +(p.qHot * eff).toFixed(0),
+    });
   }
   return out;
 }
@@ -199,12 +207,12 @@ export function efficiencySweep(p: ThermoParams) {
 export function thicknessSweep(p: ThermoParams) {
   const mat = MATERIALS.find((m) => m.key === p.materialKey) ?? MATERIALS[0];
   const dT = p.surfaceHot - p.surfaceCold;
-  const out: { thickness: number; 'التوصيل (W)': number; 'المقاومة R': number }[] = [];
+  const out: { thickness: number; 'التوصيل (واط)': number; 'المقاومة الحرارية': number }[] = [];
   for (let d = 0.01; d <= 0.5; d += 0.01) {
     out.push({
       thickness: +d.toFixed(2),
-      'التوصيل (W)': +((mat.k * p.area * dT) / d).toFixed(1),
-      'المقاومة R': +(d / mat.k).toFixed(3),
+      'التوصيل (واط)': +((mat.k * p.area * dT) / d).toFixed(1),
+      'المقاومة الحرارية': +(d / mat.k).toFixed(3),
     });
   }
   return out;

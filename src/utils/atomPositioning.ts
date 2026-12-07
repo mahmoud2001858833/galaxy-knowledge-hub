@@ -107,7 +107,8 @@ export const validateParticlePlacement = (particles: Particle[]): { isValid: boo
       );
       
       if (distanceFromCenter > NUCLEUS_RADIUS * 0.15) {
-        warnings.push(`${particle.type} خارج حدود النواة المسموحة`);
+        const label = particle.type === 'proton' ? 'بروتون' : 'نيوترون';
+        warnings.push(`${label} خارج حدود النواة المسموحة`);
       }
     }
   });
@@ -123,7 +124,7 @@ export const validateParticlePlacement = (particles: Particle[]): { isValid: boo
       
       const radiusDifference = Math.abs(actualRadius - expectedRadius);
       if (radiusDifference > 5) { // تساهل 5 بيكسل فقط
-        warnings.push(`إلكترون خارج المدار المحدد: المستوى ${particle.orbitalLevel}`);
+        warnings.push(`إلكترون خارج المدار المحدد: المستوى ${particle.orbitalLevel + 1}`);
       }
     }
   });

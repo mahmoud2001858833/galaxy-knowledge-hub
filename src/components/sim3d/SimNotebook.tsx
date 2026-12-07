@@ -87,10 +87,24 @@ export const SimNotebook = ({ entries, onClear, onRecord, fileName = 'experiment
               تسجيل قراءة
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={exportCsv} disabled={!entries.length}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={exportCsv}
+            disabled={!entries.length}
+            title="تصدير القراءات بصيغة CSV"
+            aria-label="تصدير القراءات بصيغة CSV"
+          >
             <Download className="h-4 w-4" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={onClear} disabled={!entries.length}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onClear}
+            disabled={!entries.length}
+            title="مسح جميع القراءات"
+            aria-label="مسح جميع القراءات"
+          >
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

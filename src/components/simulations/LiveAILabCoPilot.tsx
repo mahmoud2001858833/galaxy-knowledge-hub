@@ -160,9 +160,12 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
   return (
     <div className="rounded-2xl bg-white/95 dark:bg-slate-950/85 border border-purple-200 dark:border-purple-500/40 backdrop-blur-xl shadow-xl dark:shadow-2xl overflow-hidden transition-all duration-300">
       {/* Header bar */}
-      <div 
+      <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="px-4 py-3 bg-gradient-to-r from-purple-50 via-indigo-50/50 to-white dark:from-purple-950/60 dark:via-slate-900 dark:to-indigo-950/60 flex items-center justify-between cursor-pointer border-b border-purple-100 dark:border-white/[0.08]"
+        aria-expanded={isExpanded}
+        aria-label={isExpanded ? 'طي لوحة المساعد المعملي الذكي' : 'توسيع لوحة المساعد المعملي الذكي'}
+        className="w-full text-right px-4 py-3 bg-gradient-to-r from-purple-50 via-indigo-50/50 to-white dark:from-purple-950/60 dark:via-slate-900 dark:to-indigo-950/60 flex items-center justify-between cursor-pointer border-b border-purple-100 dark:border-white/[0.08]"
       >
         <div className="flex items-center gap-2.5">
           <div className="relative">
@@ -175,7 +178,7 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-900 dark:text-white">المساعد المعملي الذكي 2.0</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border border-purple-200 dark:border-purple-400/30 font-semibold">
-                AI Co-Pilot
+                مساعد ذكي
               </span>
             </div>
             <span className="text-[10px] text-slate-500 dark:text-slate-400">مراقبة، تحليل فيزيائي ونطق صوتي فوري</span>
@@ -185,7 +188,7 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </div>
-      </div>
+      </button>
 
       <AnimatePresence>
         {isExpanded && (
@@ -224,7 +227,9 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
                   
                   {/* Audio Speech Synthesis Button with Equalizer animation */}
                   <button 
+                    type="button"
                     onClick={() => handleSpeak(aiAnalysis)}
+                    aria-label={isSpeaking ? 'إيقاف القراءة الصوتية' : 'قراءة التقرير العلمي صوتياً'}
                     className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] transition-colors ${
                       isSpeaking 
                         ? 'text-cyan-600 bg-cyan-100 dark:text-cyan-300 dark:bg-cyan-500/20 font-bold border border-cyan-300 dark:border-cyan-500/30' 
@@ -296,6 +301,8 @@ export const LiveAILabCoPilot: React.FC<LiveAILabCoPilotProps> = ({
                   size="sm"
                   onClick={() => handleRequestAnalysis(customQuestion)}
                   disabled={!customQuestion.trim() || isAnalyzing}
+                  aria-label="إرسال السؤال للمساعد الذكي"
+                  title="إرسال السؤال"
                   className="h-8 px-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs"
                 >
                   <Send className="w-3 h-3" />

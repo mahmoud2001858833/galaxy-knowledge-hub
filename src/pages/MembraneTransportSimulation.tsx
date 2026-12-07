@@ -18,6 +18,8 @@ interface QuizQuestion {
   explanation: string;
 }
 
+const QUESTIONS_PER_ROUND = 3;
+
 const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 1,
@@ -54,8 +56,161 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
     correctIndex: 1,
     explanation: 'الانتشار الميسر عملية سلبية (Passive) تعتمد على الطاقة الحركية للجزيئات لنقلها عبر القنوات من التركيز الأعلى إلى الأقل، بينما النقل النشط يضخ المواد قسراً ضد تدرج التركيز مستهلكاً طاقة الخلية.'
+  },
+  {
+    id: 4,
+    question: 'عندما يتساوى تركيز جزيئات الأكسجين (O₂) على جانبي الغشاء الخلوي (حالة الاتزان الديناميكي)، ماذا يحدث لحركة هذه الجزيئات؟',
+    options: [
+      'تتوقف الجزيئات تماماً عن الحركة على جانبي الغشاء',
+      'تتحرك جميع الجزيئات باتجاه داخل الخلية فقط',
+      'تستمر الجزيئات في الحركة العشوائية عبر الغشاء بمعدل متساوٍ في الاتجاهين دون تغيّر في صافي التركيز',
+      'تتجمع الجزيئات داخل طبقة الفسفوليبيد ولا تغادرها'
+    ],
+    correctIndex: 2,
+    explanation: 'في الاتزان الديناميكي لا تتوقف الحركة الحرارية للجزيئات، وإنما يتساوى معدل الدخول مع معدل الخروج، فيبقى التركيز الكلي ثابتاً على الجانبين.'
+  },
+  {
+    id: 5,
+    question: 'لماذا تعجز الأيونات المشحونة مثل (Na⁺) و(K⁺) عن اختراق طبقة الفسفوليبيد الثنائية مباشرة دون قنوات بروتينية؟',
+    options: [
+      'لأن حجم الأيونات أكبر من حجم الخلية نفسها',
+      'لأن اللب الداخلي لطبقة الفسفوليبيد يتكون من ذيول دهنية كارهة للماء (غير قطبية) تمنع مرور الأيونات المشحونة',
+      'لأن الرؤوس الفوسفاتية تطرد جميع أنواع الغازات والأيونات معاً',
+      'لأن الأيونات لا تتحرك في المحاليل المائية'
+    ],
+    correctIndex: 1,
+    explanation: 'تشكل الذيول الهيدروكربونية الكارهة للماء في منتصف الغشاء حاجزاً غير قطبي يمنع عبور الأيونات المشحونة والجزيئات القطبية المحبة للماء إلا عبر بروتينات ناقلة متخصصة.'
+  },
+  {
+    id: 6,
+    question: 'إذا أضفنا إلى الغشاء الخلوي قنوات تسريب مخصصة لأيونات البوتاسيوم (K⁺) فقط، فماذا يحدث لأيونات الصوديوم (Na⁺) الموجودة بتركيز عالٍ خارج الخلية؟',
+    options: [
+      'تعبر أيونات الصوديوم بسهولة عبر قنوات البوتاسيوم نفسها',
+      'تتحول أيونات الصوديوم إلى أيونات بوتاسيوم لتتمكن من العبور',
+      'لا تعبر أيونات الصوديوم عبر قنوات البوتاسيوم لأن القنوات الأيونية متخصصة نوعياً بأيون محدد',
+      'تنغلق قنوات البوتاسيوم نهائياً وتمنع عبور أي أيون'
+    ],
+    correctIndex: 2,
+    explanation: 'تتميز القنوات البروتينية الأيونية بانتقائية عالية تحددها أبعاد المسام وتوزيع الشحنات داخلها، فلا تسمح عادةً إلا بمرور نوع محدد من الأيونات.'
+  },
+  {
+    id: 7,
+    question: 'في الحالة الفسيولوجية الطبيعية للخلية (تركيز Na⁺ أعلى في الخارج، وتركيز K⁺ أعلى في الداخل)، ما اتجاه التدفق التلقائي لكل منهما عند فتح قنوات التسريب؟',
+    options: [
+      'يتدفق Na⁺ إلى داخل الخلية، ويتدفق K⁺ إلى خارجها مع تدرج تركيز كل منهما',
+      'يتدفق Na⁺ إلى خارج الخلية، ويتدفق K⁺ إلى داخلها',
+      'يتدفق كلا الأيونين إلى داخل الخلية فقط',
+      'يتدفق كلا الأيونين إلى خارج الخلية فقط'
+    ],
+    correctIndex: 0,
+    explanation: 'قنوات التسريب تنقل الأيونات بالانتشار الميسر من التركيز الأعلى إلى الأقل؛ لذا يدخل Na⁺ إلى الخلية ويخرج K⁺ منها.'
+  },
+  {
+    id: 8,
+    question: 'ماذا يحدث لعمل مضخة الصوديوم-البوتاسيوم وتدرج تركيز الأيونات إذا توقف تزويد الخلية بجزيئات الطاقة (ATP)؟',
+    options: [
+      'تستمر المضخة في ضخ الأيونات بالسرعة نفسها دون تأثر',
+      'تنعكس وظيفة المضخة وتبدأ بإنتاج جزيئات الأكسجين',
+      'تتضاعف سرعة المضخة لتعويض نقص الطاقة',
+      'تتوقف المضخة عن النقل النشط ويتلاشى تدرج التركيز الأيوني تدريجياً عبر قنوات التسريب'
+    ],
+    correctIndex: 3,
+    explanation: 'تعتمد مضخة (Na⁺/K⁺ ATPase) مباشرة على تحلل ATP لتغيير شكلها وضخ الأيونات ضد تدرج التركيز؛ وعند غياب ATP تتوقف المضخة وتتوازن التراكيز تدريجياً عبر التسريب السلبي.'
+  },
+  {
+    id: 9,
+    question: 'ما المقصود بخاصية «النفاذية الاختيارية» (Selective Permeability) للغشاء البلازمي؟',
+    options: [
+      'السماح لجميع المواد بالدخول والخروج دون أي قيود',
+      'منع مرور جميع الجزيئات والغازات والماء بشكل كامل',
+      'السماح بمرور بعض المواد بحرية، وتنظيم مرور مواد أخرى، ومنع بعضها للحفاظ على الاتزان الداخلي للخلية',
+      'السماح بمرور المواد في اتجاه الدخول فقط ومنع خروج الفضلات'
+    ],
+    correctIndex: 2,
+    explanation: 'تُعد النفاذية الاختيارية الأساس في حفظ الاتزان الداخلي (Homeostasis)، إذ يتحكم الغشاء بما يدخل الخلية ويخرج منها وفق حاجتها.'
+  },
+  {
+    id: 10,
+    question: 'ما الفرق الوظيفي بين القنوات الأيونية المبوبة (Gated Channels) وقنوات التسريب (Leak Channels) في الغشاء الخلوي؟',
+    options: [
+      'القنوات المبوبة تفتح وتغلق استجابةً لمؤثر محدد كفرق الجهد أو ارتباط مادة كيميائية، بينما قنوات التسريب تبقى مفتوحة باستمرار',
+      'قنوات التسريب تستهلك ATP بينما القنوات المبوبة لا تستهلكه',
+      'القنوات المبوبة تنقل الدهون فقط بينما قنوات التسريب تنقل البروتينات',
+      'لا يوجد أي فرق وظيفي بين النوعين'
+    ],
+    correctIndex: 0,
+    explanation: 'توفر القنوات المبوبة تحكماً دقيقاً في توقيت تدفق الأيونات (كما في السيالات العصبية)، إذ لا تنفتح إلا عند توفر المحفز الكهربائي أو الكيميائي المناسب.'
+  },
+  {
+    id: 11,
+    question: 'عند وجود فرق كبير في تركيز أيون معين على جانبي الغشاء، كيف تؤثر زيادة عدد القنوات البروتينية المخصصة له على معدل الانتشار الميسر؟',
+    options: [
+      'يقل معدل انتقال الأيونات بسبب ازدحام الغشاء',
+      'لا يتأثر معدل الانتقال نهائياً بعدد القنوات',
+      'يزداد معدل انتقال الأيونات نحو حالة الاتزان بتوفر مسارات عبور أكثر',
+      'يتحول الانتشار الميسر تلقائياً إلى نقل نشط يستهلك ATP'
+    ],
+    correctIndex: 2,
+    explanation: 'زيادة عدد القنوات المفتوحة تزيد من نفاذية الغشاء لذلك الأيون، مما يسرّع الوصول إلى حالة الاتزان ما دام تدرج التركيز قائماً.'
+  },
+  {
+    id: 12,
+    question: 'لماذا تُسهم مضخة الصوديوم-البوتاسيوم في جعل السطح الداخلي للغشاء الخلوي سالباً كهربائياً مقارنة بالخارج؟',
+    options: [
+      'لأنها تضخ أيونات سالبة الشحنة إلى داخل الخلية مباشرة',
+      'لأنها تُخرج ثلاث شحنات موجبة (3 Na⁺) مقابل إدخال شحنتين موجبتين فقط (2 K⁺) في كل دورة',
+      'لأنها تمنع خروج أيونات البوتاسيوم تماماً من الخلية',
+      'لأن جزيء ATP يحمل شحنة موجبة تُنقل إلى خارج الخلية'
+    ],
+    correctIndex: 1,
+    explanation: 'بسبب عدم تكافؤ الشحنات المنقولة (3 موجبة للخارج مقابل 2 موجبة للداخل)، ينتج صافي خروج شحنة موجبة واحدة في كل دورة، مما يعزز سالبية داخل الخلية واستقطاب الغشاء.'
   }
 ];
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+interface QuizRoundSelection {
+  questions: QuizQuestion[];
+  seenIds: number[];
+  startedNewCycle: boolean;
+}
+
+function selectNextQuizRound(
+  pool: QuizQuestion[],
+  seenIds: number[],
+  previousRoundIds: number[],
+  roundSize: number
+): QuizRoundSelection {
+  const unseen = pool.filter(q => !seenIds.includes(q.id));
+
+  if (unseen.length >= roundSize) {
+    const picked = shuffleArray(unseen).slice(0, roundSize);
+    return {
+      questions: picked,
+      seenIds: [...seenIds, ...picked.map(q => q.id)],
+      startedNewCycle: false
+    };
+  }
+
+  // All questions in the current cycle have been shown (or fewer than roundSize remain):
+  // start a fresh cycle while avoiding repeating questions from the immediately preceding round.
+  const freshCandidates = pool.filter(q => !previousRoundIds.includes(q.id));
+  const source = freshCandidates.length >= roundSize ? freshCandidates : pool;
+  const picked = shuffleArray(source).slice(0, roundSize);
+
+  return {
+    questions: picked,
+    seenIds: picked.map(q => q.id),
+    startedNewCycle: true
+  };
+}
 
 const LAB_MISSIONS = [
   {
@@ -81,13 +236,33 @@ const LAB_MISSIONS = [
 const MembraneTransportSimulation: React.FC = () => {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const drawerContentRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [activeGuideTab, setActiveGuideTab] = useState<'theory' | 'missions' | 'quiz'>('theory');
+  const [quizState, setQuizState] = useState<{
+    activeQuestions: QuizQuestion[];
+    seenIds: number[];
+    cycleNumber: number;
+  }>(() => {
+    const initial = selectNextQuizRound(QUIZ_QUESTIONS, [], [], QUESTIONS_PER_ROUND);
+    return {
+      activeQuestions: initial.questions,
+      seenIds: initial.seenIds,
+      cycleNumber: 1
+    };
+  });
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [iframeKey, setIframeKey] = useState(0);
+
+  const { activeQuestions, seenIds, cycleNumber } = quizState;
+  const totalRoundsPerCycle = Math.ceil(QUIZ_QUESTIONS.length / QUESTIONS_PER_ROUND);
+  const currentRoundInCycle = Math.min(
+    totalRoundsPerCycle,
+    Math.ceil(seenIds.length / QUESTIONS_PER_ROUND)
+  );
 
   const handleToggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -112,16 +287,37 @@ const MembraneTransportSimulation: React.FC = () => {
 
   const handleSubmitQuiz = () => {
     let score = 0;
-    QUIZ_QUESTIONS.forEach(q => {
+    activeQuestions.forEach(q => {
       if (quizAnswers[q.id] === q.correctIndex) {
         score++;
       }
     });
     setQuizScore(score);
     setQuizSubmitted(true);
-    if (score === QUIZ_QUESTIONS.length) {
+    if (score === activeQuestions.length) {
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleRestartQuiz = () => {
+    setQuizState(prev => {
+      const next = selectNextQuizRound(
+        QUIZ_QUESTIONS,
+        prev.seenIds,
+        prev.activeQuestions.map(q => q.id),
+        QUESTIONS_PER_ROUND
+      );
+      return {
+        activeQuestions: next.questions,
+        seenIds: next.seenIds,
+        cycleNumber: next.startedNewCycle ? prev.cycleNumber + 1 : prev.cycleNumber
+      };
+    });
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    drawerContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    try { labSound?.click(); } catch(e) {}
   };
 
   return (
@@ -278,7 +474,7 @@ const MembraneTransportSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Area */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-6 text-sm text-slate-300">
+              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-5 space-y-6 text-sm text-slate-300">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-4">
                     <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
@@ -335,9 +531,30 @@ const MembraneTransportSimulation: React.FC = () => {
 
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-5">
-                    {QUIZ_QUESTIONS.map(q => (
+                    <div className="flex items-center justify-between gap-2 bg-slate-800/50 border border-slate-800 px-3.5 py-2.5 rounded-xl text-[11px]">
+                      <div className="space-y-0.5">
+                        <div className="text-sky-300 font-bold">
+                          الجولة {currentRoundInCycle} من {totalRoundsPerCycle} • الدورة {cycleNumber}
+                        </div>
+                        <div className="text-slate-400">
+                          بنك الأسئلة: {QUIZ_QUESTIONS.length} سؤالاً (عُرض {seenIds.length} من {QUIZ_QUESTIONS.length})
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRestartQuiz}
+                        className="h-8 px-2.5 text-[11px] gap-1.5 rounded-lg border-sky-500/30 bg-sky-950/20 text-sky-300 hover:bg-sky-900/40 hover:text-sky-200 shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        إعادة الأسئلة
+                      </Button>
+                    </div>
+
+                    {activeQuestions.map((q, qIdx) => (
                       <div key={q.id} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-3">
-                        <h4 className="text-xs font-bold text-white">{q.id}. {q.question}</h4>
+                        <h4 className="text-xs font-bold text-white">{qIdx + 1}. {q.question}</h4>
                         <div className="space-y-2">
                           {q.options.map((opt, oIdx) => {
                             const isSelected = quizAnswers[q.id] === oIdx;
@@ -371,19 +588,27 @@ const MembraneTransportSimulation: React.FC = () => {
                     {!quizSubmitted ? (
                       <Button
                         onClick={handleSubmitQuiz}
-                        disabled={Object.keys(quizAnswers).length < QUIZ_QUESTIONS.length}
+                        disabled={Object.keys(quizAnswers).length < activeQuestions.length}
                         className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs h-10 rounded-xl"
                       >
                         تسليم الإجابات وتقييم الفهم
                       </Button>
                     ) : (
-                      <div className="p-4 bg-sky-950/40 border border-sky-600/40 rounded-xl text-center space-y-2">
-                        <h4 className="font-bold text-sky-300">النتيجة: {quizScore} من {QUIZ_QUESTIONS.length}</h4>
+                      <div className="p-4 bg-sky-950/40 border border-sky-600/40 rounded-xl text-center space-y-3">
+                        <h4 className="font-bold text-sky-300">النتيجة: {quizScore} من {activeQuestions.length}</h4>
                         <p className="text-xs text-slate-300">
-                          {quizScore === QUIZ_QUESTIONS.length 
+                          {quizScore === activeQuestions.length 
                             ? 'أداء علمي باهر! لقد أتقنت آليات النقل عبر الأغشية الخلوية بدقة.' 
-                            : 'يمكنك مراجعة الأساس العلمي وإعادة التجربة لتحقيق الدرجة الكاملة.'}
+                            : 'يمكنك مراجعة الأساس العلمي وإعادة الأسئلة لتجربة مجموعة جديدة وتحقيق الدرجة الكاملة.'}
                         </p>
+                        <Button
+                          type="button"
+                          onClick={handleRestartQuiz}
+                          className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs h-10 rounded-xl gap-1.5"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          إعادة الأسئلة
+                        </Button>
                       </div>
                     )}
                   </div>

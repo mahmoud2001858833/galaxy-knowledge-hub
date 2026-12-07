@@ -242,28 +242,49 @@ const PROCESS_LABEL: Record<GasProcess, string> = {
   adiabatic: 'أديباتي (لا تبادل حراري)',
 };
 
+const DEFAULTS = {
+  process: 'isothermal' as GasProcess,
+  moles: 1,
+  temperature: 300,
+  volume: 30,
+  gamma: 1.4,
+  tHot: 800,
+  tCold: 300,
+  qHot: 1000,
+  materialKey: 'brick',
+  area: 2,
+  thickness: 0.2,
+  surfaceHot: 350,
+  surfaceCold: 290,
+  hConv: 10,
+  timeScale: 1,
+  showVectors: true,
+  view: 'default' as SimView,
+  autoRotate: false,
+};
+
 const Thermodynamics3D = () => {
   const [mode, setMode] = useState<ThermoMode>('ideal-gas');
-  const [process, setProcess] = useState<GasProcess>('isothermal');
-  const [moles, setMoles] = useState(1);
-  const [temperature, setTemperature] = useState(300);
-  const [volume, setVolume] = useState(30);
-  const [gamma, setGamma] = useState(1.4);
-  const [tHot, setTHot] = useState(800);
-  const [tCold, setTCold] = useState(300);
-  const [qHot, setQHot] = useState(1000);
-  const [materialKey, setMaterialKey] = useState('brick');
-  const [area, setArea] = useState(2);
-  const [thickness, setThickness] = useState(0.2);
-  const [surfaceHot, setSurfaceHot] = useState(350);
-  const [surfaceCold, setSurfaceCold] = useState(290);
-  const [hConv, setHConv] = useState(10);
+  const [process, setProcess] = useState<GasProcess>(DEFAULTS.process);
+  const [moles, setMoles] = useState(DEFAULTS.moles);
+  const [temperature, setTemperature] = useState(DEFAULTS.temperature);
+  const [volume, setVolume] = useState(DEFAULTS.volume);
+  const [gamma, setGamma] = useState(DEFAULTS.gamma);
+  const [tHot, setTHot] = useState(DEFAULTS.tHot);
+  const [tCold, setTCold] = useState(DEFAULTS.tCold);
+  const [qHot, setQHot] = useState(DEFAULTS.qHot);
+  const [materialKey, setMaterialKey] = useState(DEFAULTS.materialKey);
+  const [area, setArea] = useState(DEFAULTS.area);
+  const [thickness, setThickness] = useState(DEFAULTS.thickness);
+  const [surfaceHot, setSurfaceHot] = useState(DEFAULTS.surfaceHot);
+  const [surfaceCold, setSurfaceCold] = useState(DEFAULTS.surfaceCold);
+  const [hConv, setHConv] = useState(DEFAULTS.hConv);
 
   const [playing, setPlaying] = useState(true);
-  const [timeScale, setTimeScale] = useState(1);
-  const [showVectors, setShowVectors] = useState(true);
-  const [view, setView] = useState<SimView>('default');
-  const [autoRotate, setAutoRotate] = useState(false);
+  const [timeScale, setTimeScale] = useState(DEFAULTS.timeScale);
+  const [showVectors, setShowVectors] = useState(DEFAULTS.showVectors);
+  const [view, setView] = useState<SimView>(DEFAULTS.view);
+  const [autoRotate, setAutoRotate] = useState(DEFAULTS.autoRotate);
   const [resetKey, setResetKey] = useState(0);
   const [challenge, setChallenge] = useState<number | null>(null);
 
@@ -313,6 +334,25 @@ const Thermodynamics3D = () => {
   const { entries, record, clear } = useSimNotebook('thermo-3d');
 
   const reset = () => {
+    setProcess(DEFAULTS.process);
+    setMoles(DEFAULTS.moles);
+    setTemperature(DEFAULTS.temperature);
+    setVolume(DEFAULTS.volume);
+    setGamma(DEFAULTS.gamma);
+    setTHot(DEFAULTS.tHot);
+    setTCold(DEFAULTS.tCold);
+    setQHot(DEFAULTS.qHot);
+    setMaterialKey(DEFAULTS.materialKey);
+    setArea(DEFAULTS.area);
+    setThickness(DEFAULTS.thickness);
+    setSurfaceHot(DEFAULTS.surfaceHot);
+    setSurfaceCold(DEFAULTS.surfaceCold);
+    setHConv(DEFAULTS.hConv);
+    setTimeScale(DEFAULTS.timeScale);
+    setShowVectors(DEFAULTS.showVectors);
+    setView(DEFAULTS.view);
+    setAutoRotate(DEFAULTS.autoRotate);
+    setChallenge(null);
     setResetKey((k) => k + 1);
     setPlaying(true);
   };
@@ -323,29 +363,29 @@ const Thermodynamics3D = () => {
   const hudReadings =
     mode === 'ideal-gas'
       ? [
-          { label: 'الضغط P', value: stats.pressureAtm.toFixed(2), unit: 'atm', tone: 'primary' as const },
-          { label: 'الحرارة T', value: temperature.toFixed(0), unit: 'K', tone: 'warning' as const },
-          { label: 'الحجم V', value: volume.toFixed(1), unit: 'لتر' },
-          { label: 'v_rms', value: stats.vRms.toFixed(0), unit: 'م/ث', tone: 'success' as const },
-          { label: 'الطاقة الداخلية', value: (stats.internalEnergy / 1000).toFixed(2), unit: 'kJ' },
-          { label: 'عدد المولات', value: moles.toFixed(2), unit: 'mol' },
+          { label: 'الضغط', value: stats.pressureAtm.toFixed(2), unit: 'ضغط جوي', tone: 'primary' as const },
+          { label: 'درجة الحرارة', value: temperature.toFixed(0), unit: 'كلفن', tone: 'warning' as const },
+          { label: 'الحجم', value: volume.toFixed(1), unit: 'لتر' },
+          { label: 'السرعة الجذرية', value: stats.vRms.toFixed(0), unit: 'م/ث', tone: 'success' as const },
+          { label: 'الطاقة الداخلية', value: (stats.internalEnergy / 1000).toFixed(2), unit: 'كيلو جول' },
+          { label: 'عدد المولات', value: moles.toFixed(2), unit: 'مول' },
         ]
       : mode === 'carnot'
       ? [
-          { label: 'الكفاءة η', value: (stats.efficiency * 100).toFixed(1), unit: '%', tone: 'success' as const },
-          { label: 'الشغل W', value: stats.work.toFixed(0), unit: 'J', tone: 'primary' as const },
-          { label: 'Q_ساخن', value: qHot.toFixed(0), unit: 'J', tone: 'warning' as const },
-          { label: 'Q_بارد', value: stats.qCold.toFixed(0), unit: 'J' },
-          { label: 'معامل الأداء', value: stats.cop.toFixed(2), unit: 'COP' },
-          { label: 'ΔS الخزان', value: stats.entropyHot.toFixed(2), unit: 'J/K' },
+          { label: 'الكفاءة', value: (stats.efficiency * 100).toFixed(1), unit: '%', tone: 'success' as const },
+          { label: 'الشغل الناتج', value: stats.work.toFixed(0), unit: 'جول', tone: 'primary' as const },
+          { label: 'الحرارة الممتصّة', value: qHot.toFixed(0), unit: 'جول', tone: 'warning' as const },
+          { label: 'الحرارة المطروحة', value: stats.qCold.toFixed(0), unit: 'جول' },
+          { label: 'معامل أداء التبريد', value: stats.cop.toFixed(2) },
+          { label: 'تغيّر الإنتروبيا', value: stats.entropyHot.toFixed(2), unit: 'جول/كلفن' },
         ]
       : [
-          { label: 'التوصيل', value: stats.conduction.toFixed(0), unit: 'W', tone: 'warning' as const },
-          { label: 'الحمل', value: stats.convection.toFixed(0), unit: 'W', tone: 'primary' as const },
-          { label: 'الإشعاع', value: stats.radiation.toFixed(0), unit: 'W' },
-          { label: 'الإجمالي', value: stats.totalFlux.toFixed(0), unit: 'W', tone: 'success' as const },
-          { label: 'المقاومة R', value: stats.rValue.toFixed(3), unit: 'm²K/W' },
-          { label: 'ΔT', value: (surfaceHot - surfaceCold).toFixed(0), unit: 'K' },
+          { label: 'التوصيل', value: stats.conduction.toFixed(0), unit: 'واط', tone: 'warning' as const },
+          { label: 'الحمل', value: stats.convection.toFixed(0), unit: 'واط', tone: 'primary' as const },
+          { label: 'الإشعاع', value: stats.radiation.toFixed(0), unit: 'واط' },
+          { label: 'الفيض الإجمالي', value: stats.totalFlux.toFixed(0), unit: 'واط', tone: 'success' as const },
+          { label: 'المقاومة الحرارية', value: stats.rValue.toFixed(3), unit: 'م²·كلفن/واط' },
+          { label: 'فرق الحرارة', value: (surfaceHot - surfaceCold).toFixed(0), unit: 'كلفن' },
         ];
 
   const scene = (
@@ -355,10 +395,12 @@ const Thermodynamics3D = () => {
           <ThermoScene3D
             mode={mode}
             stats={stats}
+            moles={moles}
             temperature={temperature}
             volume={volume}
             tHot={tHot}
             tCold={tCold}
+            qHot={qHot}
             materialKey={materialKey}
             thickness={thickness}
             surfaceHot={surfaceHot}
@@ -398,12 +440,23 @@ const Thermodynamics3D = () => {
           </Tabs>
 
           <div className="flex gap-2">
-            <Button className="flex-1 gap-2" onClick={() => setPlaying((p) => !p)}>
+            <Button
+              className="flex-1 gap-2"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'إيقاف المحاكاة مؤقتاً' : 'تشغيل المحاكاة'}
+            >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {playing ? 'إيقاف' : 'تشغيل'}
             </Button>
-            <Button variant="outline" onClick={reset} title="إعادة">
+            <Button
+              variant="outline"
+              onClick={reset}
+              className="gap-1.5"
+              title="إعادة ضبط التجربة إلى القيم الافتراضية"
+              aria-label="إعادة ضبط التجربة إلى القيم الافتراضية"
+            >
               <RotateCcw className="h-4 w-4" />
+              <span className="text-xs">إعادة الضبط</span>
             </Button>
           </div>
 
@@ -429,35 +482,63 @@ const Thermodynamics3D = () => {
 
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>درجة الحرارة T</span>
-                  <span className="font-mono text-primary">{temperature} K</span>
+                  <span>درجة الحرارة المطلقة</span>
+                  <span className="font-mono text-primary">{temperature} كلفن</span>
                 </Label>
-                <Slider value={[temperature]} min={50} max={1000} step={5} onValueChange={([v]) => setTemperature(v)} />
+                <Slider
+                  aria-label="درجة الحرارة المطلقة بالكلفن"
+                  value={[temperature]}
+                  min={50}
+                  max={1000}
+                  step={5}
+                  onValueChange={([v]) => setTemperature(v)}
+                />
               </div>
 
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الحجم V</span>
+                  <span>حجم الإناء</span>
                   <span className="font-mono text-primary">{volume.toFixed(1)} لتر</span>
                 </Label>
-                <Slider value={[volume]} min={5} max={60} step={0.5} onValueChange={([v]) => setVolume(v)} />
+                <Slider
+                  aria-label="حجم الإناء باللتر"
+                  value={[volume]}
+                  min={5}
+                  max={60}
+                  step={0.5}
+                  onValueChange={([v]) => setVolume(v)}
+                />
               </div>
 
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>عدد المولات n</span>
-                  <span className="font-mono text-primary">{moles.toFixed(2)} mol</span>
+                  <span>عدد المولات</span>
+                  <span className="font-mono text-primary">{moles.toFixed(2)} مول</span>
                 </Label>
-                <Slider value={[moles]} min={0.1} max={5} step={0.05} onValueChange={([v]) => setMoles(v)} />
+                <Slider
+                  aria-label="عدد مولات الغاز"
+                  value={[moles]}
+                  min={0.1}
+                  max={5}
+                  step={0.05}
+                  onValueChange={([v]) => setMoles(v)}
+                />
               </div>
 
               {process === 'adiabatic' && (
                 <div className="space-y-2">
                   <Label className="flex justify-between text-xs">
-                    <span>معامل γ</span>
+                    <span>المعامل الأديباتي γ</span>
                     <span className="font-mono text-primary">{gamma.toFixed(2)}</span>
                   </Label>
-                  <Slider value={[gamma]} min={1.1} max={1.7} step={0.01} onValueChange={([v]) => setGamma(v)} />
+                  <Slider
+                    aria-label="المعامل الأديباتي غاما"
+                    value={[gamma]}
+                    min={1.1}
+                    max={1.7}
+                    step={0.01}
+                    onValueChange={([v]) => setGamma(v)}
+                  />
                 </div>
               )}
             </>
@@ -467,10 +548,11 @@ const Thermodynamics3D = () => {
             <>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الخزان الساخن T_h</span>
-                  <span className="font-mono text-primary">{tHot} K</span>
+                  <span>حرارة الخزان الساخن</span>
+                  <span className="font-mono text-primary">{tHot} كلفن</span>
                 </Label>
                 <Slider
+                  aria-label="درجة حرارة الخزان الساخن بالكلفن"
                   value={[tHot]}
                   min={310}
                   max={1500}
@@ -480,10 +562,11 @@ const Thermodynamics3D = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الخزان البارد T_c</span>
-                  <span className="font-mono text-primary">{tCold} K</span>
+                  <span>حرارة الخزان البارد</span>
+                  <span className="font-mono text-primary">{tCold} كلفن</span>
                 </Label>
                 <Slider
+                  aria-label="درجة حرارة الخزان البارد بالكلفن"
                   value={[tCold]}
                   min={100}
                   max={700}
@@ -493,10 +576,17 @@ const Thermodynamics3D = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الحرارة الممتصّة Q_h</span>
-                  <span className="font-mono text-primary">{qHot} J</span>
+                  <span>الحرارة الممتصّة</span>
+                  <span className="font-mono text-primary">{qHot} جول</span>
                 </Label>
-                <Slider value={[qHot]} min={100} max={5000} step={50} onValueChange={([v]) => setQHot(v)} />
+                <Slider
+                  aria-label="كمية الحرارة الممتصة من الخزان الساخن بالجول"
+                  value={[qHot]}
+                  min={100}
+                  max={5000}
+                  step={50}
+                  onValueChange={([v]) => setQHot(v)}
+                />
               </div>
             </>
           )}
@@ -521,24 +611,39 @@ const Thermodynamics3D = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>السماكة d</span>
+                  <span>سماكة الجدار</span>
                   <span className="font-mono text-primary">{thickness.toFixed(2)} م</span>
                 </Label>
-                <Slider value={[thickness]} min={0.01} max={0.5} step={0.01} onValueChange={([v]) => setThickness(v)} />
+                <Slider
+                  aria-label="سماكة الجدار بالمتر"
+                  value={[thickness]}
+                  min={0.01}
+                  max={0.5}
+                  step={0.01}
+                  onValueChange={([v]) => setThickness(v)}
+                />
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>المساحة A</span>
+                  <span>مساحة المقطع</span>
                   <span className="font-mono text-primary">{area.toFixed(1)} م²</span>
                 </Label>
-                <Slider value={[area]} min={0.2} max={20} step={0.2} onValueChange={([v]) => setArea(v)} />
+                <Slider
+                  aria-label="مساحة الجدار بالمتر المربع"
+                  value={[area]}
+                  min={0.2}
+                  max={20}
+                  step={0.2}
+                  onValueChange={([v]) => setArea(v)}
+                />
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الوجه الساخن</span>
-                  <span className="font-mono text-primary">{surfaceHot} K</span>
+                  <span>حرارة الوجه الساخن</span>
+                  <span className="font-mono text-primary">{surfaceHot} كلفن</span>
                 </Label>
                 <Slider
+                  aria-label="درجة حرارة الوجه الساخن بالكلفن"
                   value={[surfaceHot]}
                   min={300}
                   max={900}
@@ -548,10 +653,11 @@ const Thermodynamics3D = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>الوجه البارد</span>
-                  <span className="font-mono text-primary">{surfaceCold} K</span>
+                  <span>حرارة الوجه البارد</span>
+                  <span className="font-mono text-primary">{surfaceCold} كلفن</span>
                 </Label>
                 <Slider
+                  aria-label="درجة حرارة الوجه البارد بالكلفن"
                   value={[surfaceCold]}
                   min={200}
                   max={500}
@@ -561,10 +667,17 @@ const Thermodynamics3D = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex justify-between text-xs">
-                  <span>معامل الحمل h</span>
-                  <span className="font-mono text-primary">{hConv} W/m²K</span>
+                  <span>معامل الحمل الحراري</span>
+                  <span className="font-mono text-primary">{hConv} واط/(م²·كلفن)</span>
                 </Label>
-                <Slider value={[hConv]} min={1} max={100} step={1} onValueChange={([v]) => setHConv(v)} />
+                <Slider
+                  aria-label="معامل الحمل الحراري"
+                  value={[hConv]}
+                  min={1}
+                  max={100}
+                  step={1}
+                  onValueChange={([v]) => setHConv(v)}
+                />
               </div>
             </>
           )}
@@ -574,12 +687,26 @@ const Thermodynamics3D = () => {
               <span>سرعة العرض</span>
               <span className="font-mono text-primary">{timeScale}×</span>
             </Label>
-            <Slider value={[timeScale]} min={0.1} max={3} step={0.1} onValueChange={([v]) => setTimeScale(v)} />
+            <Slider
+              aria-label="سرعة عرض المحاكاة"
+              value={[timeScale]}
+              min={0.1}
+              max={3}
+              step={0.1}
+              onValueChange={([v]) => setTimeScale(v)}
+            />
           </div>
 
           <div className="flex items-center justify-between">
-            <Label className="text-xs">إظهار المؤشرات</Label>
-            <Switch checked={showVectors} onCheckedChange={setShowVectors} />
+            <Label htmlFor="thermo-show-vectors" className="text-xs">
+              إظهار المؤشرات والملصقات
+            </Label>
+            <Switch
+              id="thermo-show-vectors"
+              aria-label="إظهار المؤشرات والملصقات ثلاثية الأبعاد"
+              checked={showVectors}
+              onCheckedChange={setShowVectors}
+            />
           </div>
         </CardContent>
       </Card>
@@ -591,29 +718,29 @@ const Thermodynamics3D = () => {
         <CardContent className="grid grid-cols-2 gap-2 text-center">
           {(mode === 'ideal-gas'
             ? [
-                { l: 'الضغط', v: `${(stats.pressure / 1000).toFixed(1)} kPa` },
-                { l: 'الضغط بالجو', v: `${stats.pressureAtm.toFixed(2)} atm` },
-                { l: 'سرعة v_rms', v: `${stats.vRms.toFixed(0)} م/ث` },
-                { l: 'طاقة الجزيء', v: `${(stats.kineticPerMolecule * 1e21).toFixed(2)} zJ` },
-                { l: 'الطاقة الداخلية', v: `${(stats.internalEnergy / 1000).toFixed(2)} kJ` },
-                { l: 'التركيز', v: `${stats.density.toFixed(3)} mol/L` },
+                { l: 'الضغط', v: `${(stats.pressure / 1000).toFixed(1)} كيلو باسكال` },
+                { l: 'الضغط الجوي', v: `${stats.pressureAtm.toFixed(2)} جو` },
+                { l: 'السرعة الجذرية', v: `${stats.vRms.toFixed(0)} م/ث` },
+                { l: 'طاقة الجزيء', v: `${(stats.kineticPerMolecule * 1e21).toFixed(2)} زبتو جول` },
+                { l: 'الطاقة الداخلية', v: `${(stats.internalEnergy / 1000).toFixed(2)} كيلو جول` },
+                { l: 'التركيز المولي', v: `${stats.density.toFixed(3)} مول/لتر` },
               ]
             : mode === 'carnot'
             ? [
                 { l: 'الكفاءة', v: `${(stats.efficiency * 100).toFixed(1)} %` },
-                { l: 'الشغل الناتج', v: `${stats.work.toFixed(0)} J` },
-                { l: 'الحرارة المطروحة', v: `${stats.qCold.toFixed(0)} J` },
-                { l: 'معامل الأداء', v: stats.cop.toFixed(2) },
-                { l: 'ΔS الساخن', v: `${stats.entropyHot.toFixed(2)} J/K` },
-                { l: 'فرق الحرارة', v: `${(tHot - tCold).toFixed(0)} K` },
+                { l: 'الشغل الناتج', v: `${stats.work.toFixed(0)} جول` },
+                { l: 'الحرارة المطروحة', v: `${stats.qCold.toFixed(0)} جول` },
+                { l: 'معامل أداء التبريد', v: stats.cop.toFixed(2) },
+                { l: 'تغيّر الإنتروبيا', v: `${stats.entropyHot.toFixed(2)} جول/كلفن` },
+                { l: 'فرق الحرارة', v: `${(tHot - tCold).toFixed(0)} كلفن` },
               ]
             : [
-                { l: 'التوصيل', v: `${stats.conduction.toFixed(1)} W` },
-                { l: 'الحمل', v: `${stats.convection.toFixed(1)} W` },
-                { l: 'الإشعاع', v: `${stats.radiation.toFixed(1)} W` },
-                { l: 'الإجمالي', v: `${stats.totalFlux.toFixed(1)} W` },
-                { l: 'المقاومة R', v: `${stats.rValue.toFixed(3)} m²K/W` },
-                { l: 'الفيض/م²', v: `${(stats.totalFlux / Math.max(area, 0.01)).toFixed(1)} W/m²` },
+                { l: 'التوصيل', v: `${stats.conduction.toFixed(1)} واط` },
+                { l: 'الحمل', v: `${stats.convection.toFixed(1)} واط` },
+                { l: 'الإشعاع', v: `${stats.radiation.toFixed(1)} واط` },
+                { l: 'الإجمالي', v: `${stats.totalFlux.toFixed(1)} واط` },
+                { l: 'المقاومة الحرارية', v: `${stats.rValue.toFixed(3)} م²·كلفن/واط` },
+                { l: 'الفيض لكل م²', v: `${(stats.totalFlux / Math.max(area, 0.01)).toFixed(1)} واط/م²` },
               ]
           ).map((r) => (
             <div key={r.l} className="rounded-lg bg-muted/40 p-2">
@@ -627,19 +754,28 @@ const Thermodynamics3D = () => {
       <LiveAILabCoPilot
         experimentName="الديناميكا الحرارية والغاز المثالي وكارنو"
         currentMetrics={{
-          mode: MODE_LABEL[mode],
-          temperatureK: temperature,
-          volumeL: Number(volume.toFixed(1)),
-          pressureKPa: Number((stats.pressure / 1000).toFixed(2)),
-          carnotEfficiency: mode === 'carnot' ? Number((stats.efficiency * 100).toFixed(1)) : undefined,
-          workJ: mode === 'carnot' ? Number(stats.work.toFixed(0)) : undefined,
-          totalFluxW: mode === 'heat-transfer' ? Number(stats.totalFlux.toFixed(1)) : undefined,
+          'النمط': MODE_LABEL[mode],
+          'درجة الحرارة (كلفن)': temperature,
+          'الحجم (لتر)': Number(volume.toFixed(1)),
+          'الضغط (كيلو باسكال)': Number((stats.pressure / 1000).toFixed(2)),
+          ...(mode === 'carnot'
+            ? {
+                'كفاءة كارنو (%)': Number((stats.efficiency * 100).toFixed(1)),
+                'الشغل الناتج (جول)': Number(stats.work.toFixed(0)),
+              }
+            : {}),
+          ...(mode === 'heat-transfer'
+            ? {
+                'التوصيل الحراري (واط)': Number(stats.conduction.toFixed(1)),
+                'الفيض الإجمالي (واط)': Number(stats.totalFlux.toFixed(1)),
+              }
+            : {}),
         }}
         hint={
           mode === 'ideal-gas'
             ? 'ارفع درجة الحرارة ولاحظ زيادة سرعة حركة الجزيئات العشوائية وارتفاع الضغط وفق معادلة الحالة PV = nRT.'
             : mode === 'carnot'
-            ? 'تعتمد كفاءة كارنو فقط على حرارة الخزانين η = 1 - Tc/Th، ولا يمكن الوصول لكفاءة 100% عملياً.'
+            ? 'تعتمد كفاءة كارنو فقط على حرارة الخزانين η = 1 − Tc/Th، ولا يمكن الوصول لكفاءة 100% عملياً.'
             : 'اختر مادة عازلة وراقب كيف يقل معدل التوصيل الحراري مع زيادة السماكة وفق قانون فورييه.'
         }
       />
@@ -660,11 +796,14 @@ const Thermodynamics3D = () => {
         <div className="grid gap-2 sm:grid-cols-3">
           {[
             { t: 'قانون الغاز المثالي', f: 'P V = n R T' },
-            { t: 'الطاقة الحركية', f: 'E_k = (3/2) k_B T' },
-            { t: 'السرعة الجذرية', f: 'v_rms = √(3RT/M)' },
-            { t: 'كفاءة كارنو', f: 'η = 1 − T_c / T_h' },
-            { t: 'التوصيل', f: 'Q̇ = k A ΔT / d' },
-            { t: 'الإشعاع', f: 'Q̇ = ε σ A (T_h⁴ − T_c⁴)' },
+            { t: 'الطاقة الداخلية', f: 'U = n R T / (γ − 1)' },
+            { t: 'الطاقة الحركية المتوسطة', f: 'E_k = (3/2) k_B T' },
+            { t: 'السرعة الجذرية المتوسطة', f: 'v_rms = √(3 R T / M)' },
+            { t: 'كفاءة محرك كارنو', f: 'η = 1 − T_c / T_h' },
+            { t: 'القانون الأول', f: 'ΔU = Q − W' },
+            { t: 'التوصيل (فورييه)', f: 'Q̇ = k A ΔT / d' },
+            { t: 'الحمل (نيوتن)', f: 'Q̇ = h A ΔT' },
+            { t: 'الإشعاع (ستيفان–بولتزمان)', f: 'Q̇ = ε σ A (T_h⁴ − T_c⁴)' },
           ].map((e) => (
             <div key={e.t} className="rounded-lg border border-border bg-muted/30 p-3 text-center">
               <div className="mb-1 text-xs font-bold text-foreground">{e.t}</div>
@@ -691,8 +830,8 @@ const Thermodynamics3D = () => {
             {mode === 'carnot'
               ? 'الكفاءة مقابل حرارة الخزان الساخن'
               : mode === 'heat-transfer'
-              ? 'التوصيل مقابل السماكة'
-              : 'منحنى P–V للعملية'}
+              ? 'التوصيل الحراري مقابل السماكة'
+              : 'منحنى الضغط–الحجم للعملية'}
           </CardTitle>
         </CardHeader>
         <CardContent className="h-72">
@@ -704,8 +843,8 @@ const Thermodynamics3D = () => {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <RLine type="monotone" dataKey="الكفاءة %" stroke="#22c55e" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="الشغل (J)" stroke="#f97316" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="الكفاءة (%)" stroke="#22c55e" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="الشغل (جول)" stroke="#f97316" dot={false} strokeWidth={2} />
               </LineChart>
             ) : mode === 'heat-transfer' ? (
               <LineChart data={thickSweep} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
@@ -714,18 +853,18 @@ const Thermodynamics3D = () => {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <RLine type="monotone" dataKey="التوصيل (W)" stroke="#f97316" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="المقاومة R" stroke="#38bdf8" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="التوصيل (واط)" stroke="#f97316" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="المقاومة الحرارية" stroke="#38bdf8" dot={false} strokeWidth={2} />
               </LineChart>
             ) : (
               <LineChart data={pv} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                <XAxis dataKey="volume" tick={{ fontSize: 11 }} />
+                <XAxis dataKey="volume" type="number" domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <RLine type="monotone" dataKey="الضغط (kPa)" stroke="#38bdf8" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="الحرارة (K)" stroke="#ef4444" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="الضغط (كيلو باسكال)" stroke="#38bdf8" dot={false} strokeWidth={2} />
+                <RLine type="monotone" dataKey="الحرارة (كلفن)" stroke="#ef4444" dot={false} strokeWidth={2} />
               </LineChart>
             )}
           </ResponsiveContainer>
@@ -734,7 +873,7 @@ const Thermodynamics3D = () => {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">توزيع ماكسويل–بولتزمان للسرعات عند {temperature} K</CardTitle>
+          <CardTitle className="text-base">توزيع ماكسويل–بولتزمان للسرعات عند {temperature} كلفن</CardTitle>
         </CardHeader>
         <CardContent className="h-72">
           <ResponsiveContainer width="100%" height="100%">
@@ -756,45 +895,40 @@ const Thermodynamics3D = () => {
     return [
       {
         id: 'carnot_opt',
-        title: 'تحقيق أقصى كفاءة لمحرك كارنو (Carnot η ≥ 65%)',
-        description: 'انتقل لنمط محرك كارنو وارفع حرارة الخزان الساخن Th مع تبريد Tc لتحقيق كفاءة تحويل حراري تتجاوز 65%.',
-        targetMetric: 'كفاءة كارنو',
-        targetValue: 65,
-        unit: '%',
-        currentValue: mode === 'carnot' ? Number((stats.efficiency * 100).toFixed(1)) : 0,
-        holdTimeRequired: 3,
-        tolerance: 2,
-        isCompleted: false,
-        hint: 'اضبط Th = 1000 K أو أعلى و Tc = 300 K أو أقل.',
+        title: 'تحقيق أقصى كفاءة لمحرك كارنو (كفاءة ≥ 65%)',
+        description:
+          'انتقل إلى نمط «كارنو» وارفع درجة حرارة الخزان الساخن مع تبريد الخزان البارد لتحقيق كفاءة تحويل حراري تساوي أو تتجاوز 65%.',
+        targetDescription: 'النمط: كارنو · الكفاءة الحرارية ≥ 65% لمدة 3 ثوانٍ متواصلة',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        checkSuccess: () => mode === 'carnot' && stats.efficiency * 100 >= 65,
       },
       {
         id: 'ideal_gas_isothermal',
-        title: 'تمدد أيزوثيرمي متوازن (Isothermal Expansion)',
-        description: 'في نمط الغاز المثالي، اضبط الحجم على 40 لتر مع الحفاظ على درجة الحرارة عند 300 كلفن لتطبيق قانون بويل.',
-        targetMetric: 'حجم الغاز',
-        targetValue: 40.0,
-        unit: 'L',
-        currentValue: mode === 'ideal-gas' && Math.abs(temperature - 300) < 20 ? volume : 0,
-        holdTimeRequired: 2,
-        tolerance: 2,
-        isCompleted: false,
-        hint: 'اختر العملية الأيزوثيرمية واضبط T = 300 K و V = 40 L.',
+        title: 'تمدّد أيزوثيرمي متوازن (ثبات درجة الحرارة)',
+        description:
+          'في نمط «غاز مثالي» ومع اختيار العملية الأيزوثيرمية، اضبط الحجم عند 40 لتر مع إبقاء درجة الحرارة قريبة من 300 كلفن لتطبيق قانون بويل.',
+        targetDescription: 'النمط: غاز مثالي (أيزوثيرمي) · الحرارة 300 ± 15 كلفن · الحجم 40 ± 2 لتر',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        checkSuccess: () =>
+          mode === 'ideal-gas' &&
+          process === 'isothermal' &&
+          Math.abs(temperature - 300) <= 15 &&
+          Math.abs(volume - 40) <= 2,
       },
       {
         id: 'insulation_shield',
-        title: 'العزل الحراري الفائق (Thermal Insulation)',
-        description: 'في نمط انتقال الحرارة، اختر مادة عازلة وزد السماكة لتقليل إجمالي الفيض الحراري النافذ تحت 50 W.',
-        targetMetric: 'الفيض الحراري الإجمالي',
-        targetValue: 40,
-        unit: 'W',
-        currentValue: mode === 'heat-transfer' ? stats.totalFlux : 500,
-        holdTimeRequired: 2,
-        tolerance: 15,
-        isCompleted: false,
-        hint: 'اختر الفوم العازل وزد السماكة إلى أقصى حد.',
+        title: 'العزل الحراري الفائق (خفض التوصيل الحراري)',
+        description:
+          'في نمط «انتقال الحرارة»، اختر مادة عازلة مناسبة وزد سماكة الجدار لتقليل معدّل التوصيل الحراري النافذ عبر الجدار إلى أقل من 50 واط.',
+        targetDescription: 'النمط: انتقال الحرارة · معدّل التوصيل الحراري < 50 واط لمدة ثانيتين',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        checkSuccess: () => mode === 'heat-transfer' && stats.conduction < 50,
       },
     ];
-  }, [mode, stats.efficiency, stats.totalFlux, temperature, volume]);
+  }, [mode, process, stats.efficiency, stats.conduction, temperature, volume]);
 
   const challengeCard = (
     <div className="space-y-4">
@@ -845,22 +979,22 @@ const Thermodynamics3D = () => {
   return (
     <SimLessonShell
       title="الديناميكا الحرارية ثلاثية الأبعاد"
-      subtitle="Thermodynamics 3D — الغاز المثالي، محرك كارنو، وانتقال الحرارة"
+      subtitle="مختبر الديناميكا الحرارية التفاعلي — الغاز المثالي، محرك كارنو، وانتقال الحرارة"
       icon={<Flame className="h-8 w-8 text-primary" />}
       objectives={[
-        'ربط المشاهدة المجهرية لحركة الجزيئات بالمتغيّرات العيانية P و V و T',
-        'تطبيق PV = nRT وتمييز العمليات الأيزوثيرمية والأديباتية',
-        'حساب كفاءة كارنو وتفسير حدود القانون الثاني',
-        'مقارنة التوصيل والحمل والإشعاع كمياً واختيار العازل الأنسب',
+        'ربط المشاهدة المجهرية لحركة الجزيئات بالمتغيّرات العيانية: الضغط والحجم ودرجة الحرارة',
+        'تطبيق قانون الغاز المثالي PV = nRT وتمييز العمليات الأيزوثيرمية والأيزوبارية والأيزوكورية والأديباتية',
+        'حساب كفاءة محرك كارنو وتفسير حدود القانون الثاني للديناميكا الحرارية',
+        'مقارنة التوصيل والحمل والإشعاع كمياً واختيار العازل الحراري الأنسب',
       ]}
       concepts={['الغاز المثالي', 'الطاقة الداخلية', 'الإنتروبيا', 'كفاءة كارنو', 'التوصيل الحراري', 'ستيفان–بولتزمان']}
       steps={[
         'في نمط «غاز مثالي»: ارفع الحرارة وراقب تسارع الجزيئات وتغيّر لونها وارتفاع الضغط.',
-        'ثبّت الحرارة وحرّك الحجم — تحقّق من قانون بويل P·V = ثابت.',
-        'اختر العملية الأديباتية وقارن منحنى P–V بالأيزوثيرمي.',
-        'انتقل إلى «كارنو»: ارفع T_h وراقب تسارع الدولاب وزيادة الشغل.',
-        'اخفض T_c وسجّل الكفاءة، ثم استنتج لماذا يستحيل بلوغ 100%.',
-        'في «انتقال الحرارة» بدّل بين النحاس والفوم بنفس السماكة وقارن الفيض الحراري.',
+        'ثبّت الحرارة وحرّك الحجم — تحقّق من قانون بويل (حاصل ضرب الضغط في الحجم ثابت).',
+        'اختر العملية الأديباتية وقارن منحنى الضغط–الحجم بالمنحنى الأيزوثيرمي.',
+        'انتقل إلى «كارنو»: ارفع حرارة الخزان الساخن وراقب تسارع الدولاب وزيادة الشغل.',
+        'اخفض حرارة الخزان البارد وسجّل الكفاءة، ثم استنتج لماذا يستحيل بلوغ 100%.',
+        'في «انتقال الحرارة» بدّل بين النحاس والفوم بنفس السماكة وقارن معدّل التوصيل الحراري.',
       ]}
       scene={<Suspense fallback={<SimCanvasFallback />}>{scene}</Suspense>}
       controls={controls}
@@ -877,14 +1011,14 @@ const Thermodynamics3D = () => {
             record({
               'النمط': MODE_LABEL[mode],
               'العملية': PROCESS_LABEL[process],
-              'T (K)': temperature.toFixed(0),
-              'V (لتر)': volume.toFixed(1),
-              'P (kPa)': (stats.pressure / 1000).toFixed(2),
-              'v_rms': stats.vRms.toFixed(0),
-              'η %': (stats.efficiency * 100).toFixed(1),
-              'W (J)': stats.work.toFixed(0),
-              'التوصيل (W)': stats.conduction.toFixed(1),
-              'الإجمالي (W)': stats.totalFlux.toFixed(1),
+              'الحرارة (كلفن)': temperature.toFixed(0),
+              'الحجم (لتر)': volume.toFixed(1),
+              'الضغط (كيلو باسكال)': (stats.pressure / 1000).toFixed(2),
+              'السرعة الجذرية (م/ث)': stats.vRms.toFixed(0),
+              'الكفاءة (%)': (stats.efficiency * 100).toFixed(1),
+              'الشغل (جول)': stats.work.toFixed(0),
+              'التوصيل (واط)': stats.conduction.toFixed(1),
+              'الإجمالي (واط)': stats.totalFlux.toFixed(1),
             })
           }
         />

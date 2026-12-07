@@ -22,6 +22,8 @@ interface QuizQuestion {
   explanation: string;
 }
 
+const QUESTIONS_PER_ROUND = 3;
+
 const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 1,
@@ -37,7 +39,7 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 2,
-    question: 'حسب معادلة دي برولي (λ = h / p)، إذا زادت سرعة الإلكترونات المنبعثة، ماذا يحدث لطول موجتها؟',
+    question: 'حسب معادلة دي برولي (λ = h / p)، إذا زادت سرعة الإلكترونات المنبعثة، فماذا يحدث لطول موجتها؟',
     options: [
       'يزداد الطول الموجي وتتباعد أهداب التداخل',
       'يقل الطول الموجي وتتقارب أهداب التداخل',
@@ -45,7 +47,7 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
       'يصبح الطول الموجي سالباً'
     ],
     correctIndex: 1,
-    explanation: 'العلاقة بين الطول الموجي λ والزخم p عكسية (λ = h / mv). بزيادة السرعة يزداد الزخم فيقل الطول الموجي وتتقارب أهداب التداخل على الشاشة.'
+    explanation: 'العلاقة بين الطول الموجي λ والزخم p عكسية (λ = h / mv). بزيادة السرعة يزداد الزخم، فيقل الطول الموجي وتتقارب أهداب التداخل على الشاشة.'
   },
   {
     id: 3,
@@ -57,9 +59,162 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
       'تختفي الشاشة ولا تسجل أي نقطة'
     ],
     correctIndex: 2,
-    explanation: 'كل جسيم يعبر كلا الشقين كدالة موجية احتمالية ويتداخل مع نفسه، وتتراكم نقاط الارتطام لتشكل نمط تداخل دي برولي الشهير.'
+    explanation: 'كل جسيم يعبر كلا الشقين كدالة موجية احتمالية ويتداخل مع نفسه، وتتراكم نقاط الارتطام الفردية لتشكل نمط تداخل دي برولي الشهير.'
+  },
+  {
+    id: 4,
+    question: 'عند مقارنة ذرات الهيليوم بالإلكترونات عند السرعة نفسها، كيف تختلف أهداب التداخل الناتجة لكل منهما؟',
+    options: [
+      'تكون أهداب ذرات الهيليوم أكثر تقارباً لأن كتلتها أكبر فيكون طول موجتها أقصر',
+      'تكون أهداب ذرات الهيليوم أكثر تباعداً لأن كتلتها أكبر فيزداد طول موجتها',
+      'يكون تباعد الأهداب متطابقاً تماماً لأن السرعة متساوية',
+      'ذرات الهيليوم لا تمتلك أي خاصية موجية ولا تكوّن أهداباً مطلقاً'
+    ],
+    correctIndex: 0,
+    explanation: 'من علاقة دي برولي λ = h / (m · v)، كلما زادت الكتلة m عند ثبات السرعة v قلّ الطول الموجي λ، وبالتالي يقل تباعد الأهداب Δy على الشاشة.'
+  },
+  {
+    id: 5,
+    question: 'وفقاً لقانون تباعد الأهداب Δy = (λ · L) / d، ماذا يحدث للمسافة بين الأهداب المضيئة عند زيادة المسافة بين الشقين (d)؟',
+    options: [
+      'تزداد المسافة بين الأهداب طردياً مع d',
+      'لا تتأثر المسافة بين الأهداب بتغير d',
+      'تقل المسافة بين الأهداب وتتقارب الأهداب أكثر على الشاشة',
+      'يتحول التداخل البناء إلى تداخل هدام في جميع النقاط'
+    ],
+    correctIndex: 2,
+    explanation: 'تتناسب المسافة بين الأهداب Δy عكسياً مع البعد بين الشقين d؛ لذلك فإن زيادة d تؤدي إلى تقارب أهداب التداخل على شاشة الكاشف.'
+  },
+  {
+    id: 6,
+    question: 'إذا أبعدنا شاشة الكاشف عن حاجز الشقين (زيادة المسافة L) مع ثبات باقي المتغيرات، فماذا نلاحظ على نمط التداخل؟',
+    options: [
+      'تختفي الأهداب المركزية وتبقى الأهداب الطرفية فقط',
+      'تتقارب الأهداب وتندمج في نقطة واحدة',
+      'ينخفض الطول الموجي للجسيمات تلقائياً',
+      'تزداد المسافة الفاصلة بين الأهداب المضيئة (يتوسع نمط التداخل)'
+    ],
+    correctIndex: 3,
+    explanation: 'تتناسب المسافة بين الأهداب Δy طردياً مع البعد بين الشقين والشاشة L وفق العلاقة Δy = (λ · L) / d، لذا تتسع الفواصل بين الأهداب بزيادة L.'
+  },
+  {
+    id: 7,
+    question: 'متى يتكون هدب مضيء (تداخل بنّاء) على شاشة الكاشف في تجربة الشق المزدوج؟',
+    options: [
+      'عندما يكون فرق المسار بين الموجتين الصادرتين من الشقين عدداً صحيحاً من الأطوال الموجية (nλ)',
+      'عندما يكون فرق المسار بين الموجتين نصف طول موجي فقط (λ/2)',
+      'عندما يُغلق أحد الشقين بالكامل',
+      'عندما تتوقف الجسيمات قبل وصولها إلى الشاشة'
+    ],
+    correctIndex: 0,
+    explanation: 'يحدث التداخل البنّاء عندما تلتقي الموجتان بالطور نفسه، أي عندما يساوي فرق المسار مضاعفاً صحيحاً للطول الموجي (nλ)، فتُقوّي كل موجة الأخرى.'
+  },
+  {
+    id: 8,
+    question: 'ماذا يحدث لنمط التداخل إذا أُغلق أحد الشقين وبقي شق واحد فقط مفتوحاً؟',
+    options: [
+      'يصبح نمط التداخل أكثر حدة وتزداد عدد الأهداب الرفيعة',
+      'تتضاعف شدة التداخل البناء بين الشقين',
+      'يتوقف وصول جميع الجسيمات إلى الشاشة',
+      'تختفي أهداب تداخل الشق المزدوج ويظهر نمط حيود شق مفرد فقط'
+    ],
+    correctIndex: 3,
+    explanation: 'تنشأ أهداب تداخل الشق المزدوج من تراكب موجتين قادمتين من شقين مختلفين؛ وبإغلاق أحد الشقين يزول هذا التراكب ويبقى نمط حيود الشق الواحد.'
+  },
+  {
+    id: 9,
+    question: 'كيف تتجلى «ازدواجية الموجة والجسيم» في تجربة الشق المزدوج الكمية؟',
+    options: [
+      'يتحرك الجسيم دائماً ككرة صلبة ثم يتحول إلى موجة فقط بعد اصطدامه بالشاشة',
+      'ينتشر الكيان الكمي كموجة احتمالية تعبر الشقين معاً، لكنه يُرصد على الشاشة كنقطة موضعية محددة',
+      'تظهر الطبيعة الموجية في الفراغ فقط والطبيعة الجسيمية في السوائل فقط',
+      'لا يمكن للجسيم الواحد أن يمتلك صفتين موجية وجسيمية في التجربة نفسها'
+    ],
+    correctIndex: 1,
+    explanation: 'يظهر السلوك الموجي أثناء الانتشار والتداخل عبر الشقين، بينما يظهر السلوك الجسيمي عند لحظة القياس والارتطام بالشاشة كوميض نقطي مفرد.'
+  },
+  {
+    id: 10,
+    question: 'في ميكانيكا الكم، ماذا يمثل مربع سعة الدالة الموجية |ψ|² عند نقطة معينة على شاشة الكاشف؟',
+    options: [
+      'الكتلة الحقيقية للجسيم عند تلك النقطة',
+      'الشحنة الكهربائية المتراكمة على الشقين',
+      'كثافة احتمالية رصد الجسيم وارتطامه عند تلك النقطة',
+      'درجة حرارة شاشة الكاشف بوحدة الكلفن'
+    ],
+    correctIndex: 2,
+    explanation: 'وفق قاعدة بورن (Born Rule)، يحدد المقدار |ψ|² احتمالية العثور على الجسيم في موضع محدد؛ لذا تكثر الارتطامات عند القمم وتنعدم عند العقد.'
+  },
+  {
+    id: 11,
+    question: 'أي من العبارات التالية صحيحة عند مقارنة تداخل الفوتونات بتداخل الجسيمات المادية كالإلكترونات والنيوترونات؟',
+    options: [
+      'كلاهما يُظهر ازدواجية موجة-جسيم ويكوّن نمط تداخل عند عدم رصد المسار',
+      'الفوتونات فقط تكوّن نمط تداخل لأنها عديمة الكتلة السكونية',
+      'الإلكترونات فقط تكوّن نمط تداخل لأنها مشحونة كهربائياً',
+      'النيوترونات لا تتداخل لأنها متعادلة كهربائياً'
+    ],
+    correctIndex: 0,
+    explanation: 'الطبيعة الموجية سمة عامة لكل الكيانات الكمية سواء كانت فوتونات أو جسيمات ذات كتلة (مشحونة كالإلكترونات أو متعادلة كالنيوترونات والذرات).'
+  },
+  {
+    id: 12,
+    question: 'لماذا لا نلاحظ أهداب تداخل كمية للأجسام العيانية الكبيرة (مثل كرة تنس) في حياتنا اليومية؟',
+    options: [
+      'لأن معادلة دي برولي لا تنطبق إلا على الأجسام المشحونة كهربائياً',
+      'لأن ثابت بلانك يساوي صفراً للأجسام الكبيرة',
+      'لأن الأجسام الكبيرة تتحرك بسرعة أكبر من سرعة الضوء',
+      'لأن كتلتها كبيرة جداً وثابت بلانك ضئيل للغاية، فيكون طول موجتها أصغر بكثير من أن يُرصد'
+    ],
+    correctIndex: 3,
+    explanation: 'بسبب صغر ثابت بلانك (h ≈ 6.626×10⁻³⁴ J·s) وكبر كتلة الأجسام العيانية، يكون طول موجة دي برولي λ متناهياً في الصغر بحيث يستحيل رصد حيوده أو تداخله.'
   }
 ];
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+interface QuizRoundSelection {
+  questions: QuizQuestion[];
+  seenIds: number[];
+  startedNewCycle: boolean;
+}
+
+function selectNextQuizRound(
+  pool: QuizQuestion[],
+  seenIds: number[],
+  previousRoundIds: number[],
+  roundSize: number
+): QuizRoundSelection {
+  const unseen = pool.filter(q => !seenIds.includes(q.id));
+
+  if (unseen.length >= roundSize) {
+    const picked = shuffleArray(unseen).slice(0, roundSize);
+    return {
+      questions: picked,
+      seenIds: [...seenIds, ...picked.map(q => q.id)],
+      startedNewCycle: false
+    };
+  }
+
+  // All questions in the current cycle have been exhausted:
+  // start a fresh cycle with a new random order, avoiding immediate repeats from the last round.
+  const freshCandidates = pool.filter(q => !previousRoundIds.includes(q.id));
+  const source = freshCandidates.length >= roundSize ? freshCandidates : pool;
+  const picked = shuffleArray(source).slice(0, roundSize);
+
+  return {
+    questions: picked,
+    seenIds: picked.map(q => q.id),
+    startedNewCycle: true
+  };
+}
 
 const LAB_MISSIONS = [
   {
@@ -85,13 +240,33 @@ const LAB_MISSIONS = [
 const QuantumWaveInterferenceSimulation: React.FC = () => {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const drawerContentRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [activeGuideTab, setActiveGuideTab] = useState<'theory' | 'missions' | 'quiz'>('theory');
+  const [quizState, setQuizState] = useState<{
+    activeQuestions: QuizQuestion[];
+    seenIds: number[];
+    cycleNumber: number;
+  }>(() => {
+    const initial = selectNextQuizRound(QUIZ_QUESTIONS, [], [], QUESTIONS_PER_ROUND);
+    return {
+      activeQuestions: initial.questions,
+      seenIds: initial.seenIds,
+      cycleNumber: 1
+    };
+  });
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [iframeKey, setIframeKey] = useState(0);
+
+  const { activeQuestions, seenIds, cycleNumber } = quizState;
+  const totalRoundsPerCycle = Math.ceil(QUIZ_QUESTIONS.length / QUESTIONS_PER_ROUND);
+  const currentRoundInCycle = Math.min(
+    totalRoundsPerCycle,
+    Math.ceil(seenIds.length / QUESTIONS_PER_ROUND)
+  );
 
   // Toggle fullscreen mode
   const handleToggleFullscreen = () => {
@@ -117,16 +292,37 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
 
   const handleSubmitQuiz = () => {
     let score = 0;
-    QUIZ_QUESTIONS.forEach(q => {
+    activeQuestions.forEach(q => {
       if (quizAnswers[q.id] === q.correctIndex) {
         score++;
       }
     });
     setQuizScore(score);
     setQuizSubmitted(true);
-    if (score === QUIZ_QUESTIONS.length) {
+    if (score === activeQuestions.length) {
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     }
+  };
+
+  const handleRestartQuiz = () => {
+    setQuizState(prev => {
+      const next = selectNextQuizRound(
+        QUIZ_QUESTIONS,
+        prev.seenIds,
+        prev.activeQuestions.map(q => q.id),
+        QUESTIONS_PER_ROUND
+      );
+      return {
+        activeQuestions: next.questions,
+        seenIds: next.seenIds,
+        cycleNumber: next.startedNewCycle ? prev.cycleNumber + 1 : prev.cycleNumber
+      };
+    });
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    drawerContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    try { labSound?.click(); } catch(e) {}
   };
 
   return (
@@ -283,7 +479,7 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Body */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs text-slate-300">
+              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-4 space-y-4 text-xs text-slate-300">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-3.5">
                     <div className="p-3.5 rounded-xl bg-slate-950/60 border border-cyan-500/20 space-y-2">
@@ -341,7 +537,28 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
 
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-4">
-                    {QUIZ_QUESTIONS.map((q, qIdx) => (
+                    <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 px-3.5 py-2.5 rounded-xl text-[11px]">
+                      <div className="space-y-0.5">
+                        <div className="text-cyan-300 font-bold">
+                          الجولة {currentRoundInCycle} من {totalRoundsPerCycle} • الدورة {cycleNumber}
+                        </div>
+                        <div className="text-slate-400">
+                          بنك الأسئلة: {QUIZ_QUESTIONS.length} سؤالاً (عُرض {seenIds.length} من {QUIZ_QUESTIONS.length})
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRestartQuiz}
+                        className="h-8 px-2.5 text-[11px] gap-1.5 rounded-lg border-cyan-500/30 bg-cyan-950/20 text-cyan-300 hover:bg-cyan-900/40 hover:text-cyan-200 shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        إعادة الأسئلة
+                      </Button>
+                    </div>
+
+                    {activeQuestions.map((q, qIdx) => (
                       <div key={q.id} className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
                         <div className="font-bold text-slate-200 text-xs">
                           {qIdx + 1}. {q.question}
@@ -380,19 +597,29 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                     {!quizSubmitted ? (
                       <Button
                         onClick={handleSubmitQuiz}
-                        disabled={Object.keys(quizAnswers).length < QUIZ_QUESTIONS.length}
+                        disabled={Object.keys(quizAnswers).length < activeQuestions.length}
                         className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold h-9 text-xs rounded-xl"
                       >
                         تصحيح الاختبار وعرض النتيجة
                       </Button>
                     ) : (
-                      <div className="p-3 rounded-xl bg-slate-950 border border-emerald-500/40 text-center space-y-1">
+                      <div className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-center space-y-2.5">
                         <div className="font-bold text-sm text-emerald-400">
-                          النتيجة: {quizScore} من {QUIZ_QUESTIONS.length}
+                          النتيجة: {quizScore} من {activeQuestions.length}
                         </div>
                         <p className="text-[11px] text-slate-400">
-                          {quizScore === QUIZ_QUESTIONS.length ? 'ممتاز! إتقان تام لمفاهيم تداخل الموجات الكمية.' : 'أعد مراجعة الدليل وتكرار التجربة لتحقيق الدرجة الكاملة.'}
+                          {quizScore === activeQuestions.length
+                            ? 'ممتاز! إتقان تام لمفاهيم تداخل الموجات الكمية.'
+                            : 'أعد مراجعة الدليل واضغط على إعادة الأسئلة لتجربة مجموعة جديدة وتحقيق الدرجة الكاملة.'}
                         </p>
+                        <Button
+                          type="button"
+                          onClick={handleRestartQuiz}
+                          className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold h-9 text-xs rounded-xl gap-1.5"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          إعادة الأسئلة
+                        </Button>
                       </div>
                     )}
                   </div>

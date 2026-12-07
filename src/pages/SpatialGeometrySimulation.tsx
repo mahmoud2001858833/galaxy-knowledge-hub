@@ -1,30 +1,261 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import SimulationLayout from '@/components/simulations/SimulationLayout';
-import InfoSection from '@/components/simulations/InfoSection';
-import QuizSection from '@/components/simulations/QuizSection';
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Play, Pause, RotateCcw } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Box,
+  BookOpen,
+  HelpCircle,
+  RefreshCw,
+  SlidersHorizontal,
+  Move3d,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { labSound } from '@/utils/labAudio';
 
 type ShapeType = 'cube' | 'sphere' | 'cylinder' | 'cone' | 'pyramid';
 
-const SpatialGeometrySimulation = () => {
+interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface QuizSlot {
+  bankIndex: number;
+  optionOrder: number[];
+}
+
+const DEFAULT_SHAPE: ShapeType = 'cube';
+const DEFAULT_SIZE = 100;
+const DEFAULT_ROTATION_SPEED = 1;
+const DEFAULT_YAW = 0.55;
+const DEFAULT_PITCH = 0.35;
+const QUIZ_ROUND_SIZE = 6;
+
+const SHAPE_OPTIONS: { id: ShapeType; label: string }[] = [
+  { id: 'cube', label: 'مكعب' },
+  { id: 'sphere', label: 'كرة' },
+  { id: 'cylinder', label: 'أسطوانة' },
+  { id: 'cone', label: 'مخروط' },
+  { id: 'pyramid', label: 'هرم رباعي' },
+];
+
+const QUIZ_BANK: QuizQuestion[] = [
+  {
+    id: 1,
+    question: 'ما حجم مكعب طول حرفه 3 وحدات؟',
+    options: ['9 وحدات مكعبة', '27 وحدة مكعبة', '18 وحدة مكعبة', '12 وحدة مكعبة'],
+    correctIndex: 1,
+    explanation: 'حجم المكعب = a³ = 3³ = 27 وحدة مكعبة.',
+  },
+  {
+    id: 2,
+    question: 'كم عدد الأوجه الكلية للهرم رباعي القاعدة؟',
+    options: ['3 أوجه', '4 أوجه', '5 أوجه', '6 أوجه'],
+    correctIndex: 2,
+    explanation: 'يتكوّن الهرم رباعي القاعدة من 4 أوجه جانبية مثلثة + وجه واحد للقاعدة المربعة = 5 أوجه.',
+  },
+  {
+    id: 3,
+    question: 'ما نسبة حجم المخروط الدائري القائم إلى حجم الأسطوانة التي تشترك معه في القاعدة والارتفاع؟',
+    options: ['النصف (1/2)', 'الثلث (1/3)', 'الثلثان (2/3)', 'الربع (1/4)'],
+    correctIndex: 1,
+    explanation: 'حجم المخروط = (1/3) × πr²h، وهو يساوي ثلث حجم الأسطوانة ذات نصف القطر والارتفاع نفسهما.',
+  },
+  {
+    id: 4,
+    question: 'ما مساحة سطح كرة نصف قطرها 5 وحدات؟',
+    options: ['100π وحدة مربعة', '(500/3)π وحدة مربعة', '25π وحدة مربعة', '50π وحدة مربعة'],
+    correctIndex: 0,
+    explanation: 'مساحة سطح الكرة = 4πr² = 4π × 5² = 100π وحدة مربعة.',
+  },
+  {
+    id: 5,
+    question: 'أيّ مجسم هندسي يحقق أكبر حجم ممكن مقابل أصغر مساحة سطح؟',
+    options: ['المكعب', 'الكرة', 'الأسطوانة', 'الهرم'],
+    correctIndex: 1,
+    explanation: 'الكرة تمتلك أكبر نسبة حجم إلى مساحة سطح بين جميع المجسمات، ولهذا تتخذ فقاعات الصابون وقطرات الماء شكلاً كروياً.',
+  },
+  {
+    id: 6,
+    question: 'كم عدد الأحرف وعدد الرؤوس في المكعب؟',
+    options: ['8 أحرف و6 رؤوس', '6 أحرف و12 رأساً', '12 حرفاً و8 رؤوس', '10 أحرف و8 رؤوس'],
+    correctIndex: 2,
+    explanation: 'للمكعب 6 أوجه مربعة متطابقة و12 حرفاً متساوياً و8 رؤوس.',
+  },
+  {
+    id: 7,
+    question: 'ما المساحة الكلية لسطح مكعب طول حرفه 4 وحدات؟',
+    options: ['64 وحدة مربعة', '48 وحدة مربعة', '96 وحدة مربعة', '32 وحدة مربعة'],
+    correctIndex: 2,
+    explanation: 'المساحة الكلية للمكعب = 6a² = 6 × 4² = 6 × 16 = 96 وحدة مربعة.',
+  },
+  {
+    id: 8,
+    question: 'ما حجم متوازي مستطيلات أبعاده 5 و4 و3 وحدات؟',
+    options: ['12 وحدة مكعبة', '60 وحدة مكعبة', '47 وحدة مكعبة', '94 وحدة مكعبة'],
+    correctIndex: 1,
+    explanation: 'حجم متوازي المستطيلات = الطول × العرض × الارتفاع = 5 × 4 × 3 = 60 وحدة مكعبة.',
+  },
+  {
+    id: 9,
+    question: 'ما المساحة الكلية لسطح متوازي مستطيلات أبعاده 4 و3 و2 وحدات؟',
+    options: ['52 وحدة مربعة', '24 وحدة مربعة', '26 وحدة مربعة', '48 وحدة مربعة'],
+    correctIndex: 0,
+    explanation: 'المساحة الكلية = 2(الطول×العرض + الطول×الارتفاع + العرض×الارتفاع) = 2(12 + 8 + 6) = 52 وحدة مربعة.',
+  },
+  {
+    id: 10,
+    question: 'ما حجم أسطوانة دائرية قائمة نصف قطر قاعدتها 3 وحدات وارتفاعها 5 وحدات؟',
+    options: ['15π وحدة مكعبة', '30π وحدة مكعبة', '45π وحدة مكعبة', '75π وحدة مكعبة'],
+    correctIndex: 2,
+    explanation: 'حجم الأسطوانة = πr²h = π × 3² × 5 = 45π وحدة مكعبة.',
+  },
+  {
+    id: 11,
+    question: 'أيّ قانون يمثّل المساحة الجانبية لأسطوانة دائرية قائمة نصف قطرها r وارتفاعها h؟',
+    options: ['2πrh', 'πr²h', '2πr²', '4πr²'],
+    correctIndex: 0,
+    explanation: 'عند فرد السطح الجانبي للأسطوانة ينتج مستطيل طوله محيط القاعدة (2πr) وعرضه الارتفاع (h)، فتكون المساحة الجانبية 2πrh.',
+  },
+  {
+    id: 12,
+    question: 'ما حجم مخروط دائري قائم نصف قطر قاعدته 3 وحدات وارتفاعه 4 وحدات؟',
+    options: ['36π وحدة مكعبة', '12π وحدة مكعبة', '16π وحدة مكعبة', '9π وحدة مكعبة'],
+    correctIndex: 1,
+    explanation: 'حجم المخروط = (1/3)πr²h = (1/3) × π × 9 × 4 = 12π وحدة مكعبة.',
+  },
+  {
+    id: 13,
+    question: 'ما حجم كرة نصف قطرها 3 وحدات؟',
+    options: ['9π وحدة مكعبة', '12π وحدة مكعبة', '27π وحدة مكعبة', '36π وحدة مكعبة'],
+    correctIndex: 3,
+    explanation: 'حجم الكرة = (4/3)πr³ = (4/3) × π × 27 = 36π وحدة مكعبة.',
+  },
+  {
+    id: 14,
+    question: 'ما حجم هرم قاعدته مربعة طول ضلعها 6 وحدات وارتفاعه العمودي 5 وحدات؟',
+    options: ['180 وحدة مكعبة', '90 وحدة مكعبة', '60 وحدة مكعبة', '30 وحدة مكعبة'],
+    correctIndex: 2,
+    explanation: 'حجم الهرم = (1/3) × مساحة القاعدة × الارتفاع = (1/3) × 36 × 5 = 60 وحدة مكعبة.',
+  },
+  {
+    id: 15,
+    question: 'ما الصيغة الصحيحة لعلاقة أويلر للمجسمات متعددة السطوح المحدّبة (حيث V عدد الرؤوس وE عدد الأحرف وF عدد الأوجه)؟',
+    options: ['V + E + F = 2', 'V − E + F = 2', 'V + E − F = 2', 'V − E − F = 2'],
+    correctIndex: 1,
+    explanation: 'تنص صيغة أويلر على أن V − E + F = 2؛ ففي المكعب مثلاً: 8 − 12 + 6 = 2، وفي الهرم الرباعي: 5 − 8 + 5 = 2.',
+  },
+  {
+    id: 16,
+    question: 'إذا تضاعف طول حرف مكعب إلى مثليه، فكم مرة يتضاعف حجمه؟',
+    options: ['مرتين', '4 مرات', '6 مرات', '8 مرات'],
+    correctIndex: 3,
+    explanation: 'يتناسب الحجم مع مكعب الطول: (2a)³ = 8a³، لذا يتضاعف الحجم 8 مرات عند مضاعفة طول الحرف.',
+  },
+];
+
+function shuffleArray<T>(list: T[]): T[] {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildQuizRound(bank: QuizQuestion[], size: number, seenCounts: number[]): QuizSlot[] {
+  const pickedIndices = shuffleArray(bank.map((_, i) => i))
+    .sort((a, b) => (seenCounts[a] ?? 0) - (seenCounts[b] ?? 0))
+    .slice(0, Math.min(bank.length, size));
+
+  return pickedIndices.map((bankIndex) => ({
+    bankIndex,
+    optionOrder: shuffleArray(bank[bankIndex].options.map((_, i) => i)),
+  }));
+}
+
+const SpatialGeometrySimulation: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
+  const seenQuestionsRef = useRef<number[]>([]);
+
+  // Core simulation state
   const [isPlaying, setIsPlaying] = useState(true);
-  const [shape, setShape] = useState<ShapeType>('cube');
-  const [size, setSize] = useState(100);
-  const [rotationSpeed, setRotationSpeed] = useState(1);
-  const angleRef = useRef(0);
+  const [shape, setShape] = useState<ShapeType>(DEFAULT_SHAPE);
+  const [size, setSize] = useState(DEFAULT_SIZE);
+  const [rotationSpeed, setRotationSpeed] = useState(DEFAULT_ROTATION_SPEED);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // 3D rotation angles (yaw = horizontal Y-axis, pitch = vertical X-axis)
+  const yawRef = useRef(DEFAULT_YAW);
+  const pitchRef = useRef(DEFAULT_PITCH);
+  const draggingRef = useRef(false);
+  const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Quiz state
+  const [quizRoundNumber, setQuizRoundNumber] = useState(1);
+  const [quizSlots, setQuizSlots] = useState<QuizSlot[]>(() =>
+    buildQuizRound(QUIZ_BANK, QUIZ_ROUND_SIZE, [])
+  );
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizScore, setQuizScore] = useState(0);
 
   const getShapeInfo = useCallback(() => {
-    const r = size;
+    const a = size;
+    const r = size / 2;
     switch (shape) {
-      case 'cube': return { volume: Math.pow(r, 3), surfaceArea: 6 * Math.pow(r, 2), name: 'مكعب' };
-      case 'sphere': return { volume: (4/3) * Math.PI * Math.pow(r/2, 3), surfaceArea: 4 * Math.PI * Math.pow(r/2, 2), name: 'كرة' };
-      case 'cylinder': return { volume: Math.PI * Math.pow(r/2, 2) * r, surfaceArea: 2 * Math.PI * (r/2) * (r/2 + r), name: 'أسطوانة' };
-      case 'cone': return { volume: (1/3) * Math.PI * Math.pow(r/2, 2) * r, surfaceArea: Math.PI * (r/2) * ((r/2) + Math.sqrt(Math.pow(r/2, 2) + r*r)), name: 'مخروط' };
-      case 'pyramid': return { volume: (1/3) * Math.pow(r, 2) * r, surfaceArea: Math.pow(r, 2) + 2 * r * Math.sqrt(Math.pow(r/2, 2) + r*r), name: 'هرم' };
+      case 'cube':
+        return {
+          name: 'مكعب',
+          dimensionText: `طول الحرف = ${a} وحدة`,
+          volume: Math.pow(a, 3),
+          surfaceArea: 6 * Math.pow(a, 2),
+          topology: '6 أوجه • 12 حرفاً • 8 رؤوس',
+        };
+      case 'sphere':
+        return {
+          name: 'كرة',
+          dimensionText: `نصف القطر = ${r} وحدة`,
+          volume: (4 / 3) * Math.PI * Math.pow(r, 3),
+          surfaceArea: 4 * Math.PI * Math.pow(r, 2),
+          topology: 'سطح منحنٍ متصل واحد',
+        };
+      case 'cylinder':
+        return {
+          name: 'أسطوانة قائمة',
+          dimensionText: `نصف القطر = ${r} • الارتفاع = ${a} وحدة`,
+          volume: Math.PI * Math.pow(r, 2) * a,
+          surfaceArea: 2 * Math.PI * r * (r + a),
+          topology: 'قاعدتان دائريتان + سطح جانبي منحنٍ',
+        };
+      case 'cone': {
+        const slant = Math.sqrt(r * r + a * a);
+        return {
+          name: 'مخروط قائم',
+          dimensionText: `نصف القطر = ${r} • الارتفاع = ${a} وحدة`,
+          volume: (1 / 3) * Math.PI * Math.pow(r, 2) * a,
+          surfaceArea: Math.PI * r * (r + slant),
+          topology: 'قاعدة دائرية + رأس واحد + سطح جانبي',
+        };
+      }
+      case 'pyramid': {
+        const slant = Math.sqrt(r * r + a * a);
+        return {
+          name: 'هرم رباعي منتظم',
+          dimensionText: `ضلع القاعدة = ${a} • الارتفاع = ${a} وحدة`,
+          volume: (1 / 3) * Math.pow(a, 2) * a,
+          surfaceArea: Math.pow(a, 2) + 2 * a * slant,
+          topology: '5 أوجه • 8 أحرف • 5 رؤوس',
+        };
+      }
     }
   }, [shape, size]);
 
@@ -33,59 +264,116 @@ const SpatialGeometrySimulation = () => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const W = canvas.offsetWidth, H = canvas.offsetHeight;
+
+    const W = canvas.offsetWidth;
+    const H = canvas.offsetHeight;
+    if (W === 0 || H === 0) return;
+
     ctx.clearRect(0, 0, W, H);
 
-    const cx = W / 2, cy = H / 2;
-    const angle = angleRef.current;
-    const s = size * 0.8;
+    // Subtle dark canvas backdrop for crisp 3D wireframe contrast
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, W, H);
 
-    // Grid
-    ctx.strokeStyle = 'rgba(100,150,255,0.1)';
+    const cx = W / 2;
+    const cy = H / 2;
+    const s = size * 1.1;
+
+    // Subtle background coordinate grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
     ctx.lineWidth = 1;
-    for (let i = -5; i <= 5; i++) {
-      const x = cx + i * 40;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      const y = cy + i * 40;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    const gridStep = 36;
+    for (let x = cx % gridStep; x < W; x += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = cy % gridStep; y < H; y += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
     }
 
     ctx.save();
     ctx.translate(cx, cy);
 
-    const cosA = Math.cos(angle), sinA = Math.sin(angle);
-    const cosB = Math.cos(angle * 0.7), sinB = Math.sin(angle * 0.7);
+    const cosY = Math.cos(yawRef.current);
+    const sinY = Math.sin(yawRef.current);
+    const cosX = Math.cos(pitchRef.current);
+    const sinX = Math.sin(pitchRef.current);
 
+    // Proper 3D Yaw + Pitch rotation with perspective projection
     const project = (x: number, y: number, z: number): [number, number] => {
-      const rx = x * cosA - z * sinA;
-      const rz = x * sinA + z * cosA;
-      const ry = y * cosB - rz * sinB;
-      const scale = 300 / (300 + rz * sinA);
-      return [rx * scale, ry * scale];
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+      const focal = 440;
+      const scale = focal / Math.max(90, focal + z2);
+      return [x1 * scale, y2 * scale];
     };
 
-    const drawEdge = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string) => {
+    const drawEdge = (
+      x1: number,
+      y1: number,
+      z1: number,
+      x2: number,
+      y2: number,
+      z2: number,
+      color: string,
+      width = 2
+    ) => {
       const [px1, py1] = project(x1, y1, z1);
       const [px2, py2] = project(x2, y2, z2);
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(px1, py1);
+      ctx.lineTo(px2, py2);
+      ctx.stroke();
     };
+
+    // Draw subtle 3D reference axes (X, Y, Z)
+    const axisLen = Math.min(W, H) * 0.34;
+    drawEdge(-axisLen, 0, 0, axisLen, 0, 0, 'rgba(56, 189, 248, 0.22)', 1);
+    drawEdge(0, -axisLen, 0, 0, axisLen, 0, 'rgba(56, 189, 248, 0.22)', 1);
+    drawEdge(0, 0, -axisLen, 0, 0, axisLen, 'rgba(56, 189, 248, 0.22)', 1);
 
     const h = s / 2;
     if (shape === 'cube') {
       const v: [number, number, number][] = [
-        [-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],
-        [-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]
+        [-h, -h, -h],
+        [h, -h, -h],
+        [h, h, -h],
+        [-h, h, -h],
+        [-h, -h, h],
+        [h, -h, h],
+        [h, h, h],
+        [-h, h, h],
       ];
-      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-      edges.forEach(([a,b]) => drawEdge(...v[a], ...v[b], 'rgba(100,200,255,0.8)'));
-      // Fill front face
-      const faceVerts = [0,1,2,3].map(i => project(...v[i]));
-      ctx.fillStyle = 'rgba(100,200,255,0.1)';
+      const edges = [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 0],
+        [4, 5],
+        [5, 6],
+        [6, 7],
+        [7, 4],
+        [0, 4],
+        [1, 5],
+        [2, 6],
+        [3, 7],
+      ];
+      const frontVerts = [0, 1, 2, 3].map((i) => project(...v[i]));
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
       ctx.beginPath();
-      faceVerts.forEach(([x,y], i) => i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
-      ctx.closePath(); ctx.fill();
+      frontVerts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+      edges.forEach(([a, b]) => drawEdge(...v[a], ...v[b], 'rgba(56, 189, 248, 0.9)', 2));
     } else if (shape === 'sphere') {
       const r = s / 2;
       for (let lat = 0; lat < 12; lat++) {
@@ -103,73 +391,119 @@ const SpatialGeometrySimulation = () => {
           const x3 = r * Math.sin(theta2) * Math.cos(phi1);
           const y3 = r * Math.cos(theta2);
           const z3 = r * Math.sin(theta2) * Math.sin(phi1);
-          drawEdge(x1, y1, z1, x2, y2, z2, 'rgba(255,150,100,0.4)');
-          drawEdge(x1, y1, z1, x3, y3, z3, 'rgba(255,150,100,0.4)');
+          drawEdge(x1, y1, z1, x2, y2, z2, 'rgba(56, 189, 248, 0.55)', 1.4);
+          drawEdge(x1, y1, z1, x3, y3, z3, 'rgba(56, 189, 248, 0.45)', 1.4);
         }
       }
     } else if (shape === 'cylinder') {
       const r = s / 2;
-      const segments = 20;
+      const segments = 24;
       for (let i = 0; i < segments; i++) {
         const a1 = (i / segments) * 2 * Math.PI;
         const a2 = ((i + 1) / segments) * 2 * Math.PI;
-        const x1 = r * Math.cos(a1), z1 = r * Math.sin(a1);
-        const x2 = r * Math.cos(a2), z2 = r * Math.sin(a2);
-        drawEdge(x1, -h, z1, x2, -h, z2, 'rgba(100,255,150,0.6)');
-        drawEdge(x1, h, z1, x2, h, z2, 'rgba(100,255,150,0.6)');
-        drawEdge(x1, -h, z1, x1, h, z1, 'rgba(100,255,150,0.3)');
+        const x1 = r * Math.cos(a1);
+        const z1 = r * Math.sin(a1);
+        const x2 = r * Math.cos(a2);
+        const z2 = r * Math.sin(a2);
+        drawEdge(x1, -h, z1, x2, -h, z2, 'rgba(56, 189, 248, 0.9)', 2);
+        drawEdge(x1, h, z1, x2, h, z2, 'rgba(56, 189, 248, 0.9)', 2);
+        if (i % 2 === 0) {
+          drawEdge(x1, -h, z1, x1, h, z1, 'rgba(56, 189, 248, 0.45)', 1.4);
+        }
       }
     } else if (shape === 'cone') {
       const r = s / 2;
-      const segments = 20;
+      const segments = 24;
       for (let i = 0; i < segments; i++) {
         const a1 = (i / segments) * 2 * Math.PI;
         const a2 = ((i + 1) / segments) * 2 * Math.PI;
-        const x1 = r * Math.cos(a1), z1 = r * Math.sin(a1);
-        const x2 = r * Math.cos(a2), z2 = r * Math.sin(a2);
-        drawEdge(x1, h, z1, x2, h, z2, 'rgba(255,200,100,0.6)');
-        drawEdge(x1, h, z1, 0, -h, 0, 'rgba(255,200,100,0.3)');
+        const x1 = r * Math.cos(a1);
+        const z1 = r * Math.sin(a1);
+        const x2 = r * Math.cos(a2);
+        const z2 = r * Math.sin(a2);
+        drawEdge(x1, h, z1, x2, h, z2, 'rgba(56, 189, 248, 0.9)', 2);
+        if (i % 2 === 0) {
+          drawEdge(x1, h, z1, 0, -h, 0, 'rgba(56, 189, 248, 0.5)', 1.5);
+        }
       }
     } else if (shape === 'pyramid') {
-      const v: [number, number, number][] = [[-h,h,-h],[h,h,-h],[h,h,h],[-h,h,h],[0,-h,0]];
-      const edges = [[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]];
-      edges.forEach(([a,b]) => drawEdge(...v[a], ...v[b], 'rgba(200,100,255,0.7)'));
+      const v: [number, number, number][] = [
+        [-h, h, -h],
+        [h, h, -h],
+        [h, h, h],
+        [-h, h, h],
+        [0, -h, 0],
+      ];
+      const edges = [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 0],
+        [0, 4],
+        [1, 4],
+        [2, 4],
+        [3, 4],
+      ];
+      const baseVerts = [0, 1, 2, 3].map((i) => project(...v[i]));
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.beginPath();
+      baseVerts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+      edges.forEach(([a, b]) => drawEdge(...v[a], ...v[b], 'rgba(56, 189, 248, 0.9)', 2));
     }
 
     ctx.restore();
 
-    // Info overlay
-    const info = getShapeInfo();
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(10, 10, 200, 70);
-    ctx.fillStyle = '#fff';
-    ctx.font = '14px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`الشكل: ${info.name}`, 20, 30);
-    ctx.fillText(`الحجم: ${info.volume.toFixed(1)}`, 20, 50);
-    ctx.fillText(`المساحة: ${info.surfaceArea.toFixed(1)}`, 20, 70);
+    // Compact RTL HUD overlay inside canvas
+    const currentInfo = getShapeInfo();
+    const boxW = Math.min(230, W - 24);
+    const boxX = W - boxW - 12;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(boxX, 12, boxW, 76, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 13px Cairo, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`المجسم: ${currentInfo.name}`, W - 24, 34);
+    ctx.font = '12px Cairo, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`الحجم: ${currentInfo.volume.toFixed(1)} وحدة³`, W - 24, 55);
+    ctx.fillText(`مساحة السطح: ${currentInfo.surfaceArea.toFixed(1)} وحدة²`, W - 24, 75);
   }, [shape, size, getShapeInfo]);
 
+  // Resize observer with safe setTransform for DPR
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const resizeCanvas = () => {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
       const ctx = canvas.getContext('2d');
-      if (ctx) ctx.scale(dpr, dpr);
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      draw();
     };
     resizeCanvas();
     const observer = new ResizeObserver(resizeCanvas);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, []);
+  }, [draw]);
 
+  // Animation loop
   useEffect(() => {
     const animate = () => {
-      if (isPlaying) angleRef.current += 0.01 * rotationSpeed;
+      if (isPlaying && !draggingRef.current) {
+        yawRef.current += 0.01 * rotationSpeed;
+      }
       draw();
       animRef.current = requestAnimationFrame(animate);
     };
@@ -177,80 +511,485 @@ const SpatialGeometrySimulation = () => {
     return () => cancelAnimationFrame(animRef.current);
   }, [isPlaying, draw, rotationSpeed]);
 
+  // Mouse & touch drag handlers for free 3D rotation
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    draggingRef.current = true;
+    setIsDragging(true);
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!draggingRef.current) return;
+    const dx = e.clientX - lastPointerRef.current.x;
+    const dy = e.clientY - lastPointerRef.current.y;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+
+    yawRef.current += dx * 0.01;
+    pitchRef.current = Math.max(
+      -Math.PI / 2 + 0.08,
+      Math.min(Math.PI / 2 - 0.08, pitchRef.current + dy * 0.01)
+    );
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    setIsDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  // Full reset: restores angles AND size, shape, rotationSpeed, and isPlaying to defaults
+  const handleResetAll = () => {
+    yawRef.current = DEFAULT_YAW;
+    pitchRef.current = DEFAULT_PITCH;
+    setShape(DEFAULT_SHAPE);
+    setSize(DEFAULT_SIZE);
+    setRotationSpeed(DEFAULT_ROTATION_SPEED);
+    setIsPlaying(true);
+    try {
+      labSound?.click();
+    } catch {
+      // ignore audio error
+    }
+  };
+
+  // Active quiz round with shuffled options
+  const activeQuizQuestions = useMemo(() => {
+    return quizSlots.map(({ bankIndex, optionOrder }) => {
+      const q = QUIZ_BANK[bankIndex];
+      return {
+        ...q,
+        options: optionOrder.map((o) => q.options[o]),
+        correctIndex: optionOrder.indexOf(q.correctIndex),
+      };
+    });
+  }, [quizSlots]);
+
+  const handleAnswerQuiz = (qId: number, optionIdx: number) => {
+    if (quizSubmitted) return;
+    setQuizAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
+    try {
+      labSound?.click();
+    } catch {
+      // ignore audio error
+    }
+  };
+
+  const handleSubmitQuiz = () => {
+    let score = 0;
+    activeQuizQuestions.forEach((q) => {
+      if (quizAnswers[q.id] === q.correctIndex) {
+        score++;
+      }
+    });
+    setQuizScore(score);
+    setQuizSubmitted(true);
+    if (score === activeQuizQuestions.length) {
+      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+    }
+  };
+
+  const handleRetryNewRound = () => {
+    quizSlots.forEach((slot) => {
+      seenQuestionsRef.current[slot.bankIndex] =
+        (seenQuestionsRef.current[slot.bankIndex] ?? 0) + 1;
+    });
+    setQuizSlots(buildQuizRound(QUIZ_BANK, QUIZ_ROUND_SIZE, seenQuestionsRef.current));
+    setQuizRoundNumber((prev) => prev + 1);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    try {
+      labSound?.click();
+    } catch {
+      // ignore audio error
+    }
+  };
+
+  const handleRetrySameRound = () => {
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setQuizScore(0);
+    try {
+      labSound?.click();
+    } catch {
+      // ignore audio error
+    }
+  };
+
   const info = getShapeInfo();
+  const answeredCount = activeQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
 
   return (
-    <SimulationLayout title="الهندسة الفراغية التفاعلية" titleGradient="from-indigo-400 to-purple-400" backgroundGradient="from-slate-900 via-indigo-900 to-slate-900">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2">
-          <canvas ref={canvasRef} className="w-full rounded-xl border border-indigo-500/30 bg-slate-900/80" style={{ height: '500px' }} />
-          <div className="flex gap-2 mt-3 justify-center flex-wrap">
-            <Button onClick={() => setIsPlaying(!isPlaying)} size="sm" className="bg-indigo-600 hover:bg-indigo-700">
-              {isPlaying ? <Pause className="w-4 h-4 mr-1" /> : <Play className="w-4 h-4 mr-1" />}
-              {isPlaying ? 'إيقاف' : 'تشغيل'}
-            </Button>
-            <Button onClick={() => { angleRef.current = 0; }} size="sm" variant="outline" className="border-indigo-500 text-indigo-400">
-              <RotateCcw className="w-4 h-4 mr-1" /> إعادة
-            </Button>
-            {(['cube','sphere','cylinder','cone','pyramid'] as ShapeType[]).map(s => (
-              <Button key={s} size="sm" onClick={() => setShape(s)} className={shape === s ? 'bg-purple-600' : 'bg-slate-700'}>
-                {s === 'cube' ? 'مكعب' : s === 'sphere' ? 'كرة' : s === 'cylinder' ? 'أسطوانة' : s === 'cone' ? 'مخروط' : 'هرم'}
-              </Button>
-            ))}
+    <PageShell>
+      <PageHeader
+        title="الهندسة الفراغية التفاعلية"
+        description="استكشف المجسمات ثلاثية الأبعاد وخصائصها الهندسية (الحجم، مساحة السطح، والأوجه والأحرف والرؤوس) مع تدوير حر باللمس والفأرة."
+        icon={Box}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'الهندسة الفراغية التفاعلية' },
+        ]}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleResetAll}
+            className="gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+            title="إعادة ضبط التجربة بالكامل"
+            aria-label="إعادة ضبط التجربة بالكامل"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>إعادة ضبط التجربة</span>
+          </Button>
+        }
+      />
+
+      {/* Live Measurements Strip */}
+      <section aria-label="القياسات الهندسية اللحظية" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+          <div className="text-[11px] text-muted-foreground">المجسم المختار</div>
+          <div className="mt-1 text-sm font-bold text-primary truncate">{info.name}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground truncate">{info.dimensionText}</div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+          <div className="text-[11px] text-muted-foreground">الحجم</div>
+          <div className="mt-1 text-sm font-bold text-foreground">
+            {info.volume.toFixed(1)} وحدة³
           </div>
         </div>
-        <div className="space-y-4">
-          <div className="p-4 bg-slate-800/60 rounded-xl border border-indigo-500/30">
-            <h3 className="text-sm font-bold text-indigo-300 mb-3">أدوات التحكم</h3>
-            <div className="space-y-3">
-              <div><label className="text-xs text-slate-400">الحجم: {size}</label>
-                <Slider value={[size]} onValueChange={v => setSize(v[0])} min={40} max={180} step={5} className="mt-1" /></div>
-              <div><label className="text-xs text-slate-400">سرعة الدوران: {rotationSpeed}x</label>
-                <Slider value={[rotationSpeed]} onValueChange={v => setRotationSpeed(v[0])} min={0} max={5} step={0.5} className="mt-1" /></div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+          <div className="text-[11px] text-muted-foreground">مساحة السطح الكلية</div>
+          <div className="mt-1 text-sm font-bold text-foreground">
+            {info.surfaceArea.toFixed(1)} وحدة²
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+          <div className="text-[11px] text-muted-foreground">البنية الهندسية</div>
+          <div className="mt-1 text-xs font-bold text-foreground leading-snug">{info.topology}</div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Interactive 3D Canvas & Controls Column */}
+        <div className="lg:col-span-2 space-y-5 min-w-0">
+          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Move3d className="w-4 h-4 text-primary shrink-0" />
+                <span>اسحب بالفأرة أو باللمس على اللوحة لتدوير المجسم من أي زاوية</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  onClick={() => setIsPlaying((prev) => !prev)}
+                  className="h-8 text-xs gap-1.5 rounded-xl"
+                  title={isPlaying ? 'إيقاف الدوران التلقائي' : 'تشغيل الدوران التلقائي'}
+                  aria-label={isPlaying ? 'إيقاف الدوران التلقائي' : 'تشغيل الدوران التلقائي'}
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{isPlaying ? 'إيقاف' : 'تشغيل'}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleResetAll}
+                  className="h-8 text-xs gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+                  title="إعادة ضبط المجسم والزوايا والقيم الافتراضية"
+                  aria-label="إعادة ضبط المجسم والزوايا والقيم الافتراضية"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>إعادة ضبط</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Interactive Pointer-Draggable 3D Canvas */}
+            <canvas
+              ref={canvasRef}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              aria-label="لوحة عرض المجسمات الهندسية ثلاثية الأبعاد القابلة للتدوير بالسحب"
+              className={`w-full h-[340px] sm:h-[460px] rounded-2xl border border-border touch-none select-none block ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
+            />
+
+            {/* Shape Selector Buttons */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {SHAPE_OPTIONS.map((item) => (
+                <Button
+                  key={item.id}
+                  size="sm"
+                  variant={shape === item.id ? 'default' : 'outline'}
+                  onClick={() => setShape(item.id)}
+                  className="text-xs rounded-xl"
+                >
+                  {item.label}
+                </Button>
+              ))}
             </div>
           </div>
-          <InfoSection
-            data={[
-              { label: 'الشكل', value: info.name, color: 'text-indigo-300' },
-              { label: 'الحجم', value: info.volume, unit: 'وحدة³', color: 'text-purple-300' },
-              { label: 'مساحة السطح', value: info.surfaceArea, unit: 'وحدة²', color: 'text-cyan-300' },
-            ]}
-            explanation="الهندسة الفراغية تدرس الأشكال ثلاثية الأبعاد وخصائصها كالحجم ومساحة السطح. فهم هذه الخصائص أساسي في الهندسة المعمارية والتصنيع والتصميم."
-            formulas={[
-              { name: 'حجم المكعب', formula: 'V = a³', description: 'a = طول الضلع' },
-              { name: 'حجم الكرة', formula: 'V = 4/3 πr³', description: 'r = نصف القطر' },
-              { name: 'حجم الأسطوانة', formula: 'V = πr²h', description: 'r = نصف القطر، h = الارتفاع' },
-              { name: 'حجم المخروط', formula: 'V = 1/3 πr²h', description: 'ثلث حجم الأسطوانة المقابلة' },
-              { name: 'حجم الهرم', formula: 'V = 1/3 × مساحة القاعدة × h', description: 'h = الارتفاع العمودي' },
-            ]}
-            facts={[
-              'الكرة هي الشكل الذي يحتوي أكبر حجم بالنسبة لمساحة سطحه - لذلك الفقاعات كروية',
-              'الأهرامات المصرية مبنية بزاوية ميل 51.8 درجة تقريباً',
-              'النحل يبني خلاياه بشكل سداسي لأنه يوفر أكبر مساحة بأقل مادة بناء',
-              'قبة البانثيون في روما هي أكبر قبة خرسانية غير مسلحة حتى اليوم بقطر 43 متراً',
-            ]}
-          />
-          <QuizSection questions={[
-            { question: 'ما حجم مكعب طول ضلعه 3؟', options: ['9', '27', '18', '12'], correctIndex: 1, explanation: 'حجم المكعب = a³ = 3³ = 27 وحدة مكعبة' },
-            { question: 'كم وجه للهرم رباعي القاعدة؟', options: ['3', '4', '5', '6'], correctIndex: 2, explanation: '4 أوجه مثلثة جانبية + وجه واحد للقاعدة = 5 أوجه' },
-            { question: 'ما نسبة حجم المخروط إلى الأسطوانة بنفس القاعدة والارتفاع؟', options: ['1/2', '1/3', '2/3', '1/4'], correctIndex: 1, explanation: 'حجم المخروط = 1/3 × حجم الأسطوانة عندما يكون لهما نفس نصف القطر والارتفاع' },
-            { question: 'ما مساحة سطح كرة نصف قطرها 5؟', options: ['100π', '500/3 π', '25π', '50π'], correctIndex: 0, explanation: 'مساحة سطح الكرة = 4πr² = 4π(25) = 100π' },
-            { question: 'أي شكل له أكبر نسبة حجم إلى مساحة سطح؟', options: ['المكعب', 'الكرة', 'الأسطوانة', 'الهرم'], correctIndex: 1, explanation: 'الكرة تحقق أكبر حجم بأقل مساحة سطح - وهذا هو سبب كروية الفقاعات' },
-            { question: 'كم عدد الأحرف وعدد الرؤوس في المكعب؟', options: ['8 أحرف و 6 رؤوس', '6 أحرف و 12 رأساً', '12 حرفاً و 8 رؤوس', '10 أحرف و 8 رؤوس'], correctIndex: 2, explanation: 'للمكعب 6 أوجه مربعة متطابقة و 12 حرفاً متساوياً و 8 رؤوس' },
-            { question: 'ما المساحة الكلية لسطح مكعب طول حرفه 4 وحدات؟', options: ['64', '48', '96', '32'], correctIndex: 2, explanation: 'المساحة الكلية للمكعب = 6a² = 6 × 4² = 6 × 16 = 96 وحدة مربعة' },
-            { question: 'ما حجم متوازي مستطيلات أبعاده 5 و 4 و 3 وحدات؟', options: ['12', '60', '47', '94'], correctIndex: 1, explanation: 'حجم متوازي المستطيلات = الطول × العرض × الارتفاع = 5 × 4 × 3 = 60 وحدة مكعبة' },
-            { question: 'ما المساحة الكلية لسطح متوازي مستطيلات أبعاده 4 و 3 و 2 وحدات؟', options: ['52', '24', '26', '48'], correctIndex: 0, explanation: 'المساحة الكلية = 2(lw + lh + wh) = 2(12 + 8 + 6) = 52 وحدة مربعة' },
-            { question: 'ما حجم أسطوانة دائرية قائمة نصف قطر قاعدتها 3 وارتفاعها 5؟', options: ['15π', '30π', '45π', '75π'], correctIndex: 2, explanation: 'حجم الأسطوانة = πr²h = π × 3² × 5 = 45π وحدة مكعبة' },
-            { question: 'أي قانون يمثّل المساحة الجانبية لأسطوانة قائمة نصف قطرها r وارتفاعها h؟', options: ['2πrh', 'πr²h', '2πr²', '4πr²'], correctIndex: 0, explanation: 'عند فرد السطح الجانبي للأسطوانة ينتج مستطيل طوله محيط القاعدة (2πr) وعرضه الارتفاع (h)، لذا المساحة الجانبية = 2πrh' },
-            { question: 'ما حجم مخروط دائري قائم نصف قطر قاعدته 3 وارتفاعه 4؟', options: ['36π', '12π', '16π', '9π'], correctIndex: 1, explanation: 'حجم المخروط = (1/3)πr²h = (1/3) × π × 9 × 4 = 12π وحدة مكعبة' },
-            { question: 'ما حجم كرة نصف قطرها 3 وحدات؟', options: ['9π', '12π', '27π', '36π'], correctIndex: 3, explanation: 'حجم الكرة = (4/3)πr³ = (4/3) × π × 27 = 36π وحدة مكعبة' },
-            { question: 'ما حجم هرم قاعدته مربعة طول ضلعها 6 وارتفاعه العمودي 5؟', options: ['180', '90', '60', '30'], correctIndex: 2, explanation: 'حجم الهرم = (1/3) × مساحة القاعدة × الارتفاع = (1/3) × 36 × 5 = 60 وحدة مكعبة' },
-            { question: 'ما العلاقة الصحيحة لصيغة أويلر للمجسمات متعددة السطوح المحدبة (V الرؤوس، E الأحرف، F الأوجه)؟', options: ['V + E + F = 2', 'V - E + F = 2', 'V + E - F = 2', 'V - E - F = 2'], correctIndex: 1, explanation: 'تنص صيغة أويلر على أن V - E + F = 2؛ ففي المكعب مثلاً: 8 - 12 + 6 = 2' },
-            { question: 'إذا تضاعف طول حرف مكعب إلى الضعف، فكم مرة يتضاعف حجمه؟', options: ['مرتين (2×)', '4 مرات (4×)', '6 مرات (6×)', '8 مرات (8×)'], correctIndex: 3, explanation: 'الحجم يتناسب مع مكعب الطول: (2a)³ = 8a³، لذا يتضاعف الحجم 8 مرات عند مضاعفة طول الحرف' },
-          ]} />
+
+          {/* Sliders Control Panel */}
+          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-primary shrink-0" />
+                <h2 className="text-sm font-bold text-foreground">أدوات التحكم بالأبعاد والدوران</h2>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleResetAll}
+                className="h-8 text-xs gap-1.5 rounded-lg"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>إعادة القيم الافتراضية</span>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">البُعد الأساسي للمجسم</span>
+                  <span className="font-bold text-primary">{size} وحدة</span>
+                </div>
+                <Slider
+                  value={[size]}
+                  onValueChange={(v) => setSize(v[0])}
+                  min={40}
+                  max={180}
+                  step={5}
+                  aria-label="منزلق البعد الأساسي للمجسم"
+                />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>40 وحدة</span>
+                  <span>100 وحدة (افتراضي)</span>
+                  <span>180 وحدة</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">سرعة الدوران التلقائي</span>
+                  <span className="font-bold text-primary">{rotationSpeed.toFixed(1)}×</span>
+                </div>
+                <Slider
+                  value={[rotationSpeed]}
+                  onValueChange={(v) => setRotationSpeed(v[0])}
+                  min={0}
+                  max={5}
+                  step={0.5}
+                  aria-label="منزلق سرعة الدوران التلقائي"
+                />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>0× (ثابت)</span>
+                  <span>1× (افتراضي)</span>
+                  <span>5× (سريع)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Formulas & Scientific Facts */}
+          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-primary shrink-0" />
+              <h2 className="text-sm font-bold text-foreground">القوانين الأساسية وحقائق الهندسة الفراغية</h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+                <div className="text-xs font-bold text-foreground">المكعب</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V = a³ • A = 6a²
+                </div>
+                <p className="text-[11px] text-muted-foreground">حيث a طول حرف المكعب.</p>
+              </div>
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+                <div className="text-xs font-bold text-foreground">الكرة</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V = (4/3)πr³ • A = 4πr²
+                </div>
+                <p className="text-[11px] text-muted-foreground">حيث r نصف قطر الكرة وπ ≈ 3.1416.</p>
+              </div>
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+                <div className="text-xs font-bold text-foreground">الأسطوانة القائمة</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V = πr²h • A = 2πr(r + h)
+                </div>
+                <p className="text-[11px] text-muted-foreground">حيث r نصف قطر القاعدة وh الارتفاع.</p>
+              </div>
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+                <div className="text-xs font-bold text-foreground">المخروط القائم</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V = (1/3)πr²h • A = πr(r + l)
+                </div>
+                <p className="text-[11px] text-muted-foreground">حيث l = √(r² + h²) طول الراسم.</p>
+              </div>
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1 sm:col-span-2">
+                <div className="text-xs font-bold text-foreground">الهرم الرباعي المنتظم وصيغة أويلر</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V = (1/3)a²h • V_رؤوس − E_أحرف + F_أوجه = 2
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  تنطبق صيغة أويلر على جميع المجسمات متعددة السطوح المحدّبة مثل المكعب والهرم والمنشور.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background p-3.5 space-y-1.5">
+              <h3 className="text-xs font-bold text-foreground">تطبيقات وحقائق هندسية</h3>
+              <ul className="text-xs text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
+                <li>الكرة تحقق أكبر حجم ممكن بأصغر مساحة سطح، ولذلك تأخذ الفقاعات وقطرات الماء شكلاً كروياً.</li>
+                <li>عند مضاعفة أبعاد أي مجسم مرتين تتضاعف مساحة سطحه 4 مرات، بينما يتضاعف حجمه 8 مرات.</li>
+                <li>يبني النحل خلاياه بشكل منشور سداسي منتظم لتوفير أكبر مساحة تخزين بأقل كمية شمع.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Quiz Column (16-question bank, fresh questions per retry) */}
+        <div className="space-y-5 min-w-0">
+          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                <div>
+                  <h2 className="text-sm font-bold text-foreground">اختبار الفهم</h2>
+                  <p className="text-[11px] text-muted-foreground">
+                    الجولة {quizRoundNumber} • {activeQuizQuestions.length} أسئلة من أصل {QUIZ_BANK.length} سؤالاً
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleRetryNewRound}
+                className="h-8 text-xs gap-1.5 rounded-lg shrink-0"
+                title="توليد أسئلة جديدة"
+                aria-label="توليد أسئلة جديدة"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>أسئلة جديدة</span>
+              </Button>
+            </div>
+
+            <div className="space-y-3.5">
+              {activeQuizQuestions.map((q, index) => (
+                <div
+                  key={`${quizRoundNumber}-${q.id}`}
+                  className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5"
+                >
+                  <h3 className="text-xs font-bold text-foreground leading-relaxed">
+                    {index + 1}. {q.question}
+                  </h3>
+                  <div className="space-y-1.5">
+                    {q.options.map((opt, oIdx) => {
+                      const isSelected = quizAnswers[q.id] === oIdx;
+                      const isCorrect = q.correctIndex === oIdx;
+
+                      let btnStyle =
+                        'bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground';
+                      if (quizSubmitted) {
+                        if (isCorrect) {
+                          btnStyle = 'bg-success/10 border-success text-foreground font-semibold';
+                        } else if (isSelected) {
+                          btnStyle = 'bg-destructive/10 border-destructive text-foreground';
+                        } else {
+                          btnStyle = 'bg-card border-border text-muted-foreground opacity-80';
+                        }
+                      } else if (isSelected) {
+                        btnStyle = 'bg-primary text-primary-foreground border-primary font-semibold';
+                      }
+
+                      return (
+                        <button
+                          key={oIdx}
+                          type="button"
+                          disabled={quizSubmitted}
+                          onClick={() => handleAnswerQuiz(q.id, oIdx)}
+                          className={`w-full text-right p-2.5 text-xs rounded-xl border transition-colors leading-relaxed ${btnStyle}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {quizSubmitted && (
+                    <div className="p-2.5 rounded-xl bg-card border border-border text-[11px] text-muted-foreground leading-relaxed">
+                      <span className="font-bold text-primary">التفسير العلمي: </span>
+                      {q.explanation}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {!quizSubmitted ? (
+              <div className="space-y-2">
+                <Button
+                  onClick={handleSubmitQuiz}
+                  disabled={answeredCount < activeQuizQuestions.length}
+                  className="w-full h-10 text-xs font-bold rounded-xl"
+                >
+                  {answeredCount < activeQuizQuestions.length
+                    ? `أجب عن جميع الأسئلة أولاً (${answeredCount}/${activeQuizQuestions.length})`
+                    : 'تسليم الإجابات وتقييم الفهم'}
+                </Button>
+                {answeredCount > 0 && (
+                  <Button
+                    variant="outline"
+                    onClick={handleRetrySameRound}
+                    className="w-full h-9 text-xs rounded-xl"
+                  >
+                    مسح الإجابات الحالية
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-primary/40 bg-background p-4 text-center space-y-3">
+                <div className="space-y-1">
+                  <div className="text-sm font-bold text-foreground">
+                    النتيجة: {quizScore} من {activeQuizQuestions.length}
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {quizScore === activeQuizQuestions.length
+                      ? 'أداء ممتاز! لقد أتقنت قوانين الهندسة الفراغية والمجسمات بدقة.'
+                      : 'راجع التفسيرات العلمية أعلاه ثم جرّب جولة جديدة بأسئلة مختلفة.'}
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    onClick={handleRetryNewRound}
+                    className="flex-1 h-10 text-xs font-bold rounded-xl gap-1.5"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>إعادة المحاولة بأسئلة جديدة</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleRetrySameRound}
+                    className="flex-1 h-10 text-xs rounded-xl gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>إعادة نفس الجولة</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </SimulationLayout>
+    </PageShell>
   );
 };
 

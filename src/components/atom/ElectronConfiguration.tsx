@@ -10,21 +10,23 @@ interface ElectronConfigurationProps {
 
 export const ElectronConfiguration: React.FC<ElectronConfigurationProps> = ({ atomData }) => {
   return (
-    <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-      <CardHeader>
-        <CardTitle className="text-blue-300 flex items-center">
-          <Zap className="w-5 h-5 mr-2" />
+    <Card className="bg-card border-border text-foreground shadow-sm">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+          <Zap className="w-5 h-5 text-primary" />
           التوزيع الإلكتروني
         </CardTitle>
       </CardHeader>
       <CardContent>
         {atomData.electronConfiguration ? (
-          <div className="p-3 bg-blue-900/20 rounded-lg border border-blue-500/30">
-            <div className="text-sm font-mono text-white">{atomData.electronConfiguration}</div>
+          <div className="p-3 bg-muted/50 rounded-xl border border-border" dir="ltr">
+            <div className="text-sm font-mono font-semibold text-foreground text-center">
+              {atomData.electronConfiguration}
+            </div>
           </div>
         ) : (
-          <div className="text-center text-gray-400 text-sm">
-            لا يوجد إلكترونات لعرض التوزيع
+          <div className="text-center text-muted-foreground text-sm py-2">
+            لا توجد إلكترونات لعرض التوزيع
           </div>
         )}
       </CardContent>

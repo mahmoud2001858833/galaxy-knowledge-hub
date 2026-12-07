@@ -52,13 +52,18 @@ export const PARTICLE_SIZE = 15; // جسيمات أكبر للوضوح البص�
 export const ORBITAL_RADII = [160, 220, 280, 340, 400, 460, 520]; // مدارات أوسع ومتباعدة أكثر
 export const ORBITAL_CAPACITY = [2, 8, 18, 32, 32, 18, 8]; // السعة الصحيحة للمدارات
 
-// ترتيب ملء الإلكترونات
-export const ELECTRON_SHELL_ORDER = ['1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p', '5s', '4d', '5p', '6s', '4f', '5d', '6p', '7s'];
+// ترتيب ملء الإلكترونات (مبدأ أوفباو الكامل حتى 118 إلكترون)
+export const ELECTRON_SHELL_ORDER = [
+  '1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p',
+  '5s', '4d', '5p', '6s', '4f', '5d', '6p', '7s',
+  '5f', '6d', '7p'
+];
 
 // سعة كل مدار فرعي
 export const SHELL_CAPACITIES: { [key: string]: number } = {
   '1s': 2, '2s': 2, '2p': 6, '3s': 2, '3p': 6, '4s': 2, '3d': 10,
-  '4p': 6, '5s': 2, '4d': 10, '5p': 6, '6s': 2, '4f': 14, '5d': 10, '6p': 6, '7s': 2
+  '4p': 6, '5s': 2, '4d': 10, '5p': 6, '6s': 2, '4f': 14, '5d': 10,
+  '6p': 6, '7s': 2, '5f': 14, '6d': 10, '7p': 6
 };
 
 // تطابق المدارات مع المستويات
@@ -67,9 +72,9 @@ export const SHELL_TO_LEVEL: { [key: string]: number } = {
   '2s': 1, '2p': 1,
   '3s': 2, '3p': 2, '3d': 2,
   '4s': 3, '4p': 3, '4d': 3, '4f': 3,
-  '5s': 4, '5p': 4, '5d': 4,
-  '6s': 5, '6p': 5,
-  '7s': 6
+  '5s': 4, '5p': 4, '5d': 4, '5f': 4,
+  '6s': 5, '6p': 5, '6d': 5,
+  '7s': 6, '7p': 6
 };
 
 // العناصر المقترحة
@@ -83,5 +88,5 @@ export const SUGGESTED_ELEMENTS: SuggestedElement[] = [
   { name: 'فلور', symbol: 'F', protons: 9, neutrons: 10, electrons: 9, electronConfig: '1s² 2s² 2p⁵', icon: '🟣' },
   { name: 'نيون', symbol: 'Ne', protons: 10, neutrons: 10, electrons: 10, electronConfig: '1s² 2s² 2p⁶', icon: '🟠' },
   { name: 'صوديوم', symbol: 'Na', protons: 11, neutrons: 12, electrons: 11, electronConfig: '1s² 2s² 2p⁶ 3s¹', icon: '🟨' },
-  { name: 'ماغنيسيوم', symbol: 'Mg', protons: 12, neutrons: 12, electrons: 12, electronConfig: '1s² 2s² 2p⁶ 3s²', icon: '🟫' }
+  { name: 'مغنيسيوم', symbol: 'Mg', protons: 12, neutrons: 12, electrons: 12, electronConfig: '1s² 2s² 2p⁶ 3s²', icon: '🟫' }
 ];

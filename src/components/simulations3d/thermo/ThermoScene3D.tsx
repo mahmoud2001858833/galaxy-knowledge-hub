@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,10 +9,12 @@ import { MATERIALS, ThermoMode, ThermoStats, temperatureColor } from '@/lib/sim-
 interface ThermoScene3DProps {
   mode: ThermoMode;
   stats: ThermoStats;
+  moles: number;
   temperature: number;
   volume: number;
   tHot: number;
   tCold: number;
+  qHot: number;
   materialKey: string;
   thickness: number;
   surfaceHot: number;
@@ -28,16 +30,22 @@ interface ThermoScene3DProps {
 const BOX_W = 5;
 const BOX_D = 4;
 const BOX_MAX_H = 4.5;
-const COUNT = 140;
+const MAX_COUNT = 200;
 
 /** Ideal gas: piston cylinder with bouncing molecules. */
 const IdealGasScene = ({
   stats,
+  moles,
   temperature,
   volume,
   playing,
   timeScale,
-}: Pick<ThermoScene3DProps, 'stats' | 'temperature' | 'volume' | 'playing' | 'timeScale'>) => {
+  showVectors,
+  resetKey,
+}: Pick<
+  ThermoScene3DProps,
+  'stats' | 'moles' | 'temperature' | 'volume' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'
+>) => {
   const { settings } = useSimQuality();
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -45,11 +53,19 @@ const IdealGasScene = ({
 
   if (!state.current) {
     state.current = {
-      p: Float32Array.from({ length: COUNT * 3 }, () => Math.random() - 0.5),
-      v: Float32Array.from({ length: COUNT * 3 }, () => Math.random() * 2 - 1),
+      p: Float32Array.from({ length: MAX_COUNT * 3 }, () => Math.random() - 0.5),
+      v: Float32Array.from({ length: MAX_COUNT * 3 }, () => Math.random() * 2 - 1),
     };
   }
 
+  useEffect(() => {
+    state.current = {
+      p: Float32Array.from({ length: MAX_COUNT * 3 }, () => Math.random() - 0.5),
+      v: Float32Array.from({ length: MAX_COUNT * 3 }, () => Math.random() * 2 - 1),
+    };
+  }, [resetKey]);
+
+  const activeCount = Math.round(THREE.MathUtils.clamp((moles / 5) * MAX_COUNT, 15, MAX_COUNT));
   const height = THREE.MathUtils.clamp((volume / 60) * BOX_MAX_H, 0.8, BOX_MAX_H);
   const speed = Math.sqrt(temperature / 300) * 1.6;
   const color = temperatureColor(temperature, 50, 1000);
@@ -58,10 +74,11 @@ const IdealGasScene = ({
     const mesh = meshRef.current;
     const st = state.current;
     if (!mesh || !st) return;
+    mesh.count = activeCount;
     const dt = Math.min(delta, 0.05) * timeScale;
     const hx = BOX_W / 2 - 0.12;
     const hz = BOX_D / 2 - 0.12;
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < activeCount; i++) {
       const ix = i * 3;
       if (playing) {
         st.p[ix] += st.v[ix] * speed * dt;
@@ -110,7 +127,7 @@ const IdealGasScene = ({
       </mesh>
 
       {/* molecules */}
-      <instancedMesh ref={meshRef} args={[undefined as never, undefined as never, COUNT]}>
+      <instancedMesh ref={meshRef} args={[undefined as never, undefined as never, MAX_COUNT]}>
         <sphereGeometry args={[1, 10, 10]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.55} />
       </instancedMesh>
@@ -125,17 +142,23 @@ const IdealGasScene = ({
           <cylinderGeometry args={[0.16, 0.16, 1.6, 16]} />
           <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
         </mesh>
-        <SimLabel3D position={[0, 2, 0]} variant="accent" distanceFactor={11}>
-          P = {stats.pressureAtm.toFixed(2)} atm
-        </SimLabel3D>
+        {showVectors && (
+          <SimLabel3D position={[0, 2, 0]} variant="accent" distanceFactor={11}>
+            الضغط = {stats.pressureAtm.toFixed(2)} جو
+          </SimLabel3D>
+        )}
       </group>
 
-      <SimLabel3D position={[-BOX_W / 2 - 1.1, height / 2, 0]} variant="muted" distanceFactor={11}>
-        V = {volume.toFixed(1)} لتر
-      </SimLabel3D>
-      <SimLabel3D position={[BOX_W / 2 + 1.1, height / 2, 0]} distanceFactor={11}>
-        T = {temperature.toFixed(0)} K · v_rms = {stats.vRms.toFixed(0)} م/ث
-      </SimLabel3D>
+      {showVectors && (
+        <>
+          <SimLabel3D position={[-BOX_W / 2 - 1.1, height / 2, 0]} variant="muted" distanceFactor={11}>
+            الحجم = {volume.toFixed(1)} لتر
+          </SimLabel3D>
+          <SimLabel3D position={[BOX_W / 2 + 1.1, height / 2, 0]} distanceFactor={11}>
+            الحرارة = {temperature.toFixed(0)} كلفن · السرعة = {stats.vRms.toFixed(0)} م/ث
+          </SimLabel3D>
+        </>
+      )}
     </group>
   );
 };
@@ -145,11 +168,22 @@ const CarnotScene = ({
   stats,
   tHot,
   tCold,
+  qHot,
   playing,
   timeScale,
-}: Pick<ThermoScene3DProps, 'stats' | 'tHot' | 'tCold' | 'playing' | 'timeScale'>) => {
+  showVectors,
+  resetKey,
+}: Pick<
+  ThermoScene3DProps,
+  'stats' | 'tHot' | 'tCold' | 'qHot' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'
+>) => {
   const wheelRef = useRef<THREE.Group>(null);
   const flowRef = useRef(0);
+
+  useEffect(() => {
+    flowRef.current = 0;
+    if (wheelRef.current) wheelRef.current.rotation.z = 0;
+  }, [resetKey]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05) * timeScale;
@@ -170,18 +204,22 @@ const CarnotScene = ({
         <boxGeometry args={[2.4, 4, 2.4]} />
         <meshStandardMaterial color={hotColor} emissive={hotColor} emissiveIntensity={0.45} roughness={0.5} />
       </mesh>
-      <SimLabel3D position={[-4.5, 4.7, 0]} variant="accent" distanceFactor={12}>
-        الخزان الساخن {tHot.toFixed(0)} K
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[-4.5, 4.7, 0]} variant="accent" distanceFactor={12}>
+          الخزان الساخن {tHot.toFixed(0)} كلفن
+        </SimLabel3D>
+      )}
 
       {/* cold reservoir */}
       <mesh position={[4.5, 2, 0]} castShadow>
         <boxGeometry args={[2.4, 4, 2.4]} />
         <meshStandardMaterial color={coldColor} emissive={coldColor} emissiveIntensity={0.35} roughness={0.5} />
       </mesh>
-      <SimLabel3D position={[4.5, 4.7, 0]} variant="muted" distanceFactor={12}>
-        الخزان البارد {tCold.toFixed(0)} K
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[4.5, 4.7, 0]} variant="muted" distanceFactor={12}>
+          الخزان البارد {tCold.toFixed(0)} كلفن
+        </SimLabel3D>
+      )}
 
       {/* engine */}
       <group position={[0, 2, 0]}>
@@ -201,37 +239,45 @@ const CarnotScene = ({
             </mesh>
           ))}
         </group>
-        <SimLabel3D position={[0, 2.2, 0]} variant="accent" distanceFactor={11}>
-          الكفاءة η = {(stats.efficiency * 100).toFixed(1)}%
-        </SimLabel3D>
+        {showVectors && (
+          <SimLabel3D position={[0, 2.2, 0]} variant="accent" distanceFactor={11}>
+            الكفاءة = {(stats.efficiency * 100).toFixed(1)}%
+          </SimLabel3D>
+        )}
       </group>
 
       {/* Q_hot beam */}
       <mesh position={[-2.2, 2, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[beamW(1200), beamW(1200), 2.4, 16]} />
+        <cylinderGeometry args={[beamW(qHot), beamW(qHot), 2.4, 16]} />
         <meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={0.6} transparent opacity={0.75} />
       </mesh>
-      <SimLabel3D position={[-2.2, 1.0, 0]} variant="muted" distanceFactor={12}>
-        Q_ساخن
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[-2.2, 1.0, 0]} variant="muted" distanceFactor={12}>
+          حرارة ساخنة = {qHot.toFixed(0)} جول
+        </SimLabel3D>
+      )}
 
       {/* Q_cold beam */}
       <mesh position={[2.2, 2, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[beamW(stats.qCold), beamW(stats.qCold), 2.4, 16]} />
         <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.5} transparent opacity={0.7} />
       </mesh>
-      <SimLabel3D position={[2.2, 1.0, 0]} variant="muted" distanceFactor={12}>
-        Q_بارد = {stats.qCold.toFixed(0)} J
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[2.2, 1.0, 0]} variant="muted" distanceFactor={12}>
+          حرارة مطروحة = {stats.qCold.toFixed(0)} جول
+        </SimLabel3D>
+      )}
 
       {/* Work output upward */}
       <mesh position={[0, 4.2, 0]}>
         <cylinderGeometry args={[beamW(stats.work), beamW(stats.work), 1.8, 16]} />
         <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.6} transparent opacity={0.8} />
       </mesh>
-      <SimLabel3D position={[0, 5.4, 0]} distanceFactor={12}>
-        الشغل W = {stats.work.toFixed(0)} J
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[0, 5.4, 0]} distanceFactor={12}>
+          الشغل الناتج = {stats.work.toFixed(0)} جول
+        </SimLabel3D>
+      )}
 
       <Line
         points={[
@@ -254,15 +300,21 @@ const HeatTransferScene = ({
   surfaceCold,
   playing,
   timeScale,
+  showVectors,
+  resetKey,
 }: Pick<
   ThermoScene3DProps,
-  'stats' | 'materialKey' | 'thickness' | 'surfaceHot' | 'surfaceCold' | 'playing' | 'timeScale'
+  'stats' | 'materialKey' | 'thickness' | 'surfaceHot' | 'surfaceCold' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'
 >) => {
   const mat = MATERIALS.find((m) => m.key === materialKey) ?? MATERIALS[0];
   const wallW = THREE.MathUtils.clamp(thickness * 8, 0.2, 4);
   const flowRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Group>(null);
   const t = useRef(0);
+
+  useEffect(() => {
+    t.current = 0;
+  }, [resetKey]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05) * timeScale;
@@ -295,52 +347,64 @@ const HeatTransferScene = ({
         <boxGeometry args={[0.4, 3.4, 3.4]} />
         <meshStandardMaterial color={hotColor} emissive={hotColor} emissiveIntensity={0.5} />
       </mesh>
-      <SimLabel3D position={[-3, 4.2, 0]} variant="accent" distanceFactor={12}>
-        {surfaceHot.toFixed(0)} K
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[-3, 4.2, 0]} variant="accent" distanceFactor={12}>
+          {surfaceHot.toFixed(0)} كلفن
+        </SimLabel3D>
+      )}
 
       {/* the wall */}
       <mesh position={[0, 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[wallW, 3.4, 3.4]} />
         <meshStandardMaterial color={mat.color} roughness={0.7} metalness={mat.k > 40 ? 0.6 : 0.05} />
       </mesh>
-      <SimLabel3D position={[0, 4.2, 0]} distanceFactor={12}>
-        {mat.name} · k = {mat.k} W/m·K · d = {thickness.toFixed(2)} م
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[0, 4.2, 0]} distanceFactor={12}>
+          {mat.name} · الموصلية = {mat.k} واط/(م·كلفن) · السماكة = {thickness.toFixed(2)} م
+        </SimLabel3D>
+      )}
 
       {/* cold side plate */}
       <mesh position={[3, 2, 0]} castShadow>
         <boxGeometry args={[0.4, 3.4, 3.4]} />
         <meshStandardMaterial color={coldColor} emissive={coldColor} emissiveIntensity={0.35} />
       </mesh>
-      <SimLabel3D position={[3, 4.2, 0]} variant="muted" distanceFactor={12}>
-        {surfaceCold.toFixed(0)} K
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[3, 4.2, 0]} variant="muted" distanceFactor={12}>
+          {surfaceCold.toFixed(0)} كلفن
+        </SimLabel3D>
+      )}
 
       {/* conduction packets */}
-      <group ref={flowRef}>
-        {Array.from({ length: 6 }).map((_, i) => (
-          <mesh key={i} position={[-3, 2, 0]}>
-            <sphereGeometry args={[0.14, 12, 12]} />
-            <meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.8} />
-          </mesh>
-        ))}
-      </group>
+      {showVectors && (
+        <group ref={flowRef}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <mesh key={i} position={[-3, 2, 0]}>
+              <sphereGeometry args={[0.14, 12, 12]} />
+              <meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.8} />
+            </mesh>
+          ))}
+        </group>
+      )}
 
       {/* radiation rings on the hot side */}
-      <group ref={ringRef} position={[-3.4, 2, 0]} rotation={[0, Math.PI / 2, 0]}>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <mesh key={i}>
-            <ringGeometry args={[0.9, 1, 40]} />
-            <meshBasicMaterial color="#fbbf24" transparent opacity={0.4} side={THREE.DoubleSide} />
-          </mesh>
-        ))}
-      </group>
+      {showVectors && (
+        <group ref={ringRef} position={[-3.4, 2, 0]} rotation={[0, Math.PI / 2, 0]}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <mesh key={i}>
+              <ringGeometry args={[0.9, 1, 40]} />
+              <meshBasicMaterial color="#fbbf24" transparent opacity={0.4} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+        </group>
+      )}
 
-      <SimLabel3D position={[0, 0.7, 0]} variant="muted" distanceFactor={12}>
-        توصيل {stats.conduction.toFixed(0)} W · حمل {stats.convection.toFixed(0)} W · إشعاع{' '}
-        {stats.radiation.toFixed(0)} W
-      </SimLabel3D>
+      {showVectors && (
+        <SimLabel3D position={[0, 0.7, 0]} variant="muted" distanceFactor={12}>
+          توصيل {stats.conduction.toFixed(0)} واط · حمل {stats.convection.toFixed(0)} واط · إشعاع{' '}
+          {stats.radiation.toFixed(0)} واط
+        </SimLabel3D>
+      )}
     </group>
   );
 };

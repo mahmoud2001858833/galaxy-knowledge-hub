@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { autoDistributeElectrons } from '@/utils/atomCalculations';
+import { autoDistributeElectrons, reorganizeParticles } from '@/utils/atomCalculations';
 import type { AtomData, Particle } from '@/types/atom';
 
 interface AdvancedControlsProps {
@@ -20,7 +20,7 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
   particles,
   onParticlesChange
 }) => {
-  // التوزيع التلقائي للعنصر الحالي
+  // التوزيع التلقائي للعنصر الحالي (يضبط النيوترونات والإلكترونات للنظير المستقر المتعادل)
   const handleAutoDistribute = () => {
     if (atomData.protons > 0) {
       const newParticles = autoDistributeElectrons(atomData.protons);
@@ -28,80 +28,44 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
     }
   };
 
-  // إعادة توزيع الإلكترونات فقط
+  // إعادة توزيع الإلكترونات فقط مع الحفاظ الكامل على عدد الإلكترونات حتى لو كان عدد البروتونات صفراً أو كان الأيون سالباً
   const handleRedistributeElectrons = () => {
     const nucleons = particles.filter(p => p.type === 'proton' || p.type === 'neutron');
-    const electronCount = particles.filter(p => p.type === 'electron').length;
-    
-    // إنشاء إلكترونات جديدة بالتوزيع الصحيح
-    const newElectrons: Particle[] = [];
-    for (let i = 0; i < electronCount; i++) {
-      const electron: Particle = {
-        id: `electron-${Date.now()}-${i}`,
-        type: 'electron',
-        x: 0,
-        y: 0,
-        orbitalLevel: 0,
-        angle: 0,
-        isLocked: false
-      };
-      newElectrons.push(electron);
-    }
-    
-    // دمج النوكليونات مع الإلكترونات الجديدة وإعادة التنظيم
-    const allParticles = [...nucleons, ...newElectrons];
-    const reorganizedParticles = autoDistributeElectrons(atomData.protons);
-    
-    // الحفاظ على النوكليونات الحالية وإضافة الإلكترونات المعاد توزيعها
-    const finalParticles = [
-      ...nucleons,
-      ...reorganizedParticles.filter(p => p.type === 'electron').slice(0, electronCount)
-    ];
-    
-    onParticlesChange(finalParticles);
+    const existingElectrons = particles.filter(p => p.type === 'electron');
+
+    if (existingElectrons.length === 0) return;
+
+    const reorganized = reorganizeParticles([...nucleons, ...existingElectrons]);
+    const redistributedElectrons = reorganized.filter(p => p.type === 'electron');
+
+    onParticlesChange([...nucleons, ...redistributedElectrons]);
   };
 
   return (
-    <Card
-      data-preserve-dark
-      className="backdrop-blur-md"
-      style={{
-        background: 'linear-gradient(180deg, #1E293B 0%, #1E293B 100%)',
-        border: '1.5px solid rgba(56, 189, 248, 0.45)',
-        color: '#FFFFFF',
-      }}
-    >
-      <CardHeader>
-        <CardTitle className="flex items-center" style={{ color: '#67E8F9' }}>
-          <Zap className="w-5 h-5 mr-2" style={{ color: '#38BDF8' }} />
+    <Card className="bg-card border-border text-foreground shadow-sm">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+          <Zap className="w-5 h-5 text-primary" />
           التحكم المتقدم
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        
         {/* حالة التوزيع */}
-        <div
-          className="flex items-center justify-between p-3 rounded-lg"
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', border: '1px solid rgba(148, 163, 184, 0.3)' }}
-        >
-          <span className="text-sm font-medium" style={{ color: '#E2E8F0' }}>حالة التوزيع:</span>
+        <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50 border border-border">
+          <span className="text-sm font-medium text-muted-foreground">حالة التوزيع:</span>
           <Badge
-            variant={atomData.isValid ? "default" : "destructive"}
-            className="border-0 font-bold"
-            style={{
-              backgroundColor: atomData.isValid ? '#16A34A' : '#DC2626',
-              color: '#FFFFFF',
-            }}
+            variant={atomData.isValid ? 'default' : 'destructive'}
+            className={atomData.isValid ? 'bg-success text-white border-0 font-bold' : 'font-bold'}
           >
             {atomData.isValid ? (
               <>
-                <CheckCircle className="w-3 h-3 mr-1" style={{ color: '#FFFFFF' }} />
+                <CheckCircle className="w-3 h-3 ml-1" />
                 صحيح
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3 h-3 mr-1" style={{ color: '#FFFFFF' }} />
-                خاطئ
+                <AlertTriangle className="w-3 h-3 ml-1" />
+                يحتاج مراجعة
               </>
             )}
           </Badge>
@@ -109,11 +73,11 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
 
         {/* التحذيرات */}
         {atomData.warnings.length > 0 && (
-          <Alert style={{ backgroundColor: 'rgba(133, 77, 14, 0.35)', border: '1px solid #FACC15' }}>
-            <AlertTriangle className="h-4 w-4" style={{ color: '#FACC15' }} />
-            <AlertDescription style={{ color: '#FEF08A' }}>
-              <div className="font-bold mb-1" style={{ color: '#FACC15' }}>تحذيرات:</div>
-              <ul className="text-xs space-y-1">
+          <Alert className="bg-warning/10 border-warning/40 text-foreground">
+            <AlertTriangle className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-foreground">
+              <div className="font-bold mb-1 text-warning">تحذيرات:</div>
+              <ul className="text-xs space-y-1 text-muted-foreground">
                 {atomData.warnings.map((warning, index) => (
                   <li key={index}>• {warning}</li>
                 ))}
@@ -124,80 +88,68 @@ export const AdvancedControls: React.FC<AdvancedControlsProps> = ({
 
         {/* أزرار التحكم */}
         <div className="space-y-2">
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
             <Button
               onClick={handleAutoDistribute}
               disabled={atomData.protons === 0}
-              className="w-full font-bold transition-all hover:brightness-110 disabled:opacity-50"
-              style={{
-                backgroundColor: '#16A34A',
-                color: '#FFFFFF',
-                border: '1.5px solid #86EFAC',
-              }}
+              className="w-full font-bold bg-gradient-to-r from-brand-from to-brand-to text-white disabled:opacity-50"
             >
-              <RefreshCw className="w-4 h-4 mr-2" style={{ color: '#FFFFFF' }} />
-              <span style={{ color: '#FFFFFF' }}>توزيع تلقائي للعنصر ({atomData.symbol})</span>
+              <RefreshCw className="w-4 h-4 ml-2" />
+              <span>توزيع تلقائي للعنصر ({atomData.symbol})</span>
             </Button>
           </motion.div>
 
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
             <Button
               onClick={handleRedistributeElectrons}
               disabled={atomData.electrons === 0}
-              className="w-full font-bold transition-all hover:brightness-115 disabled:opacity-50"
-              style={{
-                backgroundColor: '#1D4ED8',
-                color: '#FFFFFF',
-                border: '1.5px solid #93C5FD',
-              }}
+              variant="outline"
+              className="w-full font-bold border-border text-foreground hover:bg-muted disabled:opacity-50"
             >
-              <Zap className="w-4 h-4 mr-2" style={{ color: '#FFFFFF' }} />
-              <span style={{ color: '#FFFFFF' }}>إعادة توزيع الإلكترونات فقط</span>
+              <Zap className="w-4 h-4 ml-2 text-primary" />
+              <span>إعادة توزيع الإلكترونات فقط</span>
             </Button>
           </motion.div>
         </div>
 
         {/* معلومات سريعة */}
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(127, 29, 29, 0.35)', border: '1px solid rgba(248, 113, 113, 0.45)' }}>
-            <div className="font-bold" style={{ color: '#FECACA' }}>البروتونات</div>
-            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.protons}</div>
+          <div className="p-2.5 rounded-xl bg-destructive/10 border border-destructive/30">
+            <div className="font-bold text-destructive">البروتونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5 text-foreground">{atomData.protons}</div>
           </div>
-          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(51, 65, 85, 0.5)', border: '1px solid rgba(148, 163, 184, 0.45)' }}>
-            <div className="font-bold" style={{ color: '#E2E8F0' }}>النيوترونات</div>
-            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.neutrons}</div>
+          <div className="p-2.5 rounded-xl bg-muted/60 border border-border">
+            <div className="font-bold text-muted-foreground">النيوترونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5 text-foreground">{atomData.neutrons}</div>
           </div>
-          <div className="p-2.5 rounded-lg" style={{ backgroundColor: 'rgba(30, 58, 138, 0.45)', border: '1px solid rgba(96, 165, 250, 0.5)' }}>
-            <div className="font-bold" style={{ color: '#BFDBFE' }}>الإلكترونات</div>
-            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>{atomData.electrons}</div>
+          <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/30">
+            <div className="font-bold text-primary">الإلكترونات</div>
+            <div className="font-mono font-bold text-sm mt-0.5 text-foreground">{atomData.electrons}</div>
           </div>
           <div
-            className="p-2.5 rounded-lg"
-            style={{
-              backgroundColor: atomData.charge === 0 ? 'rgba(20, 83, 45, 0.4)' : 'rgba(127, 29, 29, 0.35)',
-              border: atomData.charge === 0 ? '1px solid rgba(74, 222, 128, 0.5)' : '1px solid rgba(248, 113, 113, 0.5)',
-            }}
+            className={`p-2.5 rounded-xl border ${
+              atomData.charge === 0
+                ? 'bg-success/10 border-success/30'
+                : 'bg-warning/10 border-warning/30'
+            }`}
           >
-            <div className="font-bold" style={{ color: atomData.charge === 0 ? '#86EFAC' : '#FECACA' }}>
+            <div className={`font-bold ${atomData.charge === 0 ? 'text-success' : 'text-warning'}`}>
               الشحنة
             </div>
-            <div className="font-mono font-bold text-sm mt-0.5" style={{ color: '#FFFFFF' }}>
+            <div className="font-mono font-bold text-sm mt-0.5 text-foreground">
               {atomData.charge > 0 ? `+${atomData.charge}` : atomData.charge}
             </div>
           </div>
         </div>
 
-        {/* نصائح */}
-        <div
-          className="p-3 rounded-lg"
-          style={{ backgroundColor: 'rgba(88, 28, 135, 0.32)', border: '1px solid rgba(192, 132, 252, 0.45)' }}
-        >
-          <div className="font-bold text-xs mb-2" style={{ color: '#E9D5FF' }}>💡 نصائح:</div>
-          <ul className="text-xs space-y-1" style={{ color: '#F3E8FF' }}>
-            <li>• المستوى الأول يتسع لـ 2 إلكترون</li>
-            <li>• المستوى الثاني يتسع لـ 8 إلكترونات</li>
-            <li>• المستوى الثالث يتسع لـ 18 إلكترون</li>
-            <li>• عدد البروتونات = عدد الإلكترونات (ذرة متعادلة)</li>
+        {/* نصائح علمية */}
+        <div className="p-3 rounded-xl bg-accent/50 border border-border">
+          <div className="font-bold text-xs mb-2 text-foreground">قواعد التوزيع الإلكتروني (2n²):</div>
+          <ul className="text-xs space-y-1 text-muted-foreground">
+            <li>• المستوى الأول (K) يتسع لـ 2 إلكترون</li>
+            <li>• المستوى الثاني (L) يتسع لـ 8 إلكترونات</li>
+            <li>• المستوى الثالث (M) يتسع لـ 18 إلكتروناً</li>
+            <li>• في الذرة المتعادلة: عدد البروتونات = عدد الإلكترونات</li>
           </ul>
         </div>
       </CardContent>

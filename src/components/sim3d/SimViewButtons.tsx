@@ -53,6 +53,7 @@ export const SimViewButtons = ({
       className="h-7 px-2 text-xs"
       onClick={() => onViewChange('default')}
       title="إعادة ضبط الكاميرا"
+      aria-label="إعادة ضبط الكاميرا"
     >
       <RotateCcw className="h-3.5 w-3.5" />
     </Button>
@@ -63,6 +64,8 @@ export const SimViewButtons = ({
         className="h-7 px-2 text-xs"
         onClick={onToggleAutoRotate}
         title="دوران تلقائي"
+        aria-label="تبديل الدوران التلقائي"
+        aria-pressed={autoRotate}
       >
         <Maximize2 className="h-3.5 w-3.5" />
       </Button>

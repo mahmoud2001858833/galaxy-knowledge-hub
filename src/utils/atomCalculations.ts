@@ -13,29 +13,100 @@ import {
 import { allElements } from '@/data/all-elements';
 import type { Particle, AtomData } from '@/types/atom';
 
-// حساب التوزيع الإلكتروني المبسط
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+};
+
+const toSuperscript = (n: number): string =>
+  String(n)
+    .split('')
+    .map((ch) => SUPERSCRIPT_MAP[ch] ?? ch)
+    .join('');
+
+// حساب التوزيع الإلكتروني وفق مبدأ أوفباو
 export const generateElectronConfiguration = (electronCount: number): string => {
-  if (electronCount === 0) return '';
-  
+  if (electronCount <= 0) return '';
+
   const config: string[] = [];
   let remainingElectrons = electronCount;
-  
-  // توزيع مبسط حسب المستويات
-  const levels = ['1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p', '5s', '4d', '5p', '6s', '4f', '5d', '6p', '7s'];
-  
-  for (const shell of levels) {
+
+  for (const shell of ELECTRON_SHELL_ORDER) {
     if (remainingElectrons <= 0) break;
-    
+
     const capacity = SHELL_CAPACITIES[shell] || 0;
     const electronsInShell = Math.min(remainingElectrons, capacity);
-    
+
     if (electronsInShell > 0) {
-      config.push(`${shell}${electronsInShell > 1 ? `^${electronsInShell}` : '¹'}`);
+      config.push(`${shell}${toSuperscript(electronsInShell)}`);
       remainingElectrons -= electronsInShell;
     }
   }
-  
+
   return config.join(' ');
+};
+
+// الاستقرار النووي (يعتمد على النسبة N/Z والنظائر المستقرة فعلياً، ولا يعتمد على الشحنة الكهربائية)
+export const isNucleusStable = (protons: number, neutrons: number): boolean => {
+  if (protons <= 0) return false;
+  // عناصر مشعة بالكامل (تكنيتيوم 43، بروميثيوم 61، وما فوق الرصاص 82)
+  if (protons === 43 || protons === 61 || protons > 82) return false;
+
+  // النظائر المستقرة الدقيقة للعناصر الخفيفة
+  const lightStableNeutrons: Record<number, number[]> = {
+    1: [0, 1],          // ¹H, ²H (التريتيوم ³H مشع)
+    2: [1, 2],          // ³He, ⁴He
+    3: [3, 4],          // ⁶Li, ⁷Li
+    4: [5],             // ⁹Be
+    5: [5, 6],          // ¹⁰B, ¹¹B
+    6: [6, 7],          // ¹²C, ¹³C (الكربون-14 مشع)
+    7: [7, 8],          // ¹⁴N, ¹⁵N
+    8: [8, 9, 10],      // ¹⁶O, ¹⁷O, ¹⁸O
+    9: [10],            // ¹⁹F
+    10: [10, 11, 12],   // ²⁰Ne, ²¹Ne, ²²Ne
+  };
+
+  if (lightStableNeutrons[protons]) {
+    return lightStableNeutrons[protons].includes(neutrons);
+  }
+
+  const element = allElements.find((e) => e.atomic_number === protons);
+  if (!element) return false;
+  return Math.abs(neutrons - element.commonNeutrons) <= 2;
+};
+
+// حساب طاقة الربط النووية (MeV) باستخدام القيم التجريبية للأنوية الخفيفة وصيغة بيته-فايتسكر شبه التجريبية
+export const calculateBindingEnergy = (protons: number, neutrons: number): number => {
+  const A = protons + neutrons;
+  if (protons <= 0 || A <= 1) return 0;
+
+  // قيم تجريبية دقيقة للأنوية الخفيفة جداً
+  if (protons === 1 && neutrons === 1) return 2.2;  // ²H
+  if (protons === 1 && neutrons === 2) return 8.5;  // ³H
+  if (protons === 2 && neutrons === 1) return 7.7;  // ³He
+  if (protons === 2 && neutrons === 2) return 28.3; // ⁴He
+
+  // صيغة بيته-فايتسكر شبه التجريبية (Semi-Empirical Mass Formula)
+  const aV = 15.75;
+  const aS = 17.8;
+  const aC = 0.711;
+  const aA = 23.7;
+  const aP = 11.18;
+
+  const volumeTerm = aV * A;
+  const surfaceTerm = aS * Math.pow(A, 2 / 3);
+  const coulombTerm = aC * (protons * (protons - 1)) / Math.pow(A, 1 / 3);
+  const asymmetryTerm = aA * Math.pow(A - 2 * protons, 2) / A;
+
+  let pairingTerm = 0;
+  if (protons % 2 === 0 && neutrons % 2 === 0) {
+    pairingTerm = aP / Math.sqrt(A);
+  } else if (protons % 2 === 1 && neutrons % 2 === 1) {
+    pairingTerm = -aP / Math.sqrt(A);
+  }
+
+  const energy = volumeTerm - surfaceTerm - coulombTerm - asymmetryTerm + pairingTerm;
+  return Number(Math.max(0, energy).toFixed(1));
 };
 
 // حساب بيانات الذرة مع التحقق من الصحة
@@ -47,7 +118,7 @@ export const calculateAtomData = (particles: Particle[]): AtomData => {
   const element = allElements.find(e => e.atomic_number === protons);
   const massNumber = protons + neutrons;
   const charge = protons - electrons;
-  const isStable = element ? Math.abs(neutrons - element.commonNeutrons) <= 2 && Math.abs(charge) <= 1 : false;
+  const isStable = isNucleusStable(protons, neutrons);
   const electronConfiguration = generateElectronConfiguration(electrons);
   
   // التحقق من صحة التوزيع
@@ -58,7 +129,7 @@ export const calculateAtomData = (particles: Particle[]): AtomData => {
     neutrons,
     electrons,
     element: element ? element.name : 'غير معروف',
-    symbol: element ? element.symbol : '?',
+    symbol: element ? element.symbol : '؟',
     massNumber,
     charge,
     isStable,

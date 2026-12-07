@@ -2,12 +2,11 @@ import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Beaker, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
-  Activity, BookOpen, Layers, Gauge, Thermometer,
-  Volume2, VolumeX, Download, Maximize2, Minimize2, Lightbulb, Target, CheckSquare, RefreshCw 
+import {
+  ArrowLeft, Beaker, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle,
+  Activity, BookOpen, Layers, Gauge, Thermometer, Plus, Minus, Box, Monitor,
+  Volume2, VolumeX, Download, Maximize2, Minimize2, Lightbulb, Target, CheckSquare, RefreshCw, FlaskConical
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,8 +21,24 @@ import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
 import { CyberLabHUD } from '@/components/simulations/CyberLabHUD';
 import { LiveAILabCoPilot } from '@/components/simulations/LiveAILabCoPilot';
-import { CinematicCameraController, CameraPreset } from '@/components/simulations/CinematicCameraController';
 import { LabChallengeEngine } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
+import { ReactorChamber2D } from '@/components/simulations/ReactorChamber2D';
+import {
+  REACTIONS,
+  ReactionSystem,
+  MoleState,
+  DEFAULT_TEMPERATURE_K,
+  DEFAULT_PRESSURE_ATM,
+  computeKc,
+  computeConcentrations,
+  computeReactionQuotient,
+  solveEquilibriumExtent,
+  stepEquilibriumMoles,
+  perturbSpeciesMoles,
+  isAtEquilibrium,
+  computeProductFraction,
+} from '@/utils/chemicalEquilibriumEngine';
 
 interface EquilibriumQuizQuestion {
   id: number;
@@ -196,14 +211,12 @@ function selectNextQuizRound(
     };
   }
 
-  // All questions were seen: build a fresh non-repeating round starting with an unseen/different first question
   const pool = [...EQUILIBRIUM_QUIZ_BANK];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  // Prefer questions not in the immediately preceding round, and never repeat excludedStartId as the first question
   const notInPrev = pool.filter((q) => !previousRoundIds.includes(q.id) && q.id !== excludedStartId);
   const inPrevOther = pool.filter((q) => previousRoundIds.includes(q.id) && q.id !== excludedStartId);
   const fallbackStart = pool.filter((q) => q.id === excludedStartId);
@@ -216,57 +229,26 @@ function selectNextQuizRound(
   };
 }
 
-interface ReactionSystem {
-  id: string;
-  nameAr: string;
-  equationAr: string;
-  reactantsAr: string;
-  productsAr: string;
-  deltaH: number;
-  deltaMolesGas: number;
-  kcStandard: number;
-  reactantColor: string;
-  productColor: string;
-}
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
 
-const REACTIONS: ReactionSystem[] = [
-  {
-    id: 'haber',
-    nameAr: 'تخليق الأمونيا (Haber-Bosch)',
-    equationAr: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)',
-    reactantsAr: 'نيتروجين N₂ + هيدروجين H₂',
-    productsAr: 'أمونيا NH₃',
-    deltaH: -92.4,
-    deltaMolesGas: -2,
-    kcStandard: 0.5,
-    reactantColor: '#fbbf24',
-    productColor: '#38bdf8',
-  },
-  {
-    id: 'no2-dimer',
-    nameAr: 'توازن ثاني أكسيد النيتروجين الملون',
-    equationAr: '2NO₂(g) [بني محمر] ⇌ N₂O₄(g) [عديم اللون]',
-    reactantsAr: 'ثاني أكسيد النيتروجين NO₂ (بني محمر)',
-    productsAr: 'رباعي أكسيد ثنائي النيتروجين N₂O₄ (شفاف)',
-    deltaH: -57.2,
-    deltaMolesGas: -1,
-    kcStandard: 1.2,
-    reactantColor: '#ef4444',
-    productColor: '#93c5fd',
-  },
-  {
-    id: 'hi-synthesis',
-    nameAr: 'تكوين يوديد الهيدروجين',
-    equationAr: 'H₂(g) + I₂(g) ⇌ 2HI(g)',
-    reactantsAr: 'هيدروجين H₂ + بخار يود I₂ (بنفسجي)',
-    productsAr: 'يوديد الهيدروجين HI (عديم اللون)',
-    deltaH: +53.0,
-    deltaMolesGas: 0,
-    kcStandard: 50.0,
-    reactantColor: '#a855f7',
-    productColor: '#34d399',
-  },
-];
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
 
 interface MoleculeState {
   x: number;
@@ -281,6 +263,7 @@ interface MoleculeState {
 interface ReactorProps {
   temperatureK: number;
   pressureAtm: number;
+  volumeL: number;
   selectedReaction: ReactionSystem;
   ratioProducts: number;
   isPlaying: boolean;
@@ -289,6 +272,7 @@ interface ReactorProps {
 function ReactorChamber3D({
   temperatureK,
   pressureAtm,
+  volumeL,
   selectedReaction,
   ratioProducts,
   isPlaying,
@@ -297,11 +281,12 @@ function ReactorChamber3D({
   const cylinderRadius = 2.0;
   const maxMolecules = 50;
 
-  const chamberHeight = 4.2 / (1 + (pressureAtm - 0.5) * 0.35);
+  const chamberHeight = Math.max(1.3, 4.2 / (1 + (pressureAtm - 0.5) * 0.35));
   const halfH = chamberHeight / 2;
   const pistonY = halfH;
   const effectiveRadius = cylinderRadius - 0.22;
-  const effectiveHalfH = halfH - 0.22;
+  const effectiveHalfH = Math.max(0.35, halfH - 0.22);
+  const productCount = Math.round(Math.max(0, Math.min(1, ratioProducts)) * maxMolecules);
 
   const molecules = useRef<MoleculeState[]>([]);
   if (molecules.current.length === 0) {
@@ -315,24 +300,20 @@ function ReactorChamber3D({
         vx: (Math.random() - 0.5) * 0.04,
         vy: (Math.random() - 0.5) * 0.04,
         vz: (Math.random() - 0.5) * 0.04,
-        isProduct: i < Math.round(ratioProducts * maxMolecules),
+        isProduct: i < productCount,
       };
     });
   }
 
-  molecules.current.forEach((m, idx) => {
-    m.isProduct = idx < Math.round(ratioProducts * maxMolecules);
-  });
-
   useFrame(() => {
-    if (!isPlaying) return;
-
     const speedScale = Math.sqrt(temperatureK / 300);
 
     molecules.current.forEach((m, i) => {
-      m.x += m.vx * speedScale;
-      m.y += m.vy * speedScale;
-      m.z += m.vz * speedScale;
+      if (isPlaying) {
+        m.x += m.vx * speedScale;
+        m.y += m.vy * speedScale;
+        m.z += m.vz * speedScale;
+      }
 
       const currentR = Math.sqrt(m.x * m.x + m.z * m.z);
       if (currentR > effectiveRadius) {
@@ -391,54 +372,69 @@ function ReactorChamber3D({
         </mesh>
         <Html position={[0, 0.45, 0]} center>
           <div className="bg-slate-900/90 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
-            المكبس ({pressureAtm.toFixed(1)} atm)
+            المكبس ({pressureAtm.toFixed(1)} atm • {volumeL.toFixed(2)} L)
           </div>
         </Html>
       </group>
 
       {/* INTERNAL GAS MOLECULES */}
       <group ref={moleculesRef}>
-        {molecules.current.map((m, idx) => (
-          <mesh key={`mol-${idx}`} position={[m.x, m.y, m.z]}>
-            <sphereGeometry args={[m.isProduct ? 0.13 : 0.1, 14, 14]} />
-            <meshStandardMaterial
-              color={m.isProduct ? selectedReaction.productColor : selectedReaction.reactantColor}
-              emissive={m.isProduct ? selectedReaction.productColor : selectedReaction.reactantColor}
-              emissiveIntensity={0.5}
-              metalness={0.2}
-              roughness={0.3}
-            />
-          </mesh>
-        ))}
+        {molecules.current.map((m, idx) => {
+          const isProd = idx < productCount;
+          return (
+            <mesh key={`mol-${idx}`} position={[m.x, m.y, m.z]}>
+              <sphereGeometry args={[isProd ? 0.13 : 0.1, 14, 14]} />
+              <meshStandardMaterial
+                color={isProd ? selectedReaction.productColor : selectedReaction.reactantColor}
+                emissive={isProd ? selectedReaction.productColor : selectedReaction.reactantColor}
+                emissiveIntensity={0.5}
+                metalness={0.2}
+                roughness={0.3}
+              />
+            </mesh>
+          );
+        })}
       </group>
     </group>
   );
 }
 
+interface HistoryPoint {
+  time: number;
+  concA: number;
+  concB: number;
+  concC: number;
+  reactants: number;
+  products: number;
+  Q: number;
+  Kc: number;
+}
+
 export default function ChemicalEquilibriumSimulation() {
   const navigate = useNavigate();
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<React.ElementRef<typeof OrbitControls>>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // States
+  // Core simulation states
   const [selectedReaction, setSelectedReaction] = useState<ReactionSystem>(REACTIONS[0]);
-  const [temperatureK, setTemperatureK] = useState<number>(450);
-  const [pressureAtm, setPressureAtm] = useState<number>(1.0);
+  const [temperatureK, setTemperatureK] = useState<number>(DEFAULT_TEMPERATURE_K);
+  const [pressureAtm, setPressureAtm] = useState<number>(DEFAULT_PRESSURE_ATM);
+  const [moles, setMoles] = useState<MoleState>(() => ({ ...REACTIONS[0].initialMoles }));
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('simulation');
+  const [renderMode, setRenderMode] = useState<'3d' | '2d'>('3d');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [lastActionNote, setLastActionNote] = useState<string | null>(null);
+  const [didPerturbConcentration, setDidPerturbConcentration] = useState<boolean>(false);
 
   // Missions
   const [mission1Completed, setMission1Completed] = useState<boolean>(false);
   const [mission2Completed, setMission2Completed] = useState<boolean>(false);
   const [mission3Completed, setMission3Completed] = useState<boolean>(false);
 
-  // Concentrations
-  const [concA, setConcA] = useState<number>(2.0);
-  const [concB, setConcB] = useState<number>(3.0);
-  const [concC, setConcC] = useState<number>(1.5);
-  const [historyData, setHistoryData] = useState<Array<{ time: number; reactants: number; products: number }>>([]);
+  // History for live curves
+  const [historyData, setHistoryData] = useState<HistoryPoint[]>([]);
 
   // Quiz States (12-question rotating bank, non-repeating rounds on "إعادة الأسئلة")
   const [quizRoundQuestions, setQuizRoundQuestions] = useState<EquilibriumQuizQuestion[]>(() =>
@@ -454,67 +450,182 @@ export default function ChemicalEquilibriumSimulation() {
   const [quizScore, setQuizScore] = useState<number>(0);
   const [quizCompleted, setQuizCompleted] = useState<boolean>(false);
 
-  const currentKc = useMemo(() => {
-    const R_GAS = 8.314;
-    const deltaH_J = selectedReaction.deltaH * 1000;
-    const exponent = -(deltaH_J / R_GAS) * (1 / temperatureK - 1 / 298.15);
-    const kc = selectedReaction.kcStandard * Math.exp(exponent);
-    return Math.max(0.001, Math.min(999, +kc.toFixed(3)));
-  }, [selectedReaction, temperatureK]);
+  // Derived thermodynamic & stoichiometric quantities
+  const currentKc = useMemo(
+    () => computeKc(selectedReaction, temperatureK),
+    [selectedReaction, temperatureK],
+  );
 
-  const Q = useMemo(() => {
-    const q = concC / (concA * Math.max(0.1, concB));
-    return +q.toFixed(3);
-  }, [concA, concB, concC]);
+  const { concA, concB, concC, volumeL } = useMemo(
+    () => computeConcentrations(moles, pressureAtm, selectedReaction),
+    [moles, pressureAtm, selectedReaction],
+  );
 
-  const ratioProducts = useMemo(() => {
-    const total = concA + concB + concC;
-    return total > 0 ? concC / total : 0.5;
-  }, [concA, concB, concC]);
+  const Q = useMemo(
+    () => computeReactionQuotient(concA, concB, concC, selectedReaction),
+    [concA, concB, concC, selectedReaction],
+  );
+
+  const xiEq = useMemo(
+    () => solveEquilibriumExtent(moles, pressureAtm, currentKc, selectedReaction),
+    [moles, pressureAtm, currentKc, selectedReaction],
+  );
+
+  const equilibriumReached = useMemo(
+    () => isAtEquilibrium(Q, currentKc, xiEq),
+    [Q, currentKc, xiEq],
+  );
+
+  const ratioProducts = useMemo(
+    () => computeProductFraction(moles, selectedReaction),
+    [moles, selectedReaction],
+  );
+
+  const totalReactantConc = +(concA + (selectedReaction.coeffB > 0 ? concB : 0)).toFixed(2);
+
+  // Keep latest parameters in ref so the simulation loop does not restart every tick
+  const simParamsRef = useRef({
+    pressureAtm,
+    currentKc,
+    selectedReaction,
+  });
+  simParamsRef.current = { pressureAtm, currentKc, selectedReaction };
 
   useEffect(() => {
     if (!isPlaying) return;
 
     const timer = setInterval(() => {
-      const rate = 0.05;
-      const difference = currentKc - Q;
+      const { pressureAtm: p, currentKc: kc, selectedReaction: rxn } = simParamsRef.current;
 
-      setConcA((a) => Math.max(0.2, +(a - difference * rate * 0.4).toFixed(3)));
-      setConcB((b) => Math.max(0.2, +(b - difference * rate * 0.4).toFixed(3)));
-      setConcC((c) => Math.max(0.2, +(c + difference * rate * 0.6).toFixed(3)));
+      setMoles((prevMoles) => {
+        const { nextMoles } = stepEquilibriumMoles(prevMoles, p, kc, rxn, 0.22);
+        const nextConcs = computeConcentrations(nextMoles, p, rxn);
+        const nextQ = computeReactionQuotient(nextConcs.concA, nextConcs.concB, nextConcs.concC, rxn);
 
-      setHistoryData((prev) => {
-        const nextTime = prev.length > 0 ? prev[prev.length - 1].time + 1 : 0;
-        const newEntry = {
-          time: nextTime,
-          reactants: +(concA + concB).toFixed(2),
-          products: +concC.toFixed(2),
-        };
-        return [...prev.slice(-25), newEntry];
+        setHistoryData((prevHist) => {
+          const nextTime = prevHist.length > 0 ? prevHist[prevHist.length - 1].time + 1 : 0;
+          const entry: HistoryPoint = {
+            time: nextTime,
+            concA: +nextConcs.concA.toFixed(2),
+            concB: +nextConcs.concB.toFixed(2),
+            concC: +nextConcs.concC.toFixed(2),
+            reactants: +(nextConcs.concA + (rxn.coeffB > 0 ? nextConcs.concB : 0)).toFixed(2),
+            products: +nextConcs.concC.toFixed(2),
+            Q: nextQ,
+            Kc: kc,
+          };
+          return [...prevHist.slice(-35), entry];
+        });
+
+        return nextMoles;
       });
-    }, 300);
+    }, 280);
 
     return () => clearInterval(timer);
-  }, [isPlaying, currentKc, Q, concA, concB, concC]);
+  }, [isPlaying]);
 
   // Mission checks
   useEffect(() => {
-    // Mission 1: Increase pressure on Haber process (Δn = -2)
-    if (selectedReaction.id === 'haber' && pressureAtm >= 3.5 && !mission1Completed) {
+    // Mission 1: Increase pressure on Haber process (Δn = -2) and observe actual NH3 gain
+    if (
+      selectedReaction.id === 'haber' &&
+      pressureAtm >= 3.5 &&
+      moles.c > selectedReaction.initialMoles.c &&
+      !mission1Completed
+    ) {
       setMission1Completed(true);
       labSound.playSuccessChime();
     }
-    // Mission 2: Cool exothermic reaction to increase products
+    // Mission 2: Cool exothermic reaction to increase Kc & products
     if (selectedReaction.deltaH < 0 && temperatureK <= 320 && !mission2Completed) {
       setMission2Completed(true);
       labSound.playSuccessChime();
     }
-    // Mission 3: Reach steady equilibrium state (Q ≈ Kc)
-    if (Math.abs(Q - currentKc) < 0.08 && !mission3Completed) {
+    // Mission 3: Reach steady dynamic equilibrium state (Q ≈ Kc)
+    if (equilibriumReached && historyData.length >= 4 && !mission3Completed) {
       setMission3Completed(true);
       labSound.playSuccessChime();
     }
-  }, [selectedReaction, pressureAtm, temperatureK, Q, currentKc, mission1Completed, mission2Completed, mission3Completed]);
+  }, [
+    selectedReaction,
+    pressureAtm,
+    temperatureK,
+    moles.c,
+    equilibriumReached,
+    historyData.length,
+    mission1Completed,
+    mission2Completed,
+    mission3Completed,
+  ]);
+
+  const handleSelectReaction = (rxn: ReactionSystem) => {
+    setSelectedReaction(rxn);
+    setTemperatureK(DEFAULT_TEMPERATURE_K);
+    setPressureAtm(DEFAULT_PRESSURE_ATM);
+    setMoles({ ...rxn.initialMoles });
+    setHistoryData([]);
+    setLastActionNote(`تم تحميل نظام ${rxn.nameAr}`);
+    if (controlsRef.current) {
+      controlsRef.current.reset();
+    }
+    labSound.playLaserPulse(450);
+  };
+
+  const handleReset = () => {
+    setTemperatureK(DEFAULT_TEMPERATURE_K);
+    setPressureAtm(DEFAULT_PRESSURE_ATM);
+    setMoles({ ...selectedReaction.initialMoles });
+    setHistoryData([]);
+    setLastActionNote('تمت إعادة ضبط التفاعل إلى الحالة الابتدائية');
+    if (controlsRef.current) {
+      controlsRef.current.reset();
+    }
+  };
+
+  const handlePerturbSpecies = (species: 'a' | 'b' | 'c', deltaMoles: number) => {
+    const updated = perturbSpeciesMoles(moles, species, deltaMoles, selectedReaction);
+    if (updated[species] === moles[species]) return;
+
+    setMoles(updated);
+    setDidPerturbConcentration(true);
+
+    const newConcs = computeConcentrations(updated, pressureAtm, selectedReaction);
+    const newQ = computeReactionQuotient(newConcs.concA, newConcs.concB, newConcs.concC, selectedReaction);
+
+    setHistoryData((prev) => {
+      const nextTime = prev.length > 0 ? prev[prev.length - 1].time + 1 : 0;
+      return [
+        ...prev.slice(-35),
+        {
+          time: nextTime,
+          concA: +newConcs.concA.toFixed(2),
+          concB: +newConcs.concB.toFixed(2),
+          concC: +newConcs.concC.toFixed(2),
+          reactants: +(newConcs.concA + (selectedReaction.coeffB > 0 ? newConcs.concB : 0)).toFixed(2),
+          products: +newConcs.concC.toFixed(2),
+          Q: newQ,
+          Kc: currentKc,
+        },
+      ];
+    });
+
+    const speciesInfo =
+      species === 'a'
+        ? selectedReaction.speciesA
+        : species === 'b'
+        ? selectedReaction.speciesB
+        : selectedReaction.speciesC;
+    const actionLabel = deltaMoles > 0 ? `إضافة +${deltaMoles.toFixed(1)} mol` : `سحب ${Math.abs(deltaMoles).toFixed(1)} mol`;
+    const shiftText =
+      newQ < currentKc
+        ? 'ينزاح طردياً نحو النواتج (Q < Kc)'
+        : newQ > currentKc
+        ? 'ينزاح عكسياً نحو المتفاعلات (Q > Kc)'
+        : 'في حالة اتزان';
+
+    setLastActionNote(`تم ${actionLabel} من ${speciesInfo?.symbol ?? ''} ← ${shiftText}`);
+    labSound.playLaserPulse(deltaMoles > 0 ? 620 : 380);
+  };
 
   const setCameraView = (view: 'default' | 'top' | 'piston' | 'side') => {
     if (!controlsRef.current) return;
@@ -542,14 +653,31 @@ export default function ChemicalEquilibriumSimulation() {
   };
 
   const handleExportDataCSV = () => {
-    const headers = 'Reaction,Temperature(K),Pressure(atm),Kc,Q,ReactantsConc(M),ProductsConc(M)\n';
-    const row = `${selectedReaction.id},${temperatureK},${pressureAtm},${currentKc},${Q},${(concA + concB).toFixed(3)},${concC.toFixed(3)}\n`;
-    const blob = new Blob([headers + row], { type: 'text/csv;charset=utf-8;' });
+    const headers = `Reaction,TimeStep,Temperature(K),Pressure(atm),Volume(L),Kc,Q,[${selectedReaction.speciesA.symbol}](M),${
+      selectedReaction.speciesB ? `[${selectedReaction.speciesB.symbol}](M),` : ''
+    }[${selectedReaction.speciesC.symbol}](M)\n`;
+
+    const rows =
+      historyData.length > 0
+        ? historyData
+            .map(
+              (pt) =>
+                `${selectedReaction.id},${pt.time},${temperatureK},${pressureAtm.toFixed(1)},${volumeL.toFixed(2)},${pt.Kc},${pt.Q},${pt.concA},${
+                  selectedReaction.speciesB ? `${pt.concB},` : ''
+                }${pt.concC}`,
+            )
+            .join('\n')
+        : `${selectedReaction.id},0,${temperatureK},${pressureAtm.toFixed(1)},${volumeL.toFixed(2)},${currentKc},${Q},${concA},${
+            selectedReaction.speciesB ? `${concB},` : ''
+          }${concC}`;
+
+    const blob = new Blob([headers + rows + '\n'], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = `chemical_equilibrium_${selectedReaction.id}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     labSound.playSuccessChime();
   };
 
@@ -560,18 +688,6 @@ export default function ChemicalEquilibriumSimulation() {
     } else {
       document.exitFullscreen();
       setIsFullscreen(false);
-    }
-  };
-
-  const handleReset = () => {
-    setTemperatureK(450);
-    setPressureAtm(1.0);
-    setConcA(2.0);
-    setConcB(3.0);
-    setConcC(1.5);
-    setHistoryData([]);
-    if (controlsRef.current) {
-      controlsRef.current.reset();
     }
   };
 
@@ -613,6 +729,18 @@ export default function ChemicalEquilibriumSimulation() {
     setQuizCompleted(false);
   };
 
+  const fallback2DView = (
+    <ReactorChamber2D
+      temperatureK={temperatureK}
+      pressureAtm={pressureAtm}
+      volumeL={volumeL}
+      selectedReaction={selectedReaction}
+      ratioProducts={ratioProducts}
+      isPlaying={isPlaying}
+      isFallback={true}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
       <StarField />
@@ -639,7 +767,7 @@ export default function ChemicalEquilibriumSimulation() {
                   الاتزان الكيميائي ومبدأ لوشاتيليه ثلاثي الأبعاد (3D Pro)
                 </h1>
                 <p className="text-sm text-slate-400">
-                  محاكاة استجابة التفاعلات الكيميائية المتزنة لتغيرات الحرارة والضغط والتركيز في مفاعل حقيقي محكم
+                  محاكاة استجابة التفاعلات الكيميائية المتزنة لتغيرات الحرارة والضغط والتركيز مع حفظ الكتلة والأسس الستوكيومترية
                 </p>
               </div>
             </div>
@@ -691,21 +819,23 @@ export default function ChemicalEquilibriumSimulation() {
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">ثابت الاتزان (Kc)</span>
               <p className="text-lg font-bold text-emerald-400 font-mono">{currentKc}</p>
-              <span className="text-[10px] text-slate-500">عند {temperatureK} K</span>
+              <span className="text-[10px] text-slate-500">عند {temperatureK} K فقط</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">حاصل التفاعل (Q)</span>
               <p className="text-lg font-bold text-cyan-400 font-mono">{Q}</p>
-              <span className="text-[10px] text-slate-500">حالة التركيز اللحظية</span>
+              <span className="text-[10px] text-slate-500 font-mono" dir="ltr">
+                {selectedReaction.qFormulaText}
+              </span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">حرارة التفاعل (ΔH)</span>
               <p className={`text-lg font-bold font-mono ${selectedReaction.deltaH < 0 ? 'text-orange-400' : 'text-sky-400'}`}>
-                {selectedReaction.deltaH} kJ
+                {selectedReaction.deltaH > 0 ? `+${selectedReaction.deltaH}` : selectedReaction.deltaH} kJ
               </p>
               <span className="text-[10px] text-slate-500">{selectedReaction.deltaH < 0 ? 'طارد للحرارة' : 'ماص للحرارة'}</span>
             </CardContent>
@@ -714,23 +844,31 @@ export default function ChemicalEquilibriumSimulation() {
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">تغير مولات الغاز (Δn)</span>
               <p className="text-lg font-bold text-purple-400 font-mono">{selectedReaction.deltaMolesGas}</p>
-              <span className="text-[10px] text-slate-500">حساسية الضغط</span>
+              <span className="text-[10px] text-slate-500">
+                {selectedReaction.deltaMolesGas === 0 ? 'لا يتأثر بالضغط' : 'حساس للضغط'}
+              </span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">حالة الاتزان</span>
               <p className="text-xs font-bold text-slate-200 mt-1">
-                {Math.abs(Q - currentKc) < 0.1 ? '✓ في حالة اتزان ديناميكي' : Q < currentKc ? '⟶ يزاح نحو النواتج (طردي)' : '⟵ يزاح نحو المتفاعلات (عكسي)'}
+                {equilibriumReached
+                  ? '✓ في حالة اتزان ديناميكي'
+                  : Q < currentKc
+                  ? '⟶ يزاح نحو النواتج (طردي)'
+                  : '⟵ يزاح نحو المتفاعلات (عكسي)'}
               </p>
               <span className="text-[10px] text-slate-500">وفق مبدأ لوشاتيليه</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">المتفاعلات مقابل النواتج</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">{(concA + concB).toFixed(1)} / {concC.toFixed(1)}</p>
-              <span className="text-[10px] text-slate-500">مول/لتر (M)</span>
+              <span className="text-xs text-slate-400">المتفاعلات / النواتج</span>
+              <p className="text-lg font-bold text-amber-400 font-mono">
+                {totalReactantConc.toFixed(2)} / {concC.toFixed(2)}
+              </p>
+              <span className="text-[10px] text-slate-500">مول/لتر (V = {volumeL.toFixed(2)} L)</span>
             </CardContent>
           </Card>
         </div>
@@ -739,9 +877,9 @@ export default function ChemicalEquilibriumSimulation() {
         <div className="mb-6">
           <CyberLabHUD
             title="محطة الرصد الديناميكي ومخطط انزياح الاتزان"
-            statusBadge={Math.abs(Q - currentKc) < 0.1 ? "EQUILIBRIUM LOCKED" : Q < currentKc ? "FORWARD SHIFT ⟶" : "REVERSE SHIFT ⟵"}
+            statusBadge={equilibriumReached ? 'EQUILIBRIUM LOCKED' : Q < currentKc ? 'FORWARD SHIFT ⟶' : 'REVERSE SHIFT ⟵'}
             showWaveform={true}
-            waveformColor={selectedReaction.deltaH < 0 ? "#f59e0b" : "#38bdf8"}
+            waveformColor={selectedReaction.deltaH < 0 ? '#f59e0b' : '#38bdf8'}
             waveformSpeed={Math.max(0.5, pressureAtm * 0.4)}
             metrics={[
               {
@@ -750,8 +888,8 @@ export default function ChemicalEquilibriumSimulation() {
                 value: currentKc,
                 unit: '',
                 color: 'text-emerald-400',
-                progressPercent: Math.min(100, currentKc * 20),
-                trend: 'stable'
+                progressPercent: Math.min(100, (Math.log10(currentKc + 1) / 3) * 100),
+                trend: 'stable',
               },
               {
                 id: 'q',
@@ -759,8 +897,8 @@ export default function ChemicalEquilibriumSimulation() {
                 value: Q,
                 unit: '',
                 color: 'text-cyan-400',
-                progressPercent: Math.min(100, Q * 20),
-                trend: Q < currentKc ? 'up' : 'down'
+                progressPercent: Math.min(100, (Math.log10(Q + 1) / 3) * 100),
+                trend: equilibriumReached ? 'stable' : Q < currentKc ? 'up' : 'down',
               },
               {
                 id: 'temp',
@@ -769,7 +907,7 @@ export default function ChemicalEquilibriumSimulation() {
                 unit: 'K',
                 color: temperatureK > 450 ? 'text-rose-400' : 'text-sky-400',
                 progressPercent: ((temperatureK - 250) / 550) * 100,
-                trend: 'stable'
+                trend: 'stable',
               },
               {
                 id: 'press',
@@ -778,18 +916,18 @@ export default function ChemicalEquilibriumSimulation() {
                 unit: 'atm',
                 color: 'text-purple-400',
                 progressPercent: (pressureAtm / 5.0) * 100,
-                trend: 'stable'
-              }
+                trend: 'stable',
+              },
             ]}
           />
         </div>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
+          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl flex-wrap h-auto">
             <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
               <Activity className="w-4 h-4" />
-              المفاعل الكيميائي ثلاثي الأبعاد (3D Reactor)
+              المفاعل الكيميائي (3D / 2D)
             </TabsTrigger>
             <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-teal-500/20 data-[state=active]:text-teal-300">
               <Target className="w-4 h-4" />
@@ -809,21 +947,38 @@ export default function ChemicalEquilibriumSimulation() {
             </TabsTrigger>
           </TabsList>
 
-          {/* TAB 1: 3D Simulation */}
+          {/* TAB 1: 3D / 2D Simulation */}
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 3D WebGL Canvas */}
+              {/* 3D WebGL Canvas (Protected by SimQualityGate + ErrorBoundary + 2D Toggle) */}
               <div className="lg:col-span-2 space-y-3" ref={containerRef}>
                 <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
+                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between flex-wrap gap-2">
                     <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
                       <Beaker className="w-4 h-4 text-emerald-400" />
-                      مفاعل الغازات ثلاثي الأبعاد مع مكبس محكم (3D View)
+                      مفاعل الغازات مع مكبس محكم ({renderMode === '3d' ? '3D View' : '2D View'})
                     </CardTitle>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="border-emerald-500/50 text-emerald-300 bg-emerald-500/10">
                         {selectedReaction.nameAr}
                       </Badge>
+                      <button
+                        onClick={() => setRenderMode((m) => (m === '3d' ? '2d' : '3d'))}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 border border-slate-700 transition-all"
+                        title="تبديل بين العرض ثلاثي الأبعاد وثنائي الأبعاد"
+                      >
+                        {renderMode === '3d' ? (
+                          <>
+                            <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>عرض 2D</span>
+                          </>
+                        ) : (
+                          <>
+                            <Box className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>عرض 3D</span>
+                          </>
+                        )}
+                      </button>
                       <button
                         onClick={toggleFullscreen}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
@@ -834,64 +989,212 @@ export default function ChemicalEquilibriumSimulation() {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
-                      <ambientLight intensity={0.6} />
-                      <directionalLight position={[8, 10, 8]} intensity={1.2} />
-                      <directionalLight position={[-8, -5, -8]} intensity={0.4} color="#38bdf8" />
-                      <ReactorChamber3D
+                    {renderMode === '2d' ? (
+                      <ReactorChamber2D
                         temperatureK={temperatureK}
                         pressureAtm={pressureAtm}
+                        volumeL={volumeL}
                         selectedReaction={selectedReaction}
                         ratioProducts={ratioProducts}
                         isPlaying={isPlaying}
                       />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={3.5}
-                        maxDistance={14}
-                      />
-                    </Canvas>
+                    ) : (
+                      <SimQualityGate fallback={fallback2DView}>
+                        <WebGLErrorBoundary fallback={fallback2DView}>
+                          <Canvas camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
+                            <ambientLight intensity={0.6} />
+                            <directionalLight position={[8, 10, 8]} intensity={1.2} />
+                            <directionalLight position={[-8, -5, -8]} intensity={0.4} color="#38bdf8" />
+                            <ReactorChamber3D
+                              temperatureK={temperatureK}
+                              pressureAtm={pressureAtm}
+                              volumeL={volumeL}
+                              selectedReaction={selectedReaction}
+                              ratioProducts={ratioProducts}
+                              isPlaying={isPlaying}
+                            />
+                            <OrbitControls
+                              ref={controlsRef}
+                              enablePan={true}
+                              enableZoom={true}
+                              minDistance={3.5}
+                              maxDistance={14}
+                            />
+                          </Canvas>
+                        </WebGLErrorBoundary>
+                      </SimQualityGate>
+                    )}
 
-                    {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">
-                      <button
-                        onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المنظور العام
-                      </button>
-                      <button
-                        onClick={() => setCameraView('piston')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المكبس
-                      </button>
-                      <button
-                        onClick={() => setCameraView('side')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        جانبي
-                      </button>
-                      <button
-                        onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        علوي
-                      </button>
-                    </div>
+                    {/* Camera Angle Presets (only in 3D mode) */}
+                    {renderMode === '3d' && (
+                      <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">
+                        <button
+                          onClick={() => setCameraView('default')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          المنظور العام
+                        </button>
+                        <button
+                          onClick={() => setCameraView('piston')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          المكبس
+                        </button>
+                        <button
+                          onClick={() => setCameraView('side')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          جانبي
+                        </button>
+                        <button
+                          onClick={() => setCameraView('top')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          علوي
+                        </button>
+                      </div>
+                    )}
 
                     {/* Live Assistant Hint */}
                     <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
                       <Lightbulb className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>
-                        {Math.abs(Q - currentKc) < 0.1
-                          ? `💡 النظام مستقر في حالة اتزان ديناميكي (Q ≈ Kc = ${currentKc}). الجزيئات محصورة بدقة داخل المفاعل.`
+                        {lastActionNote
+                          ? `${lastActionNote} • `
+                          : ''}
+                        {equilibriumReached
+                          ? `النظام مستقر في حالة اتزان ديناميكي (Q = ${Q} ≈ Kc = ${currentKc}).`
                           : Q < currentKc
-                          ? `💡 التفاعل يزاح طردياً نحو تكوين النواتج (Q < Kc).`
-                          : `💡 التفاعل يزاح عكسياً نحو المتفاعلات (Q > Kc).`}
+                          ? `التفاعل يزاح طردياً نحو تكوين ${selectedReaction.speciesC.symbol} (Q = ${Q} < Kc = ${currentKc}).`
+                          : `التفاعل يزاح عكسياً نحو المتفاعلات (Q = ${Q} > Kc = ${currentKc}).`}
                       </span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Live Species Concentrations Summary Bar */}
+                <Card className="bg-slate-900/80 border-slate-800">
+                  <CardContent className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                        <FlaskConical className="w-4 h-4 text-cyan-400" />
+                        <span>التراكيز اللحظية وعدد المولات المحفوظة ستوكيومترياً</span>
+                      </div>
+                      <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-0.5 rounded-lg" dir="ltr">
+                        Q = {selectedReaction.qFormulaText} = {Q}
+                      </span>
+                    </div>
+
+                    <div className={`grid grid-cols-1 ${selectedReaction.speciesB ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+                      {/* Species A */}
+                      <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.reactantColor }} />
+                            <span className="text-xs font-bold text-slate-200">
+                              [{selectedReaction.speciesA.symbol}] ({selectedReaction.speciesA.nameAr})
+                            </span>
+                          </div>
+                          <div className="text-xs font-mono text-amber-300 mt-1">
+                            {concA.toFixed(2)} M <span className="text-slate-500">({moles.a.toFixed(2)} mol)</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => handlePerturbSpecies('a', -0.5)}
+                            disabled={moles.a <= 0.05}
+                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                            title={`سحب 0.5 mol من ${selectedReaction.speciesA.symbol}`}
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => handlePerturbSpecies('a', 0.5)}
+                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                            title={`إضافة 0.5 mol من ${selectedReaction.speciesA.symbol}`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Species B (when applicable) */}
+                      {selectedReaction.speciesB && (
+                        <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.reactantColor }} />
+                              <span className="text-xs font-bold text-slate-200">
+                                [{selectedReaction.speciesB.symbol}] ({selectedReaction.speciesB.nameAr})
+                              </span>
+                            </div>
+                            <div className="text-xs font-mono text-amber-300 mt-1">
+                              {concB.toFixed(2)} M <span className="text-slate-500">({moles.b.toFixed(2)} mol)</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => handlePerturbSpecies('b', -0.5)}
+                              disabled={moles.b <= 0.05}
+                              className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                              title={`سحب 0.5 mol من ${selectedReaction.speciesB.symbol}`}
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => handlePerturbSpecies('b', 0.5)}
+                              className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                              title={`إضافة 0.5 mol من ${selectedReaction.speciesB.symbol}`}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Species C (Product) */}
+                      <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.productColor }} />
+                            <span className="text-xs font-bold text-slate-200">
+                              [{selectedReaction.speciesC.symbol}] ({selectedReaction.speciesC.nameAr})
+                            </span>
+                          </div>
+                          <div className="text-xs font-mono text-sky-300 mt-1">
+                            {concC.toFixed(2)} M <span className="text-slate-500">({moles.c.toFixed(2)} mol)</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => handlePerturbSpecies('c', -0.5)}
+                            disabled={moles.c <= 0.05}
+                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                            title={`سحب 0.5 mol من ${selectedReaction.speciesC.symbol}`}
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => handlePerturbSpecies('c', 0.5)}
+                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                            title={`إضافة 0.5 mol من ${selectedReaction.speciesC.symbol}`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -914,19 +1217,15 @@ export default function ChemicalEquilibriumSimulation() {
                         {REACTIONS.map((rxn) => (
                           <button
                             key={rxn.id}
-                            onClick={() => {
-                              setSelectedReaction(rxn);
-                              handleReset();
-                              labSound.playLaserPulse(450);
-                            }}
+                            onClick={() => handleSelectReaction(rxn)}
                             className={`w-full p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
                               selectedReaction.id === rxn.id
                                 ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:bg-slate-800'
                             }`}
                           >
                             <div className="font-bold text-slate-200">{rxn.nameAr}</div>
-                            <div className="text-[10px] opacity-75 font-mono">{rxn.equationAr}</div>
+                            <div className="text-[10px] opacity-80 font-mono">{rxn.equationAr}</div>
                           </button>
                         ))}
                       </div>
@@ -939,16 +1238,26 @@ export default function ChemicalEquilibriumSimulation() {
                           <Thermometer className="w-3.5 h-3.5 text-orange-400" />
                           درجة الحرارة (Temperature)
                         </label>
-                        <span className="text-xs font-mono text-orange-400 font-bold">{temperatureK} K ({temperatureK - 273}°C)</span>
+                        <span className="text-xs font-mono text-orange-400 font-bold">
+                          {temperatureK} K ({temperatureK - 273}°C)
+                        </span>
                       </div>
                       <Slider
                         value={[temperatureK]}
                         min={250}
                         max={800}
                         step={10}
-                        onValueChange={(val) => setTemperatureK(val[0])}
+                        onValueChange={(val) => {
+                          setTemperatureK(val[0]);
+                          setLastActionNote(null);
+                        }}
                         className="py-1"
                       />
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        {selectedReaction.deltaH < 0
+                          ? 'التفاعل طارد للحرارة: التبريد يرفع Kc ويزيد النواتج.'
+                          : 'التفاعل ماص للحرارة: التسخين يرفع Kc ويزيد النواتج.'}
+                      </p>
                     </div>
 
                     {/* Pressure Slider */}
@@ -958,16 +1267,100 @@ export default function ChemicalEquilibriumSimulation() {
                           <Gauge className="w-3.5 h-3.5 text-sky-400" />
                           الضغط الكلي (Pressure)
                         </label>
-                        <span className="text-xs font-mono text-sky-400 font-bold">{pressureAtm.toFixed(1)} atm</span>
+                        <span className="text-xs font-mono text-sky-400 font-bold">
+                          {pressureAtm.toFixed(1)} atm • V = {volumeL.toFixed(2)} L
+                        </span>
                       </div>
                       <Slider
                         value={[pressureAtm]}
                         min={0.5}
                         max={5.0}
                         step={0.1}
-                        onValueChange={(val) => setPressureAtm(val[0])}
+                        onValueChange={(val) => {
+                          setPressureAtm(val[0]);
+                          setLastActionNote(
+                            selectedReaction.deltaMolesGas === 0
+                              ? `تغيير الضغط إلى ${val[0].toFixed(1)} atm لا يزيح الاتزان لأن Δn = 0`
+                              : `ضبط الضغط عند ${val[0].toFixed(1)} atm (الحجم ${ (1 / val[0]).toFixed(2) } L)`,
+                          );
+                        }}
                         className="py-1"
                       />
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        {selectedReaction.deltaMolesGas < 0
+                          ? `رفع الضغط يقلل الحجم ويزيح الاتزان نحو النواتج الأقل مولات (Δn = ${selectedReaction.deltaMolesGas}).`
+                          : 'عدد مولات الغاز متساوٍ في الطرفين (Δn = 0)؛ الضغط يرفع التراكيز بالتساوي دون إزاحة.'}
+                      </p>
+                    </div>
+
+                    {/* Quick Add/Remove Actions */}
+                    <div className="pt-2 border-t border-slate-800 space-y-2">
+                      <label className="text-xs font-semibold text-slate-300 block">
+                        إضافة أو سحب المواد (تعديل التركيز اللحظي)
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePerturbSpecies('a', 0.5)}
+                          className="border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs justify-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          إضافة {selectedReaction.speciesA.symbol}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePerturbSpecies('a', -0.5)}
+                          disabled={moles.a <= 0.05}
+                          className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                          سحب {selectedReaction.speciesA.symbol}
+                        </Button>
+                        {selectedReaction.speciesB && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handlePerturbSpecies('b', 0.5)}
+                              className="border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs justify-center gap-1"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              إضافة {selectedReaction.speciesB.symbol}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handlePerturbSpecies('b', -0.5)}
+                              disabled={moles.b <= 0.05}
+                              className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                              سحب {selectedReaction.speciesB.symbol}
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePerturbSpecies('c', 0.5)}
+                          className="border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 text-xs justify-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          إضافة {selectedReaction.speciesC.symbol}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePerturbSpecies('c', -0.5)}
+                          disabled={moles.c <= 0.05}
+                          className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                          سحب {selectedReaction.speciesC.symbol}
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -977,7 +1370,7 @@ export default function ChemicalEquilibriumSimulation() {
                   simName="الاتزان الكيميائي ومبدأ لوشاتيليه 3D"
                   subject="chemistry"
                   liveHint={
-                    Math.abs(Q - currentKc) < 0.1
+                    equilibriumReached
                       ? 'التفاعل الآن في حالة اتزان ديناميكي مستقر تماماً (Q ≈ Kc)؛ تتساوى سرعتا التفاعل الطردي والعكسي.'
                       : Q < currentKc
                       ? `حاصل التفاعل Q أقل من Kc؛ يزاح موضع الاتزان طردياً نحو النواتج لتكوين المزيد من ${selectedReaction.productsAr}.`
@@ -988,10 +1381,11 @@ export default function ChemicalEquilibriumSimulation() {
                     'المعادلة': selectedReaction.equationAr,
                     'درجة الحرارة': `${temperatureK} K`,
                     'الضغط': `${pressureAtm.toFixed(1)} atm`,
+                    'حجم المفاعل': `${volumeL.toFixed(2)} L`,
                     'ثابت الاتزان Kc': currentKc,
                     'حاصل التفاعل Q': Q,
                     'تغير عدد مولات الغاز Δn': selectedReaction.deltaMolesGas,
-                    'حرارة التفاعل ΔH': `${selectedReaction.deltaH} kJ`
+                    'حرارة التفاعل ΔH': `${selectedReaction.deltaH} kJ`,
                   }}
                 />
 
@@ -1002,29 +1396,42 @@ export default function ChemicalEquilibriumSimulation() {
                       id: 'haber-high-yield',
                       title: 'رفع إنتاج الأمونيا (Haber-Bosch)',
                       description: 'ارفع الضغط فوق 3.5 atm واخفض درجة الحرارة تحت 350 K لزيادة حصيلة الأمونيا.',
-                      targetDescription: 'P > 3.5 atm & T < 350 K في تفاعل هابر',
-                      checkSuccess: () => selectedReaction.id === 'haber' && pressureAtm >= 3.5 && temperatureK <= 350,
+                      targetDescription: 'P ≥ 3.5 atm & T ≤ 350 K في تفاعل هابر',
+                      checkSuccess: () =>
+                        selectedReaction.id === 'haber' &&
+                        pressureAtm >= 3.5 &&
+                        temperatureK <= 350 &&
+                        moles.c > selectedReaction.initialMoles.c,
                       points: 200,
-                      badge: 'مهندس تخليق الأمونيا'
+                      badge: 'مهندس تخليق الأمونيا',
                     },
                     {
                       id: 'no2-colorless',
                       title: 'توازن ثاني أكسيد النيتروجين الملون',
                       description: 'برّد المفاعل دون 300 K لإزاحة التفاعل نحو تكوين رابع أكسيد ثنائي النيتروجين الشفاف.',
-                      targetDescription: 'حرارة < 300 K في تفاعل NO2',
+                      targetDescription: 'حرارة ≤ 300 K في تفاعل NO₂',
                       checkSuccess: () => selectedReaction.id === 'no2-dimer' && temperatureK <= 300,
                       points: 150,
-                      badge: 'متحكم أطياف الغازات'
+                      badge: 'متحكم أطياف الغازات',
+                    },
+                    {
+                      id: 'concentration-perturbation',
+                      title: 'اختبار لوشاتيليه بإضافة أو سحب مادة',
+                      description: 'استخدم أزرار إضافة أو سحب المتفاعلات/النواتج ثم اترك النظام يعود إلى حالة الاتزان.',
+                      targetDescription: 'إضافة/سحب مادة + استقرار الاتزان',
+                      checkSuccess: () => didPerturbConcentration && equilibriumReached,
+                      points: 160,
+                      badge: 'خبير ضبط التراكيز',
                     },
                     {
                       id: 'equilibrium-lock',
                       title: 'تثبيت حالة الاتزان التام',
-                      description: 'حافظ على ثبات قيمة حاصل التفاعل Q مساوية لثابت الاتزان Kc (الفرق أقل من 0.05).',
-                      targetDescription: '|Q - Kc| < 0.05',
-                      checkSuccess: () => Math.abs(Q - currentKc) < 0.05,
+                      description: 'حافظ على استقرار النظام حتى تتساوى قيمة حاصل التفاعل Q مع ثابت الاتزان Kc.',
+                      targetDescription: 'Q ≈ Kc (اتزان ديناميكي)',
+                      checkSuccess: () => equilibriumReached && historyData.length >= 4,
                       points: 180,
-                      badge: 'خبير اتزان لوشاتيليه'
-                    }
+                      badge: 'خبير اتزان لوشاتيليه',
+                    },
                   ]}
                 />
               </div>
@@ -1051,10 +1458,10 @@ export default function ChemicalEquilibriumSimulation() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 font-bold text-sm">
                         <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 1: زيادة إنتاج الأمونيا عبر رفع الضغط (&gt; 3.5 atm)
+                        المهمة 1: زيادة إنتاج الأمونيا عبر رفع الضغط (≥ 3.5 atm)
                       </div>
                       <p className="text-xs text-slate-400">
-                        اختر تفاعل هابر (Δn = -2) وارفع الضغط إلى أكثر من 3.5 atm لمشاهدة إزاحة الاتزان نحو الطرف ذي المولات الأقل (الأمونيا).
+                        اختر تفاعل هابر (Δn = -2) وارفع الضغط إلى 3.5 atm أو أكثر لمشاهدة انخفاض Q الفوري وإزاحة الاتزان طردياً نحو الأمونيا (NH₃).
                       </p>
                     </div>
                     <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
@@ -1069,10 +1476,10 @@ export default function ChemicalEquilibriumSimulation() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 font-bold text-sm">
                         <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 2: تبريد التفاعل الطارد للحرارة لزيادة ثابت الاتزان Kc (&lt; 320 K)
+                        المهمة 2: تبريد التفاعل الطارد للحرارة لزيادة ثابت الاتزان Kc (≤ 320 K)
                       </div>
                       <p className="text-xs text-slate-400">
-                        اختر تفاعلاً طارداً للحرارة (ΔH &lt; 0) وخفض درجة الحرارة تحت 320 K لملاحظة قفزة ثابت الاتزان وتكوين النواتج.
+                        اختر تفاعلاً طارداً للحرارة (ΔH &lt; 0) وخفض درجة الحرارة تحت 320 K لملاحظة قفزة ثابت الاتزان وتكوين النواتج مع حفظ الكتلة.
                       </p>
                     </div>
                     <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
@@ -1104,18 +1511,49 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 3: Live Curves */}
           <TabsContent value="curves" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl">
-              <CardTitle className="text-base font-bold text-sky-300 mb-2">تغير التراكيز الحية مع الزمن واستقرار الاتزان</CardTitle>
-              <div className="h-[300px]">
+            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base font-bold text-sky-300">
+                  تغير التراكيز الحية لكل مادة مع الزمن ({selectedReaction.equationAr})
+                </CardTitle>
+                <span className="text-xs font-mono text-slate-400">
+                  P = {pressureAtm.toFixed(1)} atm • T = {temperatureK} K • Kc = {currentKc}
+                </span>
+              </div>
+              <div className="h-[320px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={historyData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis dataKey="time" stroke="#94a3b8" label={{ value: 'الزمن (ثوانٍ)', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
+                    <XAxis dataKey="time" stroke="#94a3b8" label={{ value: 'الخطوات الزمنية', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
                     <YAxis stroke="#94a3b8" label={{ value: 'التركيز (mol/L)', angle: -90, position: 'left', fill: '#94a3b8', fontSize: 12 }} />
                     <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 8 }} />
                     <Legend />
-                    <Line type="monotone" dataKey="reactants" stroke="#fbbf24" strokeWidth={2} name="المتفاعلات" dot={false} />
-                    <Line type="monotone" dataKey="products" stroke="#38bdf8" strokeWidth={2} name="النواتج" dot={false} />
+                    <Line
+                      type="monotone"
+                      dataKey="concA"
+                      stroke="#fbbf24"
+                      strokeWidth={2.2}
+                      name={`[${selectedReaction.speciesA.symbol}] (${selectedReaction.speciesA.nameAr})`}
+                      dot={false}
+                    />
+                    {selectedReaction.speciesB && (
+                      <Line
+                        type="monotone"
+                        dataKey="concB"
+                        stroke="#f472b6"
+                        strokeWidth={2.2}
+                        name={`[${selectedReaction.speciesB.symbol}] (${selectedReaction.speciesB.nameAr})`}
+                        dot={false}
+                      />
+                    )}
+                    <Line
+                      type="monotone"
+                      dataKey="concC"
+                      stroke="#38bdf8"
+                      strokeWidth={2.5}
+                      name={`[${selectedReaction.speciesC.symbol}] (${selectedReaction.speciesC.nameAr})`}
+                      dot={false}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1124,23 +1562,48 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 4: Theory */}
           <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
+            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-5 text-slate-300 leading-relaxed">
               <h3 className="text-xl font-bold text-emerald-300">مبدأ لوشاتيليه والاتزان الكيميائي الديناميكي (1884)</h3>
-              <p>
+              <p className="text-sm">
                 ينص مبدأ لوشاتيليه على أنه: <em>&quot;إذا حدث تغير في أحد العوامل المؤثرة على نظام كيميائي في حالة اتزان (مثل التركيز أو الضغط أو درجة الحرارة)، فإن النظام يعدل من موضعه في الاتجاه الذي يقلل من تأثير هذا التغير&quot;</em>.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
+
+              <div className="p-4 bg-slate-950/90 rounded-xl border border-emerald-500/30 space-y-2">
+                <h4 className="font-bold text-emerald-300 text-sm">قانون فعل الكتلة وحاصل التفاعل (Q) بالأسس الستوكيومترية</h4>
+                <p className="text-xs text-slate-400">
+                  للتفاعل العام <span className="font-mono text-slate-200" dir="ltr">aA + bB ⇌ cC</span> يُحسب حاصل التفاعل اللحظي برفع كل تركيز إلى أُسّ معامله في المعادلة الموزونة:
+                </p>
+                <div className="font-mono text-sm text-cyan-300 bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800 text-center" dir="ltr">
+                  Q = [C]ᶜ / ([A]ᵃ · [B]ᵇ) &nbsp;&nbsp;|&nbsp;&nbsp; [X] = nₓ / V(P)
+                </div>
+                <p className="text-xs text-slate-400">
+                  بما أن التركيز يساوي <span className="font-mono" dir="ltr">n / V</span> وحجم الوعاء يتناسب عكسياً مع الضغط <span className="font-mono" dir="ltr">V ∝ 1/P</span>، فإن تغير الضغط يضرب <span className="font-mono">Q</span> في العامل <span className="font-mono" dir="ltr">P^(Δn)</span> تلقائياً!
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">1. تأثير درجة الحرارة على Kc</h4>
+                  <h4 className="font-bold text-orange-400 text-sm">1. درجة الحرارة ومعادلة فانت هوف</h4>
                   <p className="text-xs text-slate-400">
-                    في التفاعلات <strong>الطاردة للحرارة (ΔH &lt; 0)</strong>: رفع الحرارة يزيح الاتزان عكسياً ويقلل قيمة Kc.<br/>
-                    في التفاعلات <strong>الماصة للحرارة (ΔH &gt; 0)</strong>: رفع الحرارة يزيح الاتزان طردياً ويزيد قيمة Kc.
+                    درجة الحرارة هي <strong>العامل الوحيد</strong> الذي يغير قيمة ثابت الاتزان <span className="font-mono">Kc</span> وفق معادلة فانت هوف:
+                  </p>
+                  <div className="font-mono text-[11px] text-amber-300 bg-slate-900 px-2 py-1.5 rounded text-center" dir="ltr">
+                    ln(K₂/K₁) = -(ΔH°/R) · (1/T₂ - 1/T₁)
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    في التفاعلات الطاردة (ΔH &lt; 0) التبريد يرفع Kc، وفي الماصة (ΔH &gt; 0) التسخين يرفع Kc.
                   </p>
                 </div>
                 <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">2. تأثير الضغط والحجم</h4>
+                  <h4 className="font-bold text-sky-400 text-sm">2. تأثير الضغط والحجم</h4>
                   <p className="text-xs text-slate-400">
-                    زيادة الضغط (تقليل الحجم) يزيح الاتزان نحو الطرف الذي يحتوي على <strong>عدد مولات غازية أقل</strong> لتقليل الضغط الكلي.
+                    زيادة الضغط (تقليل الحجم) ترفع جميع التراكيز الغازية؛ فإذا كان <strong>Δn &lt; 0</strong> ينخفض Q فينزاح الاتزان طردياً نحو الطرف ذي المولات الأقل. أما إذا كان <strong>Δn = 0</strong> (مثل تكوين HI) فلا ينزاح الاتزان.
+                  </p>
+                </div>
+                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
+                  <h4 className="font-bold text-emerald-400 text-sm">3. إضافة أو سحب المواد</h4>
+                  <p className="text-xs text-slate-400">
+                    إضافة متفاعل (أو سحب ناتج) تجعل <strong>Q &lt; Kc</strong> فينزاح التفاعل طردياً لاستهلاك الزيادة أو تعويض النقص. وإضافة ناتج (أو سحب متفاعل) تجعل <strong>Q &gt; Kc</strong> فينزاح عكسياً، مع بقاء Kc ثابتاً.
                   </p>
                 </div>
               </div>
@@ -1281,13 +1744,11 @@ export default function ChemicalEquilibriumSimulation() {
                         }
                       >
                         <div className="flex items-start gap-2">
-                          <CheckCircle2
-                            className="w-4 h-4 shrink-0 mt-0.5"
-                            style={{
-                              color:
-                                quizAnswer === currentQuizQuestion.correctIndex ? '#34D399' : '#F87171',
-                            }}
-                          />
+                          {quizAnswer === currentQuizQuestion.correctIndex ? (
+                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#34D399' }} />
+                          ) : (
+                            <XCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#F87171' }} />
+                          )}
                           <div>
                             <strong className="block mb-1" style={{ color: '#FFFFFF' }}>
                               {quizAnswer === currentQuizQuestion.correctIndex

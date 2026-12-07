@@ -17,45 +17,47 @@ export const SuggestedElements: React.FC<SuggestedElementsProps> = ({
   onBuildElement
 }) => {
   return (
-    <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-      <CardHeader>
-        <CardTitle className="text-green-300 flex items-center">
-          <Zap className="w-5 h-5 mr-2" />
+    <Card className="bg-card border-border text-foreground shadow-sm">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+          <Zap className="w-5 h-5 text-primary" />
           العناصر المقترحة
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {SUGGESTED_ELEMENTS.map((element) => (
-          <motion.div
-            key={element.symbol}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            <Button
-              onClick={() => onBuildElement(element)}
-              className={`w-full justify-start text-left p-3 h-auto ${
-                selectedElement?.symbol === element.symbol
-                  ? 'bg-blue-700 hover:bg-blue-800 border-blue-400'
-                  : 'bg-white/5 hover:bg-white/10 border-white/20'
-              }`}
-              style={selectedElement?.symbol === element.symbol ? { backgroundColor: '#1d4ed8', color: '#ffffff' } : undefined}
-              variant="outline"
+        {SUGGESTED_ELEMENTS.map((element) => {
+          const isSelected = selectedElement?.symbol === element.symbol;
+          return (
+            <motion.div
+              key={element.symbol}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
             >
-              <div className="flex items-center gap-3 w-full">
-                <span className="text-2xl">{element.icon}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-lg">{element.symbol}</span>
-                    <span className="text-sm opacity-90">{element.name}</span>
-                  </div>
-                  <div className="text-xs opacity-70 mt-1">
-                    {element.protons}p, {element.neutrons}n, {element.electrons}e
+              <Button
+                onClick={() => onBuildElement(element)}
+                variant={isSelected ? 'default' : 'outline'}
+                className={`w-full justify-start text-right p-3 h-auto ${
+                  isSelected
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-muted/40 hover:bg-muted border-border text-foreground'
+                }`}
+              >
+                <div className="flex items-center gap-3 w-full">
+                  <span className="text-xl">{element.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-base font-mono">{element.symbol}</span>
+                      <span className="text-sm font-semibold">{element.name}</span>
+                    </div>
+                    <div className={`text-xs mt-0.5 ${isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                      {element.protons} بروتون • {element.neutrons} نيوترون • {element.electrons} إلكترون
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Button>
-          </motion.div>
-        ))}
+              </Button>
+            </motion.div>
+          );
+        })}
       </CardContent>
     </Card>
   );

@@ -186,6 +186,16 @@ export const SimQuiz = ({ questions, title = 'اختبار الفهم', roundSiz
               تم عرض {roundState.seenIndices.length} / {questions.length} سؤال
             </Badge>
           )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleNextRound}
+            className="h-7 gap-1.5 text-xs"
+            aria-label="توليد أسئلة جديدة"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            توليد أسئلة جديدة
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
