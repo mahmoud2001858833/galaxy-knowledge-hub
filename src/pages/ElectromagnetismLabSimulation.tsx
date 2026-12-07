@@ -23,21 +23,33 @@ type WireType = 'straight' | 'loop' | 'solenoid' | 'motor';
 const ElectromagnetismEngine3D: React.FC<{
   wireType: WireType;
   current: number;
+  currentDirection: 1 | -1;
   showFieldLines: boolean;
   showCompass: boolean;
   isPlaying: boolean;
-}> = ({ wireType, current, showFieldLines, showCompass, isPlaying }) => {
+  resetToken: number;
+}> = ({ wireType, current, currentDirection, showFieldLines, showCompass, isPlaying, resetToken }) => {
   const motorRotorRef = useRef<THREE.Group>(null);
   const particleGroupRef = useRef<THREE.Group>(null);
 
-  // Rotate motor armature and animate electron drift
-  useFrame((state, delta) => {
+  React.useEffect(() => {
+    if (motorRotorRef.current) {
+      motorRotorRef.current.rotation.set(0, 0, 0);
+    }
+    if (particleGroupRef.current) {
+      particleGroupRef.current.rotation.set(0, 0, 0);
+    }
+  }, [resetToken, wireType]);
+
+  // Rotate motor armature and animate field circulation respecting current direction (Right-Hand Rule)
+  useFrame((_, delta) => {
+    const clampedDelta = Math.min(delta, 0.05);
     if (motorRotorRef.current && isPlaying && wireType === 'motor') {
       const motorRPM = current * 60;
-      motorRotorRef.current.rotation.y += delta * (motorRPM / 60) * Math.PI * 2;
+      motorRotorRef.current.rotation.y += clampedDelta * (motorRPM / 60) * Math.PI * 2 * currentDirection;
     }
     if (particleGroupRef.current && isPlaying) {
-      particleGroupRef.current.rotation.y += delta * (current * 0.4);
+      particleGroupRef.current.rotation.y += clampedDelta * (current * 0.4) * currentDirection;
     }
   });
 
@@ -69,8 +81,8 @@ const ElectromagnetismEngine3D: React.FC<{
 
           {/* Current Direction Arrow */}
           <Html position={[0.4, 1.2, 0]} center distanceFactor={10}>
-            <div className="bg-amber-950/80 text-amber-300 font-mono text-[10px] px-2 py-0.5 rounded border border-amber-500/50 flex items-center gap-1">
-              <span>↑ التيار I = {current.toFixed(1)}A</span>
+            <div className="bg-amber-950/80 text-amber-300 font-mono text-[10px] px-2 py-0.5 rounded border border-amber-500/50 flex items-center gap-1 whitespace-nowrap">
+              <span>{currentDirection === 1 ? '↑' : '↓'} التيار I = {current.toFixed(1)}A</span>
             </div>
           </Html>
 
@@ -268,10 +280,29 @@ const ElectromagnetismEngine3D: React.FC<{
 export const ElectromagnetismLabSimulation: React.FC = () => {
   const [wireType, setWireType] = useState<WireType>('straight');
   const [current, setCurrent] = useState(5.0); // Amperes
+  const [currentDirection, setCurrentDirection] = useState<1 | -1>(1);
   const [showFieldLines, setShowFieldLines] = useState(true);
   const [showCompass, setShowCompass] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
+  const [resetToken, setResetToken] = useState(0);
+
+  const handleFullReset = () => {
+    setCurrent(5.0);
+    setCurrentDirection(1);
+    setShowFieldLines(true);
+    setShowCompass(true);
+    setIsPlaying(true);
+    setCameraPreset('overview');
+    setResetToken((prev) => prev + 1);
+  };
+
+  const wireTypeLabel: Record<WireType, string> = {
+    straight: 'سلك مستقيم',
+    loop: 'ملف دائري',
+    solenoid: 'سولينويد',
+    motor: 'محرك كهربائي',
+  };
 
   // Physical calculations:
   // mu0 = 4*pi*1e-7 T*m/A
@@ -281,7 +312,7 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
       case 'straight':
         return current * 4.0; // microTesla
       case 'loop':
-        return current * 12.5; // microTesla at center
+        return current * 12.57; // microTesla at center (R = 5 cm)
       case 'solenoid':
         return current * 45.0; // microTesla inside (n = 1000 turns/m)
       case 'motor':
@@ -547,6 +578,83 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
       correctIndex: 3,
       explanation: 'يعكس المبدّل اتجاه التيار في ضلعي الملف كل نصف دورة، مما يحافظ على اتجاه عزم الازدواج المغناطيسي ويضمن استمرار الدوران في اتجاه واحد.',
     },
+    {
+      question: 'وفق قانون قوة لورنتز المغناطيسية F = |q| v B sin(θ)، متى تنعدم القوة المغناطيسية المؤثرة على جسيم مشحون متحرك داخل مجال مغناطيسي؟',
+      options: [
+        'عندما يتحرك الجسيم عمودياً على خطوط المجال المغناطيسي (θ = 90°)',
+        'عندما يتحرك الجسيم موازياً لخطوط المجال المغناطيسي (θ = 0° أو 180°)',
+        'عندما تزداد سرعة الجسيم إلى الضعف',
+        'عندما تكون الشحنة سالبة',
+      ],
+      correctIndex: 1,
+      explanation: 'لأن sin(0°) = sin(180°) = 0، تنعدم القوة المغناطيسية تماماً عندما تكون سرعة الجسيم موازية لاتجاه المجال المغناطيسي.',
+    },
+    {
+      question: 'كيف يتأثر اتجاه القوة المغناطيسية F = q(v × B) إذا استبدلنا شحنة موجبة بشحنة سالبة تتحرك بنفس السرعة والاتجاه في نفس المجال؟',
+      options: [
+        'يبقى اتجاه القوة كما هو دون تغيير',
+        'ينعكس اتجاه القوة المغناطيسية تماماً (180°)',
+        'تصبح القوة موازية لمتجه السرعة',
+        'تتضاعف القوة دون تغير اتجاهها',
+      ],
+      correctIndex: 1,
+      explanation: 'إشارة الشحنة السالبة تعكس ناتج الضرب الاتجاهي q(v × B)، فيكون اتجاه القوة المغناطيسية معاكساً لما تعطيه قاعدة اليد اليمنى للشحنة الموجبة.',
+    },
+    {
+      question: 'ما العلاقة الصحيحة لحساب نصف قطر المسار الدائري لجسيم مشحون يدخل مجالاً مغناطيسياً منتظماً بشكل عمودي؟',
+      options: [
+        'r = (m × v) / (|q| × B)',
+        'r = (|q| × B) / (m × v)',
+        'r = m × v × |q| × B',
+        'r = (m × B) / (|q| × v)',
+      ],
+      correctIndex: 0,
+      explanation: 'بمساواة القوة المركزية (mv²/r) بالقوة المغناطيسية (|q|vB) نجد أن نصف قطر المسار الدائري هو r = mv / (|q|B).',
+    },
+    {
+      question: 'ماذا يحدث لنصف قطر المسار الدائري لجسيم مشحون داخل مجال مغناطيسي منتظم إذا تضاعفت شدة المجال المغناطيسي (B) مع ثبات السرعة والكتلة والشحنة؟',
+      options: [
+        'يتضاعف نصف القطر مرتين',
+        'يقل نصف القطر إلى النصف',
+        'يبقى نصف القطر ثابتاً',
+        'ينعدم المسار الدائري فوراً',
+      ],
+      correctIndex: 1,
+      explanation: 'وفق العلاقة r = mv / (|q|B)، يتناسب نصف القطر عكسياً مع شدة المجال المغناطيسي B، لذا تضاعف B يقلل نصف القطر إلى النصف.',
+    },
+    {
+      question: 'ما شكل المسار الذي يسلكه جسيم مشحون يدخل مجالاً مغناطيسياً منتظماً بزاوية حادة (ليست 0° ولا 90°)؟',
+      options: [
+        'خط مستقيم بسرعة متزايدة',
+        'مسار حلزوني (لولبي)',
+        'مسار متعرج عشوائي',
+        'يتوقف الجسيم في مكانه فوراً',
+      ],
+      correctIndex: 1,
+      explanation: 'تسبب المركّبة العمودية للسرعة حركة دائرية بينما تحركه المركّبة الموازية للمجال بسرعة ثابتة على طول خطوط المجال، فينتج مسار حلزوني.',
+    },
+    {
+      question: 'ما الصيغة الكاملة لقانون قوة لورنتز المؤثرة على شحنة (q) تتحرك بسرعة (v) في منطقة يوجد بها مجال كهربائي (E) ومجال مغناطيسي (B) معاً؟',
+      options: [
+        'F = q(E + v × B)',
+        'F = q(E × B)',
+        'F = q(E - B) / v',
+        'F = m(E + v × B)',
+      ],
+      correctIndex: 0,
+      explanation: 'قوة لورنتز الكاملة هي مجموع القوة الكهربائية (qE) والقوة المغناطيسية (q v × B)، وتُكتب بالصيغة F = q(E + v × B).',
+    },
+    {
+      question: 'كيف يختلف تأثير المجال الكهربائي (E) عن المجال المغناطيسي (B) على شحنة كهربائية ساكنة؟',
+      options: [
+        'المجال المغناطيسي وحده يحرك الشحنة الساكنة',
+        'المجال الكهربائي يؤثر بقوة على الشحنة الساكنة بينما لا يؤثر المجال المغناطيسي إلا على الشحنات المتحركة',
+        'كلاهما لا يؤثر على الشحنة الساكنة',
+        'كلاهما يؤثر بنفس القوة دائماً على الشحنة الساكنة',
+      ],
+      correctIndex: 1,
+      explanation: 'القوة الكهربائية F = qE لا تعتمد على السرعة، أما القوة المغناطيسية F = q(v × B) فتساوي صفراً عندما تكون سرعة الشحنة v = 0.',
+    },
   ];
 
   return (
@@ -571,23 +679,30 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
                 <ElectromagnetismEngine3D
                   wireType={wireType}
                   current={current}
+                  currentDirection={currentDirection}
                   showFieldLines={showFieldLines}
                   showCompass={showCompass}
                   isPlaying={isPlaying}
+                  resetToken={resetToken}
                 />
               </Float>
 
               <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
             </Canvas>
 
-            {/* CyberLab HUD Overlay */}
-            <CyberLabHUD
-              metrics={hudMetrics}
-              title={`الكهرومغناطيسية • ${wireType === 'straight' ? 'سلك بيو-سافار' : wireType === 'loop' ? 'ملف دائري' : wireType === 'solenoid' ? 'سولينويد بنواة حديد' : 'محرك لورنتز DC'}`}
-              status="active"
-              oscilloscopeWaveform="sine"
-              oscilloscopeFrequency={wireType === 'motor' ? motorRPM / 100 : current}
-            />
+            {/* CyberLab HUD Overlay (positioned inside viewport so it is never clipped) */}
+            <div className="pointer-events-none absolute bottom-4 right-4 z-20 w-[235px] sm:w-[310px] max-w-[calc(100%-7.5rem)]">
+              <CyberLabHUD
+                metrics={hudMetrics}
+                title={`الكهرومغناطيسية • ${wireType === 'straight' ? 'سلك بيو-سافار' : wireType === 'loop' ? 'ملف دائري' : wireType === 'solenoid' ? 'سولينويد بنواة حديد' : 'محرك لورنتز DC'}`}
+                status="active"
+                waveformColor="#a855f7"
+                waveformSpeed={isPlaying ? (wireType === 'motor' ? motorRPM / 200 : current / 3) : 0}
+                oscilloscopeWaveform={isPlaying ? 'sine' : 'flat'}
+                oscilloscopeFrequency={wireType === 'motor' ? motorRPM / 100 : current}
+                className="!p-3 !bg-slate-950/85 !border-purple-500/35 !text-slate-100"
+              />
+            </div>
 
             {/* Live Camera Presets */}
             <div className="absolute top-4 left-4 z-20 flex gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg">
@@ -610,9 +725,9 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setCurrent(5.0)}
+                onClick={handleFullReset}
                 className="h-8 w-8 p-0 text-slate-400 hover:text-white"
-                title="إعادة ضبط"
+                title="إعادة ضبط شاملة"
               >
                 <RotateCcw className="w-4 h-4" />
               </Button>
@@ -649,10 +764,17 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
             </div>
 
             {/* Visual Options Toggles */}
-            <div className="flex gap-4 p-2 text-xs text-slate-300">
+            <div className="flex flex-wrap gap-4 p-2 text-xs text-slate-300">
               <label className="flex items-center gap-2 cursor-pointer">
                 <Switch checked={showFieldLines} onCheckedChange={setShowFieldLines} />
                 <span>إظهار خطوط المجال المغناطيسي</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Switch
+                  checked={currentDirection === -1}
+                  onCheckedChange={(checked) => setCurrentDirection(checked ? -1 : 1)}
+                />
+                <span>عكس اتجاه التيار ({currentDirection === 1 ? 'موجب ↑' : 'معكوس ↓'})</span>
               </label>
               {wireType === 'straight' && (
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -698,9 +820,9 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
           {/* Educational Information Section */}
           <InfoSection
             data={[
-              { label: 'المنظومة النشطة', value: wireType, color: 'text-purple-300' },
+              { label: 'المنظومة النشطة', value: wireTypeLabel[wireType], color: 'text-purple-300' },
               { label: 'كثافة التدفق B', value: `${fieldAt5cmMicroTesla.toFixed(1)} μT`, color: 'text-fuchsia-300' },
-              { label: 'شدة التيار I', value: `${current.toFixed(1)} A`, color: 'text-amber-300' },
+              { label: 'شدة التيار I', value: `${currentDirection === -1 ? '-' : ''}${current.toFixed(1)} A`, color: 'text-amber-300' },
               { label: 'سرعة المحرك', value: wireType === 'motor' ? `${motorRPM} RPM` : '-', color: 'text-cyan-300' },
             ]}
             formulas={[
