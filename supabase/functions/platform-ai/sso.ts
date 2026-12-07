@@ -13,8 +13,8 @@ import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "
 /** Strict: a login token may only go to one of our platforms (or a dev machine / an origin the owner
  * listed in the PLATFORM_ORIGINS secret as "app=https://…"). */
 function returnAllowed(to: URL): boolean {
-  if (/^https:\/\/(future|mudam|khuta|bayan)\.althrow\.com$/.test(to.origin)) return true;
-  if (/^https:\/\/(www\.)?althrow\.com$/.test(to.origin) && to.pathname.startsWith("/khuta")) return true;
+  if (/^https:\/\/(future|mudam|khuta|bayan)\.(afaqalilm|althrow)\.com$/.test(to.origin)) return true;
+  if (/^https:\/\/(www\.)?(afaqalilm|althrow)\.com$/.test(to.origin) && to.pathname.startsWith("/khuta")) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(to.origin)) return true;
   // only platform entries ("future=https://…"), never "main=…"
   const extra = (Deno.env.get("PLATFORM_ORIGINS") ?? "").split(",")

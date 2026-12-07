@@ -109,8 +109,11 @@ const AdvancedTextGenerator: React.FC<AdvancedTextGeneratorProps> = ({ language 
 
   // Initialize voices
   React.useEffect(() => {
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth) return;
+
     const loadVoices = () => {
-      const availableVoices = speechSynthesis.getVoices();
+      const availableVoices = synth.getVoices();
       const englishVoices = availableVoices.filter(voice => 
         voice.lang.startsWith('en-')
       );
@@ -121,10 +124,10 @@ const AdvancedTextGenerator: React.FC<AdvancedTextGeneratorProps> = ({ language 
     };
 
     loadVoices();
-    speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    synth.addEventListener('voiceschanged', loadVoices);
 
     return () => {
-      speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      synth.removeEventListener('voiceschanged', loadVoices);
     };
   }, [selectedVoice]);
 
@@ -170,8 +173,11 @@ const AdvancedTextGenerator: React.FC<AdvancedTextGeneratorProps> = ({ language 
   };
 
   const playAudio = (text: string) => {
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+
     if (isPlaying) {
-      speechSynthesis.cancel();
+      synth.cancel();
       setIsPlaying(false);
       return;
     }
@@ -191,7 +197,7 @@ const AdvancedTextGenerator: React.FC<AdvancedTextGeneratorProps> = ({ language 
     utterance.onend = () => setIsPlaying(false);
     utterance.onerror = () => setIsPlaying(false);
     
-    speechSynthesis.speak(utterance);
+    synth.speak(utterance);
   };
 
   const copyToClipboard = (text: string) => {

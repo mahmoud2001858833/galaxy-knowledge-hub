@@ -81,7 +81,7 @@ serve(async (req) => {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return json({ error: 'RESEND_API_KEY is not set' }, 500);
   const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'ذروة العلم <onboarding@resend.dev>';
-  const site = (Deno.env.get('SITE_URL') ?? 'https://althrow.com').replace(/\/$/, '');
+  const site = (Deno.env.get('SITE_URL') ?? 'https://www.afaqalilm.com').replace(/\/$/, '');
   const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
   // Parents who turned the email off are skipped (their reports stay in the platform).

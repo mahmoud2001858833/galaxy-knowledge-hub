@@ -429,7 +429,7 @@ async function deliverSubtask(task: Task, s: SubRow, m: MemberRow, person: Perso
  * When everything is done the task moves to review.
  */
 async function tickTask(task: Task) {
-  const site = (Deno.env.get("SITE_URL") ?? "https://althrow.com").replace(/\/$/, "");
+  const site = (Deno.env.get("SITE_URL") ?? "https://www.afaqalilm.com").replace(/\/$/, "");
   const [{ data: subs }, { data: members }] = await Promise.all([
     service.from("collective_subtasks").select(SUB_COLS).eq("task_id", task.id).order("position"),
     service.from("collective_task_members").select("id,email,work_start,work_end,work_days").eq("task_id", task.id),
@@ -545,7 +545,7 @@ async function sendNow(taskId: string) {
 async function resendToday(taskId: string) {
   const { task } = await loadTask(taskId);
   if (task.status !== "active" || !task.send_at) throw new UserError("المهمة ليست قيد التنفيذ", 409);
-  const site = (Deno.env.get("SITE_URL") ?? "https://althrow.com").replace(/\/$/, "");
+  const site = (Deno.env.get("SITE_URL") ?? "https://www.afaqalilm.com").replace(/\/$/, "");
   const report: Record<string, unknown> = { tick: await tickTask(task) };
   const { data: open } = await service.from("collective_subtasks").select(SUB_COLS).eq("task_id", taskId)
     .not("delivered_at", "is", null).neq("status", "done").order("position");
@@ -952,7 +952,7 @@ async function scheduleTool(taskId: string, name: string, a: any): Promise<unkno
       const { data: p } = await service.from("team_members").select("user_id,role,display_name").ilike("email", sub.assignee_email!).limit(1).maybeSingle();
       await notifyPerson(p ? { user_id: p.user_id, role: p.role, name: p.display_name } : undefined,
         `تذكير من الأدمن: #${sub.position} «${sub.title}»${sub.due_at ? ` — الموعد ${fmtTime(sub.due_at)}` : ""}`, sub.team_task_id);
-      const site = (Deno.env.get("SITE_URL") ?? "https://althrow.com").replace(/\/$/, "");
+      const site = (Deno.env.get("SITE_URL") ?? "https://www.afaqalilm.com").replace(/\/$/, "");
       const reqs = new Map((task.plan?.requirements ?? []).map((r) => [r.id, r.text]));
       const res = await sendEmail(sub.assignee_email!, `تذكير: ${sub.title}`, mailHtml(task, sub.assignee_email!, "تذكير بمهمتك",
         card(sub, reqs, sub.due_at ? `الموعد ${fmtTime(sub.due_at)}` : "قريباً", !!sub.due_at && new Date(sub.due_at) < new Date()), site));

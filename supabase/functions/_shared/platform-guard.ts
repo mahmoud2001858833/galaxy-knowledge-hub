@@ -17,7 +17,13 @@ export const PLATFORM_LABELS: Record<PlatformApp, string> = {
   bayan: "بيان",
 };
 
-const MAIN_ORIGINS = ["https://althrow.com", "https://www.althrow.com"];
+const MAIN_ORIGINS = [
+  "https://afaqalilm.com",
+  "https://www.afaqalilm.com",
+  "https://galaxy-knowledge-hub.vercel.app",
+  "https://althrow.com",
+  "https://www.althrow.com",
+];
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 /** Extra exact origins from a comma-separated secret, e.g. a Vercel preview URL under test. */
@@ -28,7 +34,7 @@ function envOrigins(name: string): string[] {
 /** The platform an origin belongs to, or null when the origin is not one of ours.
  * "main" = althrow.com itself (خطى التطوع is still served from althrow.com/khuta/ until it moves). */
 export function appForOrigin(origin: string): PlatformApp | "main" | "local" | null {
-  const m = /^https:\/\/(future|mudam|khuta|bayan)\.althrow\.com$/.exec(origin);
+  const m = /^https:\/\/(future|mudam|khuta|bayan)\.(afaqalilm|althrow)\.com$/.exec(origin);
   if (m) return m[1] as PlatformApp;
   if (MAIN_ORIGINS.includes(origin)) return "main";
   if (LOCAL.test(origin)) return "local";

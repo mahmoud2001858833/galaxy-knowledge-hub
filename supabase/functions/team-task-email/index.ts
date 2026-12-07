@@ -95,7 +95,7 @@ async function sendTask(service: Service, task: Task, fromLabel: string) {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return { sent, failed, error: 'RESEND_API_KEY is not set' };
   const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'ذروة العلم <onboarding@resend.dev>';
-  const site = (Deno.env.get('SITE_URL') ?? 'https://althrow.com').replace(/\/$/, '');
+  const site = (Deno.env.get('SITE_URL') ?? 'https://www.afaqalilm.com').replace(/\/$/, '');
 
   for (const r of recipients) {
     const res = await fetch('https://api.resend.com/emails', {

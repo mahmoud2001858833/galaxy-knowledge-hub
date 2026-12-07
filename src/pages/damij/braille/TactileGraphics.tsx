@@ -204,11 +204,11 @@ const TactileGraphics: React.FC = () => {
   };
 
   const speak = (t: string, langCode?: string) => {
-    if (!t) return;
+    if (!t || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
     const u = new SpeechSynthesisUtterance(t);
     u.lang = langCode || (language === "ar" ? "ar-SA" : "en-US");
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
   };
 
   return (

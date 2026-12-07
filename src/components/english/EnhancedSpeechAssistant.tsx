@@ -165,8 +165,11 @@ const EnhancedSpeechAssistant: React.FC<EnhancedSpeechAssistantProps> = ({ langu
 
   // Initialize voices
   useEffect(() => {
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth) return;
+
     const loadVoices = () => {
-      const availableVoices = speechSynthesis.getVoices();
+      const availableVoices = synth.getVoices();
       const englishVoices = availableVoices.filter(voice => 
         voice.lang.startsWith('en-')
       );
@@ -177,10 +180,10 @@ const EnhancedSpeechAssistant: React.FC<EnhancedSpeechAssistantProps> = ({ langu
     };
 
     loadVoices();
-    speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    synth.addEventListener('voiceschanged', loadVoices);
 
     return () => {
-      speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      synth.removeEventListener('voiceschanged', loadVoices);
     };
   }, [voice]);
 
@@ -195,9 +198,11 @@ const EnhancedSpeechAssistant: React.FC<EnhancedSpeechAssistantProps> = ({ langu
 
   const playExampleAudio = () => {
     if (!currentExample) return;
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
     
     if (isPlaying) {
-      speechSynthesis.cancel();
+      synth.cancel();
       setIsPlaying(false);
       return;
     }
@@ -228,7 +233,7 @@ const EnhancedSpeechAssistant: React.FC<EnhancedSpeechAssistantProps> = ({ langu
       });
     };
     
-    speechSynthesis.speak(utterance);
+    synth.speak(utterance);
   };
 
   const startRecording = async () => {

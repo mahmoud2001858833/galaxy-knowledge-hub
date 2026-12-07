@@ -121,12 +121,13 @@ const SensoryUpload: React.FC = () => {
       .trim();
 
   const browserSpeak = (txt: string) => {
-    if (!txt || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try { speechSynthesis.cancel(); } catch {}
+    if (!txt || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+    const synth = window.speechSynthesis;
+    try { synth.cancel(); } catch {}
     const startWithVoice = () => {
       const u = new SpeechSynthesisUtterance(txt);
       u.lang = 'ar-SA';
-      const voices = speechSynthesis.getVoices();
+      const voices = synth.getVoices();
       const arVoice = voices.find(v => v.lang?.toLowerCase().startsWith('ar'));
       if (arVoice) u.voice = arVoice;
       const speedMap = { slow: 0.75, normal: 1, fast: 1.3 } as const;
@@ -136,11 +137,11 @@ const SensoryUpload: React.FC = () => {
       u.onend = () => setSpeaking(false);
       u.onerror = () => setSpeaking(false);
       setSpeaking(true);
-      speechSynthesis.speak(u);
+      synth.speak(u);
     };
-    if (speechSynthesis.getVoices().length === 0) {
-      const onVoices = () => { speechSynthesis.removeEventListener('voiceschanged', onVoices); startWithVoice(); };
-      speechSynthesis.addEventListener('voiceschanged', onVoices);
+    if (synth.getVoices().length === 0) {
+      const onVoices = () => { synth.removeEventListener('voiceschanged', onVoices); startWithVoice(); };
+      synth.addEventListener('voiceschanged', onVoices);
       // also kick off after a short delay in case the event never fires
       setTimeout(startWithVoice, 200);
     } else {
@@ -168,7 +169,9 @@ const SensoryUpload: React.FC = () => {
       });
       if (error || !data?.audioContent) return; // keep browser TTS
       // Stop browser TTS and play the upgraded audio
-      try { speechSynthesis.cancel(); } catch {}
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
       if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
       const audio = new Audio(`data:audio/mpeg;base64,${data.audioContent}`);
       audioRef.current = audio;
@@ -182,7 +185,9 @@ const SensoryUpload: React.FC = () => {
   };
 
   const stopSpeak = () => {
-    speechSynthesis.cancel();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0; audioRef.current = null; }
     setSpeaking(false);
   };

@@ -312,12 +312,14 @@ const SensoryTriSense: React.FC = () => {
 
     // TTS — DO NOT clear activeId on end (keep showing the sign translation)
     try {
-      const u = new SpeechSynthesisUtterance(seg.text);
-      u.lang = 'ar-SA';
-      u.rate = 0.95;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-      logToolUse('tts');
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = 'ar-SA';
+        u.rate = 0.95;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+        logToolUse('tts');
+      }
     } catch { /* ignore */ }
   };
 

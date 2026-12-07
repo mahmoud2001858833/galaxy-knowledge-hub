@@ -13,8 +13,11 @@ export const AutoReadWrapper: React.FC<AutoReadWrapperProps> = ({ children }) =>
 
   // تحميل الأصوات
   useEffect(() => {
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth) return;
+
     const loadVoices = () => {
-      const voices = speechSynthesis.getVoices();
+      const voices = synth.getVoices();
       const isArabic = settings.preferredVoice.includes('-ar');
       
       voiceRef.current = voices.find(v => 
@@ -23,15 +26,17 @@ export const AutoReadWrapper: React.FC<AutoReadWrapperProps> = ({ children }) =>
     };
 
     loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
+    synth.onvoiceschanged = loadVoices;
 
     return () => {
-      speechSynthesis.onvoiceschanged = null;
+      synth.onvoiceschanged = null;
     };
   }, [settings.preferredVoice]);
 
   const speakText = useCallback((text: string) => {
     if (!text || text === lastSpokenText.current || text.length > 100) return;
+    const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
     
     // تنظيف النص
     const cleanText = text.trim().replace(/\s+/g, ' ');
@@ -39,17 +44,18 @@ export const AutoReadWrapper: React.FC<AutoReadWrapperProps> = ({ children }) =>
 
     lastSpokenText.current = cleanText;
     
-    speechSynthesis.cancel();
-    
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    if (voiceRef.current) {
-      utterance.voice = voiceRef.current;
-    }
-    utterance.rate = settings.readingSpeed;
-    utterance.pitch = 1;
-    utterance.volume = 1;
-    
-    speechSynthesis.speak(utterance);
+    try {
+      synth.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      if (voiceRef.current) {
+        utterance.voice = voiceRef.current;
+      }
+      utterance.rate = settings.readingSpeed;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      
+      synth.speak(utterance);
+    } catch { /* ignore unsupported WebView TTS */ }
   }, [settings.readingSpeed]);
 
   useEffect(() => {
@@ -111,21 +117,28 @@ export const AutoReadWrapper: React.FC<AutoReadWrapperProps> = ({ children }) =>
       if (debounceTimer.current) {
         clearTimeout(debounceTimer.current);
       }
-      speechSynthesis.cancel();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
     };
   }, [settings.textToSpeech, speakText]);
 
   // اختصارات لوحة المفاتيح
   useEffect(() => {
+    const stopSpeech = () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ctrl + Shift + S = إيقاف القراءة
       if (e.ctrlKey && e.shiftKey && e.key === 'S') {
         e.preventDefault();
-        speechSynthesis.cancel();
+        stopSpeech();
       }
       // Escape = إيقاف القراءة
       if (e.key === 'Escape') {
-        speechSynthesis.cancel();
+        stopSpeech();
       }
     };
 

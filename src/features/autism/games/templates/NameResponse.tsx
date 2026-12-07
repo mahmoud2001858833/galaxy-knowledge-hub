@@ -20,9 +20,11 @@ const NameResponse: React.FC<GameTemplateProps> = ({ difficulty = 'easy', onComp
       setCalling(true);
       callStart.current = Date.now();
       try {
-        const u = new SpeechSynthesisUtterance('انظر إليّ');
-        u.lang = 'ar-SA';
-        speechSynthesis.speak(u);
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+          const u = new SpeechSynthesisUtterance('انظر إليّ');
+          u.lang = 'ar-SA';
+          window.speechSynthesis.speak(u);
+        }
       } catch {}
     }, 1500 + Math.random() * 1500);
     return () => clearTimeout(t);
