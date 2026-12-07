@@ -16,6 +16,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sb/:path*",
+      "destination": "https://esifpjjehdnpkhyilctv.supabase.co/:path*"
+    },
+    {
       "source": "/khuta",
       "destination": "/khuta/index.html"
     },

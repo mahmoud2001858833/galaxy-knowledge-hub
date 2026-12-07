@@ -139,18 +139,36 @@ function pair(code) {
 // 20-30s that made the platform think this computer was offline.
 const FETCH_ATTEMPTS = 3;
 const FETCH_TIMEOUT_MS = 5000;
+// Some networks here drop connections to *.supabase.co for minutes at a time while the site's own
+// domain (Vercel) stays reachable. vercel.json forwards /sb/* to the Supabase project, so after a
+// failed direct request the bridge goes through the site for a while, then tries direct again.
+// Realtime (websocket) stays direct: it is only a doorbell, the poll is what counts.
+const SUPABASE_PROXY = process.env.ZARWA_SUPABASE_PROXY ?? 'https://www.afaqalilm.com/sb';
+const PROXY_STICKY_MS = 10 * 60 * 1000;
+let proxyUntil = 0;
+const viaProxy = (href) => {
+  const m = SUPABASE_PROXY && href.match(/^https:\/\/[a-z0-9]+\.supabase\.co(\/.*)?$/);
+  return m ? SUPABASE_PROXY + (m[1] ?? '') : null;
+};
 async function resilientFetch(url, opts = {}) {
   // image uploads (up to 10 MB) legitimately take longer than an RPC
   const href = typeof url === 'string' ? url : String(url?.url ?? url);
+  const proxied = typeof url === 'string' || url instanceof URL ? viaProxy(href) : null;
   // so do large RPC bodies (an approval request carries the diff, up to 500 KB) on a slow link
   const bigBody = typeof opts.body === 'string' && opts.body.length > 20000;
   const timeoutMs = href.includes('/storage/v1/') ? 60000 : bigBody ? 45000 : FETCH_TIMEOUT_MS;
   for (let attempt = 1; ; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    // direct first; after a direct failure (this call or a recent one) go through the site
+    const useProxy = proxied && (attempt > 1 || Date.now() < proxyUntil);
     try {
-      return await fetch(url, { ...opts, signal: opts.signal ?? controller.signal });
+      return await fetch(useProxy ? proxied : url, { ...opts, signal: opts.signal ?? controller.signal });
     } catch (e) {
+      if (proxied && !useProxy && !opts.signal?.aborted) {
+        if (Date.now() >= proxyUntil) log(`supabase.co unreachable: using ${SUPABASE_PROXY} for 10 min`);
+        proxyUntil = Date.now() + PROXY_STICKY_MS;
+      }
       // a caller's own abort (Ctrl+C, shutdown) is final
       if (attempt >= FETCH_ATTEMPTS || opts.signal?.aborted) throw e;
       await sleep(500 * attempt);
@@ -1205,7 +1223,7 @@ async function uploadImage(cfg, api, jobId, file, out) {
   const roots = [realpathSync(cfg.workdir), join(homedir(), '.gemini', 'antigravity')];
   if (!type || !roots.some((r) => real.startsWith(r + '/')) || statSync(real).size > 10 * 1024 * 1024) return;
   try {
-    const res = await fetch(`${cfg.supabaseUrl}/functions/v1/web-terminal-exec`, {
+    const res = await resilientFetch(`${cfg.supabaseUrl}/functions/v1/web-terminal-exec`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.anonKey}`, apikey: cfg.anonKey },
       body: JSON.stringify({ action: 'bridge-upload', device_id: cfg.deviceId, auth_key: api.authKey, job_id: jobId, name: basename(real), content_type: type }),
