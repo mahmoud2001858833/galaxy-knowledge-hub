@@ -319,6 +319,21 @@ const FluidMechanics3D = () => {
   };
 
   const reset = () => {
+    setFluidKey('water');
+    setSolidKey('wood');
+    setFluidDensity(1000);
+    setObjectDensity(700);
+    setSide(0.25);
+    setDepth(10);
+    setInletRadius(6);
+    setThroatRadius(2.5);
+    setFlowRate(8);
+    setHeightDrop(0);
+    setTimeScale(1);
+    setShowVectors(true);
+    setView('default');
+    setAutoRotate(false);
+    setChallenge(null);
     setResetKey((k) => k + 1);
     setPlaying(true);
   };
@@ -406,7 +421,7 @@ const FluidMechanics3D = () => {
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {playing ? 'إيقاف' : 'تشغيل'}
             </Button>
-            <Button variant="outline" onClick={reset} title="إعادة">
+            <Button variant="outline" onClick={reset} title="إعادة ضبط المحاكاة" aria-label="إعادة ضبط المحاكاة">
               <RotateCcw className="h-4 w-4" />
             </Button>
           </div>
@@ -729,7 +744,7 @@ const FluidMechanics3D = () => {
   return (
     <SimLessonShell
       title="ميكانيكا الموائع ثلاثية الأبعاد"
-      subtitle="Fluid Mechanics 3D — الطفو، الضغط الهيدروستاتيكي، وبرنولي/فنتوري"
+      subtitle="الطفو، الضغط الهيدروستاتيكي، ومعادلة برنولي وأنبوب فنتوري"
       icon={<Droplets className="h-8 w-8 text-primary" />}
       objectives={[
         'تطبيق مبدأ أرخميدس لتحديد الطفو ونسبة الغمر',

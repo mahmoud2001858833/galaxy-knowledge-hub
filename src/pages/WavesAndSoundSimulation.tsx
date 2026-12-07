@@ -3,52 +3,92 @@ import { motion } from 'framer-motion';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, RotateCcw, Volume2, Waves, Radio, Settings, Lightbulb, HelpCircle, Eye, Layers } from 'lucide-react';
+import { ArrowLeft, Volume2, Settings, Lightbulb, HelpCircle, Eye, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import StarField from '@/components/StarField';
-import SimulationCard from '@/components/simulations/SimulationCard';
 import SimulationControls from '@/components/simulations/SimulationControls';
-import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
 import AcousticChamber3D from '@/components/acoustics/AcousticChamber3D';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
-import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import LabChallengeEngine, { ChallengeDef } from '@/components/simulations/LabChallengeEngine';
 import { labSound } from '@/utils/labAudio';
 
-const acousticChallenges: Challenge[] = [
+const ACOUSTIC_QUIZ_BANK = [
   {
-    id: 'concert_pitch',
-    title: 'نغمة الحفلات القياسية A440',
-    description: 'اضبط التردد تماماً على 440 Hz (النغمة المرجعية لا = 440 هرتز في علم الصوتيات) واثبت 3 ثوانٍ.',
-    targetMetric: 'التردد f',
-    targetValue: 440,
-    unit: 'Hz',
-    holdDuration: 3,
-    check: (m) => Math.abs((m.frequency ?? 0) - 440) <= 5,
+    question: 'ما هي العلاقة بين التردد والطول الموجي عند ثبوت سرعة انتشار الصوت في الوسط؟',
+    options: ['عكسية: يقل الطول الموجي بزيادة التردد', 'طردية: يزداد الطول الموجي بزيادة التردد', 'لا توجد علاقة بينهما', 'تتناسب مع مربع التردد'],
+    correctIndex: 0,
+    explanation: 'وفق العلاقة λ = v / f، تكون العلاقة عكسية بين التردد والطول الموجي عند ثبوت سرعة الصوت.',
   },
   {
-    id: 'high_speed_doppler',
-    title: 'تأثير دوبلر السريع (High-Speed Doppler)',
-    description: 'انتقل لنمط دوبلر وارفع سرعة المصدر الصوتي إلى ≥ 60 m/s لمشاهدة انضغاط جبهات الموجات واثبت 3 ثوانٍ.',
-    targetMetric: 'سرعة المصدر',
-    targetValue: 60,
-    unit: 'm/s',
-    holdDuration: 3,
-    check: (m) => m.simulationType === 'doppler' && (m.dopplerSpeed ?? 0) >= 60,
+    question: 'ماذا يحدث للتردد المسموع عندما يقترب مصدر الصوت بسرعة من راصد ساكن؟',
+    options: ['يقل التردد المسموع', 'يزداد التردد المسموع وتصبح النغمة أكثر حدة', 'يبقى التردد ثابتاً تماماً', 'ينعدم الصوت فور حركة المصدر'],
+    correctIndex: 1,
+    explanation: 'عند اقتراب المصدر تنضغط جبهات الموجات الصوتية أمامه فيقل الطول الموجي الظاهري ويزداد التردد المسموع.',
   },
   {
-    id: 'acoustic_interference',
-    title: 'تداخل الموجات الصوتية الفراغي',
-    description: 'انتقل لنمط التداخل وشاهد تراكب قمم وقيعان الموجات الصوتية الناتجة عن مصدرين متشاكهين لمدة 3 ثوانٍ.',
-    targetMetric: 'نمط التداخل',
-    targetValue: 1,
-    unit: 'حالة',
-    holdDuration: 3,
-    check: (m) => m.simulationType === 'interference',
+    question: 'ما نوع التداخل الذي ينتج عنه تضاعف في سعة الموجة وزيادة شدة الصوت؟',
+    options: ['تداخل هدام', 'تداخل عشوائي', 'تداخل بنّاء', 'تداخل حراري'],
+    correctIndex: 2,
+    explanation: 'يحدث التداخل البنّاء عندما تلتقي قمة مع قمة (أو تضاغط مع تضاغط) بالطور نفسه فتتجمع السعتان.',
+  },
+  {
+    question: 'ما طبيعة الموجات الصوتية المنتشرة في الهواء؟',
+    options: ['موجات مستعرضة فقط', 'موجات كهرومغناطيسية لا تحتاج لوسط', 'موجات سطحية دائرية', 'موجات ميكانيكية طولية تتكون من تضاغطات وتخلخلات'],
+    correctIndex: 3,
+    explanation: 'الصوت في الهواء موجة ميكانيكية طولية تهتز فيها جزيئات الهواء موازيةً لاتجاه انتشار الموجة.',
+  },
+  {
+    question: 'إذا كانت سرعة الصوت في الهواء 343 m/s وتردد نغمة ما 343 Hz، فما طولها الموجي؟',
+    options: ['1.0 m', '0.5 m', '2.0 m', '343 m'],
+    correctIndex: 0,
+    explanation: 'بتطبيق λ = v / f = 343 / 343 = 1.0 m.',
+  },
+  {
+    question: 'ما الخاصية الفيزيائية للموجة الصوتية التي تحدد علو الصوت (شدته) بشكل أساسي؟',
+    options: ['الطول الموجي فقط', 'سعة الاهتزاز (السعة الصوتية)', 'شكل الوعاء المحيط', 'اتجاه الرياح فقط'],
+    correctIndex: 1,
+    explanation: 'كلما زادت سعة الموجة الصوتية زادت الطاقة المنقولة وارتفعت شدة الصوت المسموع.',
+  },
+  {
+    question: 'ماذا يحدث للتردد المسموع عندما يبتعد مصدر الصوت عن الراصد الساكن؟',
+    options: ['يرتفع إلى الضعف', 'يبقى مساوياً لتردد المصدر', 'ينخفض عن التردد الأصلي بسبب تباعد جبهات الموجة', 'يتحول إلى موجة مستعرضة'],
+    correctIndex: 2,
+    explanation: 'عند ابتعاد المصدر تتباعد جبهات الموجة خلفه فيزداد الطول الموجي الظاهري وينخفض التردد المرصود.',
+  },
+  {
+    question: 'متى يحدث التداخل الهدّام التام بين موجتين صوتيتين متماثلتين؟',
+    options: ['عندما يكون فرق المسار صفراً', 'عندما يكون فرق المسار مساوياً لطول موجي كامل λ', 'عندما يكون الترددان مختلفين تماماً', 'عندما يكون فرق المسار مساوياً لنصف طول موجي (n + 0.5)λ'],
+    correctIndex: 3,
+    explanation: 'فرق المسار (n + 0.5)λ يجعل قمة إحدى الموجتين تقابل قاع الأخرى فيلغي كل منهما الآخر.',
+  },
+  {
+    question: 'ما المدى التقريبي للترددات التي تستطيع الأذن البشرية السليمة سماعها؟',
+    options: ['من 20 Hz إلى 20,000 Hz', 'من 1 Hz إلى 100 Hz', 'من 500 Hz إلى 2,000 Hz', 'أعلى من 40,000 Hz فقط'],
+    correctIndex: 0,
+    explanation: 'يمتد المدى السمعي البشري تقريباً من 20 Hz حتى 20,000 Hz، وما فوقه يُعد موجات فوق صوتية.',
+  },
+  {
+    question: 'إذا تضاعف تردد موجة صوتية في الهواء عند درجة الحرارة نفسها، فماذا يحدث لزمنها الدوري T؟',
+    options: ['يتضاعف أيضاً', 'ينخفض إلى النصف', 'يبقى ثابتاً', 'يزداد أربع مرات'],
+    correctIndex: 1,
+    explanation: 'الزمن الدوري هو مقلوب التردد (T = 1 / f)، لذا مضاعفة التردد تُنقص الزمن الدوري إلى النصف.',
+  },
+  {
+    question: 'ما المقصود برقم ماخ في علم الصوتيات؟',
+    options: ['عدد الموجات في الثانية الواحدة', 'سعة الموجة مقسومة على طولها الموجي', 'نسبة سرعة الجسم أو المصدر إلى سرعة الصوت في الوسط نفسه', 'درجة حرارة الهواء بالكلفن'],
+    correctIndex: 2,
+    explanation: 'يُعرّف رقم ماخ بأنه النسبة بين سرعة المصدر وسرعة الصوت في الوسط (M = vs / v).',
+  },
+  {
+    question: 'تُستخدم النغمة القياسية ذات التردد 440 Hz في ضبط الآلات الموسيقية؛ ما زمنها الدوري التقريبي؟',
+    options: ['440 ms', '22.7 ms', '0.44 ms', '2.27 ms'],
+    correctIndex: 3,
+    explanation: 'الزمن الدوري T = 1 / 440 ≈ 0.00227 s أي نحو 2.27 ms.',
   },
 ];
 
@@ -57,6 +97,7 @@ const WavesAndSoundSimulation = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const oscillatorRef = useRef<OscillatorNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
   const animationRef = useRef<number>();
 
   const [isPlaying, setIsPlaying] = useState(true);
@@ -73,59 +114,98 @@ const WavesAndSoundSimulation = () => {
   const wavelength = speedOfSound / frequency;
   const observedDopplerFreq = Math.round(frequency * (speedOfSound / Math.max(1, speedOfSound - dopplerSpeed)));
 
-  const quizQuestions = [
-    {
-      question: 'ما هي العلاقة بين التردد والطول الموجي؟',
-      options: ['طردية', 'عكسية', 'لا توجد علاقة', 'متساوية'],
-      correctIndex: 1,
-      explanation: 'العلاقة عكسية: كلما زاد التردد قل الطول الموجي والعكس صحيح (λ = v/f).',
-    },
-    {
-      question: 'ماذا يحدث للتردد المسموع عندما يقترب مصدر الصوت من الراصد؟',
-      options: ['يقل', 'يزداد (طبقة أعلى حدة)', 'يبقى ثابتاً', 'يختفي تماماً'],
-      correctIndex: 1,
-      explanation: 'هذا هو تأثير دوبلر: عند اقتراب المصدر تنضغط جبهات الموجات فيزداد التردد المسموع.',
-    },
-    {
-      question: 'ما نوع التداخل الذي ينتج عنه تضاعف في سعة الموجة وضخامة الصوت؟',
-      options: ['هدام', 'بناء', 'محايد', 'عشوائي'],
-      correctIndex: 1,
-      explanation: 'التداخل البناء يحدث عندما تلتقي قمة مع قمة في نفس الطور، فتتضاعف السعة الصوتية.',
-    },
-  ];
+  const stateRef = useRef({ frequency, simulationType, dopplerSpeed, amplitude });
+  stateRef.current = { frequency, simulationType, dopplerSpeed, amplitude };
+
+  const acousticChallenges = useMemo<ChallengeDef[]>(
+    () => [
+      {
+        id: 'concert_pitch',
+        title: 'نغمة الحفلات القياسية 440 Hz',
+        description: 'اضبط التردد على 440 Hz (±5 Hz) واثبت لمدة 3 ثوانٍ.',
+        targetDescription: 'التردد f = 440 Hz (±5 Hz)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => Math.abs(stateRef.current.frequency - 440) <= 5,
+      },
+      {
+        id: 'high_speed_doppler',
+        title: 'تأثير دوبلر السريع',
+        description: 'انتقل إلى نمط تأثير دوبلر وارفع سرعة المصدر الصوتي إلى 60 m/s فأكثر لمدة 3 ثوانٍ.',
+        targetDescription: 'نمط دوبلر وسرعة المصدر ≥ 60 m/s',
+        durationSeconds: 75,
+        requiredHoldSeconds: 3,
+        points: 200,
+        checkSuccess: () => stateRef.current.simulationType === 'doppler' && stateRef.current.dopplerSpeed >= 60,
+      },
+      {
+        id: 'acoustic_interference',
+        title: 'تداخل الموجات الصوتية الفراغي',
+        description: 'انتقل إلى نمط التداخل الصوتي وشاهد تراكب قمم وقيعان الموجتين لمدة 3 ثوانٍ.',
+        targetDescription: 'تفعيل نمط التداخل الصوتي',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => stateRef.current.simulationType === 'interference',
+      },
+    ],
+    [],
+  );
+
+  const stopSound = useCallback(() => {
+    try {
+      oscillatorRef.current?.stop();
+      oscillatorRef.current?.disconnect();
+    } catch {
+      // Oscillator may already be stopped
+    }
+    oscillatorRef.current = null;
+    gainNodeRef.current = null;
+    setIsSoundPlaying(false);
+  }, []);
 
   const toggleSound = useCallback(() => {
     if (isSoundPlaying) {
-      oscillatorRef.current?.stop();
-      oscillatorRef.current = null;
-      setIsSoundPlaying(false);
+      stopSound();
     } else {
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext();
+      }
+      if (audioContextRef.current.state === 'suspended') {
+        audioContextRef.current.resume();
       }
       const oscillator = audioContextRef.current.createOscillator();
       const gainNode = audioContextRef.current.createGain();
       oscillator.type = waveType;
       oscillator.frequency.value = frequency;
-      gainNode.gain.value = 0.08;
+      gainNode.gain.value = (amplitude / 100) * 0.16;
       oscillator.connect(gainNode);
       gainNode.connect(audioContextRef.current.destination);
       oscillator.start();
       oscillatorRef.current = oscillator;
+      gainNodeRef.current = gainNode;
       setIsSoundPlaying(true);
     }
-  }, [isSoundPlaying, frequency, waveType]);
+  }, [isSoundPlaying, frequency, waveType, amplitude, stopSound]);
 
   useEffect(() => {
     if (oscillatorRef.current) {
       oscillatorRef.current.frequency.value = frequency;
       oscillatorRef.current.type = waveType;
     }
-  }, [frequency, waveType]);
+    if (gainNodeRef.current) {
+      gainNodeRef.current.gain.value = (amplitude / 100) * 0.16;
+    }
+  }, [frequency, waveType, amplitude]);
 
   useEffect(() => {
     return () => {
-      oscillatorRef.current?.stop();
+      try {
+        oscillatorRef.current?.stop();
+      } catch {
+        // ignore
+      }
       audioContextRef.current?.close();
     };
   }, []);
@@ -150,7 +230,7 @@ const WavesAndSoundSimulation = () => {
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
 
-      ctx.strokeStyle = 'rgba(59, 130, 246, 0.1)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.12)';
       ctx.lineWidth = 1;
       for (let x = 0; x < width; x += 40) {
         ctx.beginPath();
@@ -167,19 +247,28 @@ const WavesAndSoundSimulation = () => {
 
       if (simulationType === 'wave') {
         ctx.shadowColor = '#22c55e';
-        ctx.shadowBlur = 15;
+        ctx.shadowBlur = 12;
         ctx.strokeStyle = '#22c55e';
         ctx.lineWidth = 3;
         ctx.beginPath();
 
         for (let x = 0; x < width; x++) {
           const phase = (x / 100) * (frequency / 100) - time * 3;
+          const frac = (((phase / (2 * Math.PI)) % 1) + 1) % 1;
           let y = centerY;
           switch (waveType) {
-            case 'sine': y = centerY + amplitude * Math.sin(phase); break;
-            case 'square': y = centerY + amplitude * Math.sign(Math.sin(phase)); break;
-            case 'triangle': y = centerY + amplitude * (2 * Math.abs(2 * ((phase / (2 * Math.PI)) % 1) - 1) - 1); break;
-            case 'sawtooth': y = centerY + amplitude * (2 * ((phase / (2 * Math.PI)) % 1) - 1); break;
+            case 'sine':
+              y = centerY + amplitude * Math.sin(phase);
+              break;
+            case 'square':
+              y = centerY + amplitude * Math.sign(Math.sin(phase));
+              break;
+            case 'triangle':
+              y = centerY + amplitude * (2 * Math.abs(2 * frac - 1) - 1);
+              break;
+            case 'sawtooth':
+              y = centerY + amplitude * (2 * frac - 1);
+              break;
           }
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
@@ -187,7 +276,8 @@ const WavesAndSoundSimulation = () => {
         ctx.stroke();
         ctx.shadowBlur = 0;
       } else if (simulationType === 'doppler') {
-        const sourceX = width / 2 + Math.sin(time) * 200;
+        const speedFactor = 0.6 + (dopplerSpeed / 100) * 1.4;
+        const sourceX = width / 2 + Math.sin(time * speedFactor) * 200;
         const sourceY = centerY;
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
@@ -202,6 +292,7 @@ const WavesAndSoundSimulation = () => {
         const source2X = width * 0.65;
         const sourceY = centerY;
         const resolution = 4;
+        const ampScale = amplitude / 100;
         for (let x = 0; x < width; x += resolution) {
           for (let y = 0; y < height; y += resolution) {
             const d1 = Math.sqrt((x - source1X) ** 2 + (y - sourceY) ** 2);
@@ -209,9 +300,9 @@ const WavesAndSoundSimulation = () => {
             const wave1 = Math.sin(d1 / 20 - time * 3);
             const wave2 = Math.sin(d2 / 20 - time * 3);
             const combined = (wave1 + wave2) / 2;
-            const intensity = Math.abs(combined);
+            const intensity = Math.abs(combined) * ampScale;
             const hue = combined > 0 ? 120 : 200;
-            ctx.fillStyle = `hsla(${hue}, 80%, 50%, ${intensity * 0.5})`;
+            ctx.fillStyle = `hsla(${hue}, 80%, 50%, ${intensity * 0.6})`;
             ctx.fillRect(x, y, resolution, resolution);
           }
         }
@@ -228,236 +319,274 @@ const WavesAndSoundSimulation = () => {
   }, [viewMode, isPlaying, frequency, amplitude, waveType, simulationType, dopplerSpeed, time]);
 
   const resetSimulation = () => {
+    stopSound();
     setTime(0);
     setFrequency(440);
     setAmplitude(50);
+    setWaveType('sine');
+    setSimulationType('wave');
+    setDopplerSpeed(30);
     setIsPlaying(true);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-4" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground px-3 sm:px-4 py-4 overflow-x-clip" dir="rtl">
       <StarField />
 
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between mb-6"
-      >
-        <Button
-          variant="ghost"
-          onClick={() => {
-            const isGJU = sessionStorage.getItem('gju_mode') === 'true';
-            navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
-          }}
-          className="text-white hover:bg-white/10"
+      <div className="max-w-7xl mx-auto relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-wrap items-center justify-between gap-3 mb-6"
         >
-          <ArrowLeft className="w-5 h-5 ml-2" />
-          {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة إلى التجارب'}
-        </Button>
-        <h1 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent">
-          🔊 مختبر الموجات والصوت ثلاثي الأبعاد (3D Acoustics Lab)
-        </h1>
-        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const isGJU = sessionStorage.getItem('gju_mode') === 'true';
+              navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+            }}
+            className="min-h-[40px] text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4 ml-2" />
+            {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة إلى التجارب'}
+          </Button>
+
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground">
+            مختبر الموجات والصوت ثلاثي الأبعاد
+          </h1>
+
           <Button
             variant="outline"
             size="sm"
             onClick={() => setViewMode(viewMode === '3d' ? '2d' : '3d')}
-            className="text-xs border-slate-700 bg-slate-900/80 text-slate-200"
+            className="min-h-[40px] text-xs border-border bg-card hover:bg-muted text-foreground"
           >
-            {viewMode === '3d' ? <Eye className="w-3.5 h-3.5 ml-1 text-cyan-400" /> : <Layers className="w-3.5 h-3.5 ml-1 text-indigo-400" />}
-            {viewMode === '3d' ? '3D Arena' : '2D Canvas'}
+            {viewMode === '3d' ? <Eye className="w-4 h-4 ml-1.5 text-primary" /> : <Layers className="w-4 h-4 ml-1.5 text-primary" />}
+            {viewMode === '3d' ? 'عرض ثلاثي الأبعاد' : 'عرض ثنائي الأبعاد'}
           </Button>
-        </div>
-      </motion.div>
+        </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <SimulationCard color="blue" delay={0.1}>
-            <div className="bg-slate-950 rounded-xl overflow-hidden relative">
-              {viewMode === '3d' ? (
-                <div className="h-[460px] relative">
-                  <Canvas camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
-                    <ambientLight intensity={0.7} />
-                    <directionalLight position={[10, 15, 10]} intensity={1.2} />
-                    <directionalLight position={[-10, 5, -5]} intensity={0.4} color="#38bdf8" />
-                    <AcousticChamber3D
-                      simulationType={simulationType}
-                      frequency={frequency}
-                      amplitude={amplitude}
-                      waveType={waveType}
-                      dopplerSpeed={dopplerSpeed}
-                      isPlaying={isPlaying}
-                    />
-                    <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={15} />
-                  </Canvas>
-
-                  {/* CyberLab HUD */}
-                  <div className="absolute top-3 left-3 pointer-events-none">
-                    <CyberLabHUD
-                      metrics={
-                        simulationType === 'wave'
-                          ? [
-                              { label: 'التردد f', value: frequency, unit: 'Hz', color: '#10b981' },
-                              { label: 'الطول الموجي λ', value: Number(wavelength.toFixed(3)), unit: 'm', color: '#38bdf8' },
-                              { label: 'سرعة الصوت v', value: speedOfSound, unit: 'm/s', color: '#f59e0b' },
-                              { label: 'زمن الدورة T', value: Number((1000 / frequency).toFixed(2)), unit: 'ms', color: '#8b5cf6' },
-                            ]
-                          : simulationType === 'doppler'
-                          ? [
-                              { label: 'التردد الأصلي', value: frequency, unit: 'Hz', color: '#38bdf8' },
-                              { label: 'التردد المرصود', value: observedDopplerFreq, unit: 'Hz', color: '#ef4444' },
-                              { label: 'سرعة المصدر', value: dopplerSpeed, unit: 'm/s', color: '#f59e0b' },
-                              { label: 'رقم ماخ Mach', value: Number((dopplerSpeed / speedOfSound).toFixed(2)), color: '#ec4899' },
-                            ]
-                          : [
-                              { label: 'التردد f', value: frequency, unit: 'Hz', color: '#10b981' },
-                              { label: 'سعة التراكب', value: `${amplitude * 2}%`, color: '#38bdf8' },
-                              { label: 'التداخل', value: 'بناء + هدام', color: '#f59e0b' },
-                            ]
-                      }
-                      status={isPlaying ? 'ACTIVE' : 'IDLE'}
-                      waveformData={[
-                        (frequency / 30) % 35,
-                        (amplitude / 3) % 30,
-                        simulationType === 'doppler' ? dopplerSpeed % 25 : 20,
-                        25,
-                      ]}
-                    />
-                  </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-4 min-w-0">
+            <Card className="bg-card border-border shadow-sm overflow-hidden">
+              <CardContent className="p-3 sm:p-4 space-y-4">
+                <div data-preserve-dark className="bg-slate-950 rounded-xl overflow-hidden relative">
+                  {viewMode === '3d' ? (
+                    <div className="h-[340px] sm:h-[440px] relative">
+                      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
+                        <ambientLight intensity={0.7} />
+                        <directionalLight position={[10, 15, 10]} intensity={1.2} />
+                        <directionalLight position={[-10, 5, -5]} intensity={0.4} color="#38bdf8" />
+                        <AcousticChamber3D
+                          simulationType={simulationType}
+                          frequency={frequency}
+                          amplitude={amplitude}
+                          waveType={waveType}
+                          dopplerSpeed={dopplerSpeed}
+                          isPlaying={isPlaying}
+                        />
+                        <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={15} />
+                      </Canvas>
+                    </div>
+                  ) : (
+                    <canvas ref={canvasRef} width={800} height={450} className="w-full h-auto block rounded-lg" />
+                  )}
                 </div>
-              ) : (
-                <canvas ref={canvasRef} width={800} height={450} className="w-full rounded-lg" />
-              )}
-            </div>
 
-            <SimulationControls
-              isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying(!isPlaying)}
-              onReset={resetSimulation}
-              primaryColor="blue"
-            >
-              <Button
-                onClick={toggleSound}
-                className={isSoundPlaying ? 'bg-red-600 hover:bg-red-700 text-xs' : 'bg-green-600 hover:bg-green-700 text-xs'}
-              >
-                <Volume2 className="w-4 h-4 ml-1.5" />
-                {isSoundPlaying ? 'إيقاف النغمة الصوتية' : 'تشغيل المولد الصوتي (Synthesizer)'}
-              </Button>
-            </SimulationControls>
-          </SimulationCard>
+                {/* Live Telemetry HUD (placed cleanly below viewport so it never covers 3D scene on mobile) */}
+                <CyberLabHUD
+                  title="لوحة القياسات الصوتية المباشرة"
+                  statusBadge={isPlaying ? 'نشط' : 'متوقف'}
+                  metrics={
+                    simulationType === 'wave'
+                      ? [
+                          { id: 'freq', label: 'التردد (f)', value: frequency, unit: 'Hz', color: 'text-primary' },
+                          { id: 'wl', label: 'الطول الموجي (λ)', value: Number(wavelength.toFixed(3)), unit: 'm', color: 'text-foreground' },
+                          { id: 'vel', label: 'سرعة الصوت (v)', value: speedOfSound, unit: 'm/s', color: 'text-foreground' },
+                          { id: 'per', label: 'الزمن الدوري (T)', value: Number((1000 / frequency).toFixed(2)), unit: 'ms', color: 'text-primary' },
+                        ]
+                      : simulationType === 'doppler'
+                      ? [
+                          { id: 'f0', label: 'التردد الأصلي', value: frequency, unit: 'Hz', color: 'text-foreground' },
+                          { id: 'fobs', label: 'التردد المرصود', value: observedDopplerFreq, unit: 'Hz', color: 'text-primary' },
+                          { id: 'vs', label: 'سرعة المصدر', value: dopplerSpeed, unit: 'm/s', color: 'text-foreground' },
+                          { id: 'mach', label: 'رقم ماخ', value: Number((dopplerSpeed / speedOfSound).toFixed(2)), unit: 'ماخ', color: 'text-primary' },
+                        ]
+                      : [
+                          { id: 'ifreq', label: 'التردد (f)', value: frequency, unit: 'Hz', color: 'text-primary' },
+                          { id: 'iamp', label: 'سعة التراكب القصوى', value: amplitude * 2, unit: '%', color: 'text-foreground' },
+                          { id: 'itype', label: 'نمط التداخل', value: 'بنّاء + هدّام', unit: '', color: 'text-primary' },
+                        ]
+                  }
+                  waveformData={[
+                    (frequency / 30) % 35,
+                    (amplitude / 3) % 30,
+                    simulationType === 'doppler' ? dopplerSpeed % 25 : 20,
+                    25,
+                  ]}
+                />
 
-          {/* Gamified Challenge Engine */}
-          <LabChallengeEngine
-            challenges={acousticChallenges}
-            currentMetrics={{
-              simulationType: simulationType,
-              frequency: frequency,
-              dopplerSpeed: dopplerSpeed,
-              wavelength: wavelength,
-            }}
-          />
+                <SimulationControls
+                  isPlaying={isPlaying}
+                  onTogglePlay={() => setIsPlaying(!isPlaying)}
+                  onReset={resetSimulation}
+                  primaryColor="blue"
+                >
+                  <Button
+                    onClick={toggleSound}
+                    className={`min-h-[40px] text-xs ${
+                      isSoundPlaying
+                        ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                    }`}
+                  >
+                    <Volume2 className="w-4 h-4 ml-1.5" />
+                    {isSoundPlaying ? 'إيقاف النغمة الصوتية' : 'تشغيل المولد الصوتي'}
+                  </Button>
+                </SimulationControls>
+              </CardContent>
+            </Card>
 
-          {/* Theory Section */}
-          <SimulationCard title="المعادلات الفيزيائية والنظرية" icon={Lightbulb} color="green" delay={0.2}>
-            <InfoSection
-              formulas={[
-                { name: 'معادلة انتشار الموجة', formula: 'v = f × λ', description: 'سرعة الموجة تساوي التردد مضروباً بالطول الموجي' },
-                { name: 'تأثير دوبلر الصوتي', formula: "f' = f × (v ± vo) / (v ∓ vs)", description: 'انزياح التردد الناتج عن حركة المصدر أو الراصد' },
-                { name: 'شرط التداخل البناء', formula: 'Δx = n × λ (n = 0,1,2,...)', description: 'تراكب قمة مع قمة بنفس الطور يضاعف الشدة الصوتية' },
-                { name: 'شرط التداخل الهدام', formula: 'Δx = (n + 0.5) × λ', description: 'تراكب قمة مع قاع بطور معاكس يُلغي الصوت تماماً' },
-              ]}
-              facts={[
-                'سرعة الصوت في الهواء الجاف عند درجة 20°C تبلغ 343 م/ث',
-                'الأذن البشرية السليمة تلتقط ترددات تتراوح بين 20 Hz و 20,000 Hz',
-                'الموجات فوق الصوتية (Ultrasound) تُستخدم في التشخيص الطبي وتفتيت الحصى',
-              ]}
-            />
-          </SimulationCard>
-        </div>
+            {/* Gamified Challenge Engine */}
+            <LabChallengeEngine challenges={acousticChallenges} />
 
-        {/* Sidebar Controls & AI CoPilot */}
-        <div className="space-y-4">
-          <SimulationCard title="لوحة التحكم والتوليد" icon={Settings} color="blue" delay={0.15}>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">نوع المحاكاة</label>
-                <Tabs value={simulationType} onValueChange={(v) => { setSimulationType(v as any); labSound.playLaserPulse(400); }}>
-                  <TabsList className="grid grid-cols-3 bg-slate-800">
-                    <TabsTrigger value="wave" className="text-xs">موجة صوتية</TabsTrigger>
-                    <TabsTrigger value="doppler" className="text-xs">تأثير دوبلر</TabsTrigger>
-                    <TabsTrigger value="interference" className="text-xs">تداخل صوتي</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
+            {/* Theory Section */}
+            <Card className="bg-card border-border shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+                  <Lightbulb className="w-5 h-5 text-primary shrink-0" />
+                  المعادلات الفيزيائية والحقائق العلمية
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { name: 'معادلة انتشار الموجة', formula: 'v = f × λ', description: 'سرعة الموجة تساوي التردد مضروباً بالطول الموجي' },
+                    { name: 'تأثير دوبلر الصوتي', formula: "f' = f × (v ± vo) / (v ∓ vs)", description: 'انزياح التردد الناتج عن حركة المصدر أو الراصد' },
+                    { name: 'شرط التداخل البنّاء', formula: 'Δx = n × λ (n = 0,1,2,...)', description: 'تراكب قمة مع قمة بالطور نفسه يضاعف الشدة الصوتية' },
+                    { name: 'شرط التداخل الهدّام', formula: 'Δx = (n + 0.5) × λ', description: 'تراكب قمة مع قاع بطور معاكس يُلغي الصوت' },
+                  ].map((item) => (
+                    <div key={item.name} className="p-3 rounded-xl bg-muted/40 border border-border space-y-1">
+                      <div className="text-xs font-bold text-foreground">{item.name}</div>
+                      <div className="text-xs font-mono text-primary" dir="ltr">{item.formula}</div>
+                      <p className="text-xs text-muted-foreground">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+                <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pr-5">
+                  <li>تبلغ سرعة الصوت في الهواء الجاف عند درجة حرارة 20 °C نحو 343 m/s.</li>
+                  <li>تلتقط الأذن البشرية السليمة ترددات تتراوح بين 20 Hz و20,000 Hz.</li>
+                  <li>تُستخدم الموجات فوق الصوتية في التشخيص الطبي وتفتيت الحصى.</li>
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
 
-              {simulationType === 'wave' && (
-                <>
+          {/* Sidebar Controls & AI CoPilot */}
+          <div className="space-y-4 min-w-0">
+            <Card className="bg-card border-border shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-primary shrink-0" />
+                  لوحة التحكم والتوليد
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-2">نوع المحاكاة</label>
+                  <Tabs
+                    value={simulationType}
+                    onValueChange={(v) => {
+                      setSimulationType(v as 'wave' | 'doppler' | 'interference');
+                      labSound.playLaserPulse(400);
+                    }}
+                  >
+                    <TabsList className="grid grid-cols-3 w-full h-auto p-1 bg-muted border border-border">
+                      <TabsTrigger value="wave" className="text-xs min-h-[36px] whitespace-normal">موجة صوتية</TabsTrigger>
+                      <TabsTrigger value="doppler" className="text-xs min-h-[36px] whitespace-normal">تأثير دوبلر</TabsTrigger>
+                      <TabsTrigger value="interference" className="text-xs min-h-[36px] whitespace-normal">تداخل صوتي</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+
+                {simulationType === 'wave' && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-2">شكل الموجة الصوتية</label>
-                    <Tabs value={waveType} onValueChange={(v) => setWaveType(v as any)}>
-                      <TabsList className="grid grid-cols-2 bg-slate-800">
-                        <TabsTrigger value="sine" className="text-xs">جيبية (Sine)</TabsTrigger>
-                        <TabsTrigger value="square" className="text-xs">مربعة (Square)</TabsTrigger>
+                    <label className="block text-xs font-semibold text-foreground mb-2">شكل الموجة الصوتية</label>
+                    <Tabs value={waveType} onValueChange={(v) => setWaveType(v as 'sine' | 'square' | 'triangle' | 'sawtooth')}>
+                      <TabsList className="grid grid-cols-2 w-full h-auto p-1 bg-muted border border-border">
+                        <TabsTrigger value="sine" className="text-xs min-h-[36px]">جيبية</TabsTrigger>
+                        <TabsTrigger value="square" className="text-xs min-h-[36px]">مربعة</TabsTrigger>
                       </TabsList>
-                      <TabsList className="grid grid-cols-2 bg-slate-800 mt-1">
-                        <TabsTrigger value="triangle" className="text-xs">مثلثية (Triangle)</TabsTrigger>
-                        <TabsTrigger value="sawtooth" className="text-xs">منشارية (Sawtooth)</TabsTrigger>
+                      <TabsList className="grid grid-cols-2 w-full h-auto p-1 bg-muted border border-border mt-1.5">
+                        <TabsTrigger value="triangle" className="text-xs min-h-[36px]">مثلثية</TabsTrigger>
+                        <TabsTrigger value="sawtooth" className="text-xs min-h-[36px]">منشارية</TabsTrigger>
                       </TabsList>
                     </Tabs>
                   </div>
+                )}
+
+                {(simulationType === 'wave' || simulationType === 'interference') && (
                   <div>
-                    <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-                      <span>السعة الصوتية (Amplitude)</span>
-                      <span className="font-mono text-cyan-400">{amplitude}%</span>
+                    <div className="flex justify-between text-xs font-semibold text-foreground mb-1">
+                      <span>السعة الصوتية</span>
+                      <span className="font-mono text-primary">{amplitude} %</span>
                     </div>
                     <Slider value={[amplitude]} onValueChange={(v) => setAmplitude(v[0])} min={10} max={100} step={1} />
                   </div>
-                </>
-              )}
+                )}
 
-              <div>
-                <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-                  <span>التردد الصوتي (Frequency f)</span>
-                  <span className="font-mono text-emerald-400">{frequency} Hz</span>
-                </div>
-                <Slider value={[frequency]} onValueChange={(v) => setFrequency(v[0])} min={100} max={2000} step={10} />
-              </div>
-
-              {simulationType === 'doppler' && (
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-                    <span>سرعة المصدر (Source Velocity vs)</span>
-                    <span className="font-mono text-amber-400">{dopplerSpeed} m/s</span>
+                  <div className="flex justify-between text-xs font-semibold text-foreground mb-1">
+                    <span>التردد الصوتي (f)</span>
+                    <span className="font-mono text-primary">{frequency} Hz</span>
                   </div>
-                  <Slider value={[dopplerSpeed]} onValueChange={(v) => setDopplerSpeed(v[0])} min={5} max={100} step={1} />
+                  <Slider value={[frequency]} onValueChange={(v) => setFrequency(v[0])} min={100} max={2000} step={10} />
                 </div>
-              )}
-            </div>
-          </SimulationCard>
 
-          {/* AI Lab CoPilot */}
-          <LiveAILabCoPilot
-            experimentName="الموجات والصوتيات"
-            currentMetrics={{
-              simulationType: simulationType,
-              frequency: frequency,
-              wavelength: Number(wavelength.toFixed(3)),
-              waveType: waveType,
-              dopplerSpeed: simulationType === 'doppler' ? dopplerSpeed : undefined,
-              observedDopplerFreq: simulationType === 'doppler' ? observedDopplerFreq : undefined,
-            }}
-            hint={
-              simulationType === 'wave'
-                ? `الطول الموجي λ = ${wavelength.toFixed(2)} متر. عند زيادة التردد تقترب جزيئات الهواء المضغوطة من بعضها.`
-                : simulationType === 'doppler'
-                ? `الراصد في اتجاه حركة المصدر يستقبل تردداً مرتفعاً (${observedDopplerFreq} Hz)، بينما الراصد الخلفي يستقبل تردداً منخفضاً.`
-                : 'تراكب موجتين صوتيتين من مصدرين متجاورين يُحدث مناطق هدوء تام (عقد تداخل هدام) ومناطق مضاعفة الصوت (بطون تداخل بناء).'
-            }
-          />
+                {simulationType === 'doppler' && (
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-foreground mb-1">
+                      <span>سرعة المصدر الصوتي (vs)</span>
+                      <span className="font-mono text-primary">{dopplerSpeed} m/s</span>
+                    </div>
+                    <Slider value={[dopplerSpeed]} onValueChange={(v) => setDopplerSpeed(v[0])} min={5} max={100} step={1} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-          <SimulationCard title="اختبر معلوماتك" icon={HelpCircle} color="yellow" delay={0.25}>
-            <QuizSection questions={quizQuestions} />
-          </SimulationCard>
+            {/* AI Lab CoPilot */}
+            <LiveAILabCoPilot
+              experimentName="الموجات والصوتيات"
+              currentMetrics={{
+                simulationType: simulationType,
+                frequency: frequency,
+                wavelength: Number(wavelength.toFixed(3)),
+                waveType: waveType,
+                dopplerSpeed: simulationType === 'doppler' ? dopplerSpeed : undefined,
+                observedDopplerFreq: simulationType === 'doppler' ? observedDopplerFreq : undefined,
+              }}
+              hint={
+                simulationType === 'wave'
+                  ? `الطول الموجي λ = ${wavelength.toFixed(2)} m. عند زيادة التردد تقترب جزيئات الهواء المضغوطة من بعضها.`
+                  : simulationType === 'doppler'
+                  ? `الراصد في اتجاه حركة المصدر يستقبل تردداً مرتفعاً (${observedDopplerFreq} Hz)، بينما الراصد في الجهة المعاكسة يستقبل تردداً منخفضاً.`
+                  : 'تراكب موجتين صوتيتين من مصدرين متجاورين يُحدث مناطق هدوء تام (عقد تداخل هدّام) ومناطق مضاعفة الصوت (بطون تداخل بنّاء).'
+              }
+            />
+
+            <Card className="bg-card border-border shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                  اختبر معلوماتك
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <QuizSection questions={ACOUSTIC_QUIZ_BANK} />
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>

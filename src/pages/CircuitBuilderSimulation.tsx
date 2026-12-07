@@ -14,14 +14,31 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAdvancedCircuit, ComponentType, COMPONENT_DEFINITIONS, CIRCUIT_PRESETS } from '@/hooks/useAdvancedCircuit';
 import StarField from '@/components/StarField';
-import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 
 // Core Framework
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import CinematicCameraController, { CameraPreset } from '@/components/simulations/CinematicCameraController';
-import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import LabChallengeEngine, { ChallengeDef } from '@/components/simulations/LabChallengeEngine';
+
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 const COMPONENT_CATEGORIES = [
   { id: 'basic', name: 'أساسية', icon: '⚡' },
@@ -256,12 +273,39 @@ const ElectronicWorkbench3D: React.FC<{
                   <meshStandardMaterial color="#e2e8f0" metalness={0.9} />
                 </mesh>
                 <Html position={[0, 1.2, 0]} center distanceFactor={12}>
-                  <div className="bg-slate-900/90 text-blue-300 font-mono text-[10px] px-1.5 py-0.5 rounded border border-blue-500/50 whitespace-nowrap">
-                    {comp.value}μF
+                  <div className="bg-slate-900/95 text-blue-200 font-mono text-xs px-2 py-0.5 rounded border border-blue-500/50 whitespace-nowrap">
+                    {comp.value} μF
                   </div>
                 </Html>
               </group>
             )}
+
+            {/* Generic 3D Module for all remaining 16 component types (ammeter, voltmeter, motor, buzzer, fuse, diode, transistor, etc.) */}
+            {!['battery', 'resistor', 'bulb', 'led', 'switch', 'capacitor'].includes(comp.type) && (() => {
+              const def = COMPONENT_DEFINITIONS[comp.type as ComponentType];
+              const moduleColor = def?.color || '#38bdf8';
+              return (
+                <group>
+                  <mesh position={[0, 0.25, 0]}>
+                    <boxGeometry args={[0.9, 0.45, 0.65]} />
+                    <meshStandardMaterial color={moduleColor} metalness={0.45} roughness={0.35} />
+                  </mesh>
+                  <mesh position={[-0.52, 0.2, 0]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.04, 0.04, 0.25, 8]} />
+                    <meshStandardMaterial color="#cbd5e1" metalness={0.9} />
+                  </mesh>
+                  <mesh position={[0.52, 0.2, 0]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.04, 0.04, 0.25, 8]} />
+                    <meshStandardMaterial color="#cbd5e1" metalness={0.9} />
+                  </mesh>
+                  <Html position={[0, 0.85, 0]} center distanceFactor={12}>
+                    <div className="bg-slate-900/95 text-slate-100 font-mono text-xs px-2 py-0.5 rounded border border-slate-500/60 whitespace-nowrap">
+                      {def?.nameAr || comp.type} {comp.value > 0 ? `${comp.value}${def?.unit || ''}` : ''}
+                    </div>
+                  </Html>
+                </group>
+              );
+            })()}
           </group>
         );
       })}
@@ -609,12 +653,25 @@ export const CircuitBuilderSimulation: React.FC = () => {
     }
   }, [state, canvasSize, animationPhase]);
 
-  // Mouse handlers
+  // Mouse handlers (with coordinate scaling for responsive canvas widths on mobile)
+  const getScaledCanvasCoords = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return null;
+      const scaleX = canvasSize.width / rect.width;
+      const scaleY = canvasSize.height / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+      };
+    },
+    [canvasSize],
+  );
+
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const coords = getScaledCanvasCoords(e);
+    if (!coords) return;
+    const { x, y } = coords;
 
     if (draggedType) {
       addComponent(draggedType, x, y);
@@ -654,16 +711,16 @@ export const CircuitBuilderSimulation: React.FC = () => {
         selectWire(null);
       }
     }
-  }, [draggedType, state, addComponent, startWire, toggleSwitch, selectComponent, finishWire, addWirePoint, selectWire]);
+  }, [draggedType, state, addComponent, startWire, toggleSwitch, selectComponent, finishWire, addWirePoint, selectWire, getScaledCanvasCoords]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!draggedComponent) return;
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = e.clientX - rect.left - dragOffset.x;
-    const y = e.clientY - rect.top - dragOffset.y;
+    const coords = getScaledCanvasCoords(e);
+    if (!coords) return;
+    const x = coords.x - dragOffset.x;
+    const y = coords.y - dragOffset.y;
     moveComponent(draggedComponent, Math.max(40, Math.min(canvasSize.width - 40, x)), Math.max(30, Math.min(canvasSize.height - 30, y)));
-  }, [draggedComponent, dragOffset, moveComponent, canvasSize]);
+  }, [draggedComponent, dragOffset, moveComponent, canvasSize, getScaledCanvasCoords]);
 
   const handleMouseUp = useCallback(() => {
     setDraggedComponent(null);
@@ -721,60 +778,64 @@ export const CircuitBuilderSimulation: React.FC = () => {
     ];
   }, [state]);
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   // Gamified Challenges
-  const challenges: Challenge[] = useMemo(() => {
+  const challenges: ChallengeDef[] = useMemo(() => {
     return [
       {
         id: 'basic_circuit',
         title: 'بناء دائرة أومية مغلقة',
-        description: 'قم بتوصيل بطارية ومصباح أو مقاومة واضغط على "تشغيل" لتحقيق تدفق تيار كهربائي مستقر (I > 0.05 A).',
-        targetMetric: 'التيار الكلي للدائرة (I)',
-        targetValue: 0.1,
-        unit: 'A',
-        currentValue: state.totalCurrent,
-        holdTimeRequired: 3,
-        tolerance: 0.08,
-        isCompleted: false,
-        hint: 'اختر النموذج الجاهز "دائرة بسيطة" أو صِل بطارية بمصباح وأغلق المفتاح ثم اضغط "تشغيل".',
+        description: 'قم بتوصيل بطارية وحمل كهربائي ثم شغّل المحاكاة لتحقيق تيار مستقر أكبر من 0.05 A دون قصر.',
+        targetDescription: 'تيار كهربائي I > 0.05 A دون دائرة قصر',
+        durationSeconds: 75,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () =>
+          stateRef.current.isSimulating &&
+          !stateRef.current.shortCircuit &&
+          stateRef.current.totalCurrent > 0.05,
       },
       {
         id: 'led_protection',
-        title: 'حماية الدايود الضوئي (LED)',
-        description: 'اضبط مقاومة الدائرة ليكون التيار آمناً بين 0.01A و 0.04A لتشغيل الصمام دون احتراقه.',
-        targetMetric: 'التيار الكلي للدائرة (I)',
-        targetValue: 0.025,
-        unit: 'A',
-        currentValue: state.totalCurrent,
-        holdTimeRequired: 3,
-        tolerance: 0.015,
-        isCompleted: false,
-        hint: 'صِل مقاومة بقيمة ~400Ω على التوالي مع البطارية والـ LED.',
+        title: 'حماية الصمام الثنائي الباعث للضوء',
+        description: 'اضبط مقاومة الدائرة ليكون التيار آمناً بين 0.01 A و0.04 A لتشغيل الصمام دون احتراقه.',
+        targetDescription: 'تيار آمن: 0.01 A ≤ I ≤ 0.04 A',
+        durationSeconds: 90,
+        requiredHoldSeconds: 3,
+        points: 200,
+        checkSuccess: () =>
+          stateRef.current.isSimulating &&
+          !stateRef.current.shortCircuit &&
+          stateRef.current.totalCurrent >= 0.01 &&
+          stateRef.current.totalCurrent <= 0.04,
       },
       {
         id: 'target_power',
         title: 'تحقيق قدرة كهربائية مستهدفة',
-        description: 'قم بتوصيل عناصر الدائرة بحيث تصل القدرة الكلية المستهلكة P إلى 2.0 Watt أو أكثر.',
-        targetMetric: 'القدرة الكهربائية المستهلكة (P)',
-        targetValue: 2.0,
-        unit: 'W',
-        currentValue: state.totalPower,
-        holdTimeRequired: 3,
-        tolerance: 0.5,
-        isCompleted: false,
-        hint: 'زد جهد البطارية أو قلل المقاومة المكافئة وفق قانون جول P = V²/R.',
+        description: 'اضبط عناصر الدائرة بحيث تصل القدرة الكهربائية المستهلكة P إلى 2.0 W أو أكثر.',
+        targetDescription: 'القدرة المستهلكة P ≥ 2.0 W',
+        durationSeconds: 75,
+        requiredHoldSeconds: 3,
+        points: 180,
+        checkSuccess: () =>
+          stateRef.current.isSimulating &&
+          !stateRef.current.shortCircuit &&
+          stateRef.current.totalPower >= 2.0,
       },
     ];
-  }, [state]);
+  }, []);
 
   const quizQuestions = [
     {
       question: 'وفق قانون أوم (V = I × R)، ماذا يحدث للتيار إذا تضاعفت المقاومة مع ثبوت الجهد؟',
-      options: ['يتضاعف التيار للضعف', 'ينخفض التيار إلى النصف', 'يبقى ثابتاً', 'يصبح صفراً فوراً'],
-      correctIndex: 1,
+      options: ['ينخفض التيار إلى النصف', 'يتضاعف التيار للضعف', 'يبقى ثابتاً', 'يصبح صفراً فوراً'],
+      correctIndex: 0,
       explanation: 'العلاقة بين التيار والمقاومة علاقة عكسية؛ فمضاعفة المقاومة تعيق تدفق الإلكترونات وتقلل التيار إلى النصف.',
     },
     {
-      question: 'ما سبب حدوث دائرة القصر (Short Circuit) وخطورتها؟',
+      question: 'ما سبب حدوث دائرة القصر وخطورتها؟',
       options: [
         'انفصال السلك وانعدام التيار',
         'توصيل قطبي البطارية بمسار مقاومته تقترب من الصفر مما يؤدي لتيار هائل وارتفاع شديد في الحرارة',
@@ -782,46 +843,84 @@ export const CircuitBuilderSimulation: React.FC = () => {
         'استخدام بطارية ذات جهد منخفض',
       ],
       correctIndex: 1,
-      explanation: 'عند انعدام المقاومة، يسري تيار نظري لانهائي I = V/0 مسبباً انصهار الأسلاك وحرائق كهربائية.',
+      explanation: 'عند انعدام المقاومة، يسري تيار هائل مسبباً انصهار الأسلاك وخطر الحريق.',
     },
     {
       question: 'كيف تحسب المقاومة المكافئة لمقاومتين متطابقتين موصلتين على التوازي؟',
-      options: ['مجموعهما (2R)', 'نصف قيمة إحداهما (R / 2)', 'مربعهما (R²)', 'تساوي الصفر'],
+      options: ['مجموعهما (2R)', 'مربعهما (R²)', 'نصف قيمة إحداهما (R / 2)', 'تساوي الصفر'],
+      correctIndex: 2,
+      explanation: 'في التوصيل على التوازي، 1/Req = 1/R + 1/R = 2/R، وبالتالي Req = R/2.',
+    },
+    {
+      question: 'كيف يُوصل جهاز الأميتر لقياس شدة التيار المار في فرع من دائرة كهربائية؟',
+      options: ['على التوازي مع البطارية', 'على التوازي مع المقاومة', 'لا يحتاج لتوصيل بالأسلاك', 'على التوالي في مسار التيار المراد قياسه'],
+      correctIndex: 3,
+      explanation: 'يُوصل الأميتر على التوالي لأن مقاومته الداخلية صغيرة جداً فيمر عبره كامل تيار الفرع دون تغييره.',
+    },
+    {
+      question: 'ما قيمة القدرة الكهربائية المستهلكة في مقاومة يمر بها تيار 2 A تحت فرق جهد 12 V؟',
+      options: ['24 W', '6 W', '14 W', '10 W'],
+      correctIndex: 0,
+      explanation: 'بتطبيق قانون القدرة P = V × I = 12 × 2 = 24 W.',
+    },
+    {
+      question: 'في دائرة تحتوي على ثلاث مقاومات 100 Ω موصلة على التوالي، ما المقاومة المكافئة؟',
+      options: ['33.3 Ω', '300 Ω', '100 Ω', '1000 Ω'],
       correctIndex: 1,
-      explanation: 'في التوصيل على التوازي، 1/Req = 1/R + 1/R = 2/R، وبالتالي Req = R/2، مما يقلل المقاومة الكلية.',
+      explanation: 'في التوصيل على التوالي تُجمع المقاومات مباشرة: Req = 100 + 100 + 100 = 300 Ω.',
     },
   ];
 
+  const webglFallback = (
+    <div className="w-full h-[360px] sm:h-[450px] bg-card border border-border rounded-lg flex flex-col items-center justify-center p-6 text-center gap-3">
+      <AlertTriangle className="w-10 h-10 text-primary" />
+      <p className="text-sm font-bold text-foreground">العرض ثلاثي الأبعاد غير متاح على هذا الجهاز حالياً</p>
+      <p className="text-xs text-muted-foreground max-w-md">
+        يمكنك متابعة بناء الدائرة الكهربائية ومحاكاة القياسات بدقة كاملة في وضع مخطط الدائرة ثنائي الأبعاد.
+      </p>
+      <Button size="sm" onClick={() => setViewMode('schematic')} className="min-h-[40px]">
+        الانتقال إلى مخطط الدائرة ثنائي الأبعاد
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-background relative overflow-hidden">
-      <StarField starCount={150} speed={0.2} />
+    <div className="min-h-screen bg-background text-foreground relative overflow-x-clip" dir="rtl">
+      <StarField starCount={120} speed={0.2} />
 
       <div className="relative z-10">
-        <motion.header 
-          className="p-4 border-b border-border/50 backdrop-blur-md bg-background/30"
-          initial={{ opacity: 0, y: -20 }}
+        <motion.header
+          className="px-3 sm:px-4 py-3 border-b border-border backdrop-blur-md bg-card/85"
+          initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="container mx-auto flex items-center justify-between">
-            <Button variant="ghost" onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }} className="gap-2">
-              <ArrowLeft size={20} />
-              {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة'}
+          <div className="container mx-auto flex flex-wrap items-center justify-between gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const isGJU = sessionStorage.getItem('gju_mode') === 'true';
+                navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+              }}
+              className="gap-2 min-h-[40px] text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft size={18} />
+              <span>{sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة'}</span>
             </Button>
-            <div className="flex items-center gap-3">
-              <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1, repeat: Infinity }}>
-                <Zap className="text-yellow-400" size={28} />
-              </motion.div>
-              <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-yellow-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
-                معمل بناء الدوائر واللوحات الإلكترونية 3D
+
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Zap className="text-primary shrink-0" size={24} />
+              <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">
+                معمل بناء الدوائر واللوحات الإلكترونية ثلاثي الأبعاد
               </h1>
             </div>
+
             {/* View Mode Toggle */}
-            <div className="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+            <div className="flex items-center gap-1.5 bg-muted p-1 rounded-xl border border-border">
               <Button
                 size="sm"
                 variant={viewMode === 'schematic' ? 'default' : 'ghost'}
                 onClick={() => setViewMode('schematic')}
-                className="h-7 text-xs px-2.5 text-yellow-300"
+                className="min-h-[36px] text-xs px-3"
               >
                 مخطط الدائرة
               </Button>
@@ -829,101 +928,108 @@ export const CircuitBuilderSimulation: React.FC = () => {
                 size="sm"
                 variant={viewMode === 'workbench3d' ? 'default' : 'ghost'}
                 onClick={() => setViewMode('workbench3d')}
-                className="h-7 text-xs px-2.5 text-cyan-300"
+                className="min-h-[36px] text-xs px-3"
               >
-                لوحة 3D مجسمة
+                لوحة ثلاثية الأبعاد
               </Button>
             </div>
           </div>
         </motion.header>
 
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-3 sm:px-4 py-4">
           <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
             {/* Canvas / 3D Workbench Area */}
-            <div className="xl:col-span-3 space-y-4">
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20 overflow-hidden relative">
+            <div className="xl:col-span-3 space-y-4 min-w-0">
+              <Card className="bg-card border-border overflow-hidden relative shadow-sm">
                 <CardContent className="p-0 relative">
-                  {viewMode === 'schematic' ? (
-                    <canvas
-                      ref={canvasRef}
-                      width={canvasSize.width}
-                      height={canvasSize.height}
-                      className="w-full rounded-lg cursor-pointer shadow-2xl block"
-                      onMouseDown={handleMouseDown}
-                      onMouseMove={handleMouseMove}
-                      onMouseUp={handleMouseUp}
-                      onMouseLeave={handleMouseUp}
-                      onContextMenu={handleRightClick}
-                    />
-                  ) : (
-                    <div className="w-full h-[450px] bg-slate-950 rounded-lg relative overflow-hidden">
-                      <Canvas camera={{ position: [0, 4.5, 6], fov: 45 }}>
-                        <ambientLight intensity={0.7} />
-                        <pointLight position={[10, 10, 10]} intensity={1.2} />
-                        <pointLight position={[-10, 8, -5]} intensity={0.6} color="#3b82f6" />
-                        <directionalLight position={[0, 8, 4]} intensity={0.8} />
+                  <div data-preserve-dark>
+                    {viewMode === 'schematic' ? (
+                      <canvas
+                        ref={canvasRef}
+                        width={canvasSize.width}
+                        height={canvasSize.height}
+                        className="w-full h-auto rounded-t-lg cursor-pointer block"
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseUp}
+                        onContextMenu={handleRightClick}
+                      />
+                    ) : (
+                      <div className="w-full h-[360px] sm:h-[450px] bg-slate-950 rounded-t-lg relative overflow-hidden">
+                        <SimQualityGate fallback={webglFallback}>
+                          <WebGLErrorBoundary fallback={webglFallback}>
+                            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 4.5, 6], fov: 45 }}>
+                              <ambientLight intensity={0.7} />
+                              <pointLight position={[10, 10, 10]} intensity={1.2} />
+                              <pointLight position={[-10, 8, -5]} intensity={0.6} color="#3b82f6" />
+                              <directionalLight position={[0, 8, 4]} intensity={0.8} />
 
-                        <CinematicCameraController preset={cameraPreset} />
+                              <CinematicCameraController preset={cameraPreset} />
 
-                        <Float speed={0.6} rotationIntensity={0.05} floatIntensity={0.05}>
-                          <ElectronicWorkbench3D
-                            components={state.components}
-                            wires={state.wires}
-                            isSimulating={state.isSimulating}
-                            totalCurrent={state.totalCurrent}
-                            totalVoltage={state.totalVoltage}
-                            shortCircuit={state.shortCircuit}
-                          />
-                        </Float>
+                              <Float speed={0.6} rotationIntensity={0.05} floatIntensity={0.05}>
+                                <ElectronicWorkbench3D
+                                  components={state.components}
+                                  wires={state.wires}
+                                  isSimulating={state.isSimulating}
+                                  totalCurrent={state.totalCurrent}
+                                  totalVoltage={state.totalVoltage}
+                                  shortCircuit={state.shortCircuit}
+                                />
+                              </Float>
 
-                        <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
-                      </Canvas>
+                              <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
+                            </Canvas>
+                          </WebGLErrorBoundary>
+                        </SimQualityGate>
 
-                      {/* 3D Camera Controls */}
-                      <div className="absolute top-3 left-3 z-20 flex gap-1 bg-slate-900/85 backdrop-blur-md p-1 rounded-lg border border-slate-700/60">
-                        <Button size="sm" variant={cameraPreset === 'overview' ? 'default' : 'ghost'} onClick={() => setCameraPreset('overview')} className="h-6 text-[10px] px-2 text-cyan-300">شامل</Button>
-                        <Button size="sm" variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'} onClick={() => setCameraPreset('microscopic')} className="h-6 text-[10px] px-2 text-cyan-300">مجهري</Button>
-                        <Button size="sm" variant={cameraPreset === 'flow' ? 'default' : 'ghost'} onClick={() => setCameraPreset('flow')} className="h-6 text-[10px] px-2 text-cyan-300">مسار التيار</Button>
-                        <Button size="sm" variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'} onClick={() => setCameraPreset('orbit360')} className="h-6 text-[10px] px-2 text-cyan-300">دوران 360°</Button>
+                        {/* 3D Camera Controls */}
+                        <div className="absolute top-3 left-3 right-3 sm:right-auto z-20 flex flex-wrap gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-lg border border-slate-700">
+                          <Button size="sm" variant={cameraPreset === 'overview' ? 'default' : 'ghost'} onClick={() => setCameraPreset('overview')} className="min-h-[32px] text-xs px-2.5 text-slate-100">شامل</Button>
+                          <Button size="sm" variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'} onClick={() => setCameraPreset('microscopic')} className="min-h-[32px] text-xs px-2.5 text-slate-100">مجهري</Button>
+                          <Button size="sm" variant={cameraPreset === 'flow' ? 'default' : 'ghost'} onClick={() => setCameraPreset('flow')} className="min-h-[32px] text-xs px-2.5 text-slate-100">مسار التيار</Button>
+                          <Button size="sm" variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'} onClick={() => setCameraPreset('orbit360')} className="min-h-[32px] text-xs px-2.5 text-slate-100">دوران 360°</Button>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
-                  {/* CyberLab HUD Overlay */}
-                  <CyberLabHUD
-                    metrics={hudMetrics}
-                    title="القياسات اللحظية للدائرة الكهربائية"
-                    status={state.shortCircuit ? 'critical' : state.isSimulating ? 'active' : 'idle'}
-                    oscilloscopeWaveform={state.isSimulating && state.totalCurrent > 0 ? 'sine' : 'flat'}
-                    oscilloscopeFrequency={Math.max(1, state.totalCurrent * 5)}
-                  />
+                  {/* CyberLab HUD */}
+                  <div className="p-3 sm:p-4 border-t border-border">
+                    <CyberLabHUD
+                      metrics={hudMetrics}
+                      title="القياسات اللحظية للدائرة الكهربائية"
+                      statusBadge={state.shortCircuit ? 'دائرة قصر!' : state.isSimulating ? 'نشط' : 'متوقف'}
+                      oscilloscopeWaveform={state.isSimulating && state.totalCurrent > 0 ? 'sine' : 'flat'}
+                      waveformSpeed={state.isSimulating && state.totalCurrent > 0 ? Math.min(3, Math.max(0.5, state.totalCurrent * 2)) : 0}
+                    />
+                  </div>
 
-                  {/* Component Palette in Schematic Mode */}
-                  <div className="p-4 border-t border-border/40 bg-slate-950/40">
+                  {/* Component Palette */}
+                  <div className="p-3 sm:p-4 border-t border-border bg-muted/30">
                     <div className="flex gap-2 mb-3 flex-wrap">
                       {COMPONENT_CATEGORIES.map(cat => (
                         <Button
                           key={cat.id}
-                          variant={selectedCategory === cat.id ? "default" : "outline"}
+                          variant={selectedCategory === cat.id ? 'default' : 'outline'}
                           size="sm"
                           onClick={() => setSelectedCategory(cat.id)}
-                          className="gap-1 h-8 text-xs"
+                          className="gap-1.5 min-h-[36px] text-xs"
                         >
                           <span>{cat.icon}</span>
                           {cat.name}
                         </Button>
                       ))}
                     </div>
-                    
+
                     <div className="flex gap-2 flex-wrap">
                       {filteredComponents.map(([type, def]) => (
-                        <motion.div key={type} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                        <motion.div key={type} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                           <Button
-                            variant={draggedType === type ? "default" : "outline"}
+                            variant={draggedType === type ? 'default' : 'outline'}
                             size="sm"
                             onClick={() => setDraggedType(draggedType === type ? null : type as ComponentType)}
-                            className="gap-1 h-8 text-xs"
-                            style={{ borderColor: `${def.color}50` }}
+                            className="gap-1.5 min-h-[36px] text-xs border-border"
                           >
                             <span>{def.icon}</span>
                             {def.nameAr}
@@ -936,22 +1042,17 @@ export const CircuitBuilderSimulation: React.FC = () => {
               </Card>
 
               {/* Gamified Laboratory Challenges */}
-              <LabChallengeEngine
-                challenges={challenges}
-                onChallengeComplete={(c) => {
-                  console.log('Challenge completed:', c.title);
-                }}
-              />
+              <LabChallengeEngine challenges={challenges} />
             </div>
 
             {/* Sidebar Controls & CoPilot */}
-            <div className="space-y-4">
+            <div className="space-y-4 min-w-0">
               {/* AI Lab CoPilot */}
               <LiveAILabCoPilot
                 experimentContext={{
                   title: 'معمل بناء الدوائر واللوحات الإلكترونية',
                   currentStep: state.isSimulating ? 'محاكاة تدفق التيار قيد التشغيل' : 'وضع التصميم والتركيب',
-                  userAction: `مراقبة الدائرة الحالية: الجهد ${state.totalVoltage.toFixed(1)}V، التيار ${state.totalCurrent.toFixed(3)}A، المقاومة ${state.totalResistance.toFixed(1)}Ω`,
+                  userAction: `مراقبة الدائرة الحالية: الجهد ${state.totalVoltage.toFixed(1)} V، التيار ${state.totalCurrent.toFixed(3)} A، المقاومة ${Number.isFinite(state.totalResistance) ? state.totalResistance.toFixed(1) : '∞'} Ω`,
                   activeMetrics: {
                     componentsCount: state.components.length,
                     totalCurrent: `${state.totalCurrent.toFixed(3)} A`,
@@ -963,15 +1064,15 @@ export const CircuitBuilderSimulation: React.FC = () => {
                 suggestions={[
                   'كيف أستطيع تطبيق قانون كيرشوف للتيار (KCL) عند نقطة التفرع؟',
                   'ما الفرق الجوهري بين توصيل البطاريات على التوالي وتوصيلها على التوازي؟',
-                  'كيف أحسب قيمة مقاومة الحماية المناسبة لدايود LED أزرق يعمل على 12V؟',
-                  'اشرح سلوك المكثف في دائرة التيار المستمر DC عند الغلق المفاجئ.',
+                  'كيف أحسب قيمة مقاومة الحماية المناسبة لصمام LED أزرق يعمل على 12 V؟',
+                  'اشرح سلوك المكثف في دائرة التيار المستمر عند الغلق المفاجئ.',
                 ]}
               />
 
               {/* Simulation Run / Pause / Clear Controls */}
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20">
+              <Card className="bg-card border-border shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                  <CardTitle className="text-base text-foreground flex items-center gap-2">
                     <Settings size={16} className="text-primary" />
                     التحكم بالمحاكاة
                   </CardTitle>
@@ -979,18 +1080,18 @@ export const CircuitBuilderSimulation: React.FC = () => {
                 <CardContent className="space-y-3">
                   <div className="flex gap-2">
                     {!state.isSimulating ? (
-                      <Button onClick={runSimulation} className="flex-1 bg-green-600 hover:bg-green-700 h-9 text-xs">
-                        <Play size={14} className="mr-1" />
+                      <Button onClick={runSimulation} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 min-h-[40px] text-xs">
+                        <Play size={14} className="ml-1.5" />
                         تشغيل التيار
                       </Button>
                     ) : (
-                      <Button onClick={stopSimulation} variant="destructive" className="flex-1 h-9 text-xs">
-                        <Square size={14} className="mr-1" />
+                      <Button onClick={stopSimulation} variant="destructive" className="flex-1 min-h-[40px] text-xs">
+                        <Square size={14} className="ml-1.5" />
                         إيقاف
                       </Button>
                     )}
-                    <Button onClick={clearCircuit} variant="outline" className="flex-1 h-9 text-xs">
-                      <Trash2 size={14} className="mr-1" />
+                    <Button onClick={clearCircuit} variant="outline" className="flex-1 min-h-[40px] text-xs border-border">
+                      <Trash2 size={14} className="ml-1.5" />
                       مسح الكل
                     </Button>
                   </div>
@@ -998,9 +1099,9 @@ export const CircuitBuilderSimulation: React.FC = () => {
               </Card>
 
               {/* Circuit Presets */}
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20">
+              <Card className="bg-card border-border shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">دوائر جاهزة للتجربة</CardTitle>
+                  <CardTitle className="text-base text-foreground">دوائر جاهزة للتجربة</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-44">
@@ -1010,11 +1111,11 @@ export const CircuitBuilderSimulation: React.FC = () => {
                           key={preset.id}
                           variant="ghost"
                           size="sm"
-                          className="w-full justify-between text-xs h-8"
+                          className="w-full justify-between text-xs min-h-[36px] text-foreground hover:bg-muted"
                           onClick={() => loadPreset(preset.id)}
                         >
                           <span>{preset.name}</span>
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-[11px]">
                             {preset.difficulty === 'beginner' && 'مبتدئ'}
                             {preset.difficulty === 'intermediate' && 'متوسط'}
                             {(preset.difficulty === 'advanced' || preset.difficulty === 'expert') && 'متقدم'}
@@ -1028,38 +1129,38 @@ export const CircuitBuilderSimulation: React.FC = () => {
 
               {/* Selected Component Properties */}
               {selectedComp && (
-                <Card className="bg-card/80 backdrop-blur-md border-green-500/30">
+                <Card className="bg-card border-border shadow-sm">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">خصائص العنصر المحدد</CardTitle>
+                    <CardTitle className="text-base text-foreground">خصائص العنصر المحدد</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <Badge className="w-full justify-center" style={{ backgroundColor: COMPONENT_DEFINITIONS[selectedComp.type].color }}>
+                    <Badge variant="outline" className="w-full justify-center py-1 text-xs font-bold border-primary/40 text-primary bg-primary/10">
                       {COMPONENT_DEFINITIONS[selectedComp.type].nameAr}
                     </Badge>
 
                     <div>
                       <label className="text-xs text-muted-foreground">
-                        القيمة ({COMPONENT_DEFINITIONS[selectedComp.type].unit})
+                        القيمة ({COMPONENT_DEFINITIONS[selectedComp.type].unit || 'وحدة'})
                       </label>
                       <Slider
                         value={[selectedComp.value]}
                         onValueChange={([v]) => updateComponent(selectedComp.id, { value: v })}
-                        min={selectedComp.type === 'battery' ? 1 : 1}
+                        min={1}
                         max={selectedComp.type === 'battery' ? 24 : 10000}
                         className="mt-2"
                       />
-                      <div className="text-center text-sm font-bold mt-1 text-cyan-300">
+                      <div className="text-center text-sm font-bold mt-1 text-primary font-mono">
                         {selectedComp.value} {COMPONENT_DEFINITIONS[selectedComp.type].unit}
                       </div>
                     </div>
 
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => rotateComponent(selectedComp.id)} className="flex-1 h-8 text-xs">
-                        <RotateCw size={14} className="mr-1" />
+                      <Button variant="outline" size="sm" onClick={() => rotateComponent(selectedComp.id)} className="flex-1 min-h-[36px] text-xs border-border">
+                        <RotateCw size={14} className="ml-1.5" />
                         تدوير
                       </Button>
-                      <Button variant="destructive" size="sm" onClick={() => removeComponent(selectedComp.id)} className="flex-1 h-8 text-xs">
-                        <Trash2 size={14} className="mr-1" />
+                      <Button variant="destructive" size="sm" onClick={() => removeComponent(selectedComp.id)} className="flex-1 min-h-[36px] text-xs">
+                        <Trash2 size={14} className="ml-1.5" />
                         حذف
                       </Button>
                     </div>
@@ -1067,21 +1168,41 @@ export const CircuitBuilderSimulation: React.FC = () => {
                 </Card>
               )}
 
-              {/* Scientific Laws & Quiz */}
-              <InfoSection
-                formulas={[
-                  { name: 'قانون أوم', formula: 'V = I × R', description: 'الجهد يساوي حاصل ضرب شدة التيار في المقاومة' },
-                  { name: 'القدرة الكهربائية (جول)', formula: 'P = I × V = I²R', description: 'الطاقة المستهلكة في وحدة الزمن' },
-                  { name: 'مقاومات التوالي', formula: 'R_eq = R₁ + R₂ + ...', description: 'تجمع المقاومات على خط واحد' },
-                  { name: 'مقاومات التوازي', formula: '1/R_eq = 1/R₁ + 1/R₂', description: 'المقاومة المكافئة تقل في التفرع' },
-                ]}
-                facts={[
-                  'سرعة انسياق الإلكترونات الفعلية داخل سلك النحاس بطيئة جداً (أقل من 1 ملم/ثانية)، لكن الإشارة الكهرومغناطيسية تنتشر بسرعة تقارب سرعة الضوء!',
-                  'قانون كيرشوف الأول (KCL) مبني على مبدأ حفظ الشحنة الكهربائية.',
-                ]}
-              />
+              {/* Scientific Laws */}
+              <Card className="bg-card border-border shadow-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base text-foreground flex items-center gap-2">
+                    <Info size={16} className="text-primary" />
+                    القوانين والحقائق العلمية
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    {[
+                      { name: 'قانون أوم', formula: 'V = I × R', description: 'الجهد يساوي حاصل ضرب شدة التيار في المقاومة' },
+                      { name: 'القدرة الكهربائية (جول)', formula: 'P = I × V = I²R', description: 'الطاقة المستهلكة في وحدة الزمن' },
+                      { name: 'مقاومات التوالي', formula: 'R_eq = R₁ + R₂ + ...', description: 'تُجمع المقاومات على خط واحد' },
+                      { name: 'مقاومات التوازي', formula: '1/R_eq = 1/R₁ + 1/R₂', description: 'المقاومة المكافئة تقل في التفرع' },
+                    ].map(item => (
+                      <div key={item.name} className="p-2.5 rounded-lg bg-muted/40 border border-border space-y-0.5">
+                        <div className="text-xs font-bold text-foreground">{item.name}</div>
+                        <div className="text-xs font-mono text-primary" dir="ltr">{item.formula}</div>
+                        <p className="text-[11px] text-muted-foreground">{item.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <ul className="space-y-1 text-xs text-muted-foreground list-disc pr-4">
+                    <li>سرعة انسياق الإلكترونات داخل سلك النحاس أقل من 1 mm/s، بينما تنتشر الإشارة الكهرومغناطيسية بسرعة تقارب سرعة الضوء.</li>
+                    <li>قانون كيرشوف الأول (KCL) مبني على مبدأ حفظ الشحنة الكهربائية.</li>
+                  </ul>
+                </CardContent>
+              </Card>
 
-              <QuizSection questions={quizQuestions} />
+              <Card className="bg-card border-border shadow-sm">
+                <CardContent className="pt-4">
+                  <QuizSection questions={quizQuestions} />
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>

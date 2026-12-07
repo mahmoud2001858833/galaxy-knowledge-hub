@@ -111,7 +111,7 @@ const EQUILIBRIUM_QUIZ_BANK: EquilibriumQuizQuestion[] = [
   },
   {
     id: 6,
-    question: 'في التفاعل الماص للحرارة: H₂(g) + I₂(g) ⇌ 2HI(g) (ΔH = +53.0 kJ)، ما أثر رفع درجة الحرارة على قيمة ثابت الاتزان Kc؟',
+    question: 'في التفاعل الماص للحرارة: N₂O₄(g) ⇌ 2NO₂(g) (ΔH = +57.2 kJ)، ما أثر رفع درجة الحرارة على قيمة ثابت الاتزان Kc؟',
     options: [
       'تزداد قيمة Kc لأن رفع الحرارة يزيح التفاعل الماص طردياً نحو النواتج.',
       'تقل قيمة Kc لأن التسخين يزيح التفاعل نحو المتفاعلات.',
@@ -742,31 +742,31 @@ export default function ChemicalEquilibriumSimulation() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground flex flex-col overflow-x-clip" dir="rtl">
       <StarField />
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-4 pt-24 pb-16 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 sm:mb-8">
+          <div className="min-w-0">
             <Button
               variant="ghost"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="text-muted-foreground hover:text-foreground mb-2 p-0 h-auto font-normal flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4 ml-1" />
               العودة إلى مختبر التجارب العلمية
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg shadow-emerald-500/20">
-                <Beaker className="w-8 h-8 text-white" />
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-2.5 sm:p-3 bg-primary text-primary-foreground rounded-2xl shadow-sm shrink-0">
+                <Beaker className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-400 bg-clip-text text-transparent">
-                  الاتزان الكيميائي ومبدأ لوشاتيليه ثلاثي الأبعاد (3D Pro)
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  الاتزان الكيميائي ومبدأ لوشاتيليه ثلاثي الأبعاد
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                   محاكاة استجابة التفاعلات الكيميائية المتزنة لتغيرات الحرارة والضغط والتركيز مع حفظ الكتلة والأسس الستوكيومترية
                 </p>
               </div>
@@ -774,40 +774,42 @@ export default function ChemicalEquilibriumSimulation() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تفعيل المؤثرات الصوتية' : 'كتم المؤثرات الصوتية'}
+              title={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
+              className="min-h-[40px] min-w-[40px] border-border bg-card hover:bg-muted text-foreground"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4 text-primary" />}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
+              <Download className="w-3.5 h-3.5 text-primary" />
               تصدير البيانات (CSV)
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-primary" /> : <Play className="w-4 h-4 ml-1 text-primary" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleReset}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <RotateCcw className="w-4 h-4 ml-1 text-primary" />
               إعادة الضبط
             </Button>
           </div>
@@ -815,60 +817,60 @@ export default function ChemicalEquilibriumSimulation() {
 
         {/* Live Gauges */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">ثابت الاتزان (Kc)</span>
-              <p className="text-lg font-bold text-emerald-400 font-mono">{currentKc}</p>
-              <span className="text-[10px] text-slate-500">عند {temperatureK} K فقط</span>
+              <span className="text-xs text-muted-foreground">ثابت الاتزان (Kc)</span>
+              <p className="text-lg font-bold text-primary font-mono">{currentKc}</p>
+              <span className="text-[11px] text-muted-foreground">عند {temperatureK} K فقط</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">حاصل التفاعل (Q)</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{Q}</p>
-              <span className="text-[10px] text-slate-500 font-mono" dir="ltr">
+              <span className="text-xs text-muted-foreground">حاصل التفاعل (Q)</span>
+              <p className="text-lg font-bold text-primary font-mono">{Q}</p>
+              <span className="text-[11px] text-muted-foreground font-mono block truncate" dir="ltr">
                 {selectedReaction.qFormulaText}
               </span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">حرارة التفاعل (ΔH)</span>
-              <p className={`text-lg font-bold font-mono ${selectedReaction.deltaH < 0 ? 'text-orange-400' : 'text-sky-400'}`}>
+              <span className="text-xs text-muted-foreground">حرارة التفاعل (ΔH)</span>
+              <p className="text-lg font-bold font-mono text-foreground">
                 {selectedReaction.deltaH > 0 ? `+${selectedReaction.deltaH}` : selectedReaction.deltaH} kJ
               </p>
-              <span className="text-[10px] text-slate-500">{selectedReaction.deltaH < 0 ? 'طارد للحرارة' : 'ماص للحرارة'}</span>
+              <span className="text-[11px] text-muted-foreground">{selectedReaction.deltaH < 0 ? 'طارد للحرارة' : 'ماص للحرارة'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">تغير مولات الغاز (Δn)</span>
-              <p className="text-lg font-bold text-purple-400 font-mono">{selectedReaction.deltaMolesGas}</p>
-              <span className="text-[10px] text-slate-500">
+              <span className="text-xs text-muted-foreground">تغير مولات الغاز (Δn)</span>
+              <p className="text-lg font-bold text-foreground font-mono">{selectedReaction.deltaMolesGas} mol</p>
+              <span className="text-[11px] text-muted-foreground">
                 {selectedReaction.deltaMolesGas === 0 ? 'لا يتأثر بالضغط' : 'حساس للضغط'}
               </span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">حالة الاتزان</span>
-              <p className="text-xs font-bold text-slate-200 mt-1">
+              <span className="text-xs text-muted-foreground">حالة الاتزان</span>
+              <p className="text-xs font-bold text-foreground mt-1">
                 {equilibriumReached
                   ? '✓ في حالة اتزان ديناميكي'
                   : Q < currentKc
                   ? '⟶ يزاح نحو النواتج (طردي)'
                   : '⟵ يزاح نحو المتفاعلات (عكسي)'}
               </p>
-              <span className="text-[10px] text-slate-500">وفق مبدأ لوشاتيليه</span>
+              <span className="text-[11px] text-muted-foreground">وفق مبدأ لوشاتيليه</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">المتفاعلات / النواتج</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">
+              <span className="text-xs text-muted-foreground">المتفاعلات / النواتج</span>
+              <p className="text-lg font-bold text-foreground font-mono">
                 {totalReactantConc.toFixed(2)} / {concC.toFixed(2)}
               </p>
-              <span className="text-[10px] text-slate-500">مول/لتر (V = {volumeL.toFixed(2)} L)</span>
+              <span className="text-[11px] text-muted-foreground">mol/L (V = {volumeL.toFixed(2)} L)</span>
             </CardContent>
           </Card>
         </div>
@@ -877,7 +879,7 @@ export default function ChemicalEquilibriumSimulation() {
         <div className="mb-6">
           <CyberLabHUD
             title="محطة الرصد الديناميكي ومخطط انزياح الاتزان"
-            statusBadge={equilibriumReached ? 'EQUILIBRIUM LOCKED' : Q < currentKc ? 'FORWARD SHIFT ⟶' : 'REVERSE SHIFT ⟵'}
+            statusBadge={equilibriumReached ? 'اتزان ديناميكي مستقر' : Q < currentKc ? 'انزياح طردي ⟶' : 'انزياح عكسي ⟵'}
             showWaveform={true}
             waveformColor={selectedReaction.deltaH < 0 ? '#f59e0b' : '#38bdf8'}
             waveformSpeed={Math.max(0.5, pressureAtm * 0.4)}
@@ -887,7 +889,7 @@ export default function ChemicalEquilibriumSimulation() {
                 label: 'ثابت الاتزان (Kc)',
                 value: currentKc,
                 unit: '',
-                color: 'text-emerald-400',
+                color: 'text-primary',
                 progressPercent: Math.min(100, (Math.log10(currentKc + 1) / 3) * 100),
                 trend: 'stable',
               },
@@ -896,7 +898,7 @@ export default function ChemicalEquilibriumSimulation() {
                 label: 'حاصل التفاعل (Q)',
                 value: Q,
                 unit: '',
-                color: 'text-cyan-400',
+                color: 'text-primary',
                 progressPercent: Math.min(100, (Math.log10(Q + 1) / 3) * 100),
                 trend: equilibriumReached ? 'stable' : Q < currentKc ? 'up' : 'down',
               },
@@ -905,7 +907,7 @@ export default function ChemicalEquilibriumSimulation() {
                 label: 'درجة الحرارة (T)',
                 value: temperatureK,
                 unit: 'K',
-                color: temperatureK > 450 ? 'text-rose-400' : 'text-sky-400',
+                color: 'text-foreground',
                 progressPercent: ((temperatureK - 250) / 550) * 100,
                 trend: 'stable',
               },
@@ -914,7 +916,7 @@ export default function ChemicalEquilibriumSimulation() {
                 label: 'الضغط (P)',
                 value: pressureAtm.toFixed(1),
                 unit: 'atm',
-                color: 'text-purple-400',
+                color: 'text-foreground',
                 progressPercent: (pressureAtm / 5.0) * 100,
                 trend: 'stable',
               },
@@ -924,26 +926,41 @@ export default function ChemicalEquilibriumSimulation() {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl flex-wrap h-auto">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Activity className="w-4 h-4" />
-              المفاعل الكيميائي (3D / 2D)
+          <TabsList className="w-full bg-card border border-border p-1.5 mb-6 rounded-xl flex flex-wrap gap-1.5 h-auto">
+            <TabsTrigger
+              value="simulation"
+              className="flex-1 min-w-[130px] min-h-[40px] whitespace-normal text-center text-xs sm:text-sm flex items-center justify-center gap-1.5 text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg"
+            >
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>المفاعل الكيميائي</span>
             </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-teal-500/20 data-[state=active]:text-teal-300">
-              <Target className="w-4 h-4" />
-              مهام لوشاتيليه ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
+            <TabsTrigger
+              value="missions"
+              className="flex-1 min-w-[130px] min-h-[40px] whitespace-normal text-center text-xs sm:text-sm flex items-center justify-center gap-1.5 text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg"
+            >
+              <Target className="w-4 h-4 shrink-0" />
+              <span>مهام لوشاتيليه ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)</span>
             </TabsTrigger>
-            <TabsTrigger value="curves" className="flex items-center gap-2 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-300">
-              <Layers className="w-4 h-4" />
-              منحنيات التراكيز الحية
+            <TabsTrigger
+              value="curves"
+              className="flex-1 min-w-[130px] min-h-[40px] whitespace-normal text-center text-xs sm:text-sm flex items-center justify-center gap-1.5 text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg"
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>منحنيات التراكيز</span>
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              مبدأ لوشاتيليه ومعادلة فانت هوف
+            <TabsTrigger
+              value="theory"
+              className="flex-1 min-w-[130px] min-h-[40px] whitespace-normal text-center text-xs sm:text-sm flex items-center justify-center gap-1.5 text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>الشرح النظري</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger
+              value="quiz"
+              className="flex-1 min-w-[130px] min-h-[40px] whitespace-normal text-center text-xs sm:text-sm flex items-center justify-center gap-1.5 text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg"
+            >
+              <Award className="w-4 h-4 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
@@ -951,44 +968,51 @@ export default function ChemicalEquilibriumSimulation() {
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* 3D WebGL Canvas (Protected by SimQualityGate + ErrorBoundary + 2D Toggle) */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between flex-wrap gap-2">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Beaker className="w-4 h-4 text-emerald-400" />
-                      مفاعل الغازات مع مكبس محكم ({renderMode === '3d' ? '3D View' : '2D View'})
+              <div className="lg:col-span-2 space-y-3 min-w-0" ref={containerRef}>
+                <Card className="bg-card border-border overflow-hidden shadow-sm relative">
+                  <CardHeader className="py-3 px-4 bg-card border-b border-border flex flex-row items-center justify-between flex-wrap gap-2">
+                    <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-foreground">
+                      <Beaker className="w-4 h-4 text-primary shrink-0" />
+                      <span>مفاعل الغازات مع مكبس محكم ({renderMode === '3d' ? 'عرض ثلاثي الأبعاد' : 'عرض ثنائي الأبعاد'})</span>
                     </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-emerald-500/50 text-emerald-300 bg-emerald-500/10">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10">
                         {selectedReaction.nameAr}
                       </Badge>
-                      <button
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setRenderMode((m) => (m === '3d' ? '2d' : '3d'))}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 border border-slate-700 transition-all"
+                        className="min-h-[36px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
                         title="تبديل بين العرض ثلاثي الأبعاد وثنائي الأبعاد"
                       >
                         {renderMode === '3d' ? (
                           <>
-                            <Monitor className="w-3.5 h-3.5 text-cyan-400" />
-                            <span>عرض 2D</span>
+                            <Monitor className="w-3.5 h-3.5 text-primary" />
+                            <span>عرض ثنائي الأبعاد</span>
                           </>
                         ) : (
                           <>
-                            <Box className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>عرض 3D</span>
+                            <Box className="w-3.5 h-3.5 text-primary" />
+                            <span>عرض ثلاثي الأبعاد</span>
                           </>
                         )}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                        title="ملء الشاشة"
+                        aria-label={isFullscreen ? 'الخروج من وضع ملء الشاشة' : 'عرض بملء الشاشة'}
+                        title={isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}
+                        className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
+                      </Button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[460px] bg-slate-950 relative">
+                  <CardContent data-preserve-dark className="p-0 h-[380px] sm:h-[460px] bg-slate-950 relative">
                     {renderMode === '2d' ? (
                       <ReactorChamber2D
                         temperatureK={temperatureK}
@@ -1001,7 +1025,7 @@ export default function ChemicalEquilibriumSimulation() {
                     ) : (
                       <SimQualityGate fallback={fallback2DView}>
                         <WebGLErrorBoundary fallback={fallback2DView}>
-                          <Canvas camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
+                          <Canvas dpr={[1, 1.5]} camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
                             <ambientLight intensity={0.6} />
                             <directionalLight position={[8, 10, 8]} intensity={1.2} />
                             <directionalLight position={[-8, -5, -8]} intensity={0.4} color="#38bdf8" />
@@ -1027,28 +1051,32 @@ export default function ChemicalEquilibriumSimulation() {
 
                     {/* Camera Angle Presets (only in 3D mode) */}
                     {renderMode === '3d' && (
-                      <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">
+                      <div className="absolute top-3 right-3 left-3 sm:left-auto flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700 text-xs">
                         <button
+                          type="button"
                           onClick={() => setCameraView('default')}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                         >
                           المنظور العام
                         </button>
                         <button
+                          type="button"
                           onClick={() => setCameraView('piston')}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                         >
                           المكبس
                         </button>
                         <button
+                          type="button"
                           onClick={() => setCameraView('side')}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                         >
                           جانبي
                         </button>
                         <button
+                          type="button"
                           onClick={() => setCameraView('top')}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                         >
                           علوي
                         </button>
@@ -1056,7 +1084,7 @@ export default function ChemicalEquilibriumSimulation() {
                     )}
 
                     {/* Live Assistant Hint */}
-                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
+                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-700 text-xs text-slate-100 flex items-center gap-2">
                       <Lightbulb className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>
                         {lastActionNote
@@ -1073,125 +1101,131 @@ export default function ChemicalEquilibriumSimulation() {
                 </Card>
 
                 {/* Live Species Concentrations Summary Bar */}
-                <Card className="bg-slate-900/80 border-slate-800">
+                <Card className="bg-card border-border">
                   <CardContent className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                        <FlaskConical className="w-4 h-4 text-cyan-400" />
+                      <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                        <FlaskConical className="w-4 h-4 text-primary shrink-0" />
                         <span>التراكيز اللحظية وعدد المولات المحفوظة ستوكيومترياً</span>
                       </div>
-                      <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-0.5 rounded-lg" dir="ltr">
+                      <span className="text-[11px] font-mono text-primary bg-primary/10 border border-primary/30 px-2.5 py-0.5 rounded-lg" dir="ltr">
                         Q = {selectedReaction.qFormulaText} = {Q}
                       </span>
                     </div>
 
                     <div className={`grid grid-cols-1 ${selectedReaction.speciesB ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
                       {/* Species A */}
-                      <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
-                        <div>
+                      <div className="p-3 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.reactantColor }} />
-                            <span className="text-xs font-bold text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedReaction.reactantColor }} />
+                            <span className="text-xs font-bold text-foreground truncate">
                               [{selectedReaction.speciesA.symbol}] ({selectedReaction.speciesA.nameAr})
                             </span>
                           </div>
-                          <div className="text-xs font-mono text-amber-300 mt-1">
-                            {concA.toFixed(2)} M <span className="text-slate-500">({moles.a.toFixed(2)} mol)</span>
+                          <div className="text-xs font-mono text-foreground mt-1">
+                            {concA.toFixed(2)} M <span className="text-muted-foreground">({moles.a.toFixed(2)} mol)</span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <Button
                             size="icon"
                             variant="outline"
                             onClick={() => handlePerturbSpecies('a', -0.5)}
                             disabled={moles.a <= 0.05}
-                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                            aria-label={`سحب 0.5 مول من ${selectedReaction.speciesA.nameAr}`}
+                            className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                             title={`سحب 0.5 mol من ${selectedReaction.speciesA.symbol}`}
                           >
-                            <Minus className="w-3.5 h-3.5" />
+                            <Minus className="w-4 h-4" />
                           </Button>
                           <Button
                             size="icon"
                             variant="outline"
                             onClick={() => handlePerturbSpecies('a', 0.5)}
-                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                            aria-label={`إضافة 0.5 مول من ${selectedReaction.speciesA.nameAr}`}
+                            className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                             title={`إضافة 0.5 mol من ${selectedReaction.speciesA.symbol}`}
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
 
                       {/* Species B (when applicable) */}
                       {selectedReaction.speciesB && (
-                        <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
-                          <div>
+                        <div className="p-3 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.reactantColor }} />
-                              <span className="text-xs font-bold text-slate-200">
+                              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedReaction.reactantColor }} />
+                              <span className="text-xs font-bold text-foreground truncate">
                                 [{selectedReaction.speciesB.symbol}] ({selectedReaction.speciesB.nameAr})
                               </span>
                             </div>
-                            <div className="text-xs font-mono text-amber-300 mt-1">
-                              {concB.toFixed(2)} M <span className="text-slate-500">({moles.b.toFixed(2)} mol)</span>
+                            <div className="text-xs font-mono text-foreground mt-1">
+                              {concB.toFixed(2)} M <span className="text-muted-foreground">({moles.b.toFixed(2)} mol)</span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <Button
                               size="icon"
                               variant="outline"
                               onClick={() => handlePerturbSpecies('b', -0.5)}
                               disabled={moles.b <= 0.05}
-                              className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                              aria-label={`سحب 0.5 مول من ${selectedReaction.speciesB.nameAr}`}
+                              className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                               title={`سحب 0.5 mol من ${selectedReaction.speciesB.symbol}`}
                             >
-                              <Minus className="w-3.5 h-3.5" />
+                              <Minus className="w-4 h-4" />
                             </Button>
                             <Button
                               size="icon"
                               variant="outline"
                               onClick={() => handlePerturbSpecies('b', 0.5)}
-                              className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                              aria-label={`إضافة 0.5 مول من ${selectedReaction.speciesB.nameAr}`}
+                              className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                               title={`إضافة 0.5 mol من ${selectedReaction.speciesB.symbol}`}
                             >
-                              <Plus className="w-3.5 h-3.5" />
+                              <Plus className="w-4 h-4" />
                             </Button>
                           </div>
                         </div>
                       )}
 
                       {/* Species C (Product) */}
-                      <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
-                        <div>
+                      <div className="p-3 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedReaction.productColor }} />
-                            <span className="text-xs font-bold text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedReaction.productColor }} />
+                            <span className="text-xs font-bold text-foreground truncate">
                               [{selectedReaction.speciesC.symbol}] ({selectedReaction.speciesC.nameAr})
                             </span>
                           </div>
-                          <div className="text-xs font-mono text-sky-300 mt-1">
-                            {concC.toFixed(2)} M <span className="text-slate-500">({moles.c.toFixed(2)} mol)</span>
+                          <div className="text-xs font-mono text-foreground mt-1">
+                            {concC.toFixed(2)} M <span className="text-muted-foreground">({moles.c.toFixed(2)} mol)</span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <Button
                             size="icon"
                             variant="outline"
                             onClick={() => handlePerturbSpecies('c', -0.5)}
                             disabled={moles.c <= 0.05}
-                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-rose-500/20 hover:border-rose-500/50 text-rose-300"
+                            aria-label={`سحب 0.5 مول من ${selectedReaction.speciesC.nameAr}`}
+                            className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                             title={`سحب 0.5 mol من ${selectedReaction.speciesC.symbol}`}
                           >
-                            <Minus className="w-3.5 h-3.5" />
+                            <Minus className="w-4 h-4" />
                           </Button>
                           <Button
                             size="icon"
                             variant="outline"
                             onClick={() => handlePerturbSpecies('c', 0.5)}
-                            className="h-7 w-7 border-slate-700 bg-slate-900 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-300"
+                            aria-label={`إضافة 0.5 مول من ${selectedReaction.speciesC.nameAr}`}
+                            className="h-9 w-9 border-border bg-card hover:bg-muted text-foreground"
                             title={`إضافة 0.5 mol من ${selectedReaction.speciesC.symbol}`}
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
@@ -1201,31 +1235,32 @@ export default function ChemicalEquilibriumSimulation() {
               </div>
 
               {/* Controls Column */}
-              <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Gauge className="w-4 h-4 text-emerald-400" />
+              <div className="space-y-4 min-w-0">
+                <Card className="bg-card border-border shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Gauge className="w-4 h-4 text-primary" />
                       التحكم بظروف التفاعل
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4 space-y-5">
                     {/* Reaction Selector */}
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر النظام الكيميائي</label>
+                      <label className="text-xs font-semibold text-foreground block mb-2">اختر النظام الكيميائي</label>
                       <div className="space-y-1.5">
                         {REACTIONS.map((rxn) => (
                           <button
                             key={rxn.id}
+                            type="button"
                             onClick={() => handleSelectReaction(rxn)}
-                            className={`w-full p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
+                            className={`w-full p-3 min-h-[44px] rounded-xl text-xs font-medium border transition-all text-right ${
                               selectedReaction.id === rxn.id
-                                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:bg-slate-800'
+                                ? 'bg-primary/15 border-primary text-foreground'
+                                : 'bg-muted/40 border-border text-muted-foreground hover:bg-muted'
                             }`}
                           >
-                            <div className="font-bold text-slate-200">{rxn.nameAr}</div>
-                            <div className="text-[10px] opacity-80 font-mono">{rxn.equationAr}</div>
+                            <div className="font-bold text-foreground">{rxn.nameAr}</div>
+                            <div className="text-[11px] text-muted-foreground font-mono mt-0.5">{rxn.equationAr}</div>
                           </button>
                         ))}
                       </div>
@@ -1233,13 +1268,13 @@ export default function ChemicalEquilibriumSimulation() {
 
                     {/* Temperature Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1">
-                          <Thermometer className="w-3.5 h-3.5 text-orange-400" />
-                          درجة الحرارة (Temperature)
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                          <Thermometer className="w-3.5 h-3.5 text-primary" />
+                          درجة الحرارة
                         </label>
-                        <span className="text-xs font-mono text-orange-400 font-bold">
-                          {temperatureK} K ({temperatureK - 273}°C)
+                        <span className="text-xs font-mono text-primary font-bold">
+                          {temperatureK} K ({temperatureK - 273} °C)
                         </span>
                       </div>
                       <Slider
@@ -1253,7 +1288,7 @@ export default function ChemicalEquilibriumSimulation() {
                         }}
                         className="py-1"
                       />
-                      <p className="text-[11px] text-slate-500 mt-1">
+                      <p className="text-[11px] text-muted-foreground mt-1">
                         {selectedReaction.deltaH < 0
                           ? 'التفاعل طارد للحرارة: التبريد يرفع Kc ويزيد النواتج.'
                           : 'التفاعل ماص للحرارة: التسخين يرفع Kc ويزيد النواتج.'}
@@ -1262,12 +1297,12 @@ export default function ChemicalEquilibriumSimulation() {
 
                     {/* Pressure Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1">
-                          <Gauge className="w-3.5 h-3.5 text-sky-400" />
-                          الضغط الكلي (Pressure)
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                          <Gauge className="w-3.5 h-3.5 text-primary" />
+                          الضغط الكلي
                         </label>
-                        <span className="text-xs font-mono text-sky-400 font-bold">
+                        <span className="text-xs font-mono text-primary font-bold">
                           {pressureAtm.toFixed(1)} atm • V = {volumeL.toFixed(2)} L
                         </span>
                       </div>
@@ -1281,21 +1316,21 @@ export default function ChemicalEquilibriumSimulation() {
                           setLastActionNote(
                             selectedReaction.deltaMolesGas === 0
                               ? `تغيير الضغط إلى ${val[0].toFixed(1)} atm لا يزيح الاتزان لأن Δn = 0`
-                              : `ضبط الضغط عند ${val[0].toFixed(1)} atm (الحجم ${ (1 / val[0]).toFixed(2) } L)`,
+                              : `ضبط الضغط عند ${val[0].toFixed(1)} atm (الحجم ${(1 / val[0]).toFixed(2)} L)`,
                           );
                         }}
                         className="py-1"
                       />
-                      <p className="text-[11px] text-slate-500 mt-1">
+                      <p className="text-[11px] text-muted-foreground mt-1">
                         {selectedReaction.deltaMolesGas < 0
-                          ? `رفع الضغط يقلل الحجم ويزيح الاتزان نحو النواتج الأقل مولات (Δn = ${selectedReaction.deltaMolesGas}).`
-                          : 'عدد مولات الغاز متساوٍ في الطرفين (Δn = 0)؛ الضغط يرفع التراكيز بالتساوي دون إزاحة.'}
+                          ? `رفع الضغط يقلل الحجم ويزيح الاتزان نحو النواتج الأقل مولات (Δn = ${selectedReaction.deltaMolesGas} mol).`
+                          : 'عدد مولات الغاز متساوٍ في الطرفين (Δn = 0 mol)؛ الضغط يرفع التراكيز بالتساوي دون إزاحة.'}
                       </p>
                     </div>
 
                     {/* Quick Add/Remove Actions */}
-                    <div className="pt-2 border-t border-slate-800 space-y-2">
-                      <label className="text-xs font-semibold text-slate-300 block">
+                    <div className="pt-2 border-t border-border space-y-2">
+                      <label className="text-xs font-semibold text-foreground block">
                         إضافة أو سحب المواد (تعديل التركيز اللحظي)
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -1303,9 +1338,9 @@ export default function ChemicalEquilibriumSimulation() {
                           size="sm"
                           variant="outline"
                           onClick={() => handlePerturbSpecies('a', 0.5)}
-                          className="border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs justify-center gap-1"
+                          className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus className="w-3.5 h-3.5 text-primary" />
                           إضافة {selectedReaction.speciesA.symbol}
                         </Button>
                         <Button
@@ -1313,9 +1348,9 @@ export default function ChemicalEquilibriumSimulation() {
                           variant="outline"
                           onClick={() => handlePerturbSpecies('a', -0.5)}
                           disabled={moles.a <= 0.05}
-                          className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                          className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <Minus className="w-3.5 h-3.5 text-destructive" />
                           سحب {selectedReaction.speciesA.symbol}
                         </Button>
                         {selectedReaction.speciesB && (
@@ -1324,9 +1359,9 @@ export default function ChemicalEquilibriumSimulation() {
                               size="sm"
                               variant="outline"
                               onClick={() => handlePerturbSpecies('b', 0.5)}
-                              className="border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs justify-center gap-1"
+                              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                             >
-                              <Plus className="w-3.5 h-3.5" />
+                              <Plus className="w-3.5 h-3.5 text-primary" />
                               إضافة {selectedReaction.speciesB.symbol}
                             </Button>
                             <Button
@@ -1334,9 +1369,9 @@ export default function ChemicalEquilibriumSimulation() {
                               variant="outline"
                               onClick={() => handlePerturbSpecies('b', -0.5)}
                               disabled={moles.b <= 0.05}
-                              className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                             >
-                              <Minus className="w-3.5 h-3.5" />
+                              <Minus className="w-3.5 h-3.5 text-destructive" />
                               سحب {selectedReaction.speciesB.symbol}
                             </Button>
                           </>
@@ -1345,9 +1380,9 @@ export default function ChemicalEquilibriumSimulation() {
                           size="sm"
                           variant="outline"
                           onClick={() => handlePerturbSpecies('c', 0.5)}
-                          className="border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 text-xs justify-center gap-1"
+                          className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus className="w-3.5 h-3.5 text-primary" />
                           إضافة {selectedReaction.speciesC.symbol}
                         </Button>
                         <Button
@@ -1355,9 +1390,9 @@ export default function ChemicalEquilibriumSimulation() {
                           variant="outline"
                           onClick={() => handlePerturbSpecies('c', -0.5)}
                           disabled={moles.c <= 0.05}
-                          className="border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-xs justify-center gap-1"
+                          className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs justify-center gap-1"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <Minus className="w-3.5 h-3.5 text-destructive" />
                           سحب {selectedReaction.speciesC.symbol}
                         </Button>
                       </div>
@@ -1367,7 +1402,7 @@ export default function ChemicalEquilibriumSimulation() {
 
                 {/* Live AI Lab CoPilot */}
                 <LiveAILabCoPilot
-                  simName="الاتزان الكيميائي ومبدأ لوشاتيليه 3D"
+                  simName="الاتزان الكيميائي ومبدأ لوشاتيليه ثلاثي الأبعاد"
                   subject="chemistry"
                   liveHint={
                     equilibriumReached
@@ -1384,7 +1419,7 @@ export default function ChemicalEquilibriumSimulation() {
                     'حجم المفاعل': `${volumeL.toFixed(2)} L`,
                     'ثابت الاتزان Kc': currentKc,
                     'حاصل التفاعل Q': Q,
-                    'تغير عدد مولات الغاز Δn': selectedReaction.deltaMolesGas,
+                    'تغير عدد مولات الغاز Δn': `${selectedReaction.deltaMolesGas} mol`,
                     'حرارة التفاعل ΔH': `${selectedReaction.deltaH} kJ`,
                   }}
                 />
@@ -1394,9 +1429,11 @@ export default function ChemicalEquilibriumSimulation() {
                   challenges={[
                     {
                       id: 'haber-high-yield',
-                      title: 'رفع إنتاج الأمونيا (Haber-Bosch)',
+                      title: 'رفع إنتاج الأمونيا (عملية هابر-بوش)',
                       description: 'ارفع الضغط فوق 3.5 atm واخفض درجة الحرارة تحت 350 K لزيادة حصيلة الأمونيا.',
-                      targetDescription: 'P ≥ 3.5 atm & T ≤ 350 K في تفاعل هابر',
+                      targetDescription: 'P ≥ 3.5 atm و T ≤ 350 K في تفاعل هابر',
+                      durationSeconds: 90,
+                      requiredHoldSeconds: 3,
                       checkSuccess: () =>
                         selectedReaction.id === 'haber' &&
                         pressureAtm >= 3.5 &&
@@ -1410,6 +1447,8 @@ export default function ChemicalEquilibriumSimulation() {
                       title: 'توازن ثاني أكسيد النيتروجين الملون',
                       description: 'برّد المفاعل دون 300 K لإزاحة التفاعل نحو تكوين رابع أكسيد ثنائي النيتروجين الشفاف.',
                       targetDescription: 'حرارة ≤ 300 K في تفاعل NO₂',
+                      durationSeconds: 60,
+                      requiredHoldSeconds: 3,
                       checkSuccess: () => selectedReaction.id === 'no2-dimer' && temperatureK <= 300,
                       points: 150,
                       badge: 'متحكم أطياف الغازات',
@@ -1419,6 +1458,8 @@ export default function ChemicalEquilibriumSimulation() {
                       title: 'اختبار لوشاتيليه بإضافة أو سحب مادة',
                       description: 'استخدم أزرار إضافة أو سحب المتفاعلات/النواتج ثم اترك النظام يعود إلى حالة الاتزان.',
                       targetDescription: 'إضافة/سحب مادة + استقرار الاتزان',
+                      durationSeconds: 90,
+                      requiredHoldSeconds: 3,
                       checkSuccess: () => didPerturbConcentration && equilibriumReached,
                       points: 160,
                       badge: 'خبير ضبط التراكيز',
@@ -1428,6 +1469,8 @@ export default function ChemicalEquilibriumSimulation() {
                       title: 'تثبيت حالة الاتزان التام',
                       description: 'حافظ على استقرار النظام حتى تتساوى قيمة حاصل التفاعل Q مع ثابت الاتزان Kc.',
                       targetDescription: 'Q ≈ Kc (اتزان ديناميكي)',
+                      durationSeconds: 75,
+                      requiredHoldSeconds: 3,
                       checkSuccess: () => equilibriumReached && historyData.length >= 4,
                       points: 180,
                       badge: 'خبير اتزان لوشاتيليه',
@@ -1440,67 +1483,67 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 2: Guided Missions */}
           <TabsContent value="missions" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-6">
+            <Card className="bg-card border-border p-4 sm:p-6 shadow-sm space-y-6">
               <div>
-                <CardTitle className="text-lg font-bold text-teal-300 flex items-center gap-2">
-                  <Target className="w-5 h-5" />
-                  تحديات ومهام مبدأ لوشاتيليه المعملية (Le Chatelier Challenges)
+                <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary shrink-0" />
+                  تحديات ومهام مبدأ لوشاتيليه المعملية
                 </CardTitle>
-                <p className="text-xs text-slate-400 mt-1">
-                  طبق مبدأ لوشاتيليه للتحكم في موضع الاتزان الكيميائي وزيادة إنتاج النواتج أو المتفاعلات.
+                <p className="text-xs text-muted-foreground mt-1">
+                  طبّق مبدأ لوشاتيليه للتحكم في موضع الاتزان الكيميائي وزيادة إنتاج النواتج أو المتفاعلات.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {/* Mission 1 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 1: زيادة إنتاج الأمونيا عبر رفع الضغط (≥ 3.5 atm)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر تفاعل هابر (Δn = -2) وارفع الضغط إلى 3.5 atm أو أكثر لمشاهدة انخفاض Q الفوري وإزاحة الاتزان طردياً نحو الأمونيا (NH₃).
+                      <p className="text-xs text-muted-foreground">
+                        اختر تفاعل هابر (Δn = -2 mol) وارفع الضغط إلى 3.5 atm أو أكثر لمشاهدة انخفاض Q الفوري وإزاحة الاتزان طردياً نحو الأمونيا (NH₃).
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission1Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 2 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission2Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 2: تبريد التفاعل الطارد للحرارة لزيادة ثابت الاتزان Kc (≤ 320 K)
                       </div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         اختر تفاعلاً طارداً للحرارة (ΔH &lt; 0) وخفض درجة الحرارة تحت 320 K لملاحظة قفزة ثابت الاتزان وتكوين النواتج مع حفظ الكتلة.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission2Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 3 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission3Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission3Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 3: الوصول لحالة الاتزان الديناميكي المستقر (Q ≈ Kc)
                       </div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         انتظر استقرار النظام حتى يتطابق حاصل التفاعل Q مع ثابت الاتزان Kc وتثبت تركيزات النواتج والمتفاعلات.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission3Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission3Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
@@ -1511,27 +1554,27 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 3: Live Curves */}
           <TabsContent value="curves" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-3">
+            <Card className="bg-card border-border p-4 sm:p-6 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base font-bold text-sky-300">
+                <CardTitle className="text-base font-bold text-foreground">
                   تغير التراكيز الحية لكل مادة مع الزمن ({selectedReaction.equationAr})
                 </CardTitle>
-                <span className="text-xs font-mono text-slate-400">
+                <span className="text-xs font-mono text-muted-foreground">
                   P = {pressureAtm.toFixed(1)} atm • T = {temperatureK} K • Kc = {currentKc}
                 </span>
               </div>
-              <div className="h-[320px]">
+              <div className="h-[300px] sm:h-[320px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={historyData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis dataKey="time" stroke="#94a3b8" label={{ value: 'الخطوات الزمنية', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
-                    <YAxis stroke="#94a3b8" label={{ value: 'التركيز (mol/L)', angle: -90, position: 'left', fill: '#94a3b8', fontSize: 12 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 8 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" label={{ value: 'الخطوات الزمنية', position: 'bottom', fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" label={{ value: 'التركيز (mol/L)', angle: -90, position: 'left', fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))', borderRadius: 8 }} />
                     <Legend />
                     <Line
                       type="monotone"
                       dataKey="concA"
-                      stroke="#fbbf24"
+                      stroke="#d97706"
                       strokeWidth={2.2}
                       name={`[${selectedReaction.speciesA.symbol}] (${selectedReaction.speciesA.nameAr})`}
                       dot={false}
@@ -1540,7 +1583,7 @@ export default function ChemicalEquilibriumSimulation() {
                       <Line
                         type="monotone"
                         dataKey="concB"
-                        stroke="#f472b6"
+                        stroke="#db2777"
                         strokeWidth={2.2}
                         name={`[${selectedReaction.speciesB.symbol}] (${selectedReaction.speciesB.nameAr})`}
                         dot={false}
@@ -1549,7 +1592,7 @@ export default function ChemicalEquilibriumSimulation() {
                     <Line
                       type="monotone"
                       dataKey="concC"
-                      stroke="#38bdf8"
+                      stroke="#0284c7"
                       strokeWidth={2.5}
                       name={`[${selectedReaction.speciesC.symbol}] (${selectedReaction.speciesC.nameAr})`}
                       dot={false}
@@ -1562,48 +1605,48 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 4: Theory */}
           <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-5 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-emerald-300">مبدأ لوشاتيليه والاتزان الكيميائي الديناميكي (1884)</h3>
-              <p className="text-sm">
-                ينص مبدأ لوشاتيليه على أنه: <em>&quot;إذا حدث تغير في أحد العوامل المؤثرة على نظام كيميائي في حالة اتزان (مثل التركيز أو الضغط أو درجة الحرارة)، فإن النظام يعدل من موضعه في الاتجاه الذي يقلل من تأثير هذا التغير&quot;</em>.
+            <Card className="bg-card border-border p-4 sm:p-6 space-y-5 text-foreground leading-relaxed">
+              <h3 className="text-lg sm:text-xl font-bold text-primary">مبدأ لوشاتيليه والاتزان الكيميائي الديناميكي (1884)</h3>
+              <p className="text-sm text-muted-foreground">
+                ينص مبدأ لوشاتيليه على أنه: <em className="text-foreground">&quot;إذا حدث تغير في أحد العوامل المؤثرة على نظام كيميائي في حالة اتزان (مثل التركيز أو الضغط أو درجة الحرارة)، فإن النظام يعدل من موضعه في الاتجاه الذي يقلل من تأثير هذا التغير&quot;</em>.
               </p>
 
-              <div className="p-4 bg-slate-950/90 rounded-xl border border-emerald-500/30 space-y-2">
-                <h4 className="font-bold text-emerald-300 text-sm">قانون فعل الكتلة وحاصل التفاعل (Q) بالأسس الستوكيومترية</h4>
-                <p className="text-xs text-slate-400">
-                  للتفاعل العام <span className="font-mono text-slate-200" dir="ltr">aA + bB ⇌ cC</span> يُحسب حاصل التفاعل اللحظي برفع كل تركيز إلى أُسّ معامله في المعادلة الموزونة:
+              <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                <h4 className="font-bold text-foreground text-sm">قانون فعل الكتلة وحاصل التفاعل (Q) بالأسس الستوكيومترية</h4>
+                <p className="text-xs text-muted-foreground">
+                  للتفاعل العام <span className="font-mono text-foreground" dir="ltr">aA + bB ⇌ cC</span> يُحسب حاصل التفاعل اللحظي برفع كل تركيز إلى أُسّ معامله في المعادلة الموزونة:
                 </p>
-                <div className="font-mono text-sm text-cyan-300 bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800 text-center" dir="ltr">
+                <div className="font-mono text-xs sm:text-sm text-primary bg-card px-3 py-2 rounded-lg border border-border text-center overflow-x-auto" dir="ltr">
                   Q = [C]ᶜ / ([A]ᵃ · [B]ᵇ) &nbsp;&nbsp;|&nbsp;&nbsp; [X] = nₓ / V(P)
                 </div>
-                <p className="text-xs text-slate-400">
-                  بما أن التركيز يساوي <span className="font-mono" dir="ltr">n / V</span> وحجم الوعاء يتناسب عكسياً مع الضغط <span className="font-mono" dir="ltr">V ∝ 1/P</span>، فإن تغير الضغط يضرب <span className="font-mono">Q</span> في العامل <span className="font-mono" dir="ltr">P^(Δn)</span> تلقائياً!
+                <p className="text-xs text-muted-foreground">
+                  بما أن التركيز يساوي <span className="font-mono text-foreground" dir="ltr">n / V</span> وحجم الوعاء يتناسب عكسياً مع الضغط <span className="font-mono text-foreground" dir="ltr">V ∝ 1/P</span>، فإن تغير الضغط يضرب <span className="font-mono text-foreground">Q</span> في العامل <span className="font-mono text-foreground" dir="ltr">P^(Δn)</span> تلقائياً.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-orange-400 text-sm">1. درجة الحرارة ومعادلة فانت هوف</h4>
-                  <p className="text-xs text-slate-400">
-                    درجة الحرارة هي <strong>العامل الوحيد</strong> الذي يغير قيمة ثابت الاتزان <span className="font-mono">Kc</span> وفق معادلة فانت هوف:
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-foreground text-sm">1. درجة الحرارة ومعادلة فانت هوف</h4>
+                  <p className="text-xs text-muted-foreground">
+                    درجة الحرارة هي <strong className="text-foreground">العامل الوحيد</strong> الذي يغير قيمة ثابت الاتزان <span className="font-mono text-foreground">Kc</span> وفق معادلة فانت هوف:
                   </p>
-                  <div className="font-mono text-[11px] text-amber-300 bg-slate-900 px-2 py-1.5 rounded text-center" dir="ltr">
+                  <div className="font-mono text-[11px] text-primary bg-card px-2 py-1.5 rounded border border-border text-center overflow-x-auto" dir="ltr">
                     ln(K₂/K₁) = -(ΔH°/R) · (1/T₂ - 1/T₁)
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted-foreground">
                     في التفاعلات الطاردة (ΔH &lt; 0) التبريد يرفع Kc، وفي الماصة (ΔH &gt; 0) التسخين يرفع Kc.
                   </p>
                 </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400 text-sm">2. تأثير الضغط والحجم</h4>
-                  <p className="text-xs text-slate-400">
-                    زيادة الضغط (تقليل الحجم) ترفع جميع التراكيز الغازية؛ فإذا كان <strong>Δn &lt; 0</strong> ينخفض Q فينزاح الاتزان طردياً نحو الطرف ذي المولات الأقل. أما إذا كان <strong>Δn = 0</strong> (مثل تكوين HI) فلا ينزاح الاتزان.
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-foreground text-sm">2. تأثير الضغط والحجم</h4>
+                  <p className="text-xs text-muted-foreground">
+                    زيادة الضغط (تقليل الحجم) ترفع جميع التراكيز الغازية؛ فإذا كان <strong className="text-foreground">Δn &lt; 0</strong> ينخفض Q فينزاح الاتزان طردياً نحو الطرف ذي المولات الأقل. أما إذا كان <strong className="text-foreground">Δn = 0</strong> (مثل تكوين HI) فلا ينزاح الاتزان.
                   </p>
                 </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-emerald-400 text-sm">3. إضافة أو سحب المواد</h4>
-                  <p className="text-xs text-slate-400">
-                    إضافة متفاعل (أو سحب ناتج) تجعل <strong>Q &lt; Kc</strong> فينزاح التفاعل طردياً لاستهلاك الزيادة أو تعويض النقص. وإضافة ناتج (أو سحب متفاعل) تجعل <strong>Q &gt; Kc</strong> فينزاح عكسياً، مع بقاء Kc ثابتاً.
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-foreground text-sm">3. إضافة أو سحب المواد</h4>
+                  <p className="text-xs text-muted-foreground">
+                    إضافة متفاعل (أو سحب ناتج) تجعل <strong className="text-foreground">Q &lt; Kc</strong> فينزاح التفاعل طردياً لاستهلاك الزيادة أو تعويض النقص. وإضافة ناتج (أو سحب متفاعل) تجعل <strong className="text-foreground">Q &gt; Kc</strong> فينزاح عكسياً، مع بقاء Kc ثابتاً.
                   </p>
                 </div>
               </div>
@@ -1612,66 +1655,42 @@ export default function ChemicalEquilibriumSimulation() {
 
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
-            <Card
-              data-preserve-dark
-              className="border-slate-800 p-6 space-y-6"
-              style={{ backgroundColor: 'rgba(15, 23, 42, 0.92)', color: '#F8FAFC' }}
-            >
+            <Card className="bg-card border-border p-4 sm:p-6 space-y-6 text-foreground">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <h3 className="text-lg font-bold flex items-center gap-2" style={{ color: '#6EE7B7' }}>
-                    <HelpCircle className="w-5 h-5" style={{ color: '#34D399' }} />
+                  <h3 className="text-base sm:text-lg font-bold flex items-center gap-2 text-foreground">
+                    <HelpCircle className="w-5 h-5 text-primary shrink-0" />
                     اختبار مفاهيم مبدأ لوشاتيليه والاتزان الكيميائي
                   </h3>
-                  <p className="text-xs" style={{ color: '#94A3B8' }}>
+                  <p className="text-xs text-muted-foreground">
                     بنك الأسئلة: {EQUILIBRIUM_QUIZ_BANK.length} سؤالاً علمياً • الجولة {quizRoundNumber} •{' '}
                     {!quizCompleted
                       ? `السؤال ${quizQuestionIndex + 1} من ${quizRoundQuestions.length}`
                       : 'اكتملت الجولة'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge
-                    variant="outline"
-                    className="font-mono font-bold"
-                    style={{
-                      color: '#6EE7B7',
-                      borderColor: 'rgba(52, 211, 153, 0.45)',
-                      backgroundColor: 'rgba(6, 78, 59, 0.35)',
-                    }}
-                  >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="font-mono font-bold border-primary/40 text-primary bg-primary/10">
                     النتيجة: {quizScore} / {quizRoundQuestions.length}
                   </Badge>
                   <Button
                     size="sm"
                     onClick={handleResetQuiz}
-                    className="gap-1.5 font-bold"
-                    style={{
-                      backgroundColor: '#0284C7',
-                      color: '#FFFFFF',
-                      border: '1px solid #38BDF8',
-                    }}
+                    className="min-h-[40px] gap-1.5 font-bold bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" style={{ color: '#FFFFFF' }} />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     إعادة الأسئلة
                   </Button>
                 </div>
               </div>
 
               {!quizCompleted ? (
-                <div
-                  className="p-5 rounded-xl border border-slate-800 space-y-4"
-                  style={{ backgroundColor: 'rgba(2, 6, 23, 0.78)' }}
-                >
+                <div className="p-4 sm:p-5 rounded-xl border border-border bg-muted/30 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold leading-relaxed" style={{ color: '#F8FAFC' }}>
+                    <p className="font-semibold leading-relaxed text-foreground text-sm sm:text-base">
                       سؤال ({quizQuestionIndex + 1}/{quizRoundQuestions.length}): {currentQuizQuestion.question}
                     </p>
-                    <Badge
-                      variant="outline"
-                      className="shrink-0 font-mono text-[11px]"
-                      style={{ color: '#7DD3FC', borderColor: 'rgba(56, 189, 248, 0.4)' }}
-                    >
+                    <Badge variant="outline" className="shrink-0 font-mono text-[11px] border-border text-muted-foreground">
                       #{currentQuizQuestion.id}
                     </Badge>
                   </div>
@@ -1681,44 +1700,36 @@ export default function ChemicalEquilibriumSimulation() {
                       const isCorrectOption = optIdx === currentQuizQuestion.correctIndex;
                       const isSelected = quizAnswer === optIdx;
 
-                      let bgColor = 'rgba(15, 23, 42, 0.85)';
-                      let borderColor = 'rgba(51, 65, 85, 0.85)';
-                      let textColor = '#E2E8F0';
+                      let optionClasses =
+                        'bg-card border-border text-foreground hover:bg-muted/70';
 
                       if (quizSubmitted) {
                         if (isCorrectOption) {
-                          bgColor = 'rgba(16, 185, 129, 0.2)';
-                          borderColor = '#10B981';
-                          textColor = '#6EE7B7';
+                          optionClasses =
+                            'bg-emerald-500/15 border-emerald-500 text-foreground font-bold';
                         } else if (isSelected) {
-                          bgColor = 'rgba(239, 68, 68, 0.2)';
-                          borderColor = '#EF4444';
-                          textColor = '#FCA5A5';
+                          optionClasses =
+                            'bg-destructive/15 border-destructive text-foreground';
                         } else {
-                          bgColor = 'rgba(15, 23, 42, 0.5)';
-                          textColor = '#64748B';
+                          optionClasses =
+                            'bg-card/50 border-border text-muted-foreground';
                         }
                       }
 
                       return (
                         <button
                           key={optIdx}
+                          type="button"
                           disabled={quizSubmitted}
                           onClick={() => handleQuizSubmit(optIdx)}
-                          className="w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-2 hover:brightness-110"
-                          style={{
-                            backgroundColor: bgColor,
-                            borderColor,
-                            color: textColor,
-                            fontWeight: quizSubmitted && isCorrectOption ? 700 : 500,
-                          }}
+                          className={`w-full text-right p-3.5 min-h-[44px] rounded-xl border text-sm transition-all flex items-center justify-between gap-2 ${optionClasses}`}
                         >
                           <span>{optionText}</span>
                           {quizSubmitted && isCorrectOption && (
-                            <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: '#34D399' }} />
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
                           )}
                           {quizSubmitted && isSelected && !isCorrectOption && (
-                            <XCircle className="w-4 h-4 shrink-0" style={{ color: '#F87171' }} />
+                            <XCircle className="w-4 h-4 shrink-0 text-destructive" />
                           )}
                         </button>
                       );
@@ -1728,34 +1739,25 @@ export default function ChemicalEquilibriumSimulation() {
                   {quizSubmitted && (
                     <div className="space-y-3">
                       <div
-                        className="p-3.5 rounded-xl text-xs leading-relaxed border"
-                        style={
+                        className={`p-3.5 rounded-xl text-xs leading-relaxed border ${
                           quizAnswer === currentQuizQuestion.correctIndex
-                            ? {
-                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                borderColor: 'rgba(16, 185, 129, 0.4)',
-                                color: '#A7F3D0',
-                              }
-                            : {
-                                backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                borderColor: 'rgba(239, 68, 68, 0.4)',
-                                color: '#FECACA',
-                              }
-                        }
+                            ? 'bg-emerald-500/10 border-emerald-500/40 text-foreground'
+                            : 'bg-destructive/10 border-destructive/40 text-foreground'
+                        }`}
                       >
                         <div className="flex items-start gap-2">
                           {quizAnswer === currentQuizQuestion.correctIndex ? (
-                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#34D399' }} />
+                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
                           ) : (
-                            <XCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#F87171' }} />
+                            <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-destructive" />
                           )}
                           <div>
-                            <strong className="block mb-1" style={{ color: '#FFFFFF' }}>
+                            <strong className="block mb-1 text-foreground">
                               {quizAnswer === currentQuizQuestion.correctIndex
                                 ? 'إجابة صحيحة ورائعة!'
                                 : `إجابة غير صحيحة — الإجابة الصحيحة: ${currentQuizQuestion.options[currentQuizQuestion.correctIndex]}`}
                             </strong>
-                            <span>{currentQuizQuestion.explanation}</span>
+                            <span className="text-muted-foreground">{currentQuizQuestion.explanation}</span>
                           </div>
                         </div>
                       </div>
@@ -1763,12 +1765,7 @@ export default function ChemicalEquilibriumSimulation() {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           onClick={handleNextQuizQuestion}
-                          className="flex-1 font-bold"
-                          style={{
-                            backgroundColor: '#059669',
-                            color: '#FFFFFF',
-                            border: '1px solid #34D399',
-                          }}
+                          className="flex-1 min-h-[40px] font-bold bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                           {quizQuestionIndex < quizRoundQuestions.length - 1
                             ? 'السؤال التالي'
@@ -1777,12 +1774,7 @@ export default function ChemicalEquilibriumSimulation() {
                         <Button
                           onClick={handleResetQuiz}
                           variant="outline"
-                          className="gap-1.5 font-semibold"
-                          style={{
-                            backgroundColor: '#1E293B',
-                            color: '#7DD3FC',
-                            border: '1px solid #38BDF8',
-                          }}
+                          className="min-h-[40px] gap-1.5 font-semibold border-border bg-card hover:bg-muted text-foreground"
                         >
                           <RefreshCw className="w-4 h-4" />
                           إعادة الأسئلة
@@ -1792,32 +1784,24 @@ export default function ChemicalEquilibriumSimulation() {
                   )}
                 </div>
               ) : (
-                <div
-                  className="p-6 rounded-xl border border-emerald-500/35 text-center space-y-4"
-                  style={{ backgroundColor: 'rgba(2, 6, 23, 0.82)' }}
-                >
-                  <Award className="w-12 h-12 mx-auto" style={{ color: '#FACC15' }} />
-                  <h4 className="text-xl font-bold" style={{ color: '#FFFFFF' }}>
+                <div className="p-6 rounded-xl border border-border bg-muted/30 text-center space-y-4">
+                  <Award className="w-12 h-12 mx-auto text-primary" />
+                  <h4 className="text-xl font-bold text-foreground">
                     أتممت الجولة {quizRoundNumber} من اختبار الاتزان الكيميائي!
                   </h4>
-                  <p className="text-sm" style={{ color: '#CBD5E1' }}>
+                  <p className="text-sm text-muted-foreground">
                     النتيجة النهائية:{' '}
-                    <span className="font-mono font-bold text-lg" style={{ color: '#34D399' }}>
+                    <span className="font-mono font-bold text-lg text-primary">
                       {quizScore} / {quizRoundQuestions.length}
                     </span>
                   </p>
-                  <p className="text-xs" style={{ color: '#94A3B8' }}>
+                  <p className="text-xs text-muted-foreground">
                     اضغط على زر «إعادة الأسئلة» للحصول على مجموعة أسئلة جديدة ومختلفة من بنك الـ{' '}
                     {EQUILIBRIUM_QUIZ_BANK.length} سؤالاً.
                   </p>
                   <Button
                     onClick={handleResetQuiz}
-                    className="gap-2 font-bold px-6"
-                    style={{
-                      backgroundColor: '#0284C7',
-                      color: '#FFFFFF',
-                      border: '1px solid #38BDF8',
-                    }}
+                    className="min-h-[44px] gap-2 font-bold px-6 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <RefreshCw className="w-4 h-4" />
                     إعادة الأسئلة (مجموعة جديدة)

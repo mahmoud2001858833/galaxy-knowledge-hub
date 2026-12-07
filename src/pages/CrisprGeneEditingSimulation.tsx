@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
 
@@ -267,6 +268,140 @@ const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
 
 type EditingStep = 'inspect' | 'hybridize' | 'cleave' | 'repair_hdr' | 'repaired';
 
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+function CrisprFallback2D({
+  step,
+  selectedGene,
+}: {
+  step: EditingStep;
+  selectedGene: TargetGene;
+}) {
+  const isBound = step === 'hybridize' || step === 'cleave' || step === 'repair_hdr';
+  const isCleaved = step === 'cleave';
+  const isRepairing = step === 'repair_hdr';
+  const isRepaired = step === 'repaired';
+
+  return (
+    <div
+      dir="rtl"
+      className="w-full h-full flex flex-col justify-between bg-slate-950 p-4 gap-3 overflow-y-auto"
+    >
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 leading-relaxed">
+        العرض ثلاثي الأبعاد (WebGL) غير متاح على هذا الجهاز حالياً؛ تم تفعيل العرض التفاعلي ثنائي الأبعاد مع استمرار عمل جميع مراحل التعديل والمهام والاختبار.
+      </div>
+
+      <svg
+        viewBox="0 0 640 210"
+        className="w-full h-44 rounded-xl border border-slate-800 bg-slate-900/70 shrink-0"
+        role="img"
+        aria-label="مخطط تفاعلي ثنائي الأبعاد لآلية كريسبر-كاس9"
+      >
+        {/* Top & bottom DNA strands */}
+        <line x1="30" y1="78" x2={isCleaved ? 306 : 610} y2="78" stroke={isRepaired ? '#10b981' : '#38bdf8'} strokeWidth="5" />
+        {isCleaved && <line x1="334" y1="78" x2="610" y2="78" stroke="#38bdf8" strokeWidth="5" />}
+        <line x1="30" y1="132" x2={isCleaved ? 306 : 610} y2="132" stroke={isRepaired ? '#10b981' : '#ec4899'} strokeWidth="5" />
+        {isCleaved && <line x1="334" y1="132" x2="610" y2="132" stroke="#ec4899" strokeWidth="5" />}
+
+        {/* Base pair rungs */}
+        {Array.from({ length: 16 }, (_, i) => {
+          const x = 60 + i * 35;
+          if (isCleaved && i === 7) return null;
+          const isTarget = i >= 5 && i <= 10;
+          const isPam = i === 11;
+          return (
+            <line
+              key={i}
+              x1={x}
+              y1="78"
+              x2={x}
+              y2="132"
+              stroke={isPam ? '#f59e0b' : isTarget ? (isRepaired ? '#34d399' : '#fb923c') : '#64748b'}
+              strokeWidth={isPam || isTarget ? '3.5' : '2'}
+            />
+          );
+        })}
+
+        {/* PAM highlight */}
+        <rect x="425" y="64" width="44" height="82" rx="6" fill="#f59e0b" fillOpacity="0.18" stroke="#f59e0b" strokeDasharray="4 2" />
+        <text x="447" y="55" fill="#fbbf24" fontSize="11" fontWeight="bold" textAnchor="middle">
+          PAM ({selectedGene.pamSequence})
+        </text>
+
+        {/* Cas9 complex */}
+        {isBound && (
+          <g>
+            <ellipse cx="320" cy="105" rx="95" ry="56" fill="#8b5cf6" fillOpacity="0.24" stroke="#a855f7" strokeWidth="2" />
+            <text x="320" y="38" fill="#d8b4fe" fontSize="12" fontWeight="bold" textAnchor="middle">
+              إنزيم Cas9
+            </text>
+          </g>
+        )}
+
+        {/* gRNA guide */}
+        {isBound && (
+          <g>
+            <path d="M 225 96 Q 272 86 320 96 T 415 96" fill="none" stroke="#f97316" strokeWidth="4" />
+            <text x="275" y="162" fill="#fdba74" fontSize="11" fontWeight="bold" textAnchor="middle">
+              مرشد gRNA (مكمل للهدف)
+            </text>
+          </g>
+        )}
+
+        {/* Cleavage indicator */}
+        {isCleaved && (
+          <g>
+            <line x1="320" y1="62" x2="320" y2="148" stroke="#ef4444" strokeWidth="3" strokeDasharray="5 3" />
+            <text x="320" y="182" fill="#f87171" fontSize="11" fontWeight="bold" textAnchor="middle">
+              موضع القطع المزدوج (DSB)
+            </text>
+          </g>
+        )}
+
+        {/* HDR template */}
+        {isRepairing && (
+          <g>
+            <rect x="235" y="156" width="170" height="22" rx="6" fill="#10b981" fillOpacity="0.25" stroke="#10b981" strokeWidth="2" />
+            <text x="320" y="171" fill="#6ee7b7" fontSize="11" fontWeight="bold" textAnchor="middle">
+              قالب الإصلاح الموجّه (HDR)
+            </text>
+          </g>
+        )}
+
+        <text x="64" y="64" fill="#94a3b8" fontSize="11">DNA</text>
+      </svg>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5 text-slate-300">
+          <strong className="text-amber-300">NHEJ:</strong> ضم مباشر للنهايات قد يُحدث إدخالاً أو حذفاً عشوائياً (تعطيل الجين).
+        </div>
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-slate-200">
+          <strong className="text-emerald-300">HDR:</strong> إصلاح دقيق باستخدام قالب DNA سليم لاستبدال الطفرة واستعادة التسلسل الطبيعي.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface Crispr3DProps {
   step: EditingStep;
   selectedGene: TargetGene;
@@ -377,7 +512,7 @@ function CrisprComplex3D({ step, selectedGene, isPlaying }: Crispr3DProps) {
           </group>
         )}
         <Html position={[0, 1.6, 0]} center>
-          <div className="bg-purple-900/90 text-purple-200 text-[10px] font-bold px-2 py-0.5 rounded border border-purple-400/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-purple-900/90 text-purple-200 text-xs font-bold px-2 py-0.5 rounded border border-purple-400/40 pointer-events-none whitespace-nowrap shadow-lg">
             إنزيم Cas9 النووي (RuvC + HNH)
           </div>
         </Html>
@@ -393,7 +528,7 @@ function CrisprComplex3D({ step, selectedGene, isPlaying }: Crispr3DProps) {
             </mesh>
           ))}
           <Html position={[0, 0.9, 0.6]} center>
-            <div className="bg-orange-900/90 text-orange-200 text-[9px] font-bold px-1.5 py-0.5 rounded border border-orange-400/40 pointer-events-none whitespace-nowrap shadow-lg">
+            <div className="bg-orange-900/90 text-orange-200 text-xs font-bold px-2 py-0.5 rounded border border-orange-400/40 pointer-events-none whitespace-nowrap shadow-lg">
               مرشد gRNA (مكمل للهدف)
             </div>
           </Html>
@@ -408,8 +543,8 @@ function CrisprComplex3D({ step, selectedGene, isPlaying }: Crispr3DProps) {
             <meshStandardMaterial color="#10b981" emissive="#059669" emissiveIntensity={0.8} />
           </mesh>
           <Html position={[0, -0.5, 0]} center>
-            <div className="bg-emerald-900/90 text-emerald-200 text-[9px] font-bold px-2 py-0.5 rounded border border-emerald-400/40 pointer-events-none whitespace-nowrap shadow-lg">
-              قالب الإصلاح السليم (HDR Template)
+            <div className="bg-emerald-900/90 text-emerald-200 text-xs font-bold px-2 py-0.5 rounded border border-emerald-400/40 pointer-events-none whitespace-nowrap shadow-lg">
+              قالب الإصلاح الموجّه (HDR)
             </div>
           </Html>
         </group>
@@ -430,6 +565,14 @@ export default function CrisprGeneEditingSimulation() {
   const [activeTab, setActiveTab] = useState<string>('simulation');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
 
   // Missions
   const [mission1Completed, setMission1Completed] = useState<boolean>(false);
@@ -601,8 +744,8 @@ export default function CrisprGeneEditingSimulation() {
                 <Scissors className="w-8 h-8 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-pink-300 via-purple-200 to-indigo-300 bg-clip-text text-transparent">
-                  مختبر كريسبر والمقص الجيني Cas9 ثلاثي الأبعاد (3D Pro)
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-pink-300 via-purple-200 to-indigo-300 bg-clip-text text-transparent">
+                  مختبر كريسبر والمقص الجيني Cas9 – المختبر ثلاثي الأبعاد المتقدم
                 </h1>
                 <p className="text-sm text-slate-400">
                   تصميم المرشد gRNA، التعرف على تسلسل PAM، والقطع المزدوج والإصلاح الجيني فائق الدقة
@@ -617,7 +760,10 @@ export default function CrisprGeneEditingSimulation() {
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              aria-pressed={isMuted}
+              title={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 focus-visible:ring-2 focus-visible:ring-pink-400"
             >
               {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
             </Button>
@@ -657,21 +803,21 @@ export default function CrisprGeneEditingSimulation() {
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">الجين المستهدف</span>
               <p className="text-sm font-bold text-pink-400 mt-1">{selectedGene.nameAr}</p>
-              <span className="text-[10px] text-slate-500">{selectedGene.diseaseAr.split('(')[0]}</span>
+              <span className="text-xs text-slate-400">{selectedGene.diseaseAr.split('(')[0]}</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">تسلسل PAM الأساسي</span>
               <p className="text-lg font-bold text-amber-400 font-mono">{selectedGene.pamSequence}</p>
-              <span className="text-[10px] text-slate-500">محدد موقع القطع NGG</span>
+              <span className="text-xs text-slate-400">محدد موقع القطع NGG</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">طول مرشد RNA</span>
               <p className="text-lg font-bold text-cyan-400 font-mono">20 nt</p>
-              <span className="text-[10px] text-slate-500">نيوكليوتيدات مكملة</span>
+              <span className="text-xs text-slate-400">نيوكليوتيدات مكملة</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
@@ -684,42 +830,42 @@ export default function CrisprGeneEditingSimulation() {
                 {step === 'repair_hdr' && '4. إدخال قالب HDR'}
                 {step === 'repaired' && '✓ تم العلاج بنجاح'}
               </p>
-              <span className="text-[10px] text-slate-500">بروتوكول Cas9</span>
+              <span className="text-xs text-slate-400">بروتوكول Cas9</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">مسار الإصلاح المعتمد</span>
               <p className="text-sm font-bold text-emerald-400 mt-1">HDR (استبدال دقيق)</p>
-              <span className="text-[10px] text-slate-500">علاج تصحيحي</span>
+              <span className="text-xs text-slate-400">علاج تصحيحي</span>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/70 border-slate-800">
             <CardContent className="p-3 text-center">
               <span className="text-xs text-slate-400">دقة التعديل المستهدفة</span>
               <p className="text-lg font-bold text-emerald-400 font-mono">99.8%</p>
-              <span className="text-[10px] text-slate-500">خالٍ من الأخطاء العشوائية</span>
+              <span className="text-xs text-slate-400">خالٍ من الأخطاء العشوائية</span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-pink-500/20 data-[state=active]:text-pink-300">
-              <Activity className="w-4 h-4" />
-              مجمع Cas9 الجزيئي ثلاثي الأبعاد (3D Lab)
+          <TabsList className="bg-slate-900/90 border border-slate-800 p-1.5 mb-6 rounded-xl flex flex-wrap h-auto w-full gap-1.5 justify-start">
+            <TabsTrigger value="simulation" className="flex items-center gap-2 whitespace-normal text-right data-[state=active]:bg-pink-500/20 data-[state=active]:text-pink-300">
+              <Activity className="w-4 h-4 shrink-0" />
+              مجمع Cas9 الجزيئي – المختبر ثلاثي الأبعاد
             </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
+            <TabsTrigger value="missions" className="flex items-center gap-2 whitespace-normal text-right data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
+              <Target className="w-4 h-4 shrink-0" />
               مهام التعديل الجيني ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
+            <TabsTrigger value="theory" className="flex items-center gap-2 whitespace-normal text-right data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
+              <BookOpen className="w-4 h-4 shrink-0" />
               البيولوجيا الجزيئية وآلية كريسبر
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
+            <TabsTrigger value="quiz" className="flex items-center gap-2 whitespace-normal text-right data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
+              <Award className="w-4 h-4 shrink-0" />
               اختبار الفهم
             </TabsTrigger>
           </TabsList>
@@ -730,42 +876,52 @@ export default function CrisprGeneEditingSimulation() {
               {/* 3D WebGL Canvas */}
               <div className="lg:col-span-2 space-y-3" ref={containerRef}>
                 <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Dna className="w-4 h-4 text-pink-400" />
-                      محاكاة المجمع الجزيئي ثلاثي الأبعاد (3D CRISPR-Cas9 Complex)
+                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-slate-200 leading-snug">
+                      <Dna className="w-4 h-4 text-pink-400 shrink-0" />
+                      <span>معقّد كريسبر–كاس9 ثلاثي الأبعاد</span>
                     </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-pink-500/50 text-pink-300 bg-pink-500/10">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="outline" className="border-pink-500/50 text-pink-300 bg-pink-500/10 text-xs">
                         {selectedGene.nameAr}
                       </Badge>
                       <button
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                        title="ملء الشاشة"
+                        aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                        aria-pressed={isFullscreen}
+                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                        title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </CardHeader>
                   <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 2.0, 7.5], fov: 45 }}>
-                      <ambientLight intensity={0.7} />
-                      <directionalLight position={[10, 10, 10]} intensity={1.2} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#ec4899" />
-                      <CrisprComplex3D
-                        step={step}
-                        selectedGene={selectedGene}
-                        isPlaying={isPlaying}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={3.5}
-                        maxDistance={14}
-                      />
-                    </Canvas>
+                    <SimQualityGate
+                      fallback={<CrisprFallback2D step={step} selectedGene={selectedGene} />}
+                    >
+                      <WebGLErrorBoundary
+                        fallback={<CrisprFallback2D step={step} selectedGene={selectedGene} />}
+                      >
+                        <Canvas camera={{ position: [0, 2.0, 7.5], fov: 45 }}>
+                          <ambientLight intensity={0.7} />
+                          <directionalLight position={[10, 10, 10]} intensity={1.2} />
+                          <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#ec4899" />
+                          <CrisprComplex3D
+                            step={step}
+                            selectedGene={selectedGene}
+                            isPlaying={isPlaying}
+                          />
+                          <OrbitControls
+                            ref={controlsRef}
+                            enablePan={true}
+                            enableZoom={true}
+                            minDistance={3.5}
+                            maxDistance={14}
+                          />
+                        </Canvas>
+                      </WebGLErrorBoundary>
+                    </SimQualityGate>
 
                     {/* Camera Angle Presets */}
                     <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">
@@ -839,7 +995,7 @@ export default function CrisprGeneEditingSimulation() {
                             }`}
                           >
                             <div className="font-bold text-slate-200">{gene.nameAr}</div>
-                            <div className="text-[10px] opacity-75">{gene.diseaseAr}</div>
+                            <div className="text-xs opacity-80">{gene.diseaseAr}</div>
                           </button>
                         ))}
                       </div>
@@ -847,7 +1003,7 @@ export default function CrisprGeneEditingSimulation() {
 
                     {/* Sequence Preview Box */}
                     <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2 font-mono text-xs">
-                      <span className="text-[10px] text-slate-400 block font-sans">تسلسل الهدف والـ PAM:</span>
+                      <span className="text-xs text-slate-400 block font-sans">تسلسل الهدف والـ PAM:</span>
                       <div className="text-slate-200 tracking-wider break-all">
                         {selectedGene.targetSequence}
                         <span className="text-amber-400 font-bold bg-amber-500/20 px-1 rounded ml-1">
@@ -882,7 +1038,7 @@ export default function CrisprGeneEditingSimulation() {
               <div>
                 <CardTitle className="text-lg font-bold text-pink-300 flex items-center gap-2">
                   <Target className="w-5 h-5" />
-                  مهام وتحديات التعديل الجيني الموجه (CRISPR Missions)
+                  مهام وتحديات التعديل الجيني الموجه (مهام كريسبر)
                 </CardTitle>
                 <p className="text-xs text-slate-400 mt-1">
                   أكمل هذه المهام بالترتيب لعلاج الأمراض الوراثية وتصحيح الشيفرة الجينية بدقة.
@@ -1060,8 +1216,8 @@ export default function CrisprGeneEditingSimulation() {
                       <Badge variant="outline" className="border-purple-500/40 text-purple-300 bg-purple-500/10 text-[11px]">
                         {currentQuestion.topic}
                       </Badge>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        Q#{currentQuestion.id}
+                      <span className="text-xs text-slate-400 font-mono">
+                        السؤال رقم {currentQuestion.id}
                       </span>
                     </div>
 

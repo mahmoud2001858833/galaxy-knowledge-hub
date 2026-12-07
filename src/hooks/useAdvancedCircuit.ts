@@ -162,7 +162,15 @@ export const CIRCUIT_PRESETS: CircuitPreset[] = [
       { type: 'resistor' as ComponentType, x: 350, y: 120, value: 100 },
       { type: 'resistor' as ComponentType, x: 350, y: 220, value: 100 },
       { type: 'resistor' as ComponentType, x: 350, y: 320, value: 100 },
-    ]
+    ],
+    wires: [
+      { fromIndex: 0, toIndex: 1, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 210, y: 220 }, { x: 210, y: 120 }, { x: 315, y: 120 }] },
+      { fromIndex: 0, toIndex: 2, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 315, y: 220 }] },
+      { fromIndex: 0, toIndex: 3, fromPin: 1, toPin: 0, points: [{ x: 135, y: 220 }, { x: 210, y: 220 }, { x: 210, y: 320 }, { x: 315, y: 320 }] },
+      { fromIndex: 1, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 385, y: 120 }, { x: 470, y: 120 }, { x: 470, y: 390 }, { x: 50, y: 390 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+      { fromIndex: 2, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 385, y: 220 }, { x: 470, y: 220 }, { x: 470, y: 390 }, { x: 50, y: 390 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+      { fromIndex: 3, toIndex: 0, fromPin: 1, toPin: 0, points: [{ x: 385, y: 320 }, { x: 470, y: 320 }, { x: 470, y: 390 }, { x: 50, y: 390 }, { x: 50, y: 220 }, { x: 65, y: 220 }] },
+    ],
   },
   {
     id: 'led-circuit',
@@ -385,115 +393,238 @@ export const useAdvancedCircuit = () => {
     }
   }, []);
 
-  // Run simulation
-  const runSimulation = useCallback(() => {
-    const { components, wires } = state;
-    
-    // Find batteries
-    const batteries = components.filter(c => c.type === 'battery');
-    const totalVoltage = batteries.reduce((sum, b) => sum + b.value, 0);
-    
-    // Check for open switches (open circuit only if ALL switches are off in parallel systems)
-    const switches = components.filter(c => c.type === 'switch');
-    const hasOpenSwitch = switches.length > 0 && switches.every(s => !s.isOn);
-    
-    if (hasOpenSwitch || batteries.length === 0) {
-      setState(prev => ({
-        ...prev,
-        isSimulating: true,
+  // Pure circuit solver respecting wire topology (series & parallel branches)
+  const computeCircuitSimulation = useCallback(
+    (components: CircuitComponent[], wires: Wire[]) => {
+      const batteries = components.filter(c => c.type === 'battery');
+      const totalVoltage = batteries.reduce((sum, b) => sum + b.value, 0);
+
+      const makeOpenResult = () => ({
         openCircuit: true,
         shortCircuit: false,
         totalVoltage,
         totalCurrent: 0,
         totalResistance: Infinity,
         totalPower: 0,
+        electrons: [] as Electron[],
         measurements: components.map(c => ({
           componentId: c.id,
           voltage: c.type === 'battery' ? c.value : 0,
           current: 0,
           power: 0,
-          resistance: getComponentResistance(c)
-        }))
-      }));
-      return;
-    }
-    
-    // Calculate total resistance (simplified series calculation)
-    const loadComponents = components.filter(c => 
-      !['battery', 'ammeter', 'voltmeter', 'ground'].includes(c.type)
-    );
-    
-    const resistances = loadComponents.map(c => getComponentResistance(c)).filter(r => r < Infinity);
-    const totalResistance = calculateSeriesResistance(resistances);
-    
-    // Check for short circuit
-    const shortCircuit = totalResistance < 1 && batteries.length > 0;
-    
-    // Calculate current
-    const totalCurrent = shortCircuit ? 0 : calculateOhmsLaw(totalVoltage, totalResistance);
-    const totalPower = calculatePower(totalVoltage, totalCurrent);
-    
-    // Calculate measurements for each component
-    const measurements: CircuitMeasurement[] = components.map(c => {
-      const resistance = getComponentResistance(c);
-      let voltage = 0;
-      let current = shortCircuit ? 0 : totalCurrent;
-      
-      switch (c.type) {
-        case 'battery':
-          voltage = c.value;
-          current = totalCurrent;
-          break;
-        case 'ammeter':
-          voltage = 0;
-          break;
-        case 'voltmeter':
-          current = 0;
-          voltage = totalVoltage;
-          break;
-        default:
-          voltage = current * resistance;
-          break;
+          resistance: getComponentResistance(c),
+        })),
+      });
+
+      if (batteries.length === 0 || wires.length === 0) {
+        return makeOpenResult();
       }
-      
+
+      const compMap = new Map(components.map(c => [c.id, c]));
+
+      // Build directed & undirected conducting adjacency from wires (skip ideal voltmeters & open switches)
+      const directedAdj = new Map<string, string[]>();
+      const undirectedAdj = new Map<string, Set<string>>();
+      const addEdge = (a: string, b: string) => {
+        if (!directedAdj.has(a)) directedAdj.set(a, []);
+        directedAdj.get(a)!.push(b);
+        if (!undirectedAdj.has(a)) undirectedAdj.set(a, new Set());
+        if (!undirectedAdj.has(b)) undirectedAdj.set(b, new Set());
+        undirectedAdj.get(a)!.add(b);
+        undirectedAdj.get(b)!.add(a);
+      };
+
+      wires.forEach(w => {
+        if (!w.startComponentId || !w.endComponentId) return;
+        const c1 = compMap.get(w.startComponentId);
+        const c2 = compMap.get(w.endComponentId);
+        if (!c1 || !c2) return;
+        if (c1.type === 'voltmeter' || c2.type === 'voltmeter') return;
+        if (c1.type === 'switch' && !c1.isOn) return;
+        if (c2.type === 'switch' && !c2.isOn) return;
+        addEdge(c1.id, c2.id);
+      });
+
+      // Find closed conducting loops starting and ending at primary battery
+      const mainBattery = batteries[0];
+      const closedBranches: string[][] = [];
+      const maxPaths = 16;
+
+      // First try directed paths from battery -> ... -> battery
+      const dfsDirected = (curr: string, path: string[], visited: Set<string>) => {
+        if (closedBranches.length >= maxPaths) return;
+        const neighbors = directedAdj.get(curr) || [];
+        for (const next of neighbors) {
+          if (next === mainBattery.id && path.length >= 2) {
+            closedBranches.push([...path.slice(1)]);
+            continue;
+          }
+          if (!visited.has(next)) {
+            visited.add(next);
+            path.push(next);
+            dfsDirected(next, path, visited);
+            path.pop();
+            visited.delete(next);
+          }
+        }
+      };
+
+      const startVisited = new Set<string>([mainBattery.id]);
+      dfsDirected(mainBattery.id, [mainBattery.id], startVisited);
+
+      // Fallback: check undirected simple cycles containing the battery (for user-drawn reverse wires)
+      if (closedBranches.length === 0) {
+        const dfsUndirected = (curr: string, parent: string | null, path: string[], visited: Set<string>) => {
+          if (closedBranches.length >= maxPaths) return;
+          const neighbors = Array.from(undirectedAdj.get(curr) || []);
+          for (const next of neighbors) {
+            if (next === parent) continue;
+            if (next === mainBattery.id && path.length >= 3) {
+              closedBranches.push([...path.slice(1)]);
+              continue;
+            }
+            if (!visited.has(next)) {
+              visited.add(next);
+              path.push(next);
+              dfsUndirected(next, curr, path, visited);
+              path.pop();
+              visited.delete(next);
+            }
+          }
+        };
+        const uVisited = new Set<string>([mainBattery.id]);
+        dfsUndirected(mainBattery.id, null, [mainBattery.id], uVisited);
+      }
+
+      if (closedBranches.length === 0) {
+        return makeOpenResult();
+      }
+
+      // Deduplicate branches with identical component sets
+      const uniqueBranches: string[][] = [];
+      const seenKeys = new Set<string>();
+      for (const branch of closedBranches) {
+        const key = [...branch].sort().join('|');
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueBranches.push(branch);
+        }
+      }
+
+      // Calculate each branch's series resistance
+      const branchResistances = uniqueBranches.map(branch => {
+        const loadR = branch
+          .map(id => compMap.get(id))
+          .filter((c): c is CircuitComponent => Boolean(c) && !['battery', 'ammeter', 'voltmeter', 'ground'].includes(c!.type))
+          .map(c => getComponentResistance(c))
+          .filter(r => r < Infinity);
+        return calculateSeriesResistance(loadR);
+      });
+
+      const totalResistance =
+        branchResistances.length === 1
+          ? branchResistances[0]
+          : calculateParallelResistance(branchResistances);
+
+      const shortCircuit = totalResistance < 1 && batteries.length > 0;
+      const totalCurrent = shortCircuit ? 0 : calculateOhmsLaw(totalVoltage, totalResistance);
+      const totalPower = calculatePower(totalVoltage, totalCurrent);
+
+      // Compute branch currents per component
+      const componentCurrentMap = new Map<string, number>();
+      if (!shortCircuit) {
+        uniqueBranches.forEach((branch, idx) => {
+          const rBranch = branchResistances[idx];
+          const iBranch = rBranch > 0 ? totalVoltage / rBranch : 0;
+          branch.forEach(id => {
+            componentCurrentMap.set(id, (componentCurrentMap.get(id) || 0) + iBranch);
+          });
+        });
+      }
+
+      const measurements: CircuitMeasurement[] = components.map(c => {
+        const resistance = getComponentResistance(c);
+        let voltage = 0;
+        let current = shortCircuit ? 0 : componentCurrentMap.get(c.id) ?? 0;
+
+        switch (c.type) {
+          case 'battery':
+            voltage = c.value;
+            current = totalCurrent;
+            break;
+          case 'ammeter':
+            voltage = 0;
+            break;
+          case 'voltmeter':
+            current = 0;
+            voltage = totalVoltage;
+            break;
+          default:
+            voltage = Number.isFinite(resistance) ? current * resistance : 0;
+            break;
+        }
+
+        return {
+          componentId: c.id,
+          voltage,
+          current,
+          power: calculatePower(voltage, current),
+          resistance,
+        };
+      });
+
+      const activeComponentIds = new Set<string>([
+        mainBattery.id,
+        ...uniqueBranches.flat(),
+      ]);
+
+      const electrons: Electron[] = [];
+      if (!shortCircuit && totalCurrent > 0) {
+        wires.forEach(wire => {
+          const isWireActive =
+            wire.startComponentId &&
+            wire.endComponentId &&
+            activeComponentIds.has(wire.startComponentId) &&
+            activeComponentIds.has(wire.endComponentId);
+          if (!isWireActive) return;
+
+          const electronCount = Math.max(1, Math.min(Math.floor(totalCurrent * 3) + 1, 5));
+          for (let j = 0; j < electronCount; j++) {
+            electrons.push({
+              id: `electron-${wire.id}-${j}`,
+              wireId: wire.id,
+              position: j / electronCount,
+              speed: Math.min(0.03, Math.max(0.004, totalCurrent * 0.02)),
+            });
+          }
+        });
+      }
+
       return {
-        componentId: c.id,
-        voltage,
-        current,
-        power: calculatePower(voltage, current),
-        resistance
+        openCircuit: false,
+        shortCircuit,
+        totalVoltage,
+        totalCurrent: shortCircuit ? 0 : totalCurrent,
+        totalResistance,
+        totalPower,
+        measurements,
+        electrons,
+      };
+    },
+    [calculateOhmsLaw, calculatePower, calculateSeriesResistance, calculateParallelResistance, getComponentResistance],
+  );
+
+  // Run simulation
+  const runSimulation = useCallback(() => {
+    setState(prev => {
+      const sim = computeCircuitSimulation(prev.components, prev.wires);
+      return {
+        ...prev,
+        isSimulating: true,
+        ...sim,
       };
     });
-    
-    // Generate electrons for animation
-    const electrons: Electron[] = [];
-    if (!shortCircuit && totalCurrent > 0) {
-      wires.forEach((wire, i) => {
-        const electronCount = Math.min(Math.floor(totalCurrent * 3), 5);
-        for (let j = 0; j < electronCount; j++) {
-          electrons.push({
-            id: `electron-${wire.id}-${j}`,
-            wireId: wire.id,
-            position: (j / electronCount),
-            speed: totalCurrent * 0.02
-          });
-        }
-      });
-    }
-    
-    setState(prev => ({
-      ...prev,
-      isSimulating: true,
-      shortCircuit,
-      openCircuit: false,
-      totalVoltage,
-      totalCurrent: shortCircuit ? 0 : totalCurrent,
-      totalResistance,
-      totalPower,
-      measurements,
-      electrons
-    }));
-  }, [state, calculateOhmsLaw, calculatePower, calculateSeriesResistance, getComponentResistance]);
+  }, [computeCircuitSimulation]);
 
   // Animate electrons
   useEffect(() => {
@@ -553,21 +684,32 @@ export const useAdvancedCircuit = () => {
 
   // Remove component
   const removeComponent = useCallback((id: string) => {
-    setState(prev => ({
-      ...prev,
-      components: prev.components.filter(c => c.id !== id),
-      wires: prev.wires.filter(w => w.startComponentId !== id && w.endComponentId !== id),
-      selectedComponent: prev.selectedComponent === id ? null : prev.selectedComponent
-    }));
-  }, []);
+    setState(prev => {
+      const components = prev.components.filter(c => c.id !== id);
+      const wires = prev.wires.filter(w => w.startComponentId !== id && w.endComponentId !== id);
+      const sim = prev.isSimulating ? computeCircuitSimulation(components, wires) : {};
+      return {
+        ...prev,
+        components,
+        wires,
+        selectedComponent: prev.selectedComponent === id ? null : prev.selectedComponent,
+        ...sim,
+      };
+    });
+  }, [computeCircuitSimulation]);
 
   // Update component
   const updateComponent = useCallback((id: string, updates: Partial<CircuitComponent>) => {
-    setState(prev => ({
-      ...prev,
-      components: prev.components.map(c => c.id === id ? { ...c, ...updates } : c)
-    }));
-  }, []);
+    setState(prev => {
+      const components = prev.components.map(c => c.id === id ? { ...c, ...updates } : c);
+      const sim = prev.isSimulating ? computeCircuitSimulation(components, prev.wires) : {};
+      return {
+        ...prev,
+        components,
+        ...sim,
+      };
+    });
+  }, [computeCircuitSimulation]);
 
   // Move component
   const moveComponent = useCallback((id: string, x: number, y: number) => {
@@ -594,13 +736,18 @@ export const useAdvancedCircuit = () => {
 
   // Toggle switch
   const toggleSwitch = useCallback((id: string) => {
-    setState(prev => ({
-      ...prev,
-      components: prev.components.map(c => 
+    setState(prev => {
+      const components = prev.components.map(c =>
         c.id === id && c.type === 'switch' ? { ...c, isOn: !c.isOn } : c
-      )
-    }));
-  }, []);
+      );
+      const sim = prev.isSimulating ? computeCircuitSimulation(components, prev.wires) : {};
+      return {
+        ...prev,
+        components,
+        ...sim,
+      };
+    });
+  }, [computeCircuitSimulation]);
 
   // Start drawing wire
   const startWire = useCallback((x: number, y: number, componentId: string) => {
@@ -632,16 +779,19 @@ export const useAdvancedCircuit = () => {
         endComponentId,
         color: '#4CAF50'
       };
+      const wires = [...prev.wires, newWire];
+      const sim = prev.isSimulating ? computeCircuitSimulation(prev.components, wires) : {};
       
       return {
         ...prev,
-        wires: [...prev.wires, newWire],
+        wires,
         isDrawingWire: false,
         wireStartPoint: null,
-        currentWirePoints: []
+        currentWirePoints: [],
+        ...sim,
       };
     });
-  }, []);
+  }, [computeCircuitSimulation]);
 
   // Cancel wire
   const cancelWire = useCallback(() => {
@@ -724,23 +874,17 @@ export const useAdvancedCircuit = () => {
       }
     }
 
+    const sim = computeCircuitSimulation(components, wires);
     setState(prev => ({
       ...prev,
       components,
       wires,
-      electrons: [],
-      measurements: [],
       selectedComponent: null,
       selectedWire: null,
       isSimulating: true,
-      shortCircuit: false,
-      openCircuit: false,
-      totalVoltage: 0,
-      totalCurrent: 0,
-      totalResistance: 0,
-      totalPower: 0,
+      ...sim,
     }));
-  }, []);
+  }, [computeCircuitSimulation]);
 
   // Clear circuit
   const clearCircuit = useCallback(() => {

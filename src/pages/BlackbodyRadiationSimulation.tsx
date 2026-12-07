@@ -3,7 +3,8 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Thermometer, Eye, Calculator, MessageCircle, Move, X, Star, Sun, Lightbulb, Flame } from 'lucide-react';
+import { ArrowLeft, Thermometer, Eye, Calculator, MessageCircle, Move, X, Star, Sun, Lightbulb, Flame, Award } from 'lucide-react';
+import QuizSection from '@/components/simulations/QuizSection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -23,6 +24,160 @@ import {
   Tooltip,
 } from 'recharts';
 
+const BLACKBODY_QUIZ_QUESTIONS = [
+  {
+    id: 'bb-1',
+    question: 'ما التعريف العلمي الدقيق للجسم الأسود المثالي في الفيزياء؟',
+    options: [
+      'جسم يمتص جميع الإشعاعات الكهرومغناطيسية الساقطة عليه بأي طول موجي، ويُعدّ أفضل باعث حراري عند أي درجة حرارة',
+      'جسم يعكس جميع الأطوال الموجية ولا يصدر أي إشعاع حراري مهما ارتفعت حرارته',
+      'جسم لونه أسود دائماً حتى عندما ترتفع درجة حرارته إلى عدة آلاف كلفن',
+      'جسم يصدر أشعة مرئية فقط ولا يصدر أشعة تحت حمراء أو فوق بنفسجية',
+    ],
+    correctIndex: 0,
+    explanation:
+      'الجسم الأسود المثالي يمتص 100% من الإشعاع الساقط عليه (الامتصاصية = 1) ويشع أقصى طاقة حرارية ممكنة عند كل طول موجي وفق درجة حرارته فقط.',
+  },
+  {
+    id: 'bb-2',
+    question: 'كيف حلّ ماكس بلانك معضلة «الكارثة فوق البنفسجية» في تفسير طيف إشعاع الجسم الأسود؟',
+    options: [
+      'بافتراض أن الضوء ينتقل بسرعة لا نهائية داخل الأجسام الساخنة',
+      'بافتراض أن الطاقة الإشعاعية تُبعث وتُمتص على شكل كمّات منفصلة مقدار كل منها E = h f',
+      'بإهمال تأثير درجة الحرارة عند الأطوال الموجية القصيرة',
+      'بافتراض أن الإشعاع الحراري يتوقف تماماً عند درجات الحرارة العالية',
+    ],
+    correctIndex: 1,
+    explanation:
+      'أدخل بلانك فرضية تكميم الطاقة (E = n h f)، مما منع تراكم طاقة لا نهائية عند الترددات العالية وفسّر بدقة انخفاض المنحنى في المنطقة فوق البنفسجية.',
+  },
+  {
+    id: 'bb-3',
+    question: 'ماذا يصف قانون بلانك للتوزيع الطيفي I(λ, T)؟',
+    options: [
+      'توزيع شدة الإشعاع الكهرومغناطيسي المنبعث من الجسم الأسود كدالة في الطول الموجي λ ودرجة الحرارة المطلقة T',
+      'سرعة انتشار الصوت في الغازات عند درجات حرارة مرتفعة',
+      'تغيّر كتلة الجسم الأسود مع الزمن أثناء التسخين',
+      'العلاقة بين المقاومة الكهربائية وطول السلك المعدني',
+    ],
+    correctIndex: 0,
+    explanation:
+      'يحدد قانون بلانك شدة الإشعاع الطيفي عند كل طول موجي λ ودرجة حرارة مطلقة T، ويعطي المنحنى المميز الذي يبلغ ذروة ثم يتناقص نحو الصفر عند الأطوال الموجية القصيرة جداً والطويلة جداً.',
+  },
+  {
+    id: 'bb-4',
+    question: 'ماذا يحدث لشدة الإشعاع الكلية وموضع القمة على منحنى بلانك عند رفع درجة حرارة الجسم الأسود؟',
+    options: [
+      'تقل الشدة الكلية وتنزاح القمة نحو الأطوال الموجية الأطول',
+      'تبقى الشدة ثابتة بينما تنزاح القمة نحو الأشعة تحت الحمراء',
+      'تزداد الشدة عند جميع الأطوال الموجية وتنزاح القمة نحو الأطوال الموجية الأقصر',
+      'تزداد الشدة عند الأطوال الموجية الطويلة فقط وتنخفض عند القصيرة',
+    ],
+    correctIndex: 2,
+    explanation:
+      'برفع درجة الحرارة يرتفع منحنى بلانك بالكامل (زيادة الشدة عند كل طول موجي) وتتحرك ذروة الإشعاع نحو اليسار (أطوال موجية أقصر وترددات أعلى).',
+  },
+  {
+    id: 'bb-5',
+    question: 'ما العلاقة التي يعبّر عنها قانون إزاحة فين (λmax · T = 2.898 × 10⁻³ m·K)؟',
+    options: [
+      'الطول الموجي عند ذروة الإشعاع يتناسب طردياً مع درجة الحرارة المطلقة',
+      'الطول الموجي عند ذروة الإشعاع يتناسب عكسياً مع درجة الحرارة المطلقة (بالكلفن)',
+      'الطول الموجي عند الذروة ثابت لا يعتمد على درجة الحرارة',
+      'الطول الموجي عند الذروة يتناسب طردياً مع مربع درجة الحرارة',
+    ],
+    correctIndex: 1,
+    explanation:
+      'وفق قانون إزاحة فين λmax = b / T، كلما ارتفعت درجة الحرارة المطلقة T بالكلفن، قلّ الطول الموجي الذي تحدث عنده ذروة الإشعاع.',
+  },
+  {
+    id: 'bb-6',
+    question: 'جسم أسود درجة حرارته المطلقة T = 2898 K. باستخدام قانون إزاحة فين (b = 2.898 × 10⁻³ m·K)، ما الطول الموجي عند ذروة الإشعاع λmax؟',
+    options: [
+      '100 nm (فوق بنفسجي)',
+      '500 nm (أخضر مرئي)',
+      '1000 nm (تحت أحمر)',
+      '2898 nm (تحت أحمر بعيد)',
+    ],
+    correctIndex: 2,
+    explanation:
+      'بتطبيق λmax = 2.898 × 10⁻³ / 2898 = 1.0 × 10⁻⁶ m = 1000 nm، وهو يقع في منطقة الأشعة تحت الحمراء.',
+  },
+  {
+    id: 'bb-7',
+    question: 'على ماذا ينص قانون ستيفان–بولتزمان (I = σ T⁴) للجسم الأسود المثالي؟',
+    options: [
+      'القدرة الإشعاعية الكلية لوحدة المساحة تتناسب طردياً مع القوة الرابعة لدرجة الحرارة المطلقة T',
+      'القدرة الإشعاعية الكلية تتناسب طردياً مع درجة الحرارة المئوية °C',
+      'القدرة الإشعاعية الكلية تتناسب عكسياً مع مربع درجة الحرارة المطلقة',
+      'القدرة الإشعاعية الكلية تعتمد فقط على لون سطح الجسم ولا تعتمد على حرارته',
+    ],
+    correctIndex: 0,
+    explanation:
+      'ينص قانون ستيفان–بولتزمان على أن شدة الإشعاع الكلي المنبعث من وحدة المساحة تساوي σ T⁴، حيث σ = 5.67 × 10⁻⁸ W/(m²·K⁴) وT بالكلفن.',
+  },
+  {
+    id: 'bb-8',
+    question: 'إذا تضاعفت درجة الحرارة المطلقة (بالكلفن) لجسم أسود مثالي (من T إلى 2T)، فكم مرة تزداد قدرته الإشعاعية الكلية وفق قانون ستيفان–بولتزمان؟',
+    options: ['مرتين (2×)', 'أربع مرات (4×)', 'ثماني مرات (8×)', 'ست عشرة مرة (16×)'],
+    correctIndex: 3,
+    explanation:
+      'بما أن القدرة الإشعاعية تتناسب مع T⁴، فإن مضاعفة T إلى 2T تؤدي إلى زيادة القدرة بمقدار 2⁴ = 16 مرة.',
+  },
+  {
+    id: 'bb-9',
+    question: 'ما العلاقة الصحيحة بين طاقة الفوتون (E) وتردده (f) وطوله الموجي (λ)؟',
+    options: [
+      'E = h f = h c / λ (تتناسب طردياً مع التردد وعكسياً مع الطول الموجي)',
+      'E = h / f = h λ / c (تتناسب عكسياً مع التردد وطردياً مع الطول الموجي)',
+      'E = c f / h (لا تعتمد على الطول الموجي)',
+      'E = h c λ (تتناسب طردياً مع الطول الموجي)',
+    ],
+    correctIndex: 0,
+    explanation:
+      'طاقة الفوتون تعطى بالعلاقة E = h f، وبما أن f = c / λ فإن E = h c / λ؛ أي أن الفوتونات ذات الطول الموجي الأقصر تحمل طاقة أكبر.',
+  },
+  {
+    id: 'bb-10',
+    question: 'احسب طاقة فوتون تردده f = 5.0 × 10¹⁴ Hz، علماً أن ثابت بلانك h = 6.626 × 10⁻³⁴ J·s.',
+    options: [
+      '3.313 × 10⁻¹⁹ J',
+      '1.325 × 10⁻⁴⁸ J',
+      '6.626 × 10⁻²⁰ J',
+      '3.313 × 10⁻²⁰ J',
+    ],
+    correctIndex: 0,
+    explanation:
+      'بتطبيق E = h f = (6.626 × 10⁻³⁴ J·s) × (5.0 × 10¹⁴ s⁻¹) = 3.313 × 10⁻¹⁹ J.',
+  },
+  {
+    id: 'bb-11',
+    question: 'أي مجموعة من القيم والوحدات التالية تمثل الثوابت الفيزيائية الأساسية في قانون بلانك بدقة؟',
+    options: [
+      'h ≈ 6.626 × 10⁻³⁴ J·s ، c ≈ 3.0 × 10⁸ m/s ، k ≈ 1.381 × 10⁻²³ J/K',
+      'h ≈ 6.626 × 10⁻³⁴ N ، c ≈ 3.0 × 10⁵ m/s ، k ≈ 9.8 m/s²',
+      'h ≈ 1.381 × 10⁻²³ J·s ، c ≈ 3.0 × 10⁸ km/s ، k ≈ 6.626 × 10⁻³⁴ J/K',
+      'h ≈ 2.898 × 10⁻³ J·s ، c ≈ 3.0 × 10⁸ m/s ، k ≈ 5.67 × 10⁻⁸ J/K',
+    ],
+    correctIndex: 0,
+    explanation:
+      'ثابت بلانك h ≈ 6.626 × 10⁻³⁴ J·s، وسرعة الضوء في الفراغ c ≈ 3.0 × 10⁸ m/s، وثابت بولتزمان k ≈ 1.381 × 10⁻²³ J/K.',
+  },
+  {
+    id: 'bb-12',
+    question: 'عند مقارنة منحنيي إشعاع لنجمين: نجم أزرق ساخن (مثل سيريوس ~ 10000 K) ونجم أحمر أبرد (مثل بيتلجوز ~ 3500 K)، أي وصف صحيح؟',
+    options: [
+      'منحنى النجم الأزرق أعلى بكثير وتقع ذروته عند طول موجي أقصر من ذروة النجم الأحمر',
+      'منحنى النجم الأحمر أعلى بكثير وتقع ذروته في المنطقة فوق البنفسجية',
+      'المنحنيان يتقاطعان عند نفس الذروة لأن لهما المساحة نفسها',
+      'النجم الأزرق يصدر أشعة تحت حمراء فقط بينما النجم الأحمر يصدر أشعة فوق بنفسجية فقط',
+    ],
+    correctIndex: 0,
+    explanation:
+      'النجم الأسخن يمتلك درجة حرارة مطلقة أعلى، فيكون منحنى بلانك له أعلى بكثير (∝ T⁴ في المساحة الكلية) وتنزاح ذروته نحو الأطوال الموجية الأقصر (الأزرق وفوق البنفسجي).',
+  },
+];
+
 const BlackbodyRadiationSimulation = () => {
   const navigate = useNavigate();
   const [temperatureCelsius, setTemperatureCelsius] = useState(2500);
@@ -40,7 +195,11 @@ const BlackbodyRadiationSimulation = () => {
   const [wavelengthInput, setWavelengthInput] = useState('');
   const [frequencyInput, setFrequencyInput] = useState('');
   const [energyInput, setEnergyInput] = useState('');
+  const [wavelengthError, setWavelengthError] = useState<string | null>(null);
   const [levelInput, setLevelInput] = useState('');
+  const [levelEnergyResult, setLevelEnergyResult] = useState<string | null>(null);
+  const [levelTransitionWavelength, setLevelTransitionWavelength] = useState<string | null>(null);
+  const [levelError, setLevelError] = useState<string | null>(null);
 
   // Convert Celsius to Kelvin
   const temperatureKelvin = temperatureCelsius + 273.15;
@@ -170,6 +329,39 @@ const BlackbodyRadiationSimulation = () => {
     return 'تحت أحمر';
   };
 
+  const handleCalculateWavelength = () => {
+    const wavelength = parseFloat(wavelengthInput);
+    if (isNaN(wavelength) || wavelength <= 0) {
+      setWavelengthError('يرجى إدخال طول موجي موجب أكبر من الصفر (بالنانومتر).');
+      setFrequencyInput('');
+      setEnergyInput('');
+      return;
+    }
+    setWavelengthError(null);
+    setFrequencyInput(calculateFrequency(wavelength).toFixed(4));
+    setEnergyInput(calculateEnergy(wavelength).toFixed(4));
+  };
+
+  const handleCalculateEnergyLevel = () => {
+    const parsed = Number(levelInput);
+    if (!levelInput.trim() || !Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+      setLevelError('يرجى إدخال عدد صحيح موجب لرقم المستوى الطاقي (من 1 إلى 100).');
+      setLevelEnergyResult(null);
+      setLevelTransitionWavelength(null);
+      return;
+    }
+    setLevelError(null);
+    const energyEv = -13.6 / (parsed * parsed);
+    setLevelEnergyResult(`${energyEv.toFixed(3)} eV`);
+    if (parsed === 1) {
+      setLevelTransitionWavelength('المستوى الأرضي (لا يوجد انتقال إلى n=1)');
+    } else {
+      const deltaEEv = 13.6 * (1 - 1 / (parsed * parsed));
+      const transitionNm = ((h * c) / (deltaEEv * 1.602e-19)) * 1e9;
+      setLevelTransitionWavelength(`${transitionNm.toFixed(1)} nm`);
+    }
+  };
+
   // Star examples
   const starExamples = [
     { name: 'الشمس', temp: 5500, icon: <Sun className="w-4 h-4" />, color: '#FFA500' },
@@ -276,7 +468,7 @@ const BlackbodyRadiationSimulation = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList
             data-preserve-dark
-            className="grid w-full grid-cols-3 mb-6 p-1 rounded-xl"
+            className="grid w-full grid-cols-2 sm:grid-cols-4 mb-6 p-1 rounded-xl gap-1"
             style={{
               backgroundColor: '#1E293B',
               border: '1px solid rgba(56, 189, 248, 0.45)',
@@ -317,6 +509,18 @@ const BlackbodyRadiationSimulation = () => {
             >
               <MessageCircle className="w-4 h-4" />
               المساعد الذكي
+            </TabsTrigger>
+            <TabsTrigger
+              value="quiz"
+              className="flex items-center gap-2 rounded-lg font-semibold"
+              style={
+                activeTab === 'quiz'
+                  ? { backgroundColor: '#0284C7', color: '#FFFFFF' }
+                  : { backgroundColor: 'transparent', color: '#E2E8F0' }
+              }
+            >
+              <Award className="w-4 h-4" />
+              اختبار الفهم
             </TabsTrigger>
           </TabsList>
 
@@ -746,18 +950,17 @@ const BlackbodyRadiationSimulation = () => {
                   </div>
                   
                   <Button
-                    onClick={() => {
-                      const wavelength = parseFloat(wavelengthInput);
-                      if (!isNaN(wavelength) && wavelength > 0) {
-                        setFrequencyInput(calculateFrequency(wavelength).toFixed(4));
-                        setEnergyInput(calculateEnergy(wavelength).toFixed(4));
-                      }
-                    }}
+                    onClick={handleCalculateWavelength}
                     className="w-full font-bold"
                     style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: '1px solid #38BDF8' }}
                   >
                     حساب التردد والطاقة
                   </Button>
+                  {wavelengthError && (
+                    <p className="text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-lg px-3 py-2">
+                      {wavelengthError}
+                    </p>
+                  )}
                   
                   <div
                     className="grid grid-cols-2 gap-4 p-4 rounded-xl"
@@ -848,14 +1051,17 @@ const BlackbodyRadiationSimulation = () => {
                   </div>
                   
                   <Button
-                    onClick={() => {
-                      // Just for showing
-                    }}
+                    onClick={handleCalculateEnergyLevel}
                     className="w-full font-bold"
                     style={{ backgroundColor: '#059669', color: '#FFFFFF', border: '1px solid #34D399' }}
                   >
                     حساب طاقة المستوى
                   </Button>
+                  {levelError && (
+                    <p className="text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-lg px-3 py-2">
+                      {levelError}
+                    </p>
+                  )}
                   
                   <div
                     className="space-y-4 p-4 rounded-xl"
@@ -874,8 +1080,7 @@ const BlackbodyRadiationSimulation = () => {
                           color: '#FFFFFF',
                         }}
                       >
-                        {levelInput && !isNaN(parseInt(levelInput)) ? 
-                          (-13.6 / Math.pow(parseInt(levelInput), 2)).toFixed(3) : '—'}
+                        {levelEnergyResult ?? '—'}
                       </div>
                     </div>
                     
@@ -889,8 +1094,7 @@ const BlackbodyRadiationSimulation = () => {
                           color: '#FFFFFF',
                         }}
                       >
-                        {levelInput && !isNaN(parseInt(levelInput)) && parseInt(levelInput) > 1 ? 
-                          (91.2 / (1 - 1 / Math.pow(parseInt(levelInput), 2))).toFixed(1) : '—'}
+                        {levelTransitionWavelength ?? '—'}
                       </div>
                     </div>
                   </div>
@@ -1061,6 +1265,14 @@ const BlackbodyRadiationSimulation = () => {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+          {/* Quiz Tab */}
+          <TabsContent value="quiz" className="space-y-6">
+            <QuizSection
+              questions={BLACKBODY_QUIZ_QUESTIONS}
+              title="اختبر معلوماتك – اختبار الفهم"
+              roundSize={BLACKBODY_QUIZ_QUESTIONS.length}
+            />
           </TabsContent>
         </Tabs>
       </div>

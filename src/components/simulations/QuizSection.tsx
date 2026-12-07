@@ -204,9 +204,18 @@ const QuizSection: React.FC<QuizSectionProps> = ({
             </motion.div>
             
             <h3 className="text-xl font-bold text-white mb-2">أحسنت!</h3>
-            <p className="text-slate-300 mb-4">
+            <p className="text-slate-300 mb-3">
               حصلت على {score} من {questions.length}
             </p>
+            <div className="flex items-center justify-center gap-4 text-sm mb-4">
+              <span className="text-green-400">
+                الإجابات الصحيحة: {score}
+              </span>
+              <span className="text-slate-500">•</span>
+              <span className="text-red-400">
+                الإجابات الخاطئة: {questions.length - score}
+              </span>
+            </div>
             
             <div className="w-full bg-slate-700 rounded-full h-3 mb-4">
               <motion.div

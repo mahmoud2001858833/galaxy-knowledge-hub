@@ -50,7 +50,9 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
       <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
         <Button
           onClick={onTogglePlay}
-          className={colorMap[primaryColor] || colorMap.purple}
+          aria-label={isPlaying ? 'إيقاف المحاكاة مؤقتاً' : 'تشغيل المحاكاة'}
+          title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+          className={`min-h-[40px] min-w-[44px] ${colorMap[primaryColor] || colorMap.purple}`}
         >
           {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
         </Button>
@@ -62,7 +64,9 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
         <Button
           onClick={onReset}
           variant="outline"
-          className={borderMap[primaryColor] || borderMap.purple}
+          aria-label="إعادة ضبط المحاكاة"
+          title="إعادة الضبط"
+          className={`min-h-[40px] min-w-[44px] ${borderMap[primaryColor] || borderMap.purple}`}
         >
           <RotateCcw className="w-5 h-5" />
         </Button>

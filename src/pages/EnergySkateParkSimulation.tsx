@@ -17,6 +17,8 @@ import {
   RefreshCw,
   HelpCircle,
   Check,
+  Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -43,9 +45,9 @@ interface GravityPreset {
 }
 
 const GRAVITY_PRESETS: GravityPreset[] = [
-  { id: 'moon', label: 'القمر (1.6)', value: 1.6 },
-  { id: 'earth', label: 'الأرض (9.8)', value: 9.8 },
-  { id: 'jupiter', label: 'المشتري (24.8)', value: 24.8 },
+  { id: 'moon', label: 'القمر (1.6 m/s²)', value: 1.6 },
+  { id: 'earth', label: 'الأرض (9.8 m/s²)', value: 9.8 },
+  { id: 'jupiter', label: 'المشتري (24.8 m/s²)', value: 24.8 },
 ];
 
 const DEFAULT_CALC = {
@@ -304,6 +306,20 @@ const EnergySkateParkSimulation: React.FC = () => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [activeGuideTab, setActiveGuideTab] = useState<'theory' | 'calculator' | 'missions' | 'quiz'>('theory');
   const [iframeKey, setIframeKey] = useState(0);
+  const [isIframeLoading, setIsIframeLoading] = useState(true);
+  const [iframeLoadSlow, setIframeLoadSlow] = useState(false);
+  const [iframeLoadError, setIframeLoadError] = useState(false);
+
+  // Track slow loading for the ~4.9 MB simulation bundle
+  useEffect(() => {
+    setIsIframeLoading(true);
+    setIframeLoadSlow(false);
+    setIframeLoadError(false);
+    const timer = window.setTimeout(() => {
+      setIframeLoadSlow(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [iframeKey]);
 
   // Interactive Energy Calculator state
   const [mass, setMass] = useState(DEFAULT_CALC.mass);
@@ -508,7 +524,7 @@ const EnergySkateParkSimulation: React.FC = () => {
 
   return (
     <div
-      className="h-screen w-screen bg-background text-foreground flex flex-col overflow-hidden"
+      className="h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-hidden"
       dir="rtl"
     >
       {/* Top Laboratory Workbench Bar */}
@@ -519,7 +535,7 @@ const EnergySkateParkSimulation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => navigate('/experiments')}
-            className="shrink-0 gap-1.5 text-xs px-2.5 h-9 rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+            className="shrink-0 gap-1.5 text-xs px-2.5 min-h-[40px] rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <ArrowRight className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">العودة لدليل التجارب</span>
@@ -537,12 +553,12 @@ const EnergySkateParkSimulation: React.FC = () => {
                 <h1 className="font-bold text-xs sm:text-sm text-foreground truncate">
                   حديقة التزلج وحفظ الطاقة
                 </h1>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
                   مختبر ذروة العلم 2.0
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground truncate hidden lg:block">
-                حفظ الطاقة الميكانيكية (E = Ek + Ep) • تحول الطاقة الحركية والوضعية • تأثير الاحتكاك والجاذبية
+              <p className="text-xs text-muted-foreground truncate hidden lg:block">
+                حفظ الطاقة الميكانيكية (E = Eₖ + Eₚ) • تحول الطاقة الحركية والوضعية • تأثير الاحتكاك والجاذبية
               </p>
             </div>
           </div>
@@ -554,7 +570,7 @@ const EnergySkateParkSimulation: React.FC = () => {
             variant="default"
             size="sm"
             onClick={() => setIsGuideOpen(true)}
-            className="h-9 px-2.5 sm:px-3 text-xs gap-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+            className="min-h-[40px] px-2.5 sm:px-3 text-xs gap-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">دليل ومهمات التجربة</span>
@@ -565,7 +581,7 @@ const EnergySkateParkSimulation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleResetIframe}
-            className="h-9 w-9 p-0 rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground shrink-0"
+            className="min-h-[40px] min-w-[40px] p-0 rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground shrink-0"
             title="إعادة تشغيل التجربة"
             aria-label="إعادة تشغيل التجربة"
           >
@@ -576,7 +592,7 @@ const EnergySkateParkSimulation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleToggleFullscreen}
-            className="h-9 w-9 p-0 rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground shrink-0"
+            className="min-h-[40px] min-w-[40px] p-0 rounded-xl border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground shrink-0"
             title={fullscreenLabel}
             aria-label={fullscreenLabel}
           >
@@ -587,15 +603,55 @@ const EnergySkateParkSimulation: React.FC = () => {
 
       {/* Main Simulation Viewport */}
       <main className="flex-1 min-h-0 w-full bg-background relative overflow-hidden">
-        <iframe
-          key={iframeKey}
-          ref={iframeRef}
-          src="/simulations/energy-skate-park.html?initialScreen=1"
-          title="حديقة التزلج وحفظ الطاقة | منصة ذروة العلم 2.0"
-          className="w-full h-full border-0 block"
-          allow="fullscreen; autoplay; clipboard-write"
-          loading="eager"
-        />
+        {isIframeLoading && !iframeLoadError && (
+          <div className="absolute inset-0 z-20 bg-background/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+            <Loader2 className="w-9 h-9 text-primary animate-spin" />
+            <p className="text-sm font-bold text-foreground">جارٍ تحميل محاكاة حديقة التزلج التفاعلية...</p>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              {iframeLoadSlow
+                ? 'يبدو أن الاتصال بطيء بعض الشيء (حجم المحاكاة نحو 5 ميجابايت). يمكنك الانتظار قليلاً أو إعادة المحاولة.'
+                : 'يُرجى الانتظار لحظات حتى تجهز بيئة التجربة بالكامل.'}
+            </p>
+            {iframeLoadSlow && (
+              <Button variant="outline" size="sm" onClick={handleResetIframe} className="min-h-[40px] gap-1.5 text-xs">
+                <RotateCcw className="w-3.5 h-3.5" />
+                إعادة تحميل المحاكاة
+              </Button>
+            )}
+          </div>
+        )}
+
+        {iframeLoadError ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3 bg-background">
+            <AlertTriangle className="w-10 h-10 text-destructive" />
+            <p className="text-sm font-bold text-foreground">تعذّر تحميل محاكاة حديقة التزلج</p>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              تحقق من اتصالك بالإنترنت ثم أعد المحاولة، أو افتح «دليل ومهمات التجربة» لاستخدام حاسبة الطاقة والاختبار التفاعلي.
+            </p>
+            <Button size="sm" onClick={handleResetIframe} className="min-h-[40px] gap-1.5 text-xs">
+              <RotateCcw className="w-3.5 h-3.5" />
+              إعادة المحاولة
+            </Button>
+          </div>
+        ) : (
+          <iframe
+            key={iframeKey}
+            ref={iframeRef}
+            src="/simulations/energy-skate-park.html?initialScreen=1"
+            title="حديقة التزلج وحفظ الطاقة | منصة ذروة العلم 2.0"
+            className="w-full h-full border-0 block"
+            allow="fullscreen; autoplay; clipboard-write"
+            loading="eager"
+            onLoad={() => {
+              setIsIframeLoading(false);
+              setIframeLoadSlow(false);
+            }}
+            onError={() => {
+              setIsIframeLoading(false);
+              setIframeLoadError(true);
+            }}
+          />
+        )}
       </main>
 
       {/* Slide-over Lab Manual Drawer */}
@@ -707,11 +763,11 @@ const EnergySkateParkSimulation: React.FC = () => {
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         في أي نظام معزول لا تؤثر فيه قوى غير محافظة (كالاحتكاك ومقاومة الهواء)، تظل الطاقة الميكانيكية الكلية ثابتة عند جميع نقاط المسار:
                       </p>
-                      <div
-                        className="p-2.5 rounded-lg bg-card border border-border font-mono text-xs text-center text-primary font-bold"
-                        dir="ltr"
-                      >
-                        E_total = E_k + E_p = ثابت
+                      <div className="p-2.5 rounded-lg bg-card border border-border text-xs text-center text-primary font-bold flex items-center justify-center gap-2 flex-wrap">
+                        <span className="font-mono" dir="ltr">
+                          E<sub>total</sub> = E<sub>k</sub> + E<sub>p</sub>
+                        </span>
+                        <span>= مقدار ثابت</span>
                       </div>
                     </div>
 
@@ -723,18 +779,18 @@ const EnergySkateParkSimulation: React.FC = () => {
                       <ul className="text-xs space-y-2.5 text-muted-foreground">
                         <li className="space-y-1">
                           <div>
-                            <strong className="text-foreground">طاقة الوضع التثاقلية (Ep):</strong> ترتبط بكتلة المتزلج وتسارع الجاذبية وارتفاعه الرأسي h عن مستوى الإسناد:
+                            <strong className="text-foreground">طاقة الوضع التثاقلية (E<sub>p</sub>):</strong> ترتبط بكتلة المتزلج وتسارع الجاذبية وارتفاعه الرأسي h عن مستوى الإسناد:
                           </div>
                           <div className="font-mono text-foreground bg-card border border-border rounded-lg py-1.5 text-center" dir="ltr">
-                            E_p = m · g · h
+                            E<sub>p</sub> = m · g · h
                           </div>
                         </li>
                         <li className="space-y-1">
                           <div>
-                            <strong className="text-foreground">الطاقة الحركية (Ek):</strong> ترتبط بكتلة المتزلج ومربع سرعته اللحظية:
+                            <strong className="text-foreground">الطاقة الحركية (E<sub>k</sub>):</strong> ترتبط بكتلة المتزلج ومربع سرعته اللحظية:
                           </div>
                           <div className="font-mono text-foreground bg-card border border-border rounded-lg py-1.5 text-center" dir="ltr">
-                            E_k = 0.5 · m · v²
+                            E<sub>k</sub> = 0.5 · m · v²
                           </div>
                         </li>
                         <li className="space-y-1">
@@ -754,7 +810,7 @@ const EnergySkateParkSimulation: React.FC = () => {
                         الاحتكاك والتبدد الحراري
                       </h3>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        عند تفعيل الاحتكاك، تبذل قوة الاحتكاك شغلاً سالباً يحول الطاقة الميكانيكية تدريجياً إلى طاقة حرارية (E_th). يبقى المجموع الكلي للطاقة محفوظاً (E_total = E_k + E_p + E_th)، ولكن الطاقة الميكانيكية تتناقص حتى يتوقف المتزلج في أدنى نقطة.
+                        عند تفعيل الاحتكاك، تبذل قوة الاحتكاك شغلاً سالباً يحول الطاقة الميكانيكية تدريجياً إلى طاقة حرارية (E<sub>th</sub>). يبقى المجموع الكلي للطاقة محفوظاً (<span className="font-mono text-foreground" dir="ltr">E<sub>total</sub> = E<sub>k</sub> + E<sub>p</sub> + E<sub>th</sub></span>)، ولكن الطاقة الميكانيكية تتناقص حتى يتوقف المتزلج في أدنى نقطة.
                       </p>
                     </div>
                   </div>
@@ -897,13 +953,13 @@ const EnergySkateParkSimulation: React.FC = () => {
                     <div className="bg-background border border-border p-4 rounded-xl space-y-3">
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className="bg-card border border-border rounded-lg p-2.5">
-                          <div className="text-[11px] text-muted-foreground">الطاقة الكلية (E_total)</div>
+                          <div className="text-xs text-muted-foreground">الطاقة الكلية (E<sub>total</sub>)</div>
                           <div className="text-sm font-bold text-foreground font-mono" dir="ltr">
                             {energyMetrics.totalEnergy.toFixed(0)} J
                           </div>
                         </div>
                         <div className="bg-card border border-border rounded-lg p-2.5">
-                          <div className="text-[11px] text-muted-foreground">السرعة اللحظية (v)</div>
+                          <div className="text-xs text-muted-foreground">السرعة اللحظية (v)</div>
                           <div className="text-sm font-bold text-primary font-mono" dir="ltr">
                             {energyMetrics.speed.toFixed(2)} m/s
                           </div>
@@ -944,7 +1000,7 @@ const EnergySkateParkSimulation: React.FC = () => {
 
                         <div className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span className="text-muted-foreground">الطاقة الحرارية (E_th)</span>
+                            <span className="text-muted-foreground">الطاقة الحرارية (E<sub>th</sub>)</span>
                             <span className="font-mono font-semibold text-foreground" dir="ltr">
                               {energyMetrics.thermalEnergy.toFixed(0)} J ({energyMetrics.thPct.toFixed(0)}%)
                             </span>

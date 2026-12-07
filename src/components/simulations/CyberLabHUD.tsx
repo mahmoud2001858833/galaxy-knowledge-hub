@@ -33,11 +33,12 @@ interface CyberLabHUDProps {
 
 export const CyberLabHUD: React.FC<CyberLabHUDProps> = ({
   title = "نظام المراقبة والقياس المباشر",
-  statusBadge = "LIVE TELEMETRY",
+  statusBadge = "رصد مباشر",
   metrics,
   showWaveform = true,
   waveformColor = "#06b6d4",
   waveformSpeed = 1,
+  oscilloscopeWaveform,
   className = ""
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -82,19 +83,24 @@ export const CyberLabHUD: React.FC<CyberLabHUDProps> = ({
       ctx.shadowColor = waveformColor;
       ctx.shadowBlur = 8;
 
+      const isFlat = oscilloscopeWaveform === 'flat' || waveformSpeed === 0;
       for (let x = 0; x < w; x++) {
-        // Multi-harmonic waveform
-        const y = mid + 
-          Math.sin((x * 0.04) + phase) * 12 + 
-          Math.sin((x * 0.08) - (phase * 1.5)) * 6;
+        // Multi-harmonic waveform (or flat baseline when idle)
+        const y = isFlat
+          ? mid
+          : mid +
+            Math.sin((x * 0.04) + phase) * 12 +
+            Math.sin((x * 0.08) - (phase * 1.5)) * 6;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      phase += 0.05 * waveformSpeed;
-      animId = requestAnimationFrame(render);
+      if (!isFlat) {
+        phase += 0.05 * waveformSpeed;
+        animId = requestAnimationFrame(render);
+      }
     };
 
     render();
@@ -102,7 +108,7 @@ export const CyberLabHUD: React.FC<CyberLabHUDProps> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [showWaveform, waveformColor, waveformSpeed]);
+  }, [showWaveform, waveformColor, waveformSpeed, oscilloscopeWaveform]);
 
   return (
     <div className={`p-4 rounded-2xl bg-white/95 dark:bg-slate-950/75 border border-slate-200/90 dark:border-white/10 backdrop-blur-xl shadow-xl dark:shadow-2xl text-slate-800 dark:text-slate-100 ${className}`}>
@@ -164,7 +170,7 @@ export const CyberLabHUD: React.FC<CyberLabHUDProps> = ({
         <div className="mt-3 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-[11px] text-cyan-600 dark:text-cyan-400/80 font-mono whitespace-nowrap">
             <Radio className="w-3.5 h-3.5 animate-pulse text-cyan-500" />
-            <span>SIGNAL</span>
+            <span>إشارة الرصد</span>
           </div>
           <div className="flex-1 h-8 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-900/80 border border-slate-300/80 dark:border-cyan-500/20">
             <canvas ref={canvasRef} width={280} height={32} className="w-full h-full block" />

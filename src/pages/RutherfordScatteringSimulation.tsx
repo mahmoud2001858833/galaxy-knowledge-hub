@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
 
@@ -167,6 +168,8 @@ export const RUTHERFORD_QUIZ_BANK: RutherfordQuizQuestion[] = [
   },
 ];
 
+type ParticlePhase = 'idle' | 'approaching' | 'interacting' | 'scattering' | 'completed';
+
 interface AlphaParticle {
   x: number;
   y: number;
@@ -174,7 +177,13 @@ interface AlphaParticle {
   vx: number;
   vy: number;
   vz: number;
-  active: boolean;
+  initialDirX: number;
+  initialDirY: number;
+  initialDirZ: number;
+  phase: ParticlePhase;
+  hasInteracted: boolean;
+  counted: boolean;
+  spawnDelay: number;
 }
 
 interface Rutherford3DProps {
@@ -183,7 +192,103 @@ interface Rutherford3DProps {
   beamEnergyMeV: number;
   beamIntensity: number;
   isPlaying: boolean;
-  onRecordStats: (forward: number, medium: number, back: number) => void;
+  resetToken: number;
+  onRecordStats: (forward: number, medium: number, back: number, token: number) => void;
+}
+
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+function RutherfordFallback2D({
+  modelType,
+  selectedFoil,
+}: {
+  modelType: 'rutherford' | 'thomson';
+  selectedFoil: FoilMaterial;
+}) {
+  return (
+    <div
+      dir="rtl"
+      className="w-full h-full flex flex-col items-center justify-center bg-slate-950 p-4 text-center gap-3"
+    >
+      <svg
+        viewBox="0 0 600 260"
+        className="w-full max-w-xl h-52 rounded-xl border border-slate-800 bg-slate-900/70"
+        role="img"
+        aria-label="مخطط ثنائي الأبعاد لتجربة تشتت رذرفورد"
+      >
+        {/* Detector ring */}
+        <circle cx="330" cy="130" r="108" fill="none" stroke="#15803d" strokeWidth="6" strokeDasharray="6 3" />
+        {/* Alpha gun */}
+        <rect x="28" y="106" width="66" height="48" rx="6" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
+        <rect x="94" y="122" width="24" height="16" fill="#64748b" />
+        <text x="61" y="96" fill="#fde047" fontSize="11" textAnchor="middle">مدفع ألفا α</text>
+        {/* Metal foil */}
+        <rect x="326" y="42" width="8" height="176" fill={selectedFoil.color} opacity="0.85" />
+        {modelType === 'rutherford' ? (
+          <>
+            <circle cx="330" cy="130" r="10" fill="#ef4444" />
+            {/* Straight forward rays */}
+            <line x1="118" y1="86" x2="436" y2="86" stroke="#fde047" strokeWidth="2" />
+            <line x1="118" y1="174" x2="436" y2="174" stroke="#fde047" strokeWidth="2" />
+            {/* Side deflected rays */}
+            <path d="M 118 114 Q 320 114 398 52" fill="none" stroke="#fbbf24" strokeWidth="2" />
+            <path d="M 118 146 Q 320 146 398 208" fill="none" stroke="#fbbf24" strokeWidth="2" />
+            {/* Backscattered ray */}
+            <path d="M 118 130 Q 312 130 236 68" fill="none" stroke="#f87171" strokeWidth="2.2" />
+          </>
+        ) : (
+          <>
+            <circle cx="330" cy="130" r="42" fill="#38bdf8" opacity="0.22" stroke="#38bdf8" strokeWidth="1.5" />
+            <line x1="118" y1="90" x2="436" y2="88" stroke="#fde047" strokeWidth="2" />
+            <line x1="118" y1="115" x2="436" y2="114" stroke="#fde047" strokeWidth="2" />
+            <line x1="118" y1="130" x2="436" y2="130" stroke="#fde047" strokeWidth="2" />
+            <line x1="118" y1="145" x2="436" y2="146" stroke="#fde047" strokeWidth="2" />
+            <line x1="118" y1="170" x2="436" y2="172" stroke="#fde047" strokeWidth="2" />
+          </>
+        )}
+      </svg>
+      <p className="text-xs text-slate-300 max-w-md leading-relaxed">
+        العرض ثلاثي الأبعاد (WebGL) غير متاح على هذا الجهاز حالياً؛ يُعرض بديل تخطيطي ثنائي الأبعاد مع استمرار عمل بقية أقسام التجربة والمهام والاختبار.
+      </p>
+    </div>
+  );
+}
+
+function createInitialParticles(count: number): AlphaParticle[] {
+  return Array.from({ length: count }, (_, idx) => ({
+    x: -4.05,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    initialDirX: 1,
+    initialDirY: 0,
+    initialDirZ: 0,
+    phase: 'idle',
+    hasInteracted: false,
+    counted: false,
+    spawnDelay: idx * 2,
+  }));
 }
 
 function RutherfordChamber3D({
@@ -192,96 +297,165 @@ function RutherfordChamber3D({
   beamEnergyMeV,
   beamIntensity,
   isPlaying,
+  resetToken,
   onRecordStats,
 }: Rutherford3DProps) {
   const particlesRef = useRef<THREE.Group>(null);
   const maxParticles = 40;
 
-  const statsRef = useRef({ forward: 0, medium: 0, back: 0, lastReport: 0 });
+  const statsRef = useRef({
+    forward: 0,
+    medium: 0,
+    back: 0,
+    lastReport: 0,
+    token: resetToken,
+  });
 
   const particles = useRef<AlphaParticle[]>([]);
   if (particles.current.length === 0) {
-    particles.current = Array.from({ length: maxParticles }, () => ({
-      x: -4.8,
-      y: (Math.random() - 0.5) * 1.2,
-      z: (Math.random() - 0.5) * 1.2,
-      vx: 0.14,
-      vy: 0,
-      vz: 0,
-      active: false,
-    }));
+    particles.current = createInitialParticles(maxParticles);
   }
+
+  useEffect(() => {
+    statsRef.current = {
+      forward: 0,
+      medium: 0,
+      back: 0,
+      lastReport: performance.now(),
+      token: resetToken,
+    };
+    particles.current = createInitialParticles(maxParticles);
+    if (particlesRef.current) {
+      for (let i = 0; i < particlesRef.current.children.length; i++) {
+        particlesRef.current.children[i].visible = false;
+      }
+    }
+  }, [resetToken]);
 
   useFrame(() => {
     if (!isPlaying) return;
 
     const activeCountTarget = Math.max(5, Math.round((beamIntensity / 100) * maxParticles));
-    const speed = 0.12 + (beamEnergyMeV / 10) * 0.08;
+    const speed = 0.11 + (beamEnergyMeV / 10) * 0.07;
 
     for (let i = 0; i < maxParticles; i++) {
       const p = particles.current[i];
       const mesh = particlesRef.current?.children[i] as THREE.Mesh;
       if (!mesh) continue;
 
-      if (i < activeCountTarget) {
-        mesh.visible = true;
-
-        if (!p.active) {
-          p.x = -4.8;
-          p.y = (Math.random() - 0.5) * 1.2;
-          p.z = (Math.random() - 0.5) * 1.2;
-          p.vx = speed;
-          p.vy = 0;
-          p.vz = 0;
-          p.active = true;
-        }
-
-        if (p.active) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.z += p.vz;
-
-          // Coulomb scattering near the nucleus
-          if (modelType === 'rutherford') {
-            const distSq = p.x * p.x + p.y * p.y + p.z * p.z;
-            const dist = Math.sqrt(distSq);
-
-            if (dist < 1.4 && p.x < 0.6) {
-              const coulombForce = (selectedFoil.atomicNumberZ * 0.0028) / (distSq + 0.02);
-              p.vx += (p.x / dist) * coulombForce;
-              p.vy += (p.y / dist) * coulombForce;
-              p.vz += (p.z / dist) * coulombForce;
-            }
-          }
-
-          // Reach detector screen radius
-          const radFromCenter = Math.sqrt(p.x * p.x + p.z * p.z);
-          if (radFromCenter >= 3.8 || p.x > 4.2 || Math.abs(p.y) > 2.5) {
-            const angleRad = Math.atan2(Math.sqrt(p.y * p.y + p.z * p.z), p.x);
-            const angleDeg = angleRad * (180 / Math.PI);
-
-            if (angleDeg < 45) {
-              statsRef.current.forward++;
-            } else if (angleDeg <= 90) {
-              statsRef.current.medium++;
-            } else {
-              statsRef.current.back++;
-            }
-
-            p.active = false;
-          }
-
-          mesh.position.set(p.x, p.y, p.z);
-        }
-      } else {
+      if (i >= activeCountTarget) {
         mesh.visible = false;
+        continue;
       }
+
+      if (p.phase === 'idle' || p.phase === 'completed') {
+        if (p.spawnDelay > 0) {
+          p.spawnDelay -= 1;
+          mesh.visible = false;
+          continue;
+        }
+        p.x = -4.05;
+        p.y = (Math.random() - 0.5) * 1.35;
+        p.z = (Math.random() - 0.5) * 1.35;
+        p.vx = speed;
+        p.vy = 0;
+        p.vz = 0;
+        p.initialDirX = 1;
+        p.initialDirY = 0;
+        p.initialDirZ = 0;
+        p.phase = 'approaching';
+        p.hasInteracted = false;
+        p.counted = false;
+        mesh.position.set(p.x, p.y, p.z);
+        mesh.visible = true;
+        continue;
+      }
+
+      mesh.visible = true;
+
+      // Advance particle position
+      p.x += p.vx;
+      p.y += p.vy;
+      p.z += p.vz;
+
+      const distSq = p.x * p.x + p.y * p.y + p.z * p.z;
+      const dist = Math.sqrt(distSq);
+
+      // Phase 1: Approaching the foil at x = 0 (never count before reaching foil zone)
+      if (p.phase === 'approaching') {
+        if (p.x >= -1.5) {
+          p.phase = 'interacting';
+          p.hasInteracted = true;
+        }
+      }
+
+      // Phase 2: Interacting with the target foil/atom
+      if (p.phase === 'interacting') {
+        if (modelType === 'rutherford') {
+          if (dist < 1.5) {
+            const safeDist = Math.max(dist, 0.06);
+            const coulombAccel = (selectedFoil.atomicNumberZ * 0.000024) / (distSq + 0.004);
+            const clampedAccel = Math.min(coulombAccel, speed * 0.85);
+            p.vx += (p.x / safeDist) * clampedAccel;
+            p.vy += (p.y / safeDist) * clampedAccel;
+            p.vz += (p.z / safeDist) * clampedAccel;
+          }
+        } else {
+          // Thomson plum-pudding model: diffuse positive charge produces only a tiny deflection
+          if (dist < 1.2) {
+            const thomsonAccel = 0.00018 * (dist / 1.2);
+            const safeDist = Math.max(dist, 0.05);
+            p.vy += (p.y / safeDist) * thomsonAccel;
+            p.vz += (p.z / safeDist) * thomsonAccel;
+          }
+        }
+
+        // Transition to post-interaction scattering once past the foil zone or turned back
+        if (p.x > 0.8 || (p.vx < 0 && dist > 1.35) || dist > 1.7) {
+          p.phase = 'scattering';
+        }
+      }
+
+      // Phase 3: Traveling to the cylindrical ZnS detector screen after interaction
+      if (p.phase === 'scattering' && p.hasInteracted && !p.counted) {
+        const radFromCenter = Math.sqrt(p.x * p.x + p.z * p.z);
+        const hitDetector = radFromCenter >= 3.85 || Math.abs(p.y) >= 1.65 || Math.abs(p.x) >= 4.2;
+
+        if (hitDetector) {
+          const vMag = Math.hypot(p.vx, p.vy, p.vz);
+          const dot =
+            vMag > 1e-6
+              ? (p.vx * p.initialDirX + p.vy * p.initialDirY + p.vz * p.initialDirZ) / vMag
+              : 1;
+          const cosTheta = THREE.MathUtils.clamp(dot, -1, 1);
+          const angleDeg = Math.acos(cosTheta) * (180 / Math.PI);
+
+          if (angleDeg < 45) {
+            statsRef.current.forward += 1;
+          } else if (angleDeg <= 90) {
+            statsRef.current.medium += 1;
+          } else {
+            statsRef.current.back += 1;
+          }
+
+          p.counted = true;
+          p.phase = 'completed';
+          p.spawnDelay = 2;
+        }
+      }
+
+      mesh.position.set(p.x, p.y, p.z);
     }
 
     const now = performance.now();
     if (now - statsRef.current.lastReport > 250) {
       statsRef.current.lastReport = now;
-      onRecordStats(statsRef.current.forward, statsRef.current.medium, statsRef.current.back);
+      onRecordStats(
+        statsRef.current.forward,
+        statsRef.current.medium,
+        statsRef.current.back,
+        statsRef.current.token
+      );
     }
   });
 
@@ -417,6 +591,8 @@ export default function RutherfordScatteringSimulation() {
   const [forwardDeflected, setForwardDeflected] = useState<number>(0);
   const [mediumDeflected, setMediumDeflected] = useState<number>(0);
   const [backScattered, setBackScattered] = useState<number>(0);
+  const [resetToken, setResetToken] = useState<number>(0);
+  const resetTokenRef = useRef<number>(0);
 
   // Quiz State
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
@@ -432,7 +608,8 @@ export default function RutherfordScatteringSimulation() {
     return +dmin.toFixed(2);
   }, [selectedFoil, beamEnergyMeV]);
 
-  const handleRecordStats = (forward: number, medium: number, back: number) => {
+  const handleRecordStats = (forward: number, medium: number, back: number, token: number) => {
+    if (token !== resetTokenRef.current) return;
     setForwardDeflected(forward);
     setMediumDeflected(medium);
     setBackScattered(back);
@@ -457,6 +634,8 @@ export default function RutherfordScatteringSimulation() {
   }, [forwardDeflected, backScattered, modelType, selectedFoil, totalFired, mission1Completed, mission2Completed, mission3Completed]);
 
   const handleResetCounters = () => {
+    resetTokenRef.current += 1;
+    setResetToken(resetTokenRef.current);
     setForwardDeflected(0);
     setMediumDeflected(0);
     setBackScattered(0);
@@ -574,7 +753,7 @@ export default function RutherfordScatteringSimulation() {
                   تشتت رذرفورد واكتشاف النواة الذرية ثلاثية الأبعاد (3D Pro)
                 </h1>
                 <p className="text-sm text-slate-400">
-                  إطلاق جسيمات ألفا \(\alpha\) نحو رقائق المعادن وكشف النواة الذرية ذات الكثافة والشحنة المركزة
+                  إطلاق جسيمات ألفا (α) نحو رقائق المعادن وكشف النواة الذرية ذات الكثافة والشحنة المركزة
                 </p>
               </div>
             </div>
@@ -720,26 +899,35 @@ export default function RutherfordScatteringSimulation() {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 6.0, 9.5], fov: 45 }}>
-                      <ambientLight intensity={0.6} />
-                      <directionalLight position={[10, 12, 10]} intensity={1.2} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fde047" />
-                      <RutherfordChamber3D
-                        modelType={modelType}
-                        selectedFoil={selectedFoil}
-                        beamEnergyMeV={beamEnergyMeV}
-                        beamIntensity={beamIntensity}
-                        isPlaying={isPlaying}
-                        onRecordStats={handleRecordStats}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={4}
-                        maxDistance={18}
-                      />
-                    </Canvas>
+                    <SimQualityGate
+                      fallback={<RutherfordFallback2D modelType={modelType} selectedFoil={selectedFoil} />}
+                    >
+                      <WebGLErrorBoundary
+                        fallback={<RutherfordFallback2D modelType={modelType} selectedFoil={selectedFoil} />}
+                      >
+                        <Canvas camera={{ position: [0, 6.0, 9.5], fov: 45 }}>
+                          <ambientLight intensity={0.6} />
+                          <directionalLight position={[10, 12, 10]} intensity={1.2} />
+                          <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fde047" />
+                          <RutherfordChamber3D
+                            modelType={modelType}
+                            selectedFoil={selectedFoil}
+                            beamEnergyMeV={beamEnergyMeV}
+                            beamIntensity={beamIntensity}
+                            isPlaying={isPlaying}
+                            resetToken={resetToken}
+                            onRecordStats={handleRecordStats}
+                          />
+                          <OrbitControls
+                            ref={controlsRef}
+                            enablePan={true}
+                            enableZoom={true}
+                            minDistance={4}
+                            maxDistance={18}
+                          />
+                        </Canvas>
+                      </WebGLErrorBoundary>
+                    </SimQualityGate>
 
                     {/* Camera Angle Presets */}
                     <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">

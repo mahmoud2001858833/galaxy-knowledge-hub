@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -21,9 +21,9 @@ export default function AcousticChamber3D({
   isPlaying,
 }: AcousticChamber3DProps) {
   const timeRef = useRef(0);
-  const waveRibbonRef = useRef<THREE.Mesh>(null);
   const dopplerVehicleRef = useRef<THREE.Group>(null);
-  const shockConeRef = useRef<THREE.Mesh>(null);
+  const lastDirRef = useRef<boolean>(true);
+  const [isMovingRight, setIsMovingRight] = useState<boolean>(true);
 
   // Mode 1: 3D Air Molecule Particles (Longitudinal / Transverse compression)
   const particleCount = 100;
@@ -85,16 +85,18 @@ export default function AcousticChamber3D({
           case 'triangle':
             displacement = (2 / Math.PI) * Math.asin(Math.sin(phase));
             break;
-          case 'sawtooth':
-            displacement = 2 * ((phase / (2 * Math.PI)) % 1) - 1;
+          case 'sawtooth': {
+            const frac = (((phase / (2 * Math.PI)) % 1) + 1) % 1;
+            displacement = 2 * frac - 1;
             break;
+          }
         }
 
         const ampNorm = (amplitude / 100) * 0.45;
-        // Longitudinal oscillation along X and transverse along Y
+        // Sound in air is a purely longitudinal wave (oscillation along propagation axis X only)
         mesh.position.set(
-          p.baseX + displacement * ampNorm * 0.8,
-          p.baseY + displacement * ampNorm,
+          p.baseX + displacement * ampNorm,
+          p.baseY,
           p.baseZ
         );
 
@@ -112,12 +114,19 @@ export default function AcousticChamber3D({
 
     // 2. DOPPLER SIMULATION
     if (simulationType === 'doppler') {
-      const vehicleX = Math.sin(t * 1.5) * 2.8;
-      const vehicleVx = Math.cos(t * 1.5) * (dopplerSpeed / 18);
+      const speedFactor = 0.6 + (dopplerSpeed / 100) * 1.4;
+      const vehicleX = Math.sin(t * speedFactor) * 2.8;
+      const vehicleVx = Math.cos(t * speedFactor) * (dopplerSpeed / 18);
+      const movingRightNow = vehicleVx >= 0;
+
+      if (movingRightNow !== lastDirRef.current) {
+        lastDirRef.current = movingRightNow;
+        setIsMovingRight(movingRightNow);
+      }
 
       if (dopplerVehicleRef.current) {
         dopplerVehicleRef.current.position.x = vehicleX;
-        dopplerVehicleRef.current.rotation.y = vehicleVx >= 0 ? 0 : Math.PI;
+        dopplerVehicleRef.current.rotation.y = movingRightNow ? 0 : Math.PI;
       }
 
       // Update shells
@@ -194,7 +203,7 @@ export default function AcousticChamber3D({
               <meshStandardMaterial color="#0284c7" />
             </mesh>
             <Html position={[0, 1.2, 0]} center>
-              <div className="bg-slate-900/90 text-cyan-300 text-[10px] font-mono px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
+              <div className="bg-slate-900/95 text-cyan-200 text-xs font-mono px-2.5 py-1 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
                 مكبر الصوت: {frequency} Hz
               </div>
             </Html>
@@ -237,7 +246,7 @@ export default function AcousticChamber3D({
               <meshBasicMaterial color="#38bdf8" />
             </mesh>
             <Html position={[0, 0.7, 0]} center>
-              <div className="bg-red-950/90 text-red-200 text-[10px] font-mono px-2 py-0.5 rounded border border-red-500/50 shadow-lg whitespace-nowrap">
+              <div className="bg-red-950/95 text-red-100 text-xs font-mono px-2.5 py-1 rounded border border-red-500/50 shadow-lg whitespace-nowrap">
                 مصدر متحرك {dopplerSpeed} m/s
               </div>
             </Html>
@@ -253,15 +262,19 @@ export default function AcousticChamber3D({
             ))}
           </group>
 
-          {/* Stationary Observers (Front & Rear) */}
+          {/* Stationary Observers (Dynamic labels based on motion direction) */}
           <group position={[3.8, 0, 0]}>
             <mesh>
               <cylinderGeometry args={[0.15, 0.15, 0.8, 16]} />
-              <meshStandardMaterial color="#10b981" />
+              <meshStandardMaterial color={isMovingRight ? '#10b981' : '#3b82f6'} />
             </mesh>
-            <Html position={[0, 0.7, 0]} center>
-              <div className="bg-emerald-950/90 text-emerald-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-emerald-500/40 whitespace-nowrap shadow-lg">
-                راصد أمامي (تردد مرتفع)
+            <Html position={[0, 0.75, 0]} center>
+              <div className={`text-xs font-mono px-2 py-1 rounded border whitespace-nowrap shadow-lg ${
+                isMovingRight
+                  ? 'bg-emerald-950/95 text-emerald-200 border-emerald-500/50'
+                  : 'bg-blue-950/95 text-blue-200 border-blue-500/50'
+              }`}>
+                {isMovingRight ? 'راصد أيمن (تردد مرتفع)' : 'راصد أيمن (تردد منخفض)'}
               </div>
             </Html>
           </group>
@@ -269,11 +282,15 @@ export default function AcousticChamber3D({
           <group position={[-3.8, 0, 0]}>
             <mesh>
               <cylinderGeometry args={[0.15, 0.15, 0.8, 16]} />
-              <meshStandardMaterial color="#3b82f6" />
+              <meshStandardMaterial color={isMovingRight ? '#3b82f6' : '#10b981'} />
             </mesh>
-            <Html position={[0, 0.7, 0]} center>
-              <div className="bg-blue-950/90 text-blue-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-blue-500/40 whitespace-nowrap shadow-lg">
-                راصد خلفي (تردد منخفض)
+            <Html position={[0, 0.75, 0]} center>
+              <div className={`text-xs font-mono px-2 py-1 rounded border whitespace-nowrap shadow-lg ${
+                isMovingRight
+                  ? 'bg-blue-950/95 text-blue-200 border-blue-500/50'
+                  : 'bg-emerald-950/95 text-emerald-200 border-emerald-500/50'
+              }`}>
+                {isMovingRight ? 'راصد أيسر (تردد منخفض)' : 'راصد أيسر (تردد مرتفع)'}
               </div>
             </Html>
           </group>
@@ -289,9 +306,9 @@ export default function AcousticChamber3D({
               <cylinderGeometry args={[0.5, 0.25, 0.6, 16]} />
               <meshStandardMaterial color="#334155" metalness={0.8} />
             </mesh>
-            <Html position={[0, 0.6, 0]} center>
-              <div className="bg-slate-900/90 text-cyan-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
-                مصدر S1
+            <Html position={[0, 0.65, 0]} center>
+              <div className="bg-slate-900/95 text-cyan-200 text-xs font-mono px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
+                مصدر 1
               </div>
             </Html>
           </group>
@@ -301,9 +318,9 @@ export default function AcousticChamber3D({
               <cylinderGeometry args={[0.5, 0.25, 0.6, 16]} />
               <meshStandardMaterial color="#334155" metalness={0.8} />
             </mesh>
-            <Html position={[0, 0.6, 0]} center>
-              <div className="bg-slate-900/90 text-cyan-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
-                مصدر S2
+            <Html position={[0, 0.65, 0]} center>
+              <div className="bg-slate-900/95 text-cyan-200 text-xs font-mono px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
+                مصدر 2
               </div>
             </Html>
           </group>

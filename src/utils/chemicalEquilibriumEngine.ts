@@ -48,7 +48,7 @@ export const DEFAULT_PRESSURE_ATM = 1.0;
 export const REACTIONS: ReactionSystem[] = [
   {
     id: 'haber',
-    nameAr: 'تخليق الأمونيا (Haber-Bosch)',
+    nameAr: 'تخليق الأمونيا (عملية هابر-بوش)',
     equationAr: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)',
     reactantsAr: 'نيتروجين N₂ + هيدروجين H₂',
     productsAr: 'أمونيا NH₃',
@@ -101,7 +101,7 @@ export const REACTIONS: ReactionSystem[] = [
     coeffA: 1,
     coeffB: 1,
     coeffC: 2,
-    deltaH: +53.0,
+    deltaH: -9.5,
     deltaMolesGas: 0,
     kcStandard: 50.0,
     refTempK: 600,

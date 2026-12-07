@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -164,6 +164,30 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'وفقاً لقانون أوم (I = V / R)، عند ثبات المقاومة R تتناسب شدة التيار طردياً مع فرق الجهد V؛ فمضاعفة الجهد تؤدي إلى مضاعفة شدة التيار.'
+  },
+  {
+    id: 13,
+    question: 'مقاومتان قيمتاهما 6 Ω و3 Ω موصلتان معاً على التوازي. ما قيمة المقاومة المكافئة (Req) لهما؟',
+    options: [
+      '9 Ω',
+      '4.5 Ω',
+      '2 Ω',
+      '1.5 Ω'
+    ],
+    correctIndex: 2,
+    explanation: 'في التوصيل على التوازي: 1/Req = 1/6 + 1/3 = 1/6 + 2/6 = 3/6 = 1/2، إذن Req = 2 Ω.'
+  },
+  {
+    id: 14,
+    question: 'مقاوم قيمته 4 Ω يمر فيه تيار كهربائي شدته 2 A. ما القدرة الكهربائية المستهلكة فيه؟',
+    options: [
+      '8 W',
+      '16 W',
+      '2 W',
+      '32 W'
+    ],
+    correctIndex: 1,
+    explanation: 'باستخدام قانون القدرة الكهربائية P = I² · R = (2)² × 4 = 4 × 4 = 16 واط (W).'
   }
 ];
 
@@ -256,6 +280,15 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [iframeKey, setIframeKey] = useState(0);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
 
   const { activeQuestions, seenIds, cycleNumber } = quizState;
   const totalRoundsPerCycle = Math.ceil(QUIZ_QUESTIONS.length / QUESTIONS_PER_ROUND);
@@ -275,6 +308,7 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
   };
 
   const handleResetIframe = () => {
+    setIframeLoaded(false);
     setIframeKey(prev => prev + 1);
     try { labSound?.click(); } catch(e) {}
   };
@@ -398,6 +432,12 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
 
       {/* Main Simulation Viewport (Edge-to-Edge Direct Immersion) */}
       <main className="flex-1 w-full h-[calc(100vh-56px)] bg-black relative overflow-hidden">
+        {!iframeLoaded && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300">
+            <Zap className="w-8 h-8 text-amber-400 animate-pulse" />
+            <p className="text-xs font-medium">جاري تحميل مختبر بناء الدوائر الكهربائية (DC)...</p>
+          </div>
+        )}
         <iframe
           key={iframeKey}
           ref={iframeRef}
@@ -406,6 +446,7 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"
+          onLoad={() => setIframeLoaded(true)}
         />
       </main>
 
@@ -505,6 +546,19 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
                           <div className="font-mono text-cyan-300 my-1 text-center" dir="ltr">1/R_eq = 1/R_1 + 1/R_2 + ...</div>
                         </li>
                       </ul>
+                    </div>
+
+                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
+                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
+                        <Gauge className="w-4 h-4 text-emerald-400" />
+                        القدرة الكهربائية
+                      </h4>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        تُقاس القدرة الكهربائية المستهلكة في عنصر مقاوم بوحدة الواط (W) وتُحسب بالعلاقات المتكافئة:
+                      </p>
+                      <div className="my-2.5 p-2.5 rounded-lg bg-slate-950/80 border border-emerald-500/20 font-mono text-xs text-center text-emerald-300" dir="ltr">
+                        P = V · I &nbsp;|&nbsp; P = I² · R &nbsp;|&nbsp; P = V² / R
+                      </div>
                     </div>
 
                     <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
