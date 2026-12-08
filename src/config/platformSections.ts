@@ -202,7 +202,7 @@ export const CONNECTED_SUBDOMAINS_LIVE = false;
 export const CONNECTED_PLATFORMS: ConnectedPlatform[] = [
   { id: 'future', title: 'مستقبل الطلاب', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.afaqalilm.com', icon: GraduationCap },
   { id: 'mudam', title: 'مُدام', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
-  { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://khuta.afaqalilm.com', currentUrl: '/khuta/', icon: HandHeart },
+  { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://www.afaqalilm.com/khuta/', currentUrl: '/khuta/', icon: HandHeart },
   { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://bayan.afaqalilm.com', icon: PenTool },
 ];
 

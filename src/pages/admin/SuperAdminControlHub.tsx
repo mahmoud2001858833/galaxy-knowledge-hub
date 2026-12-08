@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
-  LayoutDashboard, 
+  LayoutDashboard, HandHeart,
   Atom, 
   HelpCircle, 
   Users, 
@@ -111,6 +111,7 @@ import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassp
 import { supabase } from '@/integrations/supabase/client';
 // admin-only and heavy: loaded when its tab is opened
 const LabsAdmin = React.lazy(() => import('@/features/labs/admin/LabsAdmin'));
+const KhutaAdmin = React.lazy(() => import('@/features/khuta/admin/KhutaAdmin'));
 
 export type AdminTab = 
   | 'overview'
@@ -123,6 +124,7 @@ export type AdminTab =
   | 'idea-competition'
   | 'challenges'
   | 'labs-curriculum'
+  | 'khuta'
   | 'tasks-hub'
   | 'collective-tasks'
   | 'points'
@@ -699,6 +701,7 @@ export const SuperAdminControlHub: React.FC = () => {
         { id: 'broadcasts', label: 'التعاميم والإعلانات المدرسية', icon: Megaphone, badge: 'بث حي', description: 'نشر التعاميم، التنبيهات العاجلة، ومواعيد الاختبارات' },
         { id: 'community', label: 'مجتمع الطلاب والرقابة الحية', icon: MessageSquare, badge: 'رصد فوري', description: 'مراقبة منشورات الطلاب والتعليقات والالتزام الأخلاقي' },
         { id: 'support', label: 'جلسات التواصل والدعم المباشر', icon: MessageSquare, badge: `${supportSessions.filter(s => s.unreadForAdmin).length || ''}`, description: 'الرد الفوري على تذاكر واستفسارات الطلاب والمعلمين' },
+        { id: 'khuta', label: 'خطى التطوع: المبادرات والمتطوعين', icon: HandHeart, badge: 'تطوع', description: 'المبادرات المقترحة على منصة خطى التطوع: موافقة ورفض وإلغاء مع ملاحظة، ومين انضم لكل مبادرة' },
         { id: 'partnerships', label: 'الشراكات والمؤسسات والداعمين', icon: Building2, badge: 'GJU 3030', description: 'شراكات الجامعات، الوزارة، ومسابقات الابتكار' },
       ]
     },
@@ -1451,6 +1454,14 @@ export const SuperAdminControlHub: React.FC = () => {
               <SafeBoundary name="LabsAdmin">
                 <React.Suspense fallback={<div className="p-8 text-center text-muted-foreground text-sm">…</div>}>
                   <LabsAdmin />
+                </React.Suspense>
+              </SafeBoundary>
+            )}
+
+            {currentTab === 'khuta' && (
+              <SafeBoundary name="KhutaAdmin">
+                <React.Suspense fallback={<div className="p-8 text-center text-muted-foreground text-sm">…</div>}>
+                  <KhutaAdmin />
                 </React.Suspense>
               </SafeBoundary>
             )}

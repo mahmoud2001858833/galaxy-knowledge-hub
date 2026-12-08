@@ -7,6 +7,7 @@
 //   POST {action:"join", id, name, phone}
 //   POST {action:"guide", messages:[{role,content}]}   the AI guide (rate limited, knows the open list)
 //   GET  ?decide=approve|reject&id=…&t=…   the principal's decision link → small Arabic page
+//   POST {action:"admin_decide", id, decision:"approve"|"reject"|"cancel", note?}   platform admin only (JWT)
 //
 // Phones and emails stay here: responses never include them.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -186,6 +187,28 @@ async function join(b: Row) {
   return json({ ok: code === 200, result: data, message: text }, code);
 }
 
+const STATUS_LABEL: Record<string, string> = { approved: "موافَق عليها", rejected: "مرفوضة", cancelled: "ملغاة", pending: "قيد المراجعة" };
+
+/** Move an initiative from one status to the next and tell the organizer by email. null = it was not in `from`. */
+async function applyDecision(id: string, from: string, next: "approved" | "rejected" | "cancelled", note: string | null) {
+  const { data } = await service.from("volunteer_initiatives")
+    .update({ status: next, decided_at: new Date().toISOString(), ...(note ? { decision_note: note } : {}) })
+    .eq("id", id).eq("status", from).select("*").maybeSingle();
+  if (!data) return null;
+  const r = data as Row;
+  if (r.organizer_email) {
+    const noteHtml = note ? `<p><b>ملاحظة الإدارة:</b> ${esc(note)}</p>` : "";
+    const body = {
+      approved: `<p>أهلاً ${esc(r.organizer_name)}، تمت الموافقة على مبادرتك «${esc(r.title)}» وصارت ظاهرة للناس للمشاركة.</p>`,
+      rejected: `<p>أهلاً ${esc(r.organizer_name)}، نعتذر، لم تتم الموافقة على مبادرتك «${esc(r.title)}» هذه المرة.</p>`,
+      cancelled: `<p>أهلاً ${esc(r.organizer_name)}، تم إلغاء نشر مبادرتك «${esc(r.title)}» على المنصة.</p>`,
+    }[next];
+    await sendEmail(r.organizer_email, next === "approved" ? `تمت الموافقة على مبادرتك: ${r.title}` : `بخصوص مبادرتك: ${r.title}`,
+      `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8">${body}${noteHtml}</div>`);
+  }
+  return r;
+}
+
 async function decide(url: URL) {
   const id = url.searchParams.get("id") ?? "";
   const d = url.searchParams.get("decide");
@@ -194,26 +217,38 @@ async function decide(url: URL) {
     return page("رابط غير صالح", "هذا الرابط غير صحيح أو تم تعديله.");
   }
   const next = d === "approve" ? "approved" : "rejected";
-  const { data } = await service.from("volunteer_initiatives").update({ status: next, decided_at: new Date().toISOString() })
-    .eq("id", id).eq("status", "pending").select("*").maybeSingle();
-  if (!data) {
+  const r = await applyDecision(id, "pending", next, null);
+  if (!r) {
     const { data: cur } = await service.from("volunteer_initiatives").select("title,status").eq("id", id).maybeSingle();
     if (!cur) return page("غير موجود", "لم نجد هذه المبادرة.");
-    const label = { approved: "موافَق عليها", rejected: "مرفوضة", cancelled: "ملغاة", pending: "قيد المراجعة" }[(cur as Row).status as string];
-    return page("تم القرار مسبقاً", `«${esc((cur as Row).title)}» ${label} من قبل.`);
-  }
-  const r = data as Row;
-  if (r.organizer_email) {
-    await sendEmail(r.organizer_email, next === "approved" ? `تمت الموافقة على مبادرتك: ${r.title}` : `بخصوص مبادرتك: ${r.title}`,
-      `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8">${
-        next === "approved"
-          ? `<p>أهلاً ${esc(r.organizer_name)}، تمت الموافقة على مبادرتك «${esc(r.title)}» وصارت ظاهرة للناس للمشاركة.</p>`
-          : `<p>أهلاً ${esc(r.organizer_name)}، نعتذر، لم تتم الموافقة على مبادرتك «${esc(r.title)}» هذه المرة.</p>`
-      }</div>`);
+    return page("تم القرار مسبقاً", `«${esc((cur as Row).title)}» ${STATUS_LABEL[(cur as Row).status as string]} من قبل.`);
   }
   return next === "approved"
     ? page("تمت الموافقة ✓", `«${esc(r.title)}» صارت منشورة، والناس تقدر تشارك فيها الآن.`)
     : page("تم الرفض", `«${esc(r.title)}» لن تظهر للناس.`);
+}
+
+/** From the admin panel (/admin → خطى التطوع): a signed-in platform admin approves, rejects or cancels. */
+async function adminDecide(req: Request, b: Row) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: u } = token ? await service.auth.getUser(token) : { data: { user: null } };
+  if (!u?.user) return json({ ok: false, error: "سجّل الدخول أولاً." }, 401);
+  const { data: isAdmin } = await service.rpc("is_platform_admin", { _user_id: u.user.id });
+  if (isAdmin !== true) return json({ ok: false, error: "هذه العملية للإدارة فقط." }, 403);
+
+  const id = str(b.id, 36);
+  const moves: Record<string, [string, "approved" | "rejected" | "cancelled"]> = {
+    approve: ["pending", "approved"], reject: ["pending", "rejected"], cancel: ["approved", "cancelled"],
+  };
+  const move = moves[String(b.decision)];
+  if (!move || !/^[0-9a-f-]{36}$/.test(id)) return json({ ok: false, error: "طلب غير صحيح." }, 400);
+  const note = str(b.note, 500) || null;
+  const r = await applyDecision(id, move[0], move[1], note);
+  if (!r) {
+    const { data: cur } = await service.from("volunteer_initiatives").select("status").eq("id", id).maybeSingle();
+    return json({ ok: false, error: cur ? `المبادرة ${STATUS_LABEL[(cur as Row).status as string]} حالياً.` : "لم نجد هذه المبادرة." }, 409);
+  }
+  return json({ ok: true, id: r.id, status: r.status, emailed: !!r.organizer_email });
 }
 
 
@@ -338,6 +373,7 @@ Deno.serve(async (req) => {
       case "list": return await list();
       case "join": return await join(b);
       case "guide": return await guide(req, b);
+      case "admin_decide": return await adminDecide(req, b);
       default: return json({ ok: false, error: "unknown action" }, 400);
     }
   } catch (e) {
