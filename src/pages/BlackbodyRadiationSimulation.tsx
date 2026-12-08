@@ -180,7 +180,7 @@ const BLACKBODY_QUIZ_QUESTIONS = [
 
 const BlackbodyRadiationSimulation = () => {
   const navigate = useNavigate();
-  const [temperatureCelsius, setTemperatureCelsius] = useState(2500);
+  const [temperatureKelvin, setTemperatureKelvin] = useState(2800);
   const [showVisibleSpectrum, setShowVisibleSpectrum] = useState(true);
   const [showAssistant, setShowAssistant] = useState(false);
   const [assistantPosition, setAssistantPosition] = useState({ x: 20, y: 100 });
@@ -201,8 +201,8 @@ const BlackbodyRadiationSimulation = () => {
   const [levelTransitionWavelength, setLevelTransitionWavelength] = useState<string | null>(null);
   const [levelError, setLevelError] = useState<string | null>(null);
 
-  // Convert Celsius to Kelvin
-  const temperatureKelvin = temperatureCelsius + 273.15;
+  // Convert Kelvin to Celsius
+  const temperatureCelsius = temperatureKelvin - 273.15;
 
   // Physical constants
   const h = 6.626e-34; // Planck constant
@@ -283,8 +283,8 @@ const BlackbodyRadiationSimulation = () => {
     return data;
   }, [temperatureKelvin]);
 
-  // Smooth temperature update
-  const [tempDisplayValue, setTempDisplayValue] = useState(temperatureCelsius);
+  // Smooth temperature update (in Kelvin)
+  const [tempDisplayValue, setTempDisplayValue] = useState(temperatureKelvin);
   const updateTimeoutRef = useRef<NodeJS.Timeout>();
 
   const handleTemperatureChange = (value: number[]) => {
@@ -295,7 +295,7 @@ const BlackbodyRadiationSimulation = () => {
     }
     
     updateTimeoutRef.current = setTimeout(() => {
-      setTemperatureCelsius(value[0]);
+      setTemperatureKelvin(value[0]);
     }, 30);
   };
 
@@ -362,14 +362,14 @@ const BlackbodyRadiationSimulation = () => {
     }
   };
 
-  // Star examples
+  // Star & light source examples (temperatures in Kelvin)
   const starExamples = [
-    { name: 'الشمس', temp: 5500, icon: <Sun className="w-4 h-4" />, color: '#FFA500' },
-    { name: 'سيريوس', temp: 9940, icon: <Star className="w-4 h-4" />, color: '#87CEEB' },
-    { name: 'بيتلجوز', temp: 3500, icon: <Star className="w-4 h-4" />, color: '#FF4500' },
-    { name: 'فيجا', temp: 9602, icon: <Star className="w-4 h-4" />, color: '#00BFFF' },
-    { name: 'مصباح LED', temp: 6500, icon: <Lightbulb className="w-4 h-4" />, color: '#FFFFFF' },
-    { name: 'شمعة', temp: 1800, icon: <Flame className="w-4 h-4" />, color: '#FF6347' }
+    { name: 'الشمس', tempKelvin: 5778, icon: <Sun className="w-4 h-4" />, color: '#FFA500' },
+    { name: 'سيريوس', tempKelvin: 9940, icon: <Star className="w-4 h-4" />, color: '#87CEEB' },
+    { name: 'بيتلجوز', tempKelvin: 3500, icon: <Star className="w-4 h-4" />, color: '#FF4500' },
+    { name: 'فيجا', tempKelvin: 9602, icon: <Star className="w-4 h-4" />, color: '#00BFFF' },
+    { name: 'مصباح LED', tempKelvin: 6500, icon: <Lightbulb className="w-4 h-4" />, color: '#FFFFFF' },
+    { name: 'شمعة', tempKelvin: 1800, icon: <Flame className="w-4 h-4" />, color: '#FF6347' }
   ];
 
   // Gemini AI Assistant
@@ -381,7 +381,7 @@ const BlackbodyRadiationSimulation = () => {
         body: { prompt: `أنت مساعد ذكي متخصص في الفيزياء وإشعاع الجسم الأسود. أجب على السؤال التالي باللغة العربية بشكل علمي ومبسط: ${question}
                     
                     السياق الحالي:
-                    - درجة الحرارة: ${temperatureCelsius}°C (${temperatureKelvin.toFixed(1)}K)
+                    - درجة الحرارة: ${temperatureKelvin.toFixed(0)} K (${temperatureCelsius.toFixed(1)} °C)
                     - طول موجة الذروة: ${wienDisplacement.toFixed(1)} نانومتر
                     `, useGemini: true },
       });
@@ -548,7 +548,7 @@ const BlackbodyRadiationSimulation = () => {
                   <CardContent className="space-y-6">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <Label className="font-medium" style={{ color: '#FFFFFF' }}>درجة الحرارة (°C)</Label>
+                        <Label className="font-medium" style={{ color: '#FFFFFF' }}>درجة الحرارة المطلقة (K)</Label>
                         <Badge
                           variant="outline"
                           className="font-mono font-bold"
@@ -558,20 +558,20 @@ const BlackbodyRadiationSimulation = () => {
                             backgroundColor: 'rgba(56, 189, 248, 0.2)',
                           }}
                         >
-                          {tempDisplayValue}°C
+                          {tempDisplayValue} K
                         </Badge>
                       </div>
                       <Slider
                         value={[tempDisplayValue]}
                         onValueChange={handleTemperatureChange}
-                        min={27}
-                        max={10000}
-                        step={1}
+                        min={300}
+                        max={10500}
+                        step={10}
                         className="w-full"
                       />
                       <div className="flex justify-between text-xs font-mono" style={{ color: '#E2E8F0' }}>
-                        <span>27°C</span>
-                        <span>10000°C</span>
+                        <span>300 K</span>
+                        <span>10500 K</span>
                       </div>
                     </div>
 
@@ -583,17 +583,17 @@ const BlackbodyRadiationSimulation = () => {
                       }}
                     >
                       <div className="flex justify-between text-sm">
-                        <span style={{ color: '#CBD5E1' }}>درجة الحرارة (كلفن):</span>
-                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>{temperatureKelvin.toFixed(1)}K</span>
+                        <span style={{ color: '#CBD5E1' }}>درجة الحرارة (مئوية):</span>
+                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>{temperatureCelsius.toFixed(1)} °C</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span style={{ color: '#CBD5E1' }}>طول موجة الذروة:</span>
                         <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>{wienDisplacement.toFixed(1)} nm</span>
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span style={{ color: '#CBD5E1' }}>الشدة القصوى:</span>
-                        <span className="font-mono font-semibold" style={{ color: '#FFFFFF' }}>
-                          {(plotData.reduce((max, point) => Math.max(max, point.intensity), 0)).toFixed(2)}
+                      <div className="flex justify-between text-sm gap-2">
+                        <span style={{ color: '#CBD5E1' }}>الشدة الطيفية القصوى:</span>
+                        <span className="font-mono font-semibold text-xs" style={{ color: '#FFFFFF' }} dir="ltr">
+                          {(plotData.reduce((max, point) => Math.max(max, point.intensity), 0)).toFixed(2)} ×10¹³ W/(m³·sr)
                         </span>
                       </div>
                       <div className="flex justify-between text-sm">
@@ -623,7 +623,7 @@ const BlackbodyRadiationSimulation = () => {
 
                     {/* Star Examples */}
                     <div className="space-y-3">
-                      <Label style={{ color: '#FFFFFF' }}>أمثلة من النجوم</Label>
+                      <Label style={{ color: '#FFFFFF' }}>أمثلة من النجوم والمصادر (بالكلفن)</Label>
                       <div className="grid grid-cols-2 gap-2">
                         {starExamples.map((star) => (
                           <Button
@@ -631,8 +631,8 @@ const BlackbodyRadiationSimulation = () => {
                             variant="outline"
                             size="sm"
                             onClick={() => {
-                              setTempDisplayValue(star.temp);
-                              setTemperatureCelsius(star.temp);
+                              setTempDisplayValue(star.tempKelvin);
+                              setTemperatureKelvin(star.tempKelvin);
                             }}
                             className="text-[11px] flex flex-col items-start justify-center gap-0.5 w-full h-auto py-1.5 px-2.5 overflow-hidden"
                             style={{
@@ -645,7 +645,7 @@ const BlackbodyRadiationSimulation = () => {
                               <span className="shrink-0" style={{ color: star.color }}>{star.icon}</span>
                               <span className="truncate">{star.name}</span>
                             </span>
-                            <span className="font-mono text-[10px]" style={{ color: '#7DD3FC' }}>{star.temp}°C</span>
+                            <span className="font-mono text-[10px]" style={{ color: '#7DD3FC' }}>{star.tempKelvin} K</span>
                           </Button>
                         ))}
                       </div>
@@ -684,7 +684,7 @@ const BlackbodyRadiationSimulation = () => {
                           backgroundColor: 'rgba(56, 189, 248, 0.22)',
                         }}
                       >
-                        T = {temperatureCelsius}°C ({temperatureKelvin.toFixed(0)} K)
+                        T = {temperatureKelvin.toFixed(0)} K ({temperatureCelsius.toFixed(0)} °C)
                       </Badge>
                     </CardTitle>
                   </CardHeader>
@@ -750,11 +750,11 @@ const BlackbodyRadiationSimulation = () => {
                             tick={{ fill: '#FFFFFF', fontSize: 12, fontWeight: 600 }}
                             width={58}
                             label={{
-                              value: 'الشدة النسبية',
+                              value: 'الشدة الطيفية (×10¹³ W/m³·sr)',
                               angle: -90,
                               position: 'insideLeft',
                               offset: 6,
-                              style: { textAnchor: 'middle', fill: '#FFFFFF', fontSize: 13, fontWeight: 700 },
+                              style: { textAnchor: 'middle', fill: '#FFFFFF', fontSize: 12, fontWeight: 700 },
                             }}
                           />
 
@@ -770,7 +770,7 @@ const BlackbodyRadiationSimulation = () => {
                             }}
                             itemStyle={{ color: '#7DD3FC', fontWeight: 700 }}
                             labelStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                            formatter={(value: number) => [Number(value).toFixed(3), 'الشدة النسبية']}
+                            formatter={(value: number) => [`${Number(value).toFixed(3)} ×10¹³ W/(m³·sr)`, 'الشدة الطيفية']}
                             labelFormatter={(label) => `الطول الموجي: ${Math.round(Number(label))} nm`}
                           />
 

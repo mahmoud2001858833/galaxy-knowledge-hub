@@ -48,7 +48,9 @@ const G_VOLTMETER = 1e-7; // R_volt = 10 MΩ
 const G_MIN_LEAKAGE = 1e-9; // Prevents singular matrices on floating nodes
 
 const R_BULB = 100; // Ω
-const R_LED = 120; // Ω (with 330Ω + 9V -> 20.0 mA exact!)
+const V_LED_FORWARD = 2.0; // V forward threshold voltage
+const R_LED_ON = 20; // Ω dynamic forward resistance (with 330Ω + 9V -> 20.0 mA)
+const G_LED_OFF = 1e-7; // S reverse / cut-off leakage (10 MΩ)
 const R_MOTOR = 50; // Ω
 
 function solveLinearSystem(A: number[][], b: number[]): number[] {
@@ -196,100 +198,136 @@ export function solveCircuit(
     }
   }
 
-  const G: number[][] = Array.from({ length: unknownCount }, () => new Array<number>(unknownCount).fill(0));
-  const Ivec: number[] = new Array<number>(unknownCount).fill(0);
-
-  // Tiny leakage to ground keeps floating islands nonsingular
-  for (let i = 0; i < unknownCount; i++) {
-    G[i][i] += G_MIN_LEAKAGE;
-  }
-
-  const stampConductance = (nA: number, nB: number, conductance: number) => {
-    if (nA === nB || conductance <= 0) return;
-    const iA = nodeToIdx.get(nA);
-    const iB = nodeToIdx.get(nB);
-    if (iA !== undefined) G[iA][iA] += conductance;
-    if (iB !== undefined) G[iB][iB] += conductance;
-    if (iA !== undefined && iB !== undefined) {
-      G[iA][iB] -= conductance;
-      G[iB][iA] -= conductance;
-    }
-  };
-
-  // Current source injecting `current` into nPlus and extracting from nMinus
-  const stampCurrentSource = (nPlus: number, nMinus: number, current: number) => {
-    const iP = nodeToIdx.get(nPlus);
-    const iM = nodeToIdx.get(nMinus);
-    if (iP !== undefined) Ivec[iP] += current;
-    if (iM !== undefined) Ivec[iM] -= current;
-  };
-
   const safeDt = Math.max(0.005, dt);
   let hasActiveCapacitor = false;
 
-  // 2. Stamp every component into the nodal conductance matrix
-  for (const c of components) {
-    const nP = getNode(c.id, 'positive');
-    const nN = getNode(c.id, 'negative');
-
-    switch (c.type) {
-      case 'battery': {
-        const vBat = c.value ?? 9;
-        stampConductance(nP, nN, G_BATTERY);
-        stampCurrentSource(nP, nN, vBat * G_BATTERY);
-        break;
-      }
-      case 'resistor': {
-        const r = Math.max(0.1, c.value ?? 100);
-        stampConductance(nP, nN, 1 / r);
-        break;
-      }
-      case 'bulb': {
-        stampConductance(nP, nN, 1 / R_BULB);
-        break;
-      }
-      case 'led': {
-        stampConductance(nP, nN, 1 / R_LED);
-        break;
-      }
-      case 'motor': {
-        stampConductance(nP, nN, 1 / R_MOTOR);
-        break;
-      }
-      case 'switch': {
-        if (c.isOn) {
-          stampConductance(nP, nN, G_CLOSED_SWITCH);
-        }
-        break;
-      }
-      case 'ammeter': {
-        stampConductance(nP, nN, G_AMMETER);
-        break;
-      }
-      case 'voltmeter': {
-        stampConductance(nP, nN, G_VOLTMETER);
-        break;
-      }
-      case 'capacitor': {
-        hasActiveCapacitor = true;
-        const capacitanceF = Math.max(1, c.value ?? 100) * 1e-6;
-        const gEq = capacitanceF / safeDt;
-        const vPrev = prevCapacitorVoltages[c.id] ?? 0;
-        stampConductance(nP, nN, gEq);
-        // Companion Norton current source: I_C = gEq * (V+ - V-) - gEq * V_prev
-        stampCurrentSource(nP, nN, gEq * vPrev);
-        break;
-      }
-      default:
-        break;
-    }
+  // Iterative piecewise-linear diode solver for LEDs (forward threshold + polarity)
+  const leds = components.filter((c) => c.type === 'led');
+  const ledConducting = new Map<string, boolean>();
+  for (const led of leds) {
+    ledConducting.set(led.id, false);
   }
 
-  // 3. Solve G * V = Ivec
-  const solvedUnknowns = solveLinearSystem(G, Ivec);
-  const nodeVoltages = new Array<number>(nodeCount).fill(0);
-  for (const [nodeId, idx] of nodeToIdx.entries()) {
-    nodeVoltages[nodeId] = solvedUnknowns[idx];
+  let nodeVoltages = new Array<number>(nodeCount).fill(0);
+  const maxDiodeIterations = Math.max(1, leds.length + 3);
+
+  for (let iter = 0; iter < maxDiodeIterations; iter++) {
+    const G: number[][] = Array.from({ length: unknownCount }, () => new Array<number>(unknownCount).fill(0));
+    const Ivec: number[] = new Array<number>(unknownCount).fill(0);
+
+    // Tiny leakage to ground keeps floating islands nonsingular
+    for (let i = 0; i < unknownCount; i++) {
+      G[i][i] += G_MIN_LEAKAGE;
+    }
+
+    const stampConductance = (nA: number, nB: number, conductance: number) => {
+      if (nA === nB || conductance <= 0) return;
+      const iA = nodeToIdx.get(nA);
+      const iB = nodeToIdx.get(nB);
+      if (iA !== undefined) G[iA][iA] += conductance;
+      if (iB !== undefined) G[iB][iB] += conductance;
+      if (iA !== undefined && iB !== undefined) {
+        G[iA][iB] -= conductance;
+        G[iB][iA] -= conductance;
+      }
+    };
+
+    // Current source injecting `current` into nPlus and extracting from nMinus
+    const stampCurrentSource = (nPlus: number, nMinus: number, current: number) => {
+      const iP = nodeToIdx.get(nPlus);
+      const iM = nodeToIdx.get(nMinus);
+      if (iP !== undefined) Ivec[iP] += current;
+      if (iM !== undefined) Ivec[iM] -= current;
+    };
+
+    hasActiveCapacitor = false;
+
+    // 2. Stamp every component into the nodal conductance matrix
+    for (const c of components) {
+      const nP = getNode(c.id, 'positive');
+      const nN = getNode(c.id, 'negative');
+
+      switch (c.type) {
+        case 'battery': {
+          const vBat = c.value ?? 9;
+          stampConductance(nP, nN, G_BATTERY);
+          stampCurrentSource(nP, nN, vBat * G_BATTERY);
+          break;
+        }
+        case 'resistor': {
+          const r = Math.max(0.1, c.value ?? 100);
+          stampConductance(nP, nN, 1 / r);
+          break;
+        }
+        case 'bulb': {
+          stampConductance(nP, nN, 1 / R_BULB);
+          break;
+        }
+        case 'led': {
+          if (ledConducting.get(c.id)) {
+            const gOn = 1 / R_LED_ON;
+            stampConductance(nP, nN, gOn);
+            stampCurrentSource(nP, nN, gOn * V_LED_FORWARD);
+          } else {
+            stampConductance(nP, nN, G_LED_OFF);
+          }
+          break;
+        }
+        case 'motor': {
+          stampConductance(nP, nN, 1 / R_MOTOR);
+          break;
+        }
+        case 'switch': {
+          if (c.isOn) {
+            stampConductance(nP, nN, G_CLOSED_SWITCH);
+          }
+          break;
+        }
+        case 'ammeter': {
+          stampConductance(nP, nN, G_AMMETER);
+          break;
+        }
+        case 'voltmeter': {
+          stampConductance(nP, nN, G_VOLTMETER);
+          break;
+        }
+        case 'capacitor': {
+          hasActiveCapacitor = true;
+          const capacitanceF = Math.max(1, c.value ?? 100) * 1e-6;
+          const gEq = capacitanceF / safeDt;
+          const vPrev = prevCapacitorVoltages[c.id] ?? 0;
+          stampConductance(nP, nN, gEq);
+          // Companion Norton current source: I_C = gEq * (V+ - V-) - gEq * V_prev
+          stampCurrentSource(nP, nN, gEq * vPrev);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+
+    // 3. Solve G * V = Ivec
+    const solvedUnknowns = solveLinearSystem(G, Ivec);
+    nodeVoltages = new Array<number>(nodeCount).fill(0);
+    for (const [nodeId, idx] of nodeToIdx.entries()) {
+      nodeVoltages[nodeId] = solvedUnknowns[idx];
+    }
+
+    if (leds.length === 0) break;
+
+    let changed = false;
+    for (const led of leds) {
+      const nP = getNode(led.id, 'positive');
+      const nN = getNode(led.id, 'negative');
+      const vLed = nodeVoltages[nP] - nodeVoltages[nN];
+      const wasOn = Boolean(ledConducting.get(led.id));
+      const shouldBeOn = wasOn ? vLed >= V_LED_FORWARD - 1e-4 : vLed >= V_LED_FORWARD + 1e-4;
+      if (shouldBeOn !== wasOn) {
+        ledConducting.set(led.id, shouldBeOn);
+        changed = true;
+      }
+    }
+    if (!changed) break;
   }
 
   // 4. Compute exact branch voltage, current, and power for every component
@@ -355,8 +393,14 @@ export function solveCircuit(
         break;
       }
       case 'led': {
-        current = vDiff / R_LED;
-        isActive = Math.abs(current) > 0.002;
+        const isConducting = Boolean(ledConducting.get(c.id));
+        if (isConducting) {
+          current = Math.max(0, (vDiff - V_LED_FORWARD) / R_LED_ON);
+          isActive = current > 0.002;
+        } else {
+          current = vDiff * G_LED_OFF;
+          isActive = false;
+        }
         addInjection(c.id, 'positive', -current);
         addInjection(c.id, 'negative', current);
         break;
@@ -462,6 +506,28 @@ export function solveCircuit(
     if (Math.abs(wireCurrents[id]) < 1e-5) {
       wireCurrents[id] = 0;
     }
+  }
+
+  // Compute effective total voltage across the battery network (supports series & parallel batteries)
+  if (batteries.length > 0 && nodeVoltages.length > 0) {
+    let minV = Infinity;
+    let maxV = -Infinity;
+    for (const b of batteries) {
+      const vp = nodeVoltages[getNode(b.id, 'positive')];
+      const vn = nodeVoltages[getNode(b.id, 'negative')];
+      if (vp < minV) minV = vp;
+      if (vp > maxV) maxV = vp;
+      if (vn < minV) minV = vn;
+      if (vn > maxV) maxV = vn;
+    }
+    const spanV = maxV - minV;
+    if (spanV > 1e-4) {
+      totalVoltage = spanV;
+    }
+  }
+
+  if (totalVoltage > 1e-4 && totalPower > 1e-6) {
+    totalCurrent = totalPower / totalVoltage;
   }
 
   if (Math.abs(totalCurrent) < 1e-5) {

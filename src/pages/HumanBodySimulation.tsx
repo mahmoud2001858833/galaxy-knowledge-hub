@@ -4,16 +4,13 @@ import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Heart, Wind, Brain, Utensils, Activity, Play, Pause, RotateCcw,
+  ArrowRight, Heart, Wind, Brain, Utensils, Activity, Play, Pause, RotateCcw,
   Volume2, VolumeX, Layers, Eye
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Badge } from '@/components/ui/badge';
-import StarField from '@/components/StarField';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { labSound } from '@/utils/labAudio';
 import { CyberLabHUD, HUDMetric } from '@/components/simulations/CyberLabHUD';
 import { LiveAILabCoPilot } from '@/components/simulations/LiveAILabCoPilot';
@@ -556,9 +553,9 @@ function RespiratoryScene3D({ respRate, tidalVolume, isPlaying }: RespiratorySce
         <meshStandardMaterial color="#f472b6" roughness={0.4} opacity={0.9} transparent />
       </mesh>
 
-      {/* Diaphragm Muscle */}
-      <mesh ref={diaphragmRef} position={[0, -1.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[2.0, 2.0, 0.12, 32]} />
+      {/* Diaphragm Muscle (horizontal dome/plate beneath both lungs) */}
+      <mesh ref={diaphragmRef} position={[0, -1.55, 0]}>
+        <cylinderGeometry args={[1.75, 1.85, 0.14, 32]} />
         <meshStandardMaterial color="#991b1b" roughness={0.6} />
       </mesh>
 
@@ -1259,94 +1256,85 @@ const HumanBodySimulation = () => {
   );
 
   return (
-    <div ref={containerRef} className="min-h-screen flex flex-col text-right bg-gradient-to-b from-[#050714] via-[#090e28] to-[#040612] text-white relative selection:bg-cyan-500 selection:text-slate-950" dir="rtl">
-      <StarField starCount={120} />
-      <Navbar />
-
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6 relative z-10">
-
-        {/* Navigation Breadcrumb & Title */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/experiments-section')}
-              className="border-white/15 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl"
-            >
-              <ArrowLeft className="w-4 h-4 ml-1.5" />
-              <span>العودة للمختبرات</span>
-            </Button>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-pink-400 to-cyan-300">
-                  مختبر أجهزة جسم الإنسان ثلاثي الأبعاد
-                </h1>
-                <Badge className="bg-rose-500/20 text-rose-300 border-rose-500/30 text-[10px] font-black">
-                  3D ANATOMY LAB
-                </Badge>
-              </div>
-              <p className="text-xs text-slate-400">
-                استكشاف تشريحي وفسيولوجي تفاعلي مدعوم بالمحاكاة الحركية والذكاء الاصطناعي
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setWebglContextLost(false);
-                setViewMode((prev) => (prev === '3d' ? '2d' : '3d'));
-              }}
-              className="border-white/15 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/10"
-              title="التبديل بين العرض ثلاثي الأبعاد والعرض الخفيف ثنائي الأبعاد"
-            >
-              {viewMode === '3d' ? <Layers className="w-4 h-4 ml-1" /> : <Eye className="w-4 h-4 ml-1" />}
-              <span>{viewMode === '3d' ? 'وضع 2D الخفيف' : 'العودة إلى 3D'}</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={toggleAudio}
-              className={`border-white/15 rounded-xl text-xs ${isMuted ? 'text-slate-500' : 'text-cyan-400'}`}
-              title={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
-            >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setIsPlaying(!isPlaying)}
-              className={`rounded-xl text-xs font-bold ${isPlaying ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'}`}
-            >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1" /> : <Play className="w-4 h-4 ml-1" />}
-              <span>{isPlaying ? 'إيقاف مؤقت' : 'تشغيل المحاكاة'}</span>
-            </Button>
-          </div>
-        </div>
+    <PageShell>
+      <div ref={containerRef} className="space-y-6">
+        <PageHeader
+          title="مختبر أجهزة جسم الإنسان ثلاثي الأبعاد"
+          description="استكشاف تشريحي وفسيولوجي تفاعلي لأجهزة الجسم الأربعة مدعوم بالمحاكاة الحركية والذكاء الاصطناعي."
+          icon={Heart}
+          crumbs={[
+            { label: 'الرئيسية', to: '/' },
+            { label: 'المختبرات العلمية', to: '/experiments-section' },
+            { label: 'أجهزة جسم الإنسان 3D' },
+          ]}
+          actions={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/experiments-section')}
+                className="rounded-xl gap-1.5"
+              >
+                <ArrowRight className="w-4 h-4" />
+                <span>العودة للمختبرات</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setWebglContextLost(false);
+                  setViewMode((prev) => (prev === '3d' ? '2d' : '3d'));
+                }}
+                className="rounded-xl text-xs gap-1.5"
+                title="التبديل بين العرض ثلاثي الأبعاد والعرض الخفيف ثنائي الأبعاد"
+              >
+                {viewMode === '3d' ? <Layers className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <span>{viewMode === '3d' ? 'وضع 2D الخفيف' : 'العودة إلى 3D'}</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={toggleAudio}
+                className="rounded-xl text-xs"
+                title={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                aria-label={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4 text-muted-foreground" /> : <Volume2 className="w-4 h-4 text-primary" />}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setIsPlaying(!isPlaying)}
+                className="rounded-xl text-xs font-bold gap-1.5"
+              >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                <span>{isPlaying ? 'إيقاف مؤقت' : 'تشغيل المحاكاة'}</span>
+              </Button>
+            </>
+          }
+        />
 
         {/* System Selector Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {[
-            { id: 'circulatory', label: 'الجهاز الدوري (القلب والدم)', icon: Heart, color: 'border-red-500/40 text-red-400' },
-            { id: 'respiratory', label: 'الجهاز التنفسي (الرئتان)', icon: Wind, color: 'border-cyan-500/40 text-cyan-400' },
-            { id: 'nervous', label: 'الجهاز العصبي (الدماغ)', icon: Brain, color: 'border-purple-500/40 text-purple-400' },
-            { id: 'digestive', label: 'الجهاز الهضمي (المعدة)', icon: Utensils, color: 'border-amber-500/40 text-amber-400' },
+            { id: 'circulatory', label: 'الجهاز الدوري (القلب والدم)', icon: Heart },
+            { id: 'respiratory', label: 'الجهاز التنفسي (الرئتان)', icon: Wind },
+            { id: 'nervous', label: 'الجهاز العصبي (الدماغ)', icon: Brain },
+            { id: 'digestive', label: 'الجهاز الهضمي (المعدة)', icon: Utensils },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = systemType === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setSystemType(tab.id as BodySystemType)}
                 className={`p-3 rounded-2xl border text-right transition-all flex items-center gap-2.5 ${
                   active
-                    ? `bg-white/[0.08] ${tab.color} shadow-lg shadow-black/40 font-bold`
-                    : 'bg-slate-950/40 border-white/[0.06] text-slate-400 hover:text-white hover:bg-white/[0.04]'
+                    ? 'bg-primary/10 border-primary text-foreground shadow-sm font-bold'
+                    : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-accent'
                 }`}
               >
-                <div className={`p-2 rounded-xl bg-white/5 ${tab.color}`}>
+                <div className={`p-2 rounded-xl ${active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                   <Icon className="w-4 h-4" />
                 </div>
                 <span className="text-xs font-semibold">{tab.label}</span>
@@ -1360,7 +1348,10 @@ const HumanBodySimulation = () => {
 
           {/* 3D Interactive Canvas Viewport (8 Cols) */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="relative h-[480px] sm:h-[540px] rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-b from-slate-950 via-[#070b1e] to-slate-950 shadow-2xl">
+            <div
+              data-preserve-dark
+              className="relative h-[420px] sm:h-[540px] rounded-3xl overflow-hidden border border-border bg-gradient-to-b from-slate-950 via-[#070b1e] to-slate-950 shadow-xl"
+            >
 
               {/* Only one renderer (3D or 2D) is mounted at a time */}
               {viewMode === '2d' || webglContextLost ? (
@@ -1400,7 +1391,7 @@ const HumanBodySimulation = () => {
                   </div>
 
                   {/* Touch guide indicator */}
-                  <div className="absolute bottom-3 left-4 text-[10px] text-slate-400 bg-slate-950/70 px-2.5 py-1 rounded-full border border-white/10 pointer-events-none backdrop-blur-md">
+                  <div className="absolute bottom-3 left-4 text-[10px] text-slate-300 bg-slate-950/75 px-2.5 py-1 rounded-full border border-white/15 pointer-events-none backdrop-blur-md">
                     اسحب للتدوير 360° • عجلة الفأرة للتكبير والاقتراب
                   </div>
                 </>
@@ -1438,11 +1429,11 @@ const HumanBodySimulation = () => {
             />
 
             {/* Parameter Adjustment Card */}
-            <Card className="bg-slate-950/80 border-white/10 text-white backdrop-blur-xl rounded-2xl shadow-xl">
-              <CardHeader className="pb-3 border-b border-white/[0.08]">
+            <Card className="bg-card border-border text-card-foreground rounded-3xl shadow-sm">
+              <CardHeader className="pb-3 border-b border-border">
                 <CardTitle className="text-sm font-bold flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-cyan-400" />
+                  <span className="flex items-center gap-2 text-foreground">
+                    <Activity className="w-4 h-4 text-primary" />
                     <span>المعاملات الفسيولوجية التفاعلية</span>
                   </span>
                   <Button
@@ -1450,7 +1441,7 @@ const HumanBodySimulation = () => {
                     variant="ghost"
                     size="sm"
                     onClick={resetParameters}
-                    className="h-7 px-2 text-[11px] text-slate-400 hover:text-white"
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
                     title="إعادة القيم الافتراضية"
                   >
                     <RotateCcw className="w-3.5 h-3.5 ml-1" />
@@ -1463,8 +1454,8 @@ const HumanBodySimulation = () => {
                   <>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-300 font-semibold">معدل نبضات القلب (HR):</span>
-                        <span className="font-mono font-bold text-red-400">{heartRate} BPM</span>
+                        <span className="text-muted-foreground font-semibold">معدل نبضات القلب (HR):</span>
+                        <span className="font-mono font-bold text-primary">{heartRate} BPM</span>
                       </div>
                       <Slider
                         value={[heartRate]}
@@ -1478,8 +1469,8 @@ const HumanBodySimulation = () => {
 
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-300 font-semibold">حجم الضربة (Stroke Volume):</span>
-                        <span className="font-mono font-bold text-purple-300">{strokeVolume} mL</span>
+                        <span className="text-muted-foreground font-semibold">حجم الضربة (Stroke Volume):</span>
+                        <span className="font-mono font-bold text-primary">{strokeVolume} mL</span>
                       </div>
                       <Slider
                         value={[strokeVolume]}
@@ -1497,8 +1488,8 @@ const HumanBodySimulation = () => {
                   <>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-300 font-semibold">معدل التنفس (Respiratory Rate):</span>
-                        <span className="font-mono font-bold text-cyan-300">{respRate} نفس/دقيقة</span>
+                        <span className="text-muted-foreground font-semibold">معدل التنفس (Respiratory Rate):</span>
+                        <span className="font-mono font-bold text-primary">{respRate} نفس/دقيقة</span>
                       </div>
                       <Slider
                         value={[respRate]}
@@ -1512,8 +1503,8 @@ const HumanBodySimulation = () => {
 
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-300 font-semibold">حجم المد التنفسي (Tidal Volume):</span>
-                        <span className="font-mono font-bold text-emerald-300">{tidalVolume} mL</span>
+                        <span className="text-muted-foreground font-semibold">حجم المد التنفسي (Tidal Volume):</span>
+                        <span className="font-mono font-bold text-primary">{tidalVolume} mL</span>
                       </div>
                       <Slider
                         value={[tidalVolume]}
@@ -1530,8 +1521,8 @@ const HumanBodySimulation = () => {
                 {systemType === 'nervous' && (
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-300 font-semibold">تردد السيالات العصبية:</span>
-                      <span className="font-mono font-bold text-purple-300">{firingRate} Hz</span>
+                      <span className="text-muted-foreground font-semibold">تردد السيالات العصبية:</span>
+                      <span className="font-mono font-bold text-primary">{firingRate} Hz</span>
                     </div>
                     <Slider
                       value={[firingRate]}
@@ -1547,8 +1538,8 @@ const HumanBodySimulation = () => {
                 {systemType === 'digestive' && (
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-300 font-semibold">درجة حموضة المعدة (pH):</span>
-                      <span className="font-mono font-bold text-amber-300">{acidPh.toFixed(1)}</span>
+                      <span className="text-muted-foreground font-semibold">درجة حموضة المعدة (pH):</span>
+                      <span className="font-mono font-bold text-primary">{acidPh.toFixed(1)}</span>
                     </div>
                     <Slider
                       value={[acidPh]}
@@ -1561,9 +1552,9 @@ const HumanBodySimulation = () => {
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400">
+                <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
                   <span>الحالة الفسيولوجية:</span>
-                  <span className={`font-bold ${isPlaying ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  <span className="font-bold text-primary">
                     {isPlaying ? 'تفاعل ديناميكي نشط' : 'متوقف مؤقتاً'}
                   </span>
                 </div>
@@ -1583,10 +1574,8 @@ const HumanBodySimulation = () => {
             roundSize={6}
           />
         </section>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageShell>
   );
 };
 

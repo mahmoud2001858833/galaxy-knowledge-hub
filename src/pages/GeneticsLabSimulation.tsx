@@ -248,7 +248,7 @@ const DNAHelix = ({ sequence, isReplicating, replicationProgress }: {
       
       <div className="flex justify-center items-start h-full pt-16 pb-8 overflow-y-auto">
         <div className="relative flex flex-col gap-1">
-          {sequence.slice(0, 18).map((base, i) => {
+          {sequence.map((base, i) => {
             const isReplicated = i < replicatedIndex;
             const isCurrentlyReplicating = i === replicatedIndex && isReplicating;
             const angle = i * 20;
@@ -694,6 +694,8 @@ const MutationVisual = ({
           {mutationType === 'substitution' && 'تم استبدال قاعدة نيتروجينية بأخرى، مما قد يؤدي إلى تغيير الحمض الأميني الناتج.'}
           {mutationType === 'deletion' && 'تم حذف قاعدة نيتروجينية، مما يسبب إزاحة إطار القراءة وتغيير جميع الأحماض الأمينية التالية.'}
           {mutationType === 'insertion' && 'تم إضافة قاعدة نيتروجينية جديدة، مما يسبب إزاحة إطار القراءة.'}
+          {mutationType === 'silent' && 'طفرة صامتة: تغيّرت القاعدة النيتروجينية دون تغيير الحمض الأميني الناتج بفضل تعدد الشيفرة الوراثية.'}
+          {mutationType === 'beneficial' && 'طفرة مفيدة: قد تحسّن من وظيفة البروتين الناتج وتُسهم في التكيّف والتنوع الوراثي.'}
         </p>
       </motion.div>
     </div>
@@ -728,10 +730,12 @@ const GeneticsLabSimulation = () => {
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (state.isReplicating) {
+      const totalSteps = Math.max(1, state.dnaSequence.length * 2);
+      const stepIncrement = 100 / totalSteps;
       interval = setInterval(() => {
         setReplicationProgress(prev => {
-          const newProgress = prev + 1.5;
-          if (newProgress >= 100) {
+          const newProgress = prev + stepIncrement;
+          if (newProgress >= 99.9) {
             stopReplication();
             return 100;
           }
@@ -743,12 +747,19 @@ const GeneticsLabSimulation = () => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [state.isReplicating, advanceReplication, stopReplication]);
+  }, [state.isReplicating, state.dnaSequence.length, advanceReplication, stopReplication]);
 
-  // Reset progress when not replicating
+  // Reset progress when starting a new sequence
+  useEffect(() => {
+    if (!state.isReplicating && state.replicationStep === 0 && replicationProgress > 0 && replicationProgress < 100) {
+      setReplicationProgress(0);
+    }
+  }, [state.isReplicating, state.replicationStep, replicationProgress]);
+
+  // Auto-reset after completion celebration
   useEffect(() => {
     if (!state.isReplicating && replicationProgress >= 100) {
-      const timeout = setTimeout(() => setReplicationProgress(0), 1500);
+      const timeout = setTimeout(() => setReplicationProgress(0), 2500);
       return () => clearTimeout(timeout);
     }
   }, [state.isReplicating, replicationProgress]);

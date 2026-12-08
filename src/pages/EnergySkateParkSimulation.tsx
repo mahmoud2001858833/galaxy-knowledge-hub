@@ -286,9 +286,20 @@ function shuffleArray<T>(list: T[]): T[] {
   return arr;
 }
 
-function buildQuizRound(bank: QuizQuestion[], size: number, seenCounts: number[]): QuizSlot[] {
+function buildQuizRound(
+  bank: QuizQuestion[],
+  size: number,
+  seenCounts: number[],
+  previousIndices: number[] = [],
+): QuizSlot[] {
+  const prevSet = new Set(previousIndices);
   const pickedIndices = shuffleArray(bank.map((_, i) => i))
-    .sort((a, b) => (seenCounts[a] ?? 0) - (seenCounts[b] ?? 0))
+    .sort((a, b) => {
+      const aPrev = prevSet.has(a) ? 1 : 0;
+      const bPrev = prevSet.has(b) ? 1 : 0;
+      if (aPrev !== bPrev) return aPrev - bPrev;
+      return (seenCounts[a] ?? 0) - (seenCounts[b] ?? 0);
+    })
     .slice(0, Math.min(bank.length, size));
 
   return pickedIndices.map((bankIndex) => ({
@@ -491,11 +502,14 @@ const EnergySkateParkSimulation: React.FC = () => {
   };
 
   const handleRetryNewRound = () => {
+    const previousIndices = quizSlots.map((slot) => slot.bankIndex);
     quizSlots.forEach((slot) => {
       seenQuestionsRef.current[slot.bankIndex] =
         (seenQuestionsRef.current[slot.bankIndex] ?? 0) + 1;
     });
-    setQuizSlots(buildQuizRound(QUIZ_BANK, QUIZ_ROUND_SIZE, seenQuestionsRef.current));
+    setQuizSlots(
+      buildQuizRound(QUIZ_BANK, QUIZ_ROUND_SIZE, seenQuestionsRef.current, previousIndices),
+    );
     setQuizRoundNumber((prev) => prev + 1);
     setQuizAnswers({});
     setQuizSubmitted(false);

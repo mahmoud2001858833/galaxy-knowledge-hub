@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
-  ArrowLeft, Target, Play, Pause, RotateCcw, Award, CheckCircle2, HelpCircle, 
+  ArrowRight, Target, Play, Pause, RotateCcw, Award, CheckCircle2, HelpCircle, 
   Activity, BookOpen, Atom, Maximize2, Minimize2, 
   Volume2, VolumeX, Download, Lightbulb, CheckSquare
 } from 'lucide-react';
@@ -14,9 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import StarField from '@/components/StarField';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
@@ -728,568 +726,575 @@ export default function RutherfordScatteringSimulation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-      <StarField />
-      <Navbar />
-
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+    <PageShell>
+      <PageHeader
+        title="تشتت رذرفورد واكتشاف النواة الذرية (3D Pro)"
+        description="إطلاق جسيمات ألفا (α) نحو رقائق المعادن وكشف النواة الذرية ذات الكثافة والشحنة المركزة."
+        icon={Target}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب العلمية', to: '/experiments' },
+          { label: 'تشتت رذرفورد' },
+        ]}
+        actions={
+          <>
             <Button
-              variant="ghost"
+              variant="outline"
+              size="sm"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="rounded-xl gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4 ml-1" />
-              العودة إلى مختبر التجارب العلمية
+              <ArrowRight className="w-4 h-4" />
+              العودة للتجارب
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-yellow-500 via-amber-600 to-red-600 rounded-2xl shadow-lg shadow-yellow-500/20">
-                <Target className="w-8 h-8 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-yellow-300 via-amber-200 to-red-400 bg-clip-text text-transparent">
-                  تشتت رذرفورد واكتشاف النواة الذرية ثلاثية الأبعاد (3D Pro)
-                </h1>
-                <p className="text-sm text-slate-400">
-                  إطلاق جسيمات ألفا (α) نحو رقائق المعادن وكشف النواة الذرية ذات الكثافة والشحنة المركزة
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              className="rounded-xl"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4 text-primary" />}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="text-xs gap-1.5 rounded-xl"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير البيانات (CSV)
+              <Download className="w-3.5 h-3.5 text-primary" />
+              تصدير (CSV)
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="gap-1.5 rounded-xl"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 text-primary" /> : <Play className="w-4 h-4 text-primary" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCameraView('default')}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="gap-1.5 rounded-xl"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <RotateCcw className="w-4 h-4 text-primary" />
               إعادة الكاميرا
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Live Gauges */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">إجمالي الجسيمات المطلقة</span>
-              <p className="text-lg font-bold text-slate-200">{totalFired}</p>
-              <span className="text-[10px] text-slate-500">جسيمات ألفا α</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">عبور مباشر (0° - 45°)</span>
-              <p className="text-lg font-bold text-sky-400">{forwardDeflected}</p>
-              <span className="text-[10px] text-slate-500">
-                {totalFired > 0 ? `${((forwardDeflected / totalFired) * 100).toFixed(1)}%` : '0%'}
-              </span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">انحراف متوسط (45° - 90°)</span>
-              <p className="text-lg font-bold text-amber-400">{mediumDeflected}</p>
-              <span className="text-[10px] text-slate-500">
-                {totalFired > 0 ? `${((mediumDeflected / totalFired) * 100).toFixed(1)}%` : '0%'}
-              </span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">ارتداد خلفي (&gt; 90°)</span>
-              <p className="text-lg font-bold text-red-400 font-mono">{backScattered}</p>
-              <span className="text-[10px] text-slate-500">
-                {totalFired > 0 ? `${((backScattered / totalFired) * 100).toFixed(2)}%` : '0%'} (دليل النواة)
-              </span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">أقرب مسافة اقتراب (d_min)</span>
-              <p className="text-lg font-bold text-purple-400">{closestApproachFm} fm</p>
-              <span className="text-[10px] text-slate-500 font-mono">1 fm = 10⁻¹⁵ m</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">النموذج الذري المفعل</span>
-              <p className="text-xs font-bold text-emerald-400 mt-1">
-                {modelType === 'rutherford' ? 'نموذج رذرفورد النووي' : 'نموذج طومسون'}
-              </p>
-              <span className="text-[10px] text-slate-500">{selectedFoil.nameAr}</span>
-            </CardContent>
-          </Card>
-        </div>
+      {/* Live Gauges */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">إجمالي الجسيمات المطلقة</span>
+            <p className="text-lg font-bold text-foreground font-mono">{totalFired}</p>
+            <span className="text-[11px] text-muted-foreground">جسيمات ألفا α</span>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">عبور مباشر (0° - 45°)</span>
+            <p className="text-lg font-bold text-primary font-mono">{forwardDeflected}</p>
+            <span className="text-[11px] text-muted-foreground">
+              {totalFired > 0 ? `${((forwardDeflected / totalFired) * 100).toFixed(1)}%` : '0%'}
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">انحراف متوسط (45° - 90°)</span>
+            <p className="text-lg font-bold text-foreground font-mono">{mediumDeflected}</p>
+            <span className="text-[11px] text-muted-foreground">
+              {totalFired > 0 ? `${((mediumDeflected / totalFired) * 100).toFixed(1)}%` : '0%'}
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">ارتداد خلفي (&gt; 90°)</span>
+            <p className="text-lg font-bold text-destructive font-mono">{backScattered}</p>
+            <span className="text-[11px] text-muted-foreground">
+              {totalFired > 0 ? `${((backScattered / totalFired) * 100).toFixed(2)}%` : '0%'} (دليل النواة)
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">أقرب مسافة اقتراب (d_min)</span>
+            <p className="text-lg font-bold text-primary font-mono">{closestApproachFm} fm</p>
+            <span className="text-[11px] text-muted-foreground font-mono">1 fm = 10⁻¹⁵ m</span>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl bg-card border-border shadow-sm">
+          <CardContent className="p-3 text-center">
+            <span className="text-xs text-muted-foreground">النموذج الذري المفعل</span>
+            <p className="text-xs font-bold text-primary mt-1">
+              {modelType === 'rutherford' ? 'نموذج رذرفورد النووي' : 'نموذج طومسون'}
+            </p>
+            <span className="text-[11px] text-muted-foreground">{selectedFoil.nameAr}</span>
+          </CardContent>
+        </Card>
+      </div>
 
-        {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-yellow-500/20 data-[state=active]:text-yellow-300">
-              <Activity className="w-4 h-4" />
-              المختبر والغرفة الاسطوانية ثلاثية الأبعاد (3D Chamber)
-            </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              المهام والتحديات ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
-            </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              الاشتقاق وقانون كولوم للتشتت
-            </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
-            </TabsTrigger>
-          </TabsList>
+      {/* Main Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="bg-muted/60 border border-border p-1.5 mb-6 rounded-2xl flex flex-wrap h-auto w-full gap-1.5 justify-start">
+          <TabsTrigger value="simulation" className="flex items-center gap-2 whitespace-normal text-right rounded-xl">
+            <Activity className="w-4 h-4 shrink-0" />
+            الغرفة الأسطوانية ثلاثية الأبعاد (3D Chamber)
+          </TabsTrigger>
+          <TabsTrigger value="missions" className="flex items-center gap-2 whitespace-normal text-right rounded-xl">
+            <Target className="w-4 h-4 shrink-0" />
+            المهام والتحديات ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
+          </TabsTrigger>
+          <TabsTrigger value="theory" className="flex items-center gap-2 whitespace-normal text-right rounded-xl">
+            <BookOpen className="w-4 h-4 shrink-0" />
+            الاشتقاق وقانون كولوم للتشتت
+          </TabsTrigger>
+          <TabsTrigger value="quiz" className="flex items-center gap-2 whitespace-normal text-right rounded-xl">
+            <Award className="w-4 h-4 shrink-0" />
+            اختبار الفهم
+          </TabsTrigger>
+        </TabsList>
 
-          {/* TAB 1: 3D Simulation */}
-          <TabsContent value="simulation" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 3D WebGL Canvas */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Atom className="w-4 h-4 text-yellow-400" />
-                      شاشة كبريتيد الخارصين الأسطوانية وتشتت ألفا ثلاثية الأبعاد (3D)
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-yellow-500/50 text-yellow-400 bg-yellow-500/10">
-                        {selectedFoil.nameAr}
-                      </Badge>
-                      <button
-                        onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                        title="ملء الشاشة"
-                      >
-                        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <SimQualityGate
+        {/* TAB 1: 3D Simulation */}
+        <TabsContent value="simulation" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 3D WebGL Canvas */}
+            <div className="lg:col-span-2 space-y-3" ref={containerRef}>
+              <Card className="rounded-3xl bg-card border-border overflow-hidden shadow-sm relative">
+                <CardHeader className="py-3 px-4 bg-muted/40 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-foreground">
+                    <Atom className="w-4 h-4 text-primary shrink-0" />
+                    شاشة كبريتيد الخارصين الأسطوانية وتشتت ألفا (3D)
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">
+                      {selectedFoil.nameAr}
+                    </Badge>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={toggleFullscreen}
+                      className="h-8 w-8 p-0 rounded-lg"
+                      title="ملء الشاشة"
+                      aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                    >
+                      {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent
+                  data-preserve-dark
+                  className="p-0 h-[400px] sm:h-[460px] bg-slate-950 relative"
+                >
+                  <SimQualityGate
+                    fallback={<RutherfordFallback2D modelType={modelType} selectedFoil={selectedFoil} />}
+                  >
+                    <WebGLErrorBoundary
                       fallback={<RutherfordFallback2D modelType={modelType} selectedFoil={selectedFoil} />}
                     >
-                      <WebGLErrorBoundary
-                        fallback={<RutherfordFallback2D modelType={modelType} selectedFoil={selectedFoil} />}
-                      >
-                        <Canvas camera={{ position: [0, 6.0, 9.5], fov: 45 }}>
-                          <ambientLight intensity={0.6} />
-                          <directionalLight position={[10, 12, 10]} intensity={1.2} />
-                          <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fde047" />
-                          <RutherfordChamber3D
-                            modelType={modelType}
-                            selectedFoil={selectedFoil}
-                            beamEnergyMeV={beamEnergyMeV}
-                            beamIntensity={beamIntensity}
-                            isPlaying={isPlaying}
-                            resetToken={resetToken}
-                            onRecordStats={handleRecordStats}
-                          />
-                          <OrbitControls
-                            ref={controlsRef}
-                            enablePan={true}
-                            enableZoom={true}
-                            minDistance={4}
-                            maxDistance={18}
-                          />
-                        </Canvas>
-                      </WebGLErrorBoundary>
-                    </SimQualityGate>
+                      <Canvas camera={{ position: [0, 6.0, 9.5], fov: 45 }}>
+                        <ambientLight intensity={0.6} />
+                        <directionalLight position={[10, 12, 10]} intensity={1.2} />
+                        <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fde047" />
+                        <RutherfordChamber3D
+                          modelType={modelType}
+                          selectedFoil={selectedFoil}
+                          beamEnergyMeV={beamEnergyMeV}
+                          beamIntensity={beamIntensity}
+                          isPlaying={isPlaying}
+                          resetToken={resetToken}
+                          onRecordStats={handleRecordStats}
+                        />
+                        <OrbitControls
+                          ref={controlsRef}
+                          enablePan={true}
+                          enableZoom={true}
+                          minDistance={4}
+                          maxDistance={18}
+                        />
+                      </Canvas>
+                    </WebGLErrorBoundary>
+                  </SimQualityGate>
 
-                    {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px]">
-                      <button
-                        onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المنظور العام
-                      </button>
-                      <button
-                        onClick={() => setCameraView('nucleus')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        النواة
-                      </button>
-                      <button
-                        onClick={() => setCameraView('gun')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المدفع
-                      </button>
-                      <button
-                        onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        علوي
-                      </button>
-                    </div>
-
-                    {/* Live Assistant Hint */}
-                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
-                      <Lightbulb className="w-4 h-4 text-yellow-400 shrink-0" />
-                      <span>
-                        {modelType === 'rutherford'
-                          ? `💡 رذرفورد: ترتد جسيمات ألفا بزوايا حادة نادرة (${backScattered} ارتداد) عند مواجهتها للنواة الموجبة المركزة مباشرة (Z=${selectedFoil.atomicNumberZ}).`
-                          : `💡 طومسون: تعبر جميع جسيمات ألفا في خطوط مستقيمة دون أي ارتداد خلفي بسبب انتشار الشحنة الموجبة في كامل الحجم.`}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Controls Column */}
-              <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Target className="w-4 h-4 text-yellow-400" />
-                      التحكم بالمدفع والرقائق المعدنية
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 space-y-5">
-                    {/* Model Switcher */}
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">النموذج الذري للمقارنة</label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => {
-                            setModelType('rutherford');
-                            handleResetCounters();
-                            labSound.playGeigerClick();
-                          }}
-                          className={`p-2.5 rounded-xl text-xs font-bold border transition-all text-center ${
-                            modelType === 'rutherford'
-                              ? 'bg-yellow-500/20 border-yellow-500 text-yellow-300 shadow-md shadow-yellow-500/10'
-                              : 'bg-slate-800/60 border-slate-700 text-slate-400'
-                          }`}
-                        >
-                          نموذج رذرفورد النووي
-                        </button>
-                        <button
-                          onClick={() => {
-                            setModelType('thomson');
-                            handleResetCounters();
-                            labSound.playGeigerClick();
-                          }}
-                          className={`p-2.5 rounded-xl text-xs font-bold border transition-all text-center ${
-                            modelType === 'thomson'
-                              ? 'bg-sky-500/20 border-sky-500 text-sky-300 shadow-md shadow-sky-500/10'
-                              : 'bg-slate-800/60 border-slate-700 text-slate-400'
-                          }`}
-                        >
-                          نموذج طومسون
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Foil Material Selector */}
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر مادة الرقيقة المعدنية</label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {FOIL_MATERIALS.map((foil) => (
-                          <button
-                            key={foil.id}
-                            onClick={() => {
-                              setSelectedFoil(foil);
-                              handleResetCounters();
-                              labSound.playGeigerClick();
-                            }}
-                            className={`p-2 rounded-xl text-xs font-medium border transition-all text-right ${
-                              selectedFoil.id === foil.id
-                                ? 'bg-yellow-500/20 border-yellow-500 text-yellow-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400'
-                            }`}
-                          >
-                            <div className="font-bold text-slate-200">{foil.nameAr}</div>
-                            <div className="text-[10px] opacity-75 font-mono">العدد الذري: {foil.atomicNumberZ}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Beam Energy Slider */}
-                    <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">طاقة جسيمات ألفا (Energy)</label>
-                        <span className="text-xs font-mono text-yellow-400 font-bold">{beamEnergyMeV.toFixed(1)} MeV</span>
-                      </div>
-                      <Slider
-                        value={[beamEnergyMeV]}
-                        min={2.0}
-                        max={10.0}
-                        step={0.1}
-                        onValueChange={(val) => setBeamEnergyMeV(val[0])}
-                        className="py-1"
-                      />
-                    </div>
-
-                    {/* Beam Intensity Slider */}
-                    <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">كثافة حزمة الجسيمات (Intensity)</label>
-                        <span className="text-xs font-mono text-amber-400 font-bold">{beamIntensity}%</span>
-                      </div>
-                      <Slider
-                        value={[beamIntensity]}
-                        min={10}
-                        max={100}
-                        step={5}
-                        onValueChange={(val) => setBeamIntensity(val[0])}
-                        className="py-1"
-                      />
-                    </div>
-
-                    {/* Clear Button */}
-                    <div className="pt-2">
-                      <Button
-                        variant="outline"
-                        onClick={handleResetCounters}
-                        className="w-full border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs"
-                      >
-                        تصفير عدادات التشتت
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </TabsContent>
-
-          {/* TAB 2: Guided Missions */}
-          <TabsContent value="missions" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-6">
-              <div>
-                <CardTitle className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <Target className="w-5 h-5" />
-                  مهام وتحديات استكشاف النواة الذرية (Rutherford Missions)
-                </CardTitle>
-                <p className="text-xs text-slate-400 mt-1">
-                  أكمل هذه المهام لتكرار التجربة التاريخية التي أثبتت وجود النواة المركزية للذرة عام 1911.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {/* Mission 1 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 1: رصد العبور المباشر لغالبية جسيمات ألفا (&gt; 98%)
-                      </div>
-                      <p className="text-xs text-slate-400">
-                        أطلق حزمة ألفا ولاحظ كيف أن الغالبية الساحقة من الجسيمات تعبر دون انحراف، مما يثبت أن معظم حجم الذرة فراغ.
-                      </p>
-                    </div>
-                    <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
-                      {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
-                    </Badge>
-                  </div>
-                </div>
-
-                {/* Mission 2 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 2: رصد الارتداد الخلفي الحاسم بزاوية منفرجة (&gt; 90°)
-                      </div>
-                      <p className="text-xs text-slate-400">
-                        اختر رقيقة الذهب (Z=79) ونموذج رذرفورد وراقب تسجيل ارتداد خلفي للجسيمات التي تواجه النواة مباشرة.
-                      </p>
-                    </div>
-                    <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
-                      {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
-                    </Badge>
-                  </div>
-                </div>
-
-                {/* Mission 3 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission3Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 3: مقارنة قوة التنافر الكولومي مع تغير العدد الذري (Z)
-                      </div>
-                      <p className="text-xs text-slate-400">
-                        غير مادة الرقيقة إلى الألمنيوم (Z=13) ولاحظ انخفاض قوة التنافر مقارنة بالذهب بسبب صغر شحنة النواة.
-                      </p>
-                    </div>
-                    <Badge variant="outline" className={mission3Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
-                      {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
-
-          {/* TAB 3: Theory */}
-          <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-yellow-300">تشتت جسيمات ألفا واكتشاف النواة الذرية (1911)</h3>
-              <p>
-                قام إرنست رذرفورد بمعاونة جيجر ومارسدن بإطلاق جسيمات ألفا الموجبة نحو رقيقة ذهب بالغة الرقة، وكانت المفاجأة التاريخية بارتداد عدد ضئيل جداً من الجسيمات بزوايا تفوق 90°، مما أثبت أن معظم كتلة الذرة وشحنتها الموجبة متمركزة في حيز متناهي الصغر يُدعى <strong>النواة</strong>.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">1. قانون رذرفورد للتشتت التفاضلي</h4>
-                  <p className="text-sm font-mono text-yellow-300">dσ/dΩ ∝ (z² Z² e⁴) / (Ek² sin⁴(θ/2))</p>
-                </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">2. أقرب مسافة اقتراب للنواة</h4>
-                  <p className="text-sm font-mono text-yellow-300">d_min = (1 / 4πε₀) · (2 Z e² / Ek)</p>
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
-
-          {/* TAB 4: Quiz */}
-          <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                    <HelpCircle className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-emerald-300">
-                      اختبار الفهم واستنتاجات تجربة رذرفورد
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      أسئلة علمية متجددة حول تشتت جسيمات ألفا واكتشاف النواة الذرية
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
-                    السؤال {seenQuestionIds.length} من {RUTHERFORD_QUIZ_BANK.length}
-                  </Badge>
-                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
-                    النقاط: {quizScore}
-                  </Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleResetQuestions}
-                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                  {/* Camera Angle Presets */}
+                  <div
+                    data-preserve-dark
+                    className="absolute top-3 right-3 flex items-center gap-1 flex-wrap bg-slate-900/85 backdrop-blur-md p-1 rounded-xl border border-white/15 text-[11px]"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 ml-1 text-emerald-400" />
-                    إعادة الأسئلة
-                  </Button>
-                </div>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => setCameraView('default')}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
+                    >
+                      المنظور العام
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCameraView('nucleus')}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
+                    >
+                      النواة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCameraView('gun')}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
+                    >
+                      المدفع
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCameraView('top')}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
+                    >
+                      علوي
+                    </button>
+                  </div>
 
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200 text-base leading-relaxed">
-                  سؤال: {currentQuestion.question}
-                </p>
+                  {/* Live Assistant Hint */}
+                  <div
+                    data-preserve-dark
+                    className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/15 text-xs text-slate-100 flex items-center gap-2"
+                  >
+                    <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>
+                      {modelType === 'rutherford'
+                        ? `رذرفورد: ترتد جسيمات ألفا بزوايا حادة نادرة (${backScattered} ارتداد) عند مواجهتها للنواة الموجبة المركزة مباشرة (Z=${selectedFoil.atomicNumberZ}).`
+                        : `طومسون: تعبر جميع جسيمات ألفا في خطوط مستقيمة دون أي ارتداد خلفي بسبب انتشار الشحنة الموجبة في كامل الحجم.`}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
-                <div className="space-y-2.5">
-                  {currentQuestion.options.map((option, idx) => {
-                    const isSelected = quizAnswer === idx;
-                    const isCorrect = idx === currentQuestion.correctAnswer;
-
-                    return (
+            {/* Controls Column */}
+            <div className="space-y-4">
+              <Card className="rounded-3xl bg-card border-border shadow-sm">
+                <CardHeader className="py-3 px-4 border-b border-border">
+                  <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Target className="w-4 h-4 text-primary" />
+                    التحكم بالمدفع والرقائق المعدنية
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-5">
+                  {/* Model Switcher */}
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-2">النموذج الذري للمقارنة</label>
+                    <div className="grid grid-cols-2 gap-2">
                       <button
-                        key={idx}
-                        disabled={quizSubmitted}
-                        onClick={() => handleQuizSubmit(idx)}
-                        className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
-                          quizSubmitted
-                            ? isCorrect
-                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
-                              : isSelected
-                              ? 'bg-red-500/20 border-red-500 text-red-300'
-                              : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
-                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-300'
+                        type="button"
+                        onClick={() => {
+                          setModelType('rutherford');
+                          handleResetCounters();
+                          labSound.playGeigerClick();
+                        }}
+                        className={`p-2.5 rounded-xl text-xs font-bold border transition-all text-center ${
+                          modelType === 'rutherford'
+                            ? 'bg-primary/10 border-primary text-primary shadow-sm'
+                            : 'bg-muted/40 border-border text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
-                        <span className="flex-1">{option}</span>
-                        {quizSubmitted && isCorrect && (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                        )}
+                        نموذج رذرفورد النووي
                       </button>
-                    );
-                  })}
-                </div>
-
-                {quizSubmitted && (
-                  <div className="space-y-4 pt-2">
-                    <div
-                      className={`p-4 rounded-xl text-xs leading-relaxed border ${
-                        quizAnswer === currentQuestion.correctAnswer
-                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                          : 'bg-red-500/10 text-red-300 border-red-500/30'
-                      }`}
-                    >
-                      <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
-                        {quizAnswer === currentQuestion.correctAnswer ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                            <span>إجابة صحيحة ورائعة!</span>
-                          </>
-                        ) : (
-                          <span>إجابة غير صحيحة. التفسير العلمي:</span>
-                        )}
-                      </div>
-                      <p className="opacity-95 text-slate-300">{currentQuestion.explanation}</p>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-3 pt-1">
-                      <Button
-                        onClick={handleResetQuestions}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModelType('thomson');
+                          handleResetCounters();
+                          labSound.playGeigerClick();
+                        }}
+                        className={`p-2.5 rounded-xl text-xs font-bold border transition-all text-center ${
+                          modelType === 'thomson'
+                            ? 'bg-primary/10 border-primary text-primary shadow-sm'
+                            : 'bg-muted/40 border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                        }`}
                       >
-                        <RotateCcw className="w-4 h-4 ml-1" />
-                        إعادة الأسئلة
-                      </Button>
+                        نموذج طومسون
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
 
-      <Footer />
-    </div>
+                  {/* Foil Material Selector */}
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-2">اختر مادة الرقيقة المعدنية</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {FOIL_MATERIALS.map((foil) => (
+                        <button
+                          key={foil.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedFoil(foil);
+                            handleResetCounters();
+                            labSound.playGeigerClick();
+                          }}
+                          className={`p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
+                            selectedFoil.id === foil.id
+                              ? 'bg-primary/10 border-primary text-foreground shadow-sm'
+                              : 'bg-muted/40 border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                          }`}
+                        >
+                          <div className="font-bold text-foreground">{foil.nameAr}</div>
+                          <div className="text-[11px] text-muted-foreground font-mono">العدد الذري: {foil.atomicNumberZ}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Beam Energy Slider */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">طاقة جسيمات ألفا (Energy)</label>
+                      <span className="text-xs font-mono text-primary font-bold">{beamEnergyMeV.toFixed(1)} MeV</span>
+                    </div>
+                    <Slider
+                      value={[beamEnergyMeV]}
+                      min={2.0}
+                      max={10.0}
+                      step={0.1}
+                      onValueChange={(val) => setBeamEnergyMeV(val[0])}
+                      className="py-1"
+                    />
+                  </div>
+
+                  {/* Beam Intensity Slider */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">كثافة حزمة الجسيمات (Intensity)</label>
+                      <span className="text-xs font-mono text-primary font-bold">{beamIntensity}%</span>
+                    </div>
+                    <Slider
+                      value={[beamIntensity]}
+                      min={10}
+                      max={100}
+                      step={5}
+                      onValueChange={(val) => setBeamIntensity(val[0])}
+                      className="py-1"
+                    />
+                  </div>
+
+                  {/* Clear Button */}
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={handleResetCounters}
+                      className="w-full rounded-xl text-xs"
+                    >
+                      تصفير عدادات التشتت
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: Guided Missions */}
+        <TabsContent value="missions" className="space-y-4">
+          <Card className="rounded-3xl bg-card border-border p-5 sm:p-6 shadow-sm space-y-5">
+            <div>
+              <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Target className="w-5 h-5 text-primary" />
+                مهام وتحديات استكشاف النواة الذرية (Rutherford Missions)
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-1">
+                أكمل هذه المهام لتكرار التجربة التاريخية التي أثبتت وجود النواة المركزية للذرة عام 1911.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {/* Mission 1 */}
+              <div className={`p-4 rounded-2xl border transition-all ${mission1Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                      <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                      المهمة 1: رصد العبور المباشر لغالبية جسيمات ألفا (&gt; 98%)
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      أطلق حزمة ألفا ولاحظ كيف أن الغالبية الساحقة من الجسيمات تعبر دون انحراف، مما يثبت أن معظم حجم الذرة فراغ.
+                    </p>
+                  </div>
+                  <Badge variant={mission1Completed ? 'default' : 'outline'} className="shrink-0">
+                    {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Mission 2 */}
+              <div className={`p-4 rounded-2xl border transition-all ${mission2Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                      <CheckSquare className={`w-4 h-4 shrink-0 ${mission2Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                      المهمة 2: رصد الارتداد الخلفي الحاسم بزاوية منفرجة (&gt; 90°)
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      اختر رقيقة الذهب (Z=79) ونموذج رذرفورد وراقب تسجيل ارتداد خلفي للجسيمات التي تواجه النواة مباشرة.
+                    </p>
+                  </div>
+                  <Badge variant={mission2Completed ? 'default' : 'outline'} className="shrink-0">
+                    {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Mission 3 */}
+              <div className={`p-4 rounded-2xl border transition-all ${mission3Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                      <CheckSquare className={`w-4 h-4 shrink-0 ${mission3Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                      المهمة 3: مقارنة قوة التنافر الكولومي مع تغير العدد الذري (Z)
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      غير مادة الرقيقة إلى الألمنيوم (Z=13) ولاحظ انخفاض قوة التنافر مقارنة بالذهب بسبب صغر شحنة النواة.
+                    </p>
+                  </div>
+                  <Badge variant={mission3Completed ? 'default' : 'outline'} className="shrink-0">
+                    {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 3: Theory */}
+        <TabsContent value="theory" className="space-y-4">
+          <Card className="rounded-3xl bg-card border-border p-5 sm:p-6 space-y-4 text-muted-foreground leading-relaxed shadow-sm">
+            <h3 className="text-xl font-bold text-foreground">تشتت جسيمات ألفا واكتشاف النواة الذرية (1911)</h3>
+            <p className="text-sm">
+              قام إرنست رذرفورد بمعاونة جيجر ومارسدن بإطلاق جسيمات ألفا الموجبة نحو رقيقة ذهب بالغة الرقة، وكانت المفاجأة التاريخية بارتداد عدد ضئيل جداً من الجسيمات بزوايا تفوق 90°، مما أثبت أن معظم كتلة الذرة وشحنتها الموجبة متمركزة في حيز متناهي الصغر يُدعى <strong className="text-foreground">النواة</strong>.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
+              <div className="p-4 bg-muted/40 rounded-2xl border border-border space-y-2">
+                <h4 className="font-bold text-primary">1. قانون رذرفورد للتشتت التفاضلي</h4>
+                <p className="text-sm font-mono text-foreground" dir="ltr">dσ/dΩ ∝ (z² Z² e⁴) / (Ek² sin⁴(θ/2))</p>
+              </div>
+              <div className="p-4 bg-muted/40 rounded-2xl border border-border space-y-2">
+                <h4 className="font-bold text-primary">2. أقرب مسافة اقتراب للنواة</h4>
+                <p className="text-sm font-mono text-foreground" dir="ltr">d_min = (1 / 4πε₀) · (2 Z e² / Ek)</p>
+              </div>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 4: Quiz */}
+        <TabsContent value="quiz" className="space-y-4">
+          <Card className="rounded-3xl bg-card border-border p-5 sm:p-6 space-y-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-accent border border-border rounded-xl">
+                  <HelpCircle className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">
+                    اختبار الفهم واستنتاجات تجربة رذرفورد
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    أسئلة علمية متجددة حول تشتت جسيمات ألفا واكتشاف النواة الذرية
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className="text-xs">
+                  السؤال {seenQuestionIds.length} من {RUTHERFORD_QUIZ_BANK.length}
+                </Badge>
+                <Badge variant="secondary" className="text-xs">
+                  النقاط: {quizScore}
+                </Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetQuestions}
+                  className="text-xs flex items-center gap-1.5 rounded-xl"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                  إعادة الأسئلة
+                </Button>
+              </div>
+            </div>
+
+            <div className="p-5 bg-muted/40 rounded-2xl border border-border space-y-4">
+              <p className="font-semibold text-foreground text-base leading-relaxed">
+                سؤال: {currentQuestion.question}
+              </p>
+
+              <div className="space-y-2.5">
+                {currentQuestion.options.map((option, idx) => {
+                  const isSelected = quizAnswer === idx;
+                  const isCorrect = idx === currentQuestion.correctAnswer;
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={quizSubmitted}
+                      onClick={() => handleQuizSubmit(idx)}
+                      className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                        quizSubmitted
+                          ? isCorrect
+                            ? 'bg-emerald-500/15 border-emerald-500 text-foreground font-bold'
+                            : isSelected
+                              ? 'bg-destructive/15 border-destructive text-foreground'
+                              : 'bg-background/60 border-border text-muted-foreground opacity-60'
+                          : 'bg-background border-border hover:bg-accent text-foreground cursor-pointer'
+                      }`}
+                    >
+                      <span className="flex-1">{option}</span>
+                      {quizSubmitted && isCorrect && (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {quizSubmitted && (
+                <div className="space-y-4 pt-2">
+                  <div
+                    className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                      quizAnswer === currentQuestion.correctAnswer
+                        ? 'bg-emerald-500/10 border-emerald-500/40 text-foreground'
+                        : 'bg-destructive/10 border-destructive/40 text-foreground'
+                    }`}
+                  >
+                    <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                      {quizAnswer === currentQuestion.correctAnswer ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <span>إجابة صحيحة ورائعة!</span>
+                        </>
+                      ) : (
+                        <span>إجابة غير صحيحة. التفسير العلمي:</span>
+                      )}
+                    </div>
+                    <p className="text-muted-foreground">{currentQuestion.explanation}</p>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-1">
+                    <Button
+                      onClick={handleResetQuestions}
+                      className="font-bold px-5 py-2.5 rounded-xl flex items-center gap-2"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      إعادة الأسئلة
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </PageShell>
   );
 }

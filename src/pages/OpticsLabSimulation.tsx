@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Lightbulb, Trash2, Grid, Sparkles, Rainbow, Eye, Settings, Play } from 'lucide-react';
+import { ArrowRight, Lightbulb, Trash2, Grid, Sparkles, Rainbow, Eye, Settings, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -9,13 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import {
   useAdvancedOptics,
   OpticalElement,
   MAX_LIGHT_SOURCES,
   MAX_TOTAL_RAYS,
 } from '@/hooks/useAdvancedOptics';
-import StarField from '@/components/StarField';
 import QuizSection from '@/components/simulations/QuizSection';
 
 const ELEMENT_TYPES = [
@@ -377,39 +377,75 @@ const OpticsLabSimulation = () => {
         const f = Math.abs(element.focalLength);
         ctx.fillStyle = '#FFD700';
         ctx.beginPath();
-        ctx.arc(-f, 0, 4, 0, Math.PI * 2);
-        ctx.arc(f, 0, 4, 0, Math.PI * 2);
+        ctx.arc(-f, 0, 4.5, 0, Math.PI * 2);
+        ctx.arc(f, 0, 4.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = '12px Arial';
+        ctx.fillStyle = '#FDE047';
+        ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(isConvex ? 'محدبة' : 'مقعرة', 0, element.height / 2 + 20);
+        ctx.fillText('F', -f, -10);
+        ctx.fillText('F', f, -10);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '12px Cairo, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isConvex ? 'عدسة محدبة' : 'عدسة مقعرة', 0, element.height / 2 + 20);
       } else if (element.type.includes('mirror')) {
+        const halfH = element.height / 2;
         ctx.strokeStyle = isSelected ? '#00ff88' : '#CBD5E1';
         ctx.lineWidth = isSelected ? 5 : 4;
 
         ctx.beginPath();
         if (element.type === 'plane-mirror') {
-          ctx.moveTo(0, -element.height / 2);
-          ctx.lineTo(0, element.height / 2);
+          ctx.moveTo(0, -halfH);
+          ctx.lineTo(0, halfH);
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.strokeStyle = 'rgba(150, 150, 150, 0.5)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
           ctx.lineWidth = 1;
-          for (let i = -element.height / 2; i < element.height / 2; i += 10) {
+          for (let i = -halfH; i < halfH; i += 10) {
             ctx.moveTo(0, i);
-            ctx.lineTo(8, i + 8);
+            ctx.lineTo(-8, i + 8);
           }
           ctx.stroke();
         } else if (element.type === 'concave-mirror') {
-          ctx.arc(50, 0, 60, Math.PI * 0.65, Math.PI * 1.35);
+          const curveDepth = Math.min(22, halfH * 0.25);
+          ctx.moveTo(curveDepth, -halfH);
+          ctx.quadraticCurveTo(-curveDepth, 0, curveDepth, halfH);
           ctx.stroke();
         } else {
-          ctx.arc(-50, 0, 60, -Math.PI * 0.35, Math.PI * 0.35);
+          const curveDepth = Math.min(22, halfH * 0.25);
+          ctx.moveTo(-curveDepth, -halfH);
+          ctx.quadraticCurveTo(curveDepth, 0, -curveDepth, halfH);
           ctx.stroke();
         }
+
+        if (element.type === 'concave-mirror' || element.type === 'convex-mirror') {
+          const f = Math.abs(element.focalLength);
+          const focalX = element.type === 'concave-mirror' ? f : -f;
+          ctx.fillStyle = '#FFD700';
+          ctx.beginPath();
+          ctx.arc(focalX, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FDE047';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('F', focalX, -10);
+        }
+
+        const mirrorLabel =
+          element.type === 'plane-mirror'
+            ? 'مرآة مستوية'
+            : element.type === 'concave-mirror'
+              ? 'مرآة مقعرة'
+              : 'مرآة محدبة';
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '12px Cairo, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(mirrorLabel, 0, halfH + 20);
       } else if (element.type === 'prism') {
         const prismGradient = ctx.createLinearGradient(-40, -40, 40, 40);
         prismGradient.addColorStop(0, 'rgba(255, 0, 0, 0.22)');
@@ -435,6 +471,11 @@ const OpticsLabSimulation = () => {
         ctx.moveTo(-15, -20);
         ctx.lineTo(-5, 10);
         ctx.stroke();
+
+        ctx.fillStyle = '#C084FC';
+        ctx.font = '12px Cairo, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('منشور', 0, 54);
       }
 
       if (isSelected) {
@@ -617,307 +658,320 @@ const OpticsLabSimulation = () => {
   const selectedEl = state.elements.find(e => e.id === state.selectedElement);
   const lightSourceCount = state.elements.filter((e) => e.type === 'light-source').length;
 
+  const isGJU = sessionStorage.getItem('gju_mode') === 'true';
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-background relative overflow-hidden">
-      <StarField starCount={60} speed={0.15} />
+    <PageShell>
+      <PageHeader
+        title="مختبر البصريات التفاعلي"
+        description="استكشف انكسار الضوء وانعكاسه وتشتت الألوان عبر العدسات والمرايا والمنشور الزجاجي."
+        icon={Lightbulb}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          {
+            label: isGJU ? 'مستقبل التكنولوجيا' : 'المحاكاة العلمية',
+            to: isGJU ? '/gju-competition' : '/scientific-simulations',
+          },
+          { label: 'مختبر البصريات التفاعلي' },
+        ]}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(isGJU ? '/gju-competition' : '/scientific-simulations')}
+            className="gap-2"
+          >
+            <ArrowRight size={16} />
+            {isGJU ? 'العودة لمستقبل التكنولوجيا' : 'العودة للمحاكاة'}
+          </Button>
+        }
+      />
 
-      <div className="relative z-10">
-        <motion.header 
-          className="p-4 border-b border-border/50 backdrop-blur-md bg-background/30"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="container mx-auto flex items-center justify-between">
-            <Button variant="ghost" onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }} className="gap-2">
-              <ArrowLeft size={20} />
-              {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة'}
-            </Button>
-            <div className="flex items-center gap-3">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-              >
-                <Lightbulb className="text-yellow-400" size={28} />
-              </motion.div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
-                مختبر البصريات التفاعلي
-              </h1>
-            </div>
-          </div>
-        </motion.header>
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        {/* Canvas Area */}
+        <div className="xl:col-span-3 space-y-4">
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardContent className="p-3 sm:p-5">
+              <div ref={containerRef} className="relative">
+                <canvas
+                  ref={canvasRef}
+                  width={canvasSize.width}
+                  height={canvasSize.height}
+                  className="w-full aspect-[2/1] rounded-2xl border border-border cursor-crosshair shadow-inner touch-none"
+                  onMouseDown={handleMouseDown}
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={handleMouseUp}
+                  onMouseLeave={handleMouseUp}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
+                />
 
-        <div className="container mx-auto px-4 py-6">
-          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-            {/* Canvas Area */}
-            <div className="xl:col-span-3 space-y-4">
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20">
-                <CardContent className="p-4">
-                  <div ref={containerRef} className="relative">
-                    <canvas
-                      ref={canvasRef}
-                      width={canvasSize.width}
-                      height={canvasSize.height}
-                      className="w-full rounded-lg border border-border/50 cursor-crosshair shadow-2xl touch-none"
-                      onMouseDown={handleMouseDown}
-                      onMouseMove={handleMouseMove}
-                      onMouseUp={handleMouseUp}
-                      onMouseLeave={handleMouseUp}
-                      onTouchStart={handleTouchStart}
-                      onTouchMove={handleTouchMove}
-                      onTouchEnd={handleTouchEnd}
-                      onTouchCancel={handleTouchEnd}
-                    />
-                    
-                    {/* Floating info */}
-                    <div
-                      data-preserve-dark
-                      className="absolute top-4 left-4 rounded-lg px-3 py-2 text-sm border border-white/15"
-                      style={{ backgroundColor: 'rgba(10, 12, 26, 0.82)', color: '#facc15' }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>←</span>
-                        <span>اتجاه الضوء</span>
-                      </div>
-                    </div>
+                {/* Floating info */}
+                <div
+                  data-preserve-dark
+                  className="absolute top-3 left-3 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm border border-white/15 backdrop-blur-sm"
+                  style={{ backgroundColor: 'rgba(10, 12, 26, 0.82)', color: '#facc15' }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>←</span>
+                    <span>اتجاه الضوء</span>
                   </div>
-                  
-                  {/* Element buttons */}
-                  <div className="flex gap-2 mt-4 flex-wrap">
-                    {ELEMENT_TYPES.map(el => {
-                      const isLightAtMax = el.type === 'light-source' && lightSourceCount >= MAX_LIGHT_SOURCES;
-                      return (
-                        <motion.div key={el.type} whileHover={{ scale: isLightAtMax ? 1 : 1.05 }} whileTap={{ scale: isLightAtMax ? 1 : 0.95 }}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleAddElement(el.type)}
-                            className={`gap-2 border-primary/30 hover:border-primary hover:bg-primary/10 ${isLightAtMax ? 'opacity-65' : ''}`}
-                            style={{ borderColor: `${el.color}40` }}
-                          >
-                            <span className="text-lg">{el.icon}</span>
-                            {el.name}
-                            {el.type === 'light-source' && (
-                              <span className="text-[11px] font-mono opacity-80">
-                                ({lightSourceCount}/{MAX_LIGHT_SOURCES})
-                              </span>
-                            )}
-                          </Button>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
+                </div>
+              </div>
 
-                  {/* Presets */}
-                  <div className="flex gap-2 mt-3 flex-wrap">
-                    <span className="text-sm text-muted-foreground self-center">أمثلة جاهزة:</span>
-                    {PRESETS.map(preset => (
+              {/* Element buttons */}
+              <div className="mt-4 space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground">إضافة عناصر بصرية:</p>
+                <div className="flex gap-2 flex-wrap">
+                  {ELEMENT_TYPES.map((el) => {
+                    const isLightAtMax = el.type === 'light-source' && lightSourceCount >= MAX_LIGHT_SOURCES;
+                    return (
                       <Button
-                        key={preset.id}
-                        variant="secondary"
+                        key={el.type}
+                        variant="outline"
                         size="sm"
-                        onClick={() => loadPreset(preset.id as any)}
-                        className="gap-1"
+                        onClick={() => handleAddElement(el.type)}
+                        className={`gap-1.5 rounded-xl border-border bg-background hover:bg-accent hover:text-accent-foreground ${isLightAtMax ? 'opacity-60' : ''}`}
                       >
-                        <span>{preset.icon}</span>
-                        {preset.name}
+                        <span className="text-base leading-none">{el.icon}</span>
+                        <span>{el.name}</span>
+                        {el.type === 'light-source' && (
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            ({lightSourceCount}/{MAX_LIGHT_SOURCES})
+                          </span>
+                        )}
                       </Button>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {/* Controls */}
-            <div className="space-y-4">
-              {/* Main Controls */}
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Settings size={18} className="text-primary" />
-                    التحكم
+              {/* Presets */}
+              <div className="mt-4 pt-3 border-t border-border flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-muted-foreground">أمثلة جاهزة:</span>
+                {PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => loadPreset(preset.id as 'refraction' | 'prism-rainbow' | 'lens-focus' | 'mirror-reflection')}
+                    className="gap-1.5 rounded-xl"
+                  >
+                    <span>{preset.icon}</span>
+                    <span>{preset.name}</span>
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Controls */}
+        <div className="space-y-4">
+          {/* Main Controls */}
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <Settings size={18} className="text-primary" />
+                التحكم بالمحاكاة
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium flex items-center gap-2 text-foreground">
+                  <Rainbow size={16} className="text-primary" />
+                  تشتت الألوان
+                </label>
+                <Switch
+                  checked={state.showDispersion}
+                  onCheckedChange={toggleDispersion}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium flex items-center gap-2 text-foreground">
+                  <Grid size={16} className="text-primary" />
+                  الشبكة
+                </label>
+                <Switch
+                  checked={state.showGrid}
+                  onCheckedChange={toggleGrid}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium flex items-center gap-2 text-foreground">
+                  <Play size={16} className="text-primary" />
+                  الحركة
+                </label>
+                <Switch
+                  checked={isAnimating}
+                  onCheckedChange={setIsAnimating}
+                />
+              </div>
+
+              <div className="pt-2 border-t border-border">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <label className="text-sm font-medium text-foreground">عدد الأشعة لكل مصدر</label>
+                  <span className="font-mono text-primary font-bold">
+                    {state.rays.length} / {MAX_TOTAL_RAYS}
+                  </span>
+                </div>
+                <Slider
+                  value={[state.rayCount]}
+                  onValueChange={([v]) => setRayCount(v)}
+                  min={1}
+                  max={15}
+                  step={1}
+                  className="mt-3"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground mt-1.5">
+                  <span>{state.rayCount} شعاع/لون</span>
+                  <span>
+                    المصادر: {lightSourceCount} / {MAX_LIGHT_SOURCES}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <Button variant="destructive" size="sm" onClick={clearAll} className="w-full gap-1.5 rounded-xl">
+                  <Trash2 size={15} />
+                  مسح الكل
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Selected Element Properties */}
+          {selectedEl && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <Card className="rounded-3xl border border-primary/40 bg-card shadow-sm">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <Eye size={18} className="text-primary" />
+                    خصائص العنصر المحدد
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm flex items-center gap-2">
-                      <Rainbow size={16} className="text-purple-400" />
-                      تشتت الألوان
-                    </label>
-                    <Switch
-                      checked={state.showDispersion}
-                      onCheckedChange={toggleDispersion}
-                    />
-                  </div>
+                  <Badge variant="secondary" className="w-full justify-center py-1 text-sm">
+                    {ELEMENT_TYPES.find((t) => t.type === selectedEl.type)?.name}
+                  </Badge>
 
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm flex items-center gap-2">
-                      <Grid size={16} className="text-blue-400" />
-                      الشبكة
-                    </label>
-                    <Switch
-                      checked={state.showGrid}
-                      onCheckedChange={toggleGrid}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm flex items-center gap-2">
-                      <Play size={16} className="text-green-400" />
-                      الحركة
-                    </label>
-                    <Switch
-                      checked={isAnimating}
-                      onCheckedChange={setIsAnimating}
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <label className="text-sm">عدد الأشعة لكل مصدر</label>
-                      <span className="font-mono text-primary font-bold">
-                        {state.rays.length} / {MAX_TOTAL_RAYS} شعاع نشط
-                      </span>
+                  {(selectedEl.type.includes('lens') ||
+                    selectedEl.type === 'concave-mirror' ||
+                    selectedEl.type === 'convex-mirror') && (
+                    <div>
+                      <div className="flex items-center justify-between text-sm">
+                        <label className="text-muted-foreground">البعد البؤري (f)</label>
+                        <span className="font-mono font-semibold text-foreground">
+                          {Math.abs(selectedEl.focalLength)} px
+                        </span>
+                      </div>
+                      <Slider
+                        value={[Math.abs(selectedEl.focalLength)]}
+                        onValueChange={([v]) =>
+                          updateElement(selectedEl.id, {
+                            focalLength:
+                              selectedEl.type === 'concave-lens' || selectedEl.type === 'convex-mirror' ? -v : v,
+                          })
+                        }
+                        min={50}
+                        max={300}
+                        className="mt-2"
+                      />
                     </div>
-                    <Slider
-                      value={[state.rayCount]}
-                      onValueChange={([v]) => setRayCount(v)}
-                      min={1}
-                      max={15}
-                      step={1}
-                      className="mt-2"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                      <span>{state.rayCount} شعاع/لون</span>
-                      <span>
-                        مصادر الضوء: {lightSourceCount} / {MAX_LIGHT_SOURCES}
-                      </span>
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="flex gap-2">
-                    <Button variant="destructive" size="sm" onClick={clearAll} className="flex-1">
-                      <Trash2 size={16} className="mr-1" />
-                      مسح الكل
-                    </Button>
-                  </div>
+                  {selectedEl.type !== 'light-source' && selectedEl.type !== 'prism' && (
+                    <div>
+                      <div className="flex items-center justify-between text-sm">
+                        <label className="text-muted-foreground">الارتفاع</label>
+                        <span className="font-mono font-semibold text-foreground">{selectedEl.height} px</span>
+                      </div>
+                      <Slider
+                        value={[selectedEl.height]}
+                        onValueChange={([v]) => updateElement(selectedEl.id, { height: v })}
+                        min={60}
+                        max={200}
+                        className="mt-2"
+                      />
+                    </div>
+                  )}
+
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => removeElement(selectedEl.id)}
+                    className="w-full gap-1.5 rounded-xl"
+                  >
+                    <Trash2 size={15} />
+                    حذف العنصر
+                  </Button>
                 </CardContent>
               </Card>
+            </motion.div>
+          )}
 
-              {/* Selected Element Properties */}
-              {selectedEl && (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  <Card className="bg-card/80 backdrop-blur-md border-green-500/30">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <Eye size={18} className="text-green-400" />
-                        خصائص العنصر
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <Badge className="w-full justify-center">
-                        {ELEMENT_TYPES.find(t => t.type === selectedEl.type)?.name}
-                      </Badge>
-
-                      {(selectedEl.type.includes('lens') || selectedEl.type.includes('mirror')) && (
-                        <div>
-                          <label className="text-sm text-muted-foreground">البعد البؤري</label>
-                          <Slider
-                            value={[Math.abs(selectedEl.focalLength)]}
-                            onValueChange={([v]) => updateElement(selectedEl.id, { 
-                              focalLength: selectedEl.type.includes('concave') || selectedEl.type === 'convex-mirror' ? -v : v 
-                            })}
-                            min={50}
-                            max={300}
-                            className="mt-2"
-                          />
-                          <div className="text-center text-sm mt-1">{Math.abs(selectedEl.focalLength)} px</div>
-                        </div>
-                      )}
-
-                      <div>
-                        <label className="text-sm text-muted-foreground">الارتفاع</label>
-                        <Slider
-                          value={[selectedEl.height]}
-                          onValueChange={([v]) => updateElement(selectedEl.id, { height: v })}
-                          min={50}
-                          max={200}
-                          className="mt-2"
-                        />
-                      </div>
-
-                      <Button 
-                        variant="destructive" 
-                        size="sm" 
-                        onClick={() => removeElement(selectedEl.id)}
-                        className="w-full"
-                      >
-                        <Trash2 size={16} className="mr-1" />
-                        حذف العنصر
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              )}
-
-              {/* Info Panel */}
-              <Card className="bg-card/80 backdrop-blur-md border-primary/20">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Sparkles size={18} className="text-yellow-400" />
-                    المعلومات
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Tabs defaultValue="laws">
-                    <TabsList className="w-full">
-                      <TabsTrigger value="laws" className="flex-1">القوانين</TabsTrigger>
-                      <TabsTrigger value="tips" className="flex-1">النصائح</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="laws" className="text-sm space-y-3 mt-3">
-                      <div className="p-2 bg-muted/30 rounded">
-                        <p className="font-semibold text-blue-400">قانون سنل للانكسار</p>
-                        <p className="text-xs font-mono mt-1">n₁ × sin(θ₁) = n₂ × sin(θ₂)</p>
-                      </div>
-                      <div className="p-2 bg-muted/30 rounded">
-                        <p className="font-semibold text-green-400">معادلة العدسات</p>
-                        <p className="text-xs font-mono mt-1">1/f = 1/do + 1/di</p>
-                      </div>
-                      <div className="p-2 bg-muted/30 rounded">
-                        <p className="font-semibold text-purple-400">معادلة كوشي للتشتت</p>
-                        <p className="text-xs font-mono mt-1">n(λ) = A + B/λ²</p>
-                      </div>
-                    </TabsContent>
-                    <TabsContent value="tips" className="text-sm space-y-2 mt-3">
-                      <p>• اسحب العناصر لتحريكها على الكانفاس</p>
-                      <p>• مصدر الضوء يرسل أشعة نحو اليسار</p>
-                      <p>• فعّل "تشتت الألوان" لرؤية قوس قزح</p>
-                      <p>• المنشور يفرق الضوء الأبيض لألوان الطيف</p>
-                      <p>• العدسة المحدبة تجمع الأشعة</p>
-                      <p>• العدسة المقعرة تفرق الأشعة</p>
-                    </TabsContent>
-                  </Tabs>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Comprehension Quiz Section */}
-          <section
-            aria-label="اختبر معلوماتك – اختبار الفهم"
-            className="mt-6"
-          >
-            <QuizSection
-              questions={OPTICS_QUIZ_QUESTIONS}
-              title="اختبر معلوماتك – اختبار الفهم"
-              roundSize={OPTICS_QUIZ_QUESTIONS.length}
-            />
-          </section>
+          {/* Info Panel */}
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <Sparkles size={18} className="text-primary" />
+                القوانين والإرشادات
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="laws">
+                <TabsList className="w-full">
+                  <TabsTrigger value="laws" className="flex-1">القوانين</TabsTrigger>
+                  <TabsTrigger value="tips" className="flex-1">النصائح</TabsTrigger>
+                </TabsList>
+                <TabsContent value="laws" className="text-sm space-y-2.5 mt-3">
+                  <div className="p-3 bg-muted/50 border border-border/60 rounded-xl">
+                    <p className="font-semibold text-primary">قانون سنل للانكسار</p>
+                    <p className="text-xs font-mono text-muted-foreground mt-1" dir="ltr">
+                      n₁ × sin(θ₁) = n₂ × sin(θ₂)
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 border border-border/60 rounded-xl">
+                    <p className="font-semibold text-primary">معادلة العدسات الرقيقة</p>
+                    <p className="text-xs font-mono text-muted-foreground mt-1" dir="ltr">
+                      1/f = 1/dₒ + 1/dᵢ
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 border border-border/60 rounded-xl">
+                    <p className="font-semibold text-primary">معادلة كوشي للتشتت</p>
+                    <p className="text-xs font-mono text-muted-foreground mt-1" dir="ltr">
+                      n(λ) = A + B/λ²
+                    </p>
+                  </div>
+                </TabsContent>
+                <TabsContent value="tips" className="text-sm space-y-2 mt-3 text-muted-foreground leading-relaxed">
+                  <p>• اسحب العناصر مباشرة لتحريكها على اللوحة البصرية.</p>
+                  <p>• انقر على أي عنصر لتعديل بُعده البؤري أو ارتفاعه أو حذفه.</p>
+                  <p>• الأشعة المتوازية تتجمع بدقة عند النقطة البؤرية الصفراء (F).</p>
+                  <p>• جرّب مثال «قوس قزح» لمشاهدة تشتت الضوء الأبيض عبر المنشور.</p>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
         </div>
       </div>
-    </div>
+
+      {/* Comprehension Quiz Section */}
+      <section aria-label="اختبر معلوماتك – اختبار الفهم" className="mt-8">
+        <QuizSection
+          questions={OPTICS_QUIZ_QUESTIONS}
+          title="اختبر معلوماتك – اختبار الفهم"
+          roundSize={OPTICS_QUIZ_QUESTIONS.length}
+        />
+      </section>
+    </PageShell>
   );
 };
 

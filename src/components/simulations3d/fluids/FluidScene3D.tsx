@@ -132,10 +132,16 @@ const ArchimedesScene = ({
   const bobRef = useRef(0);
   const worldSide = THREE.MathUtils.clamp(side * 6, 0.6, 2.2);
 
-  // Equilibrium: submerged fraction f → cube centre sits at FLUID_H - f*s + s/2
+  // Equilibrium: floating sits at waterline, neutral stays suspended mid-tank, sinking rests at bottom
   const restY = FLUID_H - stats.submergedFraction * worldSide + worldSide / 2;
+  const neutralY = FLUID_H / 2;
   const sunkY = worldSide / 2 + 0.05;
-  const targetY = stats.floats ? restY : sunkY;
+  const targetY =
+    stats.buoyancyState === 'floating'
+      ? restY
+      : stats.buoyancyState === 'neutral'
+        ? neutralY
+        : sunkY;
 
   useFrame((_, delta) => {
     if (!cubeRef.current) return;
@@ -174,9 +180,11 @@ const ArchimedesScene = ({
       )}
 
       <SimLabel3D position={[0, FLUID_H + 0.7, 0]} variant="accent" distanceFactor={10}>
-        {stats.floats
+        {stats.buoyancyState === 'floating'
           ? `يطفو — الجزء المغمور ${(stats.submergedFraction * 100).toFixed(0)}%`
-          : 'يغوص — الوزن أكبر من قوة الطفو'}
+          : stats.buoyancyState === 'neutral'
+            ? 'معلّق في حالة اتزان — قوة الطفو تساوي الوزن'
+            : 'يغوص — الوزن أكبر من قوة الطفو'}
       </SimLabel3D>
       <SimLabel3D position={[TANK_W / 2 + 0.9, FLUID_H, 0]} variant="muted" distanceFactor={11}>
         سطح السائل

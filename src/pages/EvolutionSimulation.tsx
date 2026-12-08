@@ -287,7 +287,7 @@ const EvolutionSimulation = () => {
   const avgFitness = (organismsRef.current.filter(o => o.alive).reduce((s, o) => s + o.fitness, 0) / Math.max(aliveCount, 1)).toFixed(2);
 
   return (
-    <SimulationLayout title="التطور والانتخاب الطبيعي" titleGradient="from-amber-400 to-green-400" backgroundGradient="from-slate-900 via-amber-900 to-slate-900">
+    <SimulationLayout title="التطور والانتخاب الطبيعي" titleGradient="from-brand-from to-brand-to">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           {/* CyberLabHUD Telemetry */}
@@ -302,25 +302,48 @@ const EvolutionSimulation = () => {
           />
 
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="bg-slate-800/50 w-full">
-              <TabsTrigger value="natural-selection" className="flex-1 text-xs">الانتخاب الطبيعي</TabsTrigger>
-              <TabsTrigger value="mutations" className="flex-1 text-xs">الطفرات</TabsTrigger>
-              <TabsTrigger value="adaptation" className="flex-1 text-xs">التكيف</TabsTrigger>
+            <TabsList className="bg-muted/60 border border-border w-full p-1 rounded-xl">
+              <TabsTrigger value="natural-selection" className="flex-1 text-xs rounded-lg">الانتخاب الطبيعي</TabsTrigger>
+              <TabsTrigger value="mutations" className="flex-1 text-xs rounded-lg">الطفرات</TabsTrigger>
+              <TabsTrigger value="adaptation" className="flex-1 text-xs rounded-lg">التكيف</TabsTrigger>
             </TabsList>
           </Tabs>
-          <canvas ref={canvasRef} width={600} height={400} className="w-full rounded-xl border border-amber-500/30 bg-slate-900" />
+          <canvas
+            ref={canvasRef}
+            width={600}
+            height={400}
+            data-preserve-dark
+            className="w-full rounded-2xl border border-border bg-slate-950 shadow-sm"
+          />
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setIsPlaying(!isPlaying)} className="border-amber-500/50 text-amber-300">
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsPlaying(!isPlaying)}
+              aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+              className="rounded-xl gap-1.5"
+            >
+              {isPlaying ? <Pause className="w-4 h-4 text-primary" /> : <Play className="w-4 h-4 text-primary" />}
+              <span className="text-xs">{isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}</span>
             </Button>
-            <Button size="sm" variant="outline" onClick={initOrganisms} className="border-amber-500/50 text-amber-300">
-              <RotateCcw className="w-4 h-4" />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={initOrganisms}
+              aria-label="إعادة التشغيل"
+              className="rounded-xl gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4 text-primary" />
+              <span className="text-xs">إعادة الجيل</span>
             </Button>
           </div>
           {activeTab === 'natural-selection' && (
-            <div className="p-3 bg-slate-800/40 rounded-xl">
-              <label className="text-xs text-slate-400">معدل الطفرات: {mutationRate}%</label>
-              <Slider value={[mutationRate]} onValueChange={v => setMutationRate(v[0])} min={1} max={50} step={1} className="mt-1" />
+            <div className="p-4 bg-card border border-border rounded-2xl shadow-sm space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <label className="font-semibold text-foreground">معدل الطفرات الوراثية</label>
+                <span className="font-mono font-bold text-primary">{mutationRate}%</span>
+              </div>
+              <Slider value={[mutationRate]} onValueChange={v => setMutationRate(v[0])} min={1} max={50} step={1} />
             </div>
           )}
         </div>

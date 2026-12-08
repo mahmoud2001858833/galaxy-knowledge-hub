@@ -56,21 +56,9 @@ export const SPECTRUM_COLORS = [
   { wavelength: 680, color: '#FF2E2E', name: 'أحمر' },
 ] as const;
 
-const calculateRefraction = (
-  incidentAngle: number,
-  n1: number,
-  n2: number,
-): { angle: number; totalInternalReflection: boolean } => {
-  const sinRefracted = (n1 / n2) * Math.sin(incidentAngle);
-  if (Math.abs(sinRefracted) > 1) {
-    return { angle: Math.PI - incidentAngle, totalInternalReflection: true };
-  }
-  return { angle: Math.asin(sinRefracted), totalInternalReflection: false };
-};
-
 const getCauchyRefractiveIndex = (wavelength: number, baseIndex: number): number => {
   const A = baseIndex - 0.01;
-  const B = 0.0042;
+  const B = 0.028;
   const wavelengthMicrons = wavelength / 1000;
   return A + B / (wavelengthMicrons * wavelengthMicrons);
 };
@@ -181,19 +169,33 @@ const traceRay = (
       const element = closestIntersection.element;
       lastHitId = element.id;
 
-      if (element.type.includes('mirror')) {
-        currentAngle = 2 * closestIntersection.normal - currentAngle + Math.PI;
-      } else if (element.type.includes('lens')) {
-        const safeFocal = Math.abs(element.focalLength) < 10 ? 10 : Math.abs(element.focalLength);
+      if (element.type === 'plane-mirror') {
+        currentAngle = Math.PI - currentAngle;
+      } else if (element.type === 'concave-mirror' || element.type === 'convex-mirror') {
+        const safeFocal = Math.max(10, Math.abs(element.focalLength));
+        const signedFocal = element.type === 'concave-mirror' ? safeFocal : -safeFocal;
         const distanceFromAxis = closestIntersection.y - element.y;
-        const dir = Math.cos(currentAngle) >= 0 ? 1 : -1;
-        const bend = (distanceFromAxis / safeFocal) * 0.6 * (element.type === 'convex-lens' ? -1 : 1) * dir;
-        currentAngle += bend;
+        const cosA = Math.cos(currentAngle);
+        const dir = cosA >= 0 ? 1 : -1;
+        const safeCos = Math.max(0.05, Math.abs(cosA));
+        const inSlope = Math.sin(currentAngle) / safeCos;
+        const outSlope = inSlope - distanceFromAxis / signedFocal;
+        currentAngle = Math.atan2(outSlope, -dir);
+      } else if (element.type.includes('lens')) {
+        const safeFocal = Math.max(10, Math.abs(element.focalLength));
+        const signedFocal = element.type === 'convex-lens' ? safeFocal : -safeFocal;
+        const distanceFromAxis = closestIntersection.y - element.y;
+        const cosA = Math.cos(currentAngle);
+        const dir = cosA >= 0 ? 1 : -1;
+        const safeCos = Math.max(0.05, Math.abs(cosA));
+        const inSlope = Math.sin(currentAngle) / safeCos;
+        const outSlope = inSlope - distanceFromAxis / signedFocal;
+        currentAngle = Math.atan2(outSlope, dir);
       } else if (element.type === 'prism') {
         const n2 = getCauchyRefractiveIndex(wavelength, element.refractiveIndex || 1.52);
         const dir = Math.cos(currentAngle) >= 0 ? 1 : -1;
-        const deviation = (n2 - 1) * (Math.PI / 6);
-        currentAngle += dir * deviation * (wavelength / 550 - 1) * 2.5;
+        const deviation = (n2 - 1) * (Math.PI / 5);
+        currentAngle += dir * deviation;
       }
 
       // Small forward step in new direction to prevent zero-distance re-intersection
@@ -250,17 +252,20 @@ export const useAdvancedOptics = () => {
       const source = lightSources[sIdx];
       const baseAngle = Math.PI + (source.rotation * Math.PI) / 180;
 
+      const perpX = -Math.sin(baseAngle);
+      const perpY = Math.cos(baseAngle);
+
       if (coreState.showDispersion) {
         for (let i = 0; i < SPECTRUM_COLORS.length; i++) {
           const spectrum = SPECTRUM_COLORS[i];
           const bucket = colorBuckets[spectrum.color];
           for (let j = 0; j < effectiveRayCount; j++) {
             const offset = j - (effectiveRayCount - 1) / 2;
-            const spreadAngle = offset * 0.03;
+            const lateralOffset = offset * 12;
             const segments = traceRay(
-              source.x,
-              source.y + offset * 8,
-              baseAngle + spreadAngle,
+              source.x + perpX * lateralOffset,
+              source.y + perpY * lateralOffset,
+              baseAngle,
               spectrum.wavelength,
               nonSourceElements,
             );
@@ -282,11 +287,11 @@ export const useAdvancedOptics = () => {
         const bucket = colorBuckets['#FFD700'];
         for (let j = 0; j < effectiveRayCount; j++) {
           const offset = j - (effectiveRayCount - 1) / 2;
-          const spreadAngle = offset * 0.03;
+          const lateralOffset = offset * 14;
           const segments = traceRay(
-            source.x,
-            source.y + offset * 10,
-            baseAngle + spreadAngle,
+            source.x + perpX * lateralOffset,
+            source.y + perpY * lateralOffset,
+            baseAngle,
             550,
             nonSourceElements,
           );

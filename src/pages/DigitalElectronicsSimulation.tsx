@@ -385,40 +385,31 @@ export const DigitalElectronicsSimulation: React.FC = () => {
         id: 'universal_nand',
         title: 'بوابة NAND الشاملة (Universal Gate)',
         description: 'اختر بوابة NAND واضبط كلا المدخلين A=1 و B=1 لمشاهدة الحالة الوحيدة التي يكون فيها الخرج LOW (0).',
-        targetMetric: 'الخرج المنطقي (Q)',
-        targetValue: 0,
-        unit: 'logic',
-        currentValue: selectedGate === 'NAND' && inputA && inputB ? 0 : 1,
-        holdTimeRequired: 3,
-        tolerance: 0.1,
-        isCompleted: false,
-        hint: 'اختر بوابة NAND واجعل A و B كلاهما 1.',
+        targetDescription: 'بوابة NAND مع A=1 و B=1 (الخرج Q = 0)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => activeMode === 'gates' && selectedGate === 'NAND' && inputA && inputB,
       },
       {
         id: 'half_adder_carry',
         title: 'توليد بت الفائض (Carry Bit) في الجامع',
         description: 'انتقل إلى تبويب "الجامع الثنائي" واضبط A=1 و B=1 لمشاهدة إنتاج Carry=1 و Sum=0.',
-        targetMetric: 'بت الفائض (Carry)',
-        targetValue: 1,
-        unit: 'bit',
-        currentValue: activeMode === 'adder' && inputA && inputB ? 1 : 0,
-        holdTimeRequired: 3,
-        tolerance: 0.1,
-        isCompleted: false,
-        hint: 'اختر وضع الجامع النصفي واجعل A=1 و B=1 (1 + 1 = 10 بالثنائي).',
+        targetDescription: 'وضع الجامع الثنائي مع A=1 و B=1 (Carry = 1)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => activeMode === 'adder' && inputA && inputB,
       },
       {
         id: 'clock_sync',
         title: 'مزامنة العداد الثنائي السريع',
         description: 'ارفع تردد الساعة إلى 5 Hz أو أكثر لمراقبة الانتقال السريع بين الأعداد الثنائية على مصفوفة LED.',
-        targetMetric: 'تردد الساعة (Clock Frequency)',
-        targetValue: 5,
-        unit: 'Hz',
-        currentValue: clockFrequency,
-        holdTimeRequired: 2,
-        tolerance: 1,
-        isCompleted: false,
-        hint: 'حرك منزلق تردد الساعة إلى 5 Hz أو أعلى.',
+        targetDescription: 'تردد الساعة ≥ 5.0 Hz',
+        durationSeconds: 45,
+        requiredHoldSeconds: 2,
+        points: 150,
+        checkSuccess: () => clockFrequency >= 5,
       },
     ];
   }, [selectedGate, inputA, inputB, activeMode, clockFrequency]);
@@ -590,7 +581,10 @@ export const DigitalElectronicsSimulation: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main 3D Logic Wafer Viewport */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="relative w-full h-[520px] rounded-2xl overflow-hidden border border-cyan-500/30 bg-slate-950 shadow-2xl shadow-cyan-950/40">
+          <div
+            data-preserve-dark
+            className="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-border bg-slate-950 shadow-xl"
+          >
             <Canvas camera={{ position: [0, 4.0, 5.5], fov: 45 }}>
               <ambientLight intensity={0.7} />
               <pointLight position={[8, 8, 8]} intensity={1.2} />
@@ -742,10 +736,10 @@ export const DigitalElectronicsSimulation: React.FC = () => {
             )}
 
             {/* Counter / Frequency Slider */}
-            <div className="space-y-2 p-3 rounded-lg bg-slate-950/40 border border-slate-800/60">
-              <div className="flex justify-between items-center text-xs text-slate-300">
-                <span>تردد مولد نبضات الساعة (Clock Generator Frequency):</span>
-                <span className="font-mono text-cyan-400 font-bold">{clockFrequency.toFixed(1)} Hz</span>
+            <div className="space-y-2 p-3 rounded-xl bg-muted/40 border border-border">
+              <div className="flex justify-between items-center text-xs text-foreground">
+                <span className="font-semibold">تردد مولد نبضات الساعة (Clock Generator Frequency):</span>
+                <span className="font-mono text-primary font-bold">{clockFrequency.toFixed(1)} Hz</span>
               </div>
               <Slider
                 value={[clockFrequency]}
@@ -758,12 +752,7 @@ export const DigitalElectronicsSimulation: React.FC = () => {
           </div>
 
           {/* Gamified Laboratory Challenges */}
-          <LabChallengeEngine
-            challenges={challenges}
-            onChallengeComplete={(c) => {
-              console.log('Challenge completed:', c.title);
-            }}
-          />
+          <LabChallengeEngine challenges={challenges} />
         </div>
 
         {/* Right Pedagogical & Live CoPilot Column */}

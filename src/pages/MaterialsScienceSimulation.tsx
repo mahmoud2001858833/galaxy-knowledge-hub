@@ -569,8 +569,16 @@ const MaterialsScienceSimulation = () => {
       ctx.roundRect(graphX - 30, graphY - graphH - 30, graphW + 60, graphH + 80, 15);
       ctx.fill();
 
-      // Phase regions with better gradients
-      // Liquid region
+      // Exact mathematical binary isomorphous phase curves (meet at 0% and 100% pure elements)
+      // t in [0, 1] represents composition (%B / 100); returns normalized temperature in [0, 1]
+      const yPureA = 0.72;
+      const yPureB = 0.56;
+      const getLiquidusNorm = (t: number) => yPureA * (1 - t) + yPureB * t + 0.14 * 4 * t * (1 - t);
+      const getSolidusNorm = (t: number) => yPureA * (1 - t) + yPureB * t - 0.16 * 4 * t * (1 - t);
+      const steps = 60;
+
+      // Phase regions with gradients
+      // 1. Liquid region (above liquidus)
       const liquidGradient = ctx.createLinearGradient(graphX, graphY - graphH, graphX, graphY - graphH * 0.5);
       liquidGradient.addColorStop(0, 'rgba(239, 68, 68, 0.5)');
       liquidGradient.addColorStop(1, 'rgba(239, 68, 68, 0.2)');
@@ -578,32 +586,46 @@ const MaterialsScienceSimulation = () => {
       ctx.beginPath();
       ctx.moveTo(graphX, graphY - graphH);
       ctx.lineTo(graphX + graphW, graphY - graphH);
-      ctx.lineTo(graphX + graphW, graphY - graphH * 0.6);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.35, graphX, graphY - graphH * 0.7);
+      for (let i = steps; i >= 0; i--) {
+        const t = i / steps;
+        ctx.lineTo(graphX + t * graphW, graphY - getLiquidusNorm(t) * graphH);
+      }
       ctx.closePath();
       ctx.fill();
 
-      // Solid + Liquid region
-      const mixedGradient = ctx.createLinearGradient(graphX, graphY - graphH * 0.6, graphX, graphY - graphH * 0.3);
-      mixedGradient.addColorStop(0, 'rgba(251, 191, 36, 0.4)');
-      mixedGradient.addColorStop(1, 'rgba(251, 191, 36, 0.2)');
+      // 2. Solid + Liquid lens region (between liquidus and solidus)
+      const mixedGradient = ctx.createLinearGradient(graphX, graphY - graphH * 0.78, graphX, graphY - graphH * 0.45);
+      mixedGradient.addColorStop(0, 'rgba(251, 191, 36, 0.42)');
+      mixedGradient.addColorStop(1, 'rgba(251, 191, 36, 0.22)');
       ctx.fillStyle = mixedGradient;
       ctx.beginPath();
-      ctx.moveTo(graphX, graphY - graphH * 0.7);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.35, graphX + graphW, graphY - graphH * 0.6);
-      ctx.lineTo(graphX + graphW, graphY - graphH * 0.3);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.12, graphX, graphY - graphH * 0.4);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = graphX + t * graphW;
+        const py = graphY - getLiquidusNorm(t) * graphH;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const t = i / steps;
+        ctx.lineTo(graphX + t * graphW, graphY - getSolidusNorm(t) * graphH);
+      }
       ctx.closePath();
       ctx.fill();
 
-      // Solid region
-      const solidGradient = ctx.createLinearGradient(graphX, graphY - graphH * 0.4, graphX, graphY);
+      // 3. Solid region (below solidus)
+      const solidGradient = ctx.createLinearGradient(graphX, graphY - graphH * 0.55, graphX, graphY);
       solidGradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
       solidGradient.addColorStop(1, 'rgba(59, 130, 246, 0.2)');
       ctx.fillStyle = solidGradient;
       ctx.beginPath();
-      ctx.moveTo(graphX, graphY - graphH * 0.4);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.12, graphX + graphW, graphY - graphH * 0.3);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = graphX + t * graphW;
+        const py = graphY - getSolidusNorm(t) * graphH;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
       ctx.lineTo(graphX + graphW, graphY);
       ctx.lineTo(graphX, graphY);
       ctx.closePath();
@@ -615,16 +637,26 @@ const MaterialsScienceSimulation = () => {
       ctx.strokeStyle = '#f87171';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(graphX, graphY - graphH * 0.7);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.35, graphX + graphW, graphY - graphH * 0.6);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = graphX + t * graphW;
+        const py = graphY - getLiquidusNorm(t) * graphH;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
       ctx.stroke();
 
       // Solidus line with glow
       ctx.shadowColor = 'rgba(96, 165, 250, 0.8)';
       ctx.strokeStyle = '#60a5fa';
       ctx.beginPath();
-      ctx.moveTo(graphX, graphY - graphH * 0.4);
-      ctx.quadraticCurveTo(graphX + graphW / 2, graphY - graphH * 0.12, graphX + graphW, graphY - graphH * 0.3);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = graphX + t * graphW;
+        const py = graphY - getSolidusNorm(t) * graphH;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
       ctx.stroke();
       ctx.shadowBlur = 0;
 
@@ -685,15 +717,15 @@ const MaterialsScienceSimulation = () => {
       
       ctx.shadowColor = 'rgba(239, 68, 68, 0.8)';
       ctx.fillStyle = '#fca5a5';
-      ctx.fillText('سائل', graphX + graphW / 2, graphY - graphH * 0.82);
+      ctx.fillText('سائل', graphX + graphW / 2, graphY - graphH * 0.88);
       
       ctx.shadowColor = 'rgba(251, 191, 36, 0.8)';
       ctx.fillStyle = '#fcd34d';
-      ctx.fillText('سائل + صلب', graphX + graphW / 2, graphY - graphH * 0.42);
+      ctx.fillText('سائل + صلب', graphX + graphW / 2, graphY - graphH * 0.62);
       
       ctx.shadowColor = 'rgba(96, 165, 250, 0.8)';
       ctx.fillStyle = '#93c5fd';
-      ctx.fillText('صلب', graphX + graphW / 2, graphY - graphH * 0.08);
+      ctx.fillText('صلب', graphX + graphW / 2, graphY - graphH * 0.22);
       ctx.shadowBlur = 0;
 
       // Current values display
@@ -711,10 +743,11 @@ const MaterialsScienceSimulation = () => {
       ctx.fillText(`التركيب: ${phasePoint.x.toFixed(0)}% B`, 185, 50);
       ctx.fillText(`الحرارة: ${(phasePoint.y * 15).toFixed(0)}°C`, 185, 75);
 
-      // Determine phase at current point
+      // Determine phase at current point using the exact same liquidus/solidus functions
+      const tPoint = phasePoint.x / 100;
       const normalizedY = phasePoint.y / 100;
-      const liquidusY = 0.7 - (Math.abs(phasePoint.x - 50) / 100) * 0.35;
-      const solidusY = 0.4 - (Math.abs(phasePoint.x - 50) / 100) * 0.28;
+      const liquidusY = getLiquidusNorm(tPoint);
+      const solidusY = getSolidusNorm(tPoint);
       
       let phase = 'صلب';
       let phaseColor = '#60a5fa';

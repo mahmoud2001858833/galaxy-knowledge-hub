@@ -70,39 +70,6 @@ const AIRFOILS: AirfoilModel[] = [
 const AIR_DENSITY = 1.225;
 const WING_AREA_M2 = 1.5;
 
-const aeroChallenges: Challenge[] = [
-  {
-    id: 'takeoff_lift',
-    title: 'توليد رفع الإقلاع (Lift Generation)',
-    description: 'اضبط زاوية الهجوم (بين 6° و 12°) وزد السرعة لتوليد قوة رفع L ≥ 800 N مع كفاءة L/D ≥ 8.',
-    targetMetric: 'قوة الرفع L',
-    targetValue: 800,
-    unit: 'N',
-    holdDuration: 3,
-    check: (m) => (m.liftForceN ?? 0) >= 800 && (m.liftToDragRatio ?? 0) >= 8 && !(m.isStalled ?? false),
-  },
-  {
-    id: 'stall_boundary',
-    title: 'استكشاف الانهيار الحرج (Stall Boundary)',
-    description: 'زد زاوية الهجوم لتتجاوز زاوية الانهيار الحرجة للجناح وراقب انفصال الدوامات وقفزة السحب.',
-    targetMetric: 'الانهيار (Stall)',
-    targetValue: 1,
-    unit: 'حالة',
-    holdDuration: 3,
-    check: (m) => (m.isStalled ?? false) === true,
-  },
-  {
-    id: 'transonic_cruise',
-    title: 'اختراق السرعات العالية (Transonic High Speed)',
-    description: 'اختر المقطع فوق الحرج (Supercritical) وارفع السرعة إلى ≥ 75 m/s للحفاظ على رفع مستقر L ≥ 1000 N.',
-    targetMetric: 'السرعة الجوية',
-    targetValue: 75,
-    unit: 'm/s',
-    holdDuration: 4,
-    check: (m) => m.airfoilId === 'supercritical' && (m.windSpeedMs ?? 0) >= 75 && (m.liftForceN ?? 0) >= 1000,
-  },
-];
-
 interface AeroQuizQuestion {
   id: number;
   topic: string;
@@ -389,6 +356,43 @@ export default function AerodynamicsWindTunnelSimulation() {
   const liftToDragRatio = Cd > 0 ? +(Cl / Cd).toFixed(1) : 0;
   const machNumber = +(windSpeedMs / 340).toFixed(2);
 
+  const aeroChallenges: Challenge[] = useMemo(
+    () => [
+      {
+        id: 'takeoff_lift',
+        title: 'توليد رفع الإقلاع (Lift Generation)',
+        description: 'اضبط زاوية الهجوم (بين 6° و 12°) وزد السرعة لتوليد قوة رفع L ≥ 800 N مع كفاءة L/D ≥ 8 دون انهيار.',
+        targetDescription: 'قوة الرفع ≥ 800 N وكفاءة L/D ≥ 8 دون Stall',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => liftForceN >= 800 && liftToDragRatio >= 8 && !isStalled,
+      },
+      {
+        id: 'stall_boundary',
+        title: 'استكشاف الانهيار الحرج (Stall Boundary)',
+        description: 'زد زاوية الهجوم لتتجاوز زاوية الانهيار الحرجة للجناح وراقب انفصال الدوامات وقفزة السحب.',
+        targetDescription: 'تجاوز زاوية الانهيار الحرجة (حالة Stall)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => isStalled,
+      },
+      {
+        id: 'transonic_cruise',
+        title: 'اختراق السرعات العالية (Transonic High Speed)',
+        description: 'اختر المقطع فوق الحرج (Supercritical) وارفع السرعة إلى ≥ 75 m/s للحفاظ على رفع مستقر L ≥ 1000 N.',
+        targetDescription: 'مقطع Supercritical مع سرعة ≥ 75 m/s ورفع ≥ 1000 N',
+        durationSeconds: 45,
+        requiredHoldSeconds: 4,
+        points: 200,
+        checkSuccess: () =>
+          selectedAirfoil.id === 'supercritical' && windSpeedMs >= 75 && liftForceN >= 1000,
+      },
+    ],
+    [liftForceN, liftToDragRatio, isStalled, selectedAirfoil.id, windSpeedMs],
+  );
+
   const setCameraView = (view: 'default' | 'top' | 'airfoil' | 'side') => {
     if (!controlsRef.current) return;
     const controls = controlsRef.current;
@@ -602,7 +606,7 @@ export default function AerodynamicsWindTunnelSimulation() {
                       </button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[520px] bg-slate-950 relative">
+                  <CardContent data-preserve-dark className="p-0 h-[420px] sm:h-[520px] bg-slate-950 relative">
                     <Canvas camera={{ position: [0, 2.5, 8.5], fov: 45 }}>
                       <ambientLight intensity={0.6} />
                       <directionalLight position={[10, 10, 10]} intensity={1.2} />
@@ -628,14 +632,14 @@ export default function AerodynamicsWindTunnelSimulation() {
                     </Canvas>
 
                     {/* CyberLab HUD Overlay */}
-                    <div className="absolute top-3 left-3 pointer-events-none">
+                    <div data-preserve-dark className="absolute top-3 left-3 pointer-events-none">
                       <CyberLabHUD
                         metrics={[
-                          { label: 'قوة الرفع L', value: liftForceN, unit: 'N', color: '#10b981' },
-                          { label: 'قوة السحب D', value: dragForceN, unit: 'N', color: '#ef4444' },
-                          { label: 'كفاءة L/D', value: liftToDragRatio, color: '#f59e0b' },
-                          { label: 'معامل Cl', value: Cl, color: '#06b6d4' },
-                          { label: 'Mach No', value: machNumber, color: machNumber >= 0.75 ? '#ec4899' : '#8b5cf6' },
+                          { label: 'قوة الرفع L', value: liftForceN, unit: 'N', color: 'text-emerald-400' },
+                          { label: 'قوة السحب D', value: dragForceN, unit: 'N', color: 'text-rose-400' },
+                          { label: 'كفاءة L/D', value: liftToDragRatio, color: 'text-amber-400' },
+                          { label: 'معامل Cl', value: Cl, color: 'text-cyan-400' },
+                          { label: 'Mach No', value: machNumber, color: machNumber >= 0.75 ? 'text-pink-400' : 'text-purple-400' },
                         ]}
                         status={isStalled ? 'ERROR' : isPlaying ? 'ACTIVE' : 'IDLE'}
                         waveformData={[
@@ -648,7 +652,7 @@ export default function AerodynamicsWindTunnelSimulation() {
                     </div>
 
                     {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-10">
+                    <div data-preserve-dark className="absolute top-3 right-3 flex items-center gap-1 flex-wrap bg-slate-900/85 backdrop-blur-md p-1 rounded-xl border border-white/15 text-[11px] z-10">
                       <button
                         onClick={() => setCameraView('default')}
                         className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
@@ -789,6 +793,9 @@ export default function AerodynamicsWindTunnelSimulation() {
                 />
               </div>
             </div>
+
+            {/* Live Challenges right inside the Simulation Tab so users can adjust controls while playing */}
+            <LabChallengeEngine challenges={aeroChallenges} />
           </TabsContent>
 
           {/* TAB 2: Challenges Engine */}

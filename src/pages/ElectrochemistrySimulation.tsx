@@ -312,14 +312,15 @@ const ElectrochemistrySimulation = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
 
-  // Physical calculations
+  // Physical calculations (ΔG° = -nFE° < 0 for spontaneous galvanic/fuel; ΔG° > 0 for non-spontaneous electrolysis)
   const faradayConstant = 96485; // C/mol
-  const gibbsFreeEnergy = -2 * faradayConstant * (voltage / 1000); // kJ/mol roughly
+  const gibbsSign = simulationType === 'electrolysis' ? 1 : -1;
+  const gibbsFreeEnergy = gibbsSign * 2 * faradayConstant * (voltage / 1000); // kJ/mol
 
   const hudMetrics = [
     {
       id: 'voltage',
-      label: 'القوة الدافعة الكهربائية (E°)',
+      label: simulationType === 'electrolysis' ? 'الجهد المطبّق (V)' : 'القوة الدافعة الكهربائية (E°)',
       value: voltage.toFixed(2),
       unit: 'V',
       color: 'text-amber-400',
@@ -338,8 +339,8 @@ const ElectrochemistrySimulation = () => {
     {
       id: 'gibbs',
       label: 'طاقة غيبس الحرة (ΔG°)',
-      value: (gibbsFreeEnergy).toFixed(1),
-      unit: 'kJ',
+      value: `${gibbsFreeEnergy > 0 ? '+' : ''}${gibbsFreeEnergy.toFixed(1)}`,
+      unit: 'kJ/mol',
       color: gibbsFreeEnergy < 0 ? 'text-emerald-400' : 'text-rose-400',
       progressPercent: 80,
       trend: 'stable' as const
@@ -440,18 +441,18 @@ const ElectrochemistrySimulation = () => {
           <div className="xl:col-span-3 space-y-4">
             
             {/* Viewport Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-card rounded-2xl border border-border shadow-sm">
               
               {/* Simulation Mode Tabs */}
               <Tabs value={simulationType} onValueChange={(v) => { setSimulationType(v as any); labSound.play('click'); }}>
-                <TabsList className="bg-slate-800/80 border border-slate-700/60 p-1">
-                  <TabsTrigger value="galvanic" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
+                <TabsList className="bg-muted/60 border border-border p-1 flex-wrap h-auto">
+                  <TabsTrigger value="galvanic" className="text-xs px-3 py-1.5 rounded-lg">
                     🔋 خلية دانييل الجلفانية
                   </TabsTrigger>
-                  <TabsTrigger value="electrolysis" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+                  <TabsTrigger value="electrolysis" className="text-xs px-3 py-1.5 rounded-lg">
                     💧 التحليل الكهربائي للماء
                   </TabsTrigger>
-                  <TabsTrigger value="fuel" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+                  <TabsTrigger value="fuel" className="text-xs px-3 py-1.5 rounded-lg">
                     🌱 خلية وقود الهيدروجين
                   </TabsTrigger>
                 </TabsList>
@@ -465,7 +466,10 @@ const ElectrochemistrySimulation = () => {
             </div>
 
             {/* 3D Viewport Box */}
-            <div className="relative w-full h-[520px] md:h-[600px] rounded-3xl overflow-hidden border border-amber-500/30 bg-radial from-slate-900 via-slate-950 to-black shadow-2xl">
+            <div
+              data-preserve-dark
+              className="relative w-full h-[420px] sm:h-[520px] md:h-[600px] rounded-3xl overflow-hidden border border-border bg-gradient-to-b from-slate-900 via-slate-950 to-black shadow-xl"
+            >
               
               <Canvas camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
                 <ambientLight intensity={0.7} />
@@ -582,9 +586,31 @@ const ElectrochemistrySimulation = () => {
             <InfoSection
               data={[
                 { label: 'جهد الخلية E°', value: `${voltage.toFixed(2)} V`, color: 'text-amber-300' },
-                { label: 'طاقة غيبس الحرة ΔG°', value: `${gibbsFreeEnergy.toFixed(1)} kJ`, color: 'text-emerald-300' },
-                { label: 'نصف تفاعل الأكسدة (الأنود)', value: 'Zn → Zn²⁺ + 2e⁻', color: 'text-red-300' },
-                { label: 'نصف تفاعل الاختزال (الكاثود)', value: 'Cu²⁺ + 2e⁻ → Cu', color: 'text-cyan-300' }
+                {
+                  label: 'طاقة غيبس الحرة ΔG°',
+                  value: `${gibbsFreeEnergy > 0 ? '+' : ''}${gibbsFreeEnergy.toFixed(1)} kJ/mol`,
+                  color: gibbsFreeEnergy < 0 ? 'text-emerald-300' : 'text-rose-300',
+                },
+                {
+                  label: 'نصف تفاعل الأكسدة (الأنود)',
+                  value:
+                    simulationType === 'galvanic'
+                      ? 'Zn → Zn²⁺ + 2e⁻'
+                      : simulationType === 'electrolysis'
+                        ? '2H₂O → O₂ + 4H⁺ + 4e⁻'
+                        : 'H₂ → 2H⁺ + 2e⁻',
+                  color: 'text-red-300',
+                },
+                {
+                  label: 'نصف تفاعل الاختزال (الكاثود)',
+                  value:
+                    simulationType === 'galvanic'
+                      ? 'Cu²⁺ + 2e⁻ → Cu'
+                      : simulationType === 'electrolysis'
+                        ? '2H₂O + 2e⁻ → H₂ + 2OH⁻'
+                        : '½O₂ + 2H⁺ + 2e⁻ → H₂O',
+                  color: 'text-cyan-300',
+                },
               ]}
               formulas={[
                 { name: 'جهد الخلية القياسي', formula: 'E°cell = E°cathode - E°anode', description: 'الفرق بين جهود الاختزال المعيارية لنصفي الخلية' },

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, Component, ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Float, Sphere, Cylinder, Trail, Ring } from '@react-three/drei';
 import * as THREE from 'three';
@@ -23,7 +23,138 @@ import { CyberLabHUD, HUDMetric } from '@/components/simulations/CyberLabHUD';
 import { LiveAILabCoPilot } from '@/components/simulations/LiveAILabCoPilot';
 import { CinematicCameraController, CameraPreset } from '@/components/simulations/CinematicCameraController';
 import { LabChallengeEngine } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import { labSound } from '@/utils/labAudio';
+
+class WebGLErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: ReactNode; children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+const CellFallback2D: React.FC<{
+  cellType: 'animal' | 'plant' | 'bacteria';
+  atpRate: number;
+  osmoticPressure: number;
+  selectedOrganelle: string | null;
+  onSelectOrganelle: (name: string) => void;
+}> = ({ cellType, atpRate, osmoticPressure, selectedOrganelle, onSelectOrganelle }) => {
+  const scale = osmoticPressure < 40 ? 1.07 : osmoticPressure > 60 ? 0.9 : 1.0;
+
+  return (
+    <div
+      dir="rtl"
+      data-preserve-dark
+      className="w-full h-full flex flex-col justify-between bg-slate-950 p-4 gap-3 overflow-y-auto"
+    >
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 leading-relaxed">
+        العرض ثلاثي الأبعاد (WebGL) غير متاح حالياً على هذا الجهاز؛ تم تفعيل المجهر التفاعلي ثنائي الأبعاد — انقر على أي عضية لفحصها.
+      </div>
+
+      <svg
+        viewBox="0 0 600 320"
+        className="w-full flex-1 min-h-[240px] rounded-2xl border border-slate-800 bg-slate-900/80"
+        role="img"
+        aria-label="مخطط تفاعلي ثنائي الأبعاد للخلية الحية"
+      >
+        <g transform={`translate(300, 160) scale(${scale})`}>
+          {cellType === 'plant' ? (
+            <>
+              <rect x="-185" y="-115" width="370" height="230" rx="28" fill="#14532d" fillOpacity="0.35" stroke="#22c55e" strokeWidth="6" />
+              <rect x="-172" y="-102" width="344" height="204" rx="22" fill="#0f172a" fillOpacity="0.55" stroke="#4ade80" strokeWidth="2" strokeDasharray="6 4" />
+            </>
+          ) : cellType === 'bacteria' ? (
+            <rect x="-185" y="-75" width="370" height="150" rx="75" fill="#083344" fillOpacity="0.45" stroke="#06b6d4" strokeWidth="5" />
+          ) : (
+            <ellipse cx="0" cy="0" rx="185" ry="115" fill="#831843" fillOpacity="0.3" stroke="#ec4899" strokeWidth="5" />
+          )}
+
+          {cellType !== 'bacteria' && (
+            <g className="cursor-pointer" onClick={() => onSelectOrganelle('النواة (Nucleus)')}>
+              <circle
+                cx="-20"
+                cy="-10"
+                r="48"
+                fill="#7c3aed"
+                fillOpacity={selectedOrganelle?.includes('النواة') ? 0.85 : 0.55}
+                stroke="#c4b5fd"
+                strokeWidth="3"
+              />
+              <circle cx="-20" cy="-10" r="16" fill="#4c1d95" />
+              <text x="-20" y="54" fill="#e9d5ff" fontSize="11" fontWeight="bold" textAnchor="middle">
+                النواة
+              </text>
+            </g>
+          )}
+
+          {cellType !== 'bacteria' && (
+            <g className="cursor-pointer" onClick={() => onSelectOrganelle('الميتوكوندريا (Mitochondria)')}>
+              <ellipse
+                cx="95"
+                cy="-25"
+                rx="38"
+                ry="18"
+                fill="#ea580c"
+                fillOpacity={selectedOrganelle?.includes('الميتوكوندريا') ? 0.9 : 0.65}
+                stroke="#fdba74"
+                strokeWidth="2.5"
+              />
+              <text x="95" y="10" fill="#fed7aa" fontSize="11" fontWeight="bold" textAnchor="middle">
+                الميتوكوندريا ({atpRate}%)
+              </text>
+            </g>
+          )}
+
+          {cellType === 'plant' && (
+            <g className="cursor-pointer" onClick={() => onSelectOrganelle('البلاستيدات الخضراء (Chloroplasts)')}>
+              <ellipse
+                cx="95"
+                cy="55"
+                rx="38"
+                ry="18"
+                fill="#16a34a"
+                fillOpacity={selectedOrganelle?.includes('البلاستيدات') ? 0.9 : 0.65}
+                stroke="#86efac"
+                strokeWidth="2.5"
+              />
+              <text x="95" y="88" fill="#bbf7d0" fontSize="11" fontWeight="bold" textAnchor="middle">
+                البلاستيدات الخضراء
+              </text>
+            </g>
+          )}
+
+          {cellType === 'bacteria' && (
+            <g className="cursor-pointer" onClick={() => onSelectOrganelle('النواة (Nucleus)')}>
+              <path
+                d="M -80 0 Q -40 -35 0 0 T 80 0"
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              <text x="0" y="45" fill="#bae6fd" fontSize="11" fontWeight="bold" textAnchor="middle">
+                منطقة النوكليويد (DNA حلقي)
+              </text>
+            </g>
+          )}
+        </g>
+      </svg>
+    </div>
+  );
+};
 
 // ==========================================
 // 3D ORGANELLE & CELL GEOMETRIES
@@ -750,7 +881,7 @@ const LivingCellSimulation = () => {
       title: 'محطة الطاقة الخلوية',
       description: 'ارفع إنتاجية جزيئات ATP فوق 85 nmol/s لتلبية الاحتياجات الأيضية مع الحفاظ على الاتزان.',
       targetDescription: 'معدل ATP > 85 nmol/s',
-      checkSuccess: () => atpRate >= 85,
+      checkSuccess: () => Math.round(atpRate * 1.4) >= 85,
       points: 150,
       badge: 'مهندس الطاقة الأيضية'
     },
@@ -835,18 +966,18 @@ const LivingCellSimulation = () => {
           <div className="xl:col-span-3 space-y-4">
             
             {/* Viewport Header Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-card rounded-2xl border border-border shadow-sm">
               
               {/* Cell Type Tabs */}
               <Tabs value={cellType} onValueChange={(v) => { setCellType(v as any); labSound.play('click'); }} className="w-full sm:w-auto">
-                <TabsList className="bg-slate-800/80 border border-slate-700/60 p-1">
-                  <TabsTrigger value="animal" className="data-[state=active]:bg-pink-600 data-[state=active]:text-white text-xs px-3 py-1.5 rounded-lg">
+                <TabsList className="bg-muted/60 border border-border p-1 flex-wrap h-auto">
+                  <TabsTrigger value="animal" className="text-xs px-3 py-1.5 rounded-lg">
                     🔬 خلية حيوانية
                   </TabsTrigger>
-                  <TabsTrigger value="plant" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-xs px-3 py-1.5 rounded-lg">
+                  <TabsTrigger value="plant" className="text-xs px-3 py-1.5 rounded-lg">
                     🌿 خلية نباتية
                   </TabsTrigger>
-                  <TabsTrigger value="bacteria" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-xs px-3 py-1.5 rounded-lg">
+                  <TabsTrigger value="bacteria" className="text-xs px-3 py-1.5 rounded-lg">
                     🦠 خلية بكتيرية
                   </TabsTrigger>
                 </TabsList>
@@ -860,18 +991,45 @@ const LivingCellSimulation = () => {
             </div>
 
             {/* 3D Canvas Box */}
-            <div className="relative w-full h-[540px] md:h-[620px] rounded-3xl overflow-hidden border border-cyan-500/30 bg-radial from-slate-900 via-slate-950 to-black shadow-2xl">
+            <div
+              data-preserve-dark
+              className="relative w-full h-[420px] sm:h-[540px] md:h-[620px] rounded-3xl overflow-hidden border border-border bg-gradient-to-b from-slate-900 via-slate-950 to-black shadow-xl"
+            >
               
-              <Canvas camera={{ position: [0, 2, 8.5], fov: 45 }}>
-                <CellScene3D
-                  cellType={cellType}
-                  atpRate={atpRate}
-                  osmoticPressure={osmoticPressure}
-                  selectedOrganelle={selectedOrganelle}
-                  onSelectOrganelle={handleSelectOrganelle}
-                  mitosisStage={mitosisStage}
-                />
-              </Canvas>
+              <SimQualityGate
+                fallback={
+                  <CellFallback2D
+                    cellType={cellType}
+                    atpRate={atpRate}
+                    osmoticPressure={osmoticPressure}
+                    selectedOrganelle={selectedOrganelle}
+                    onSelectOrganelle={handleSelectOrganelle}
+                  />
+                }
+              >
+                <WebGLErrorBoundary
+                  fallback={
+                    <CellFallback2D
+                      cellType={cellType}
+                      atpRate={atpRate}
+                      osmoticPressure={osmoticPressure}
+                      selectedOrganelle={selectedOrganelle}
+                      onSelectOrganelle={handleSelectOrganelle}
+                    />
+                  }
+                >
+                  <Canvas camera={{ position: [0, 2, 8.5], fov: 45 }}>
+                    <CellScene3D
+                      cellType={cellType}
+                      atpRate={atpRate}
+                      osmoticPressure={osmoticPressure}
+                      selectedOrganelle={selectedOrganelle}
+                      onSelectOrganelle={handleSelectOrganelle}
+                      mitosisStage={mitosisStage}
+                    />
+                  </Canvas>
+                </WebGLErrorBoundary>
+              </SimQualityGate>
 
               {/* Overlay Holographic Organelle Tag */}
               {selectedOrganelle && (
@@ -897,16 +1055,16 @@ const LivingCellSimulation = () => {
             </div>
 
             {/* Physiological & Environmental Sliders */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-900/70 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-card rounded-2xl border border-border shadow-sm">
               
               {/* ATP Rate Slider */}
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-amber-300">
+                  <span className="flex items-center gap-1.5 text-primary">
                     <Zap className="w-4 h-4" />
                     معدل التنفس الخلوي وتوليد الـ ATP
                   </span>
-                  <Badge variant="outline" className="text-amber-400 border-amber-500/40">
+                  <Badge variant="secondary" className="font-mono">
                     {atpRate}%
                   </Badge>
                 </div>
@@ -918,7 +1076,7 @@ const LivingCellSimulation = () => {
                   step={1}
                   className="py-1"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400">
+                <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span>سكون خامل (10%)</span>
                   <span>نشاط أيضي فائق (100%)</span>
                 </div>
@@ -927,14 +1085,11 @@ const LivingCellSimulation = () => {
               {/* Osmotic Pressure Slider */}
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-cyan-300">
+                  <span className="flex items-center gap-1.5 text-primary">
                     <ShieldCheck className="w-4 h-4" />
                     الضغط الإسموزي للمحلول الخارجي
                   </span>
-                  <Badge 
-                    variant="outline" 
-                    className={osmoticPressure < 40 ? 'text-blue-400 border-blue-500/40' : osmoticPressure > 60 ? 'text-rose-400 border-rose-500/40' : 'text-emerald-400 border-emerald-500/40'}
-                  >
+                  <Badge variant="secondary">
                     {osmoticPressure < 40 ? 'منخفض التركيز (Hypotonic)' : osmoticPressure > 60 ? 'مرتفع التركيز (Hypertonic)' : 'متوازن (Isotonic)'}
                   </Badge>
                 </div>
@@ -946,7 +1101,7 @@ const LivingCellSimulation = () => {
                   step={1}
                   className="py-1"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400">
+                <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span>انتفاخ بالماء (Hypo)</span>
                   <span>متزن (Iso)</span>
                   <span>انكماش وسحب ماء (Hyper)</span>

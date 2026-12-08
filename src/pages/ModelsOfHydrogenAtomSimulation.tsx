@@ -373,53 +373,53 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen bg-[#030712] text-slate-100 flex flex-col overflow-hidden select-none" dir="rtl">
+    <div className="h-[100dvh] w-screen bg-background text-foreground flex flex-col overflow-hidden select-none font-sans" dir="rtl">
       
       {/* Sleek Top Laboratory Workbench Bar */}
-      <header className="h-14 bg-slate-950/95 border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-md">
+      <header className="h-14 bg-card/95 border-b border-border px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-30 backdrop-blur-md">
         
         {/* Right side: Back button & Lab Identity */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => navigate('/experiments')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800/80 gap-1.5 text-xs px-2.5 h-8.5 rounded-xl border border-slate-800"
+            className="gap-1.5 text-xs px-2.5 h-9 rounded-xl border-border shrink-0"
           >
-            <ArrowRight className="w-4 h-4 ml-0.5" />
+            <ArrowRight className="w-4 h-4" />
             <span className="hidden sm:inline">العودة لدليل التجارب</span>
             <span className="sm:hidden">رجوع</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-border hidden sm:block shrink-0" />
 
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 via-fuchsia-600 to-pink-600 flex items-center justify-center shadow-md shadow-fuchsia-500/20">
-              <Atom className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-from to-brand-to text-white flex items-center justify-center shadow-sm shrink-0">
+              <Atom className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-xs sm:text-sm text-white tracking-tight">
+                <h1 className="font-bold text-xs sm:text-sm text-foreground tracking-tight truncate">
                   نماذج ذرة الهيدروجين
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-950/80 text-fuchsia-300 font-bold border border-fuchsia-800/60 hidden md:inline">
+                </h1>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
                   مختبر ذروة العلم 2.0
                 </span>
               </div>
-              <div className="text-[10.5px] text-slate-400 hidden lg:block">
+              <p className="text-[11px] text-muted-foreground hidden lg:block truncate">
                 التطور التاريخي للنماذج الذرية • أطياف الانبعاث والامتصاص • نموذج بور وميكانيكا الكم لشرودنغر
-              </div>
+              </p>
             </div>
           </div>
         </div>
 
         {/* Left side: Quick Workbench Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={() => setIsGuideOpen(true)}
-            className="h-8.5 px-3 text-xs gap-1.5 rounded-xl border-fuchsia-500/30 bg-fuchsia-950/20 text-fuchsia-300 hover:bg-fuchsia-900/40 hover:text-fuchsia-200"
+            className="h-9 px-3 text-xs gap-1.5 rounded-xl"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">دليل ومهمات التجربة</span>
@@ -427,29 +427,31 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
           </Button>
 
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={handleResetIframe}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-9 w-9 p-0 rounded-xl border-border"
             title="إعادة تشغيل التجربة"
+            aria-label="إعادة تشغيل التجربة"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </Button>
 
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={handleToggleFullscreen}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-9 w-9 p-0 rounded-xl border-border"
             title="ملء الشاشة"
+            aria-label="ملء الشاشة"
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </Button>
         </div>
       </header>
 
       {/* Main Simulation Viewport (Edge-to-Edge Direct Immersion) */}
-      <main className="flex-1 w-full h-[calc(100vh-56px)] bg-black relative overflow-hidden">
+      <main className="flex-1 min-h-0 w-full bg-background relative overflow-hidden">
         <iframe
           key={iframeKey}
           ref={iframeRef}
@@ -464,61 +466,71 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>
         {isGuideOpen && (
-          <div className="fixed inset-0 z-50 flex justify-start bg-black/60 backdrop-blur-xs">
+          <div
+            data-preserve-dark
+            className="fixed inset-0 z-50 flex justify-start bg-black/50 backdrop-blur-sm"
+            onClick={() => setIsGuideOpen(false)}
+          >
             <motion.div
               initial={{ x: '100%', opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="w-full max-w-lg h-full bg-slate-900/98 border-l border-slate-800 shadow-2xl flex flex-col text-right overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg h-full bg-card text-card-foreground border-l border-border shadow-2xl flex flex-col text-right overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-fuchsia-600 text-white flex items-center justify-center">
+              <div className="p-4 border-b border-border flex items-center justify-between bg-muted/40">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-from to-brand-to text-white flex items-center justify-center shadow-sm shrink-0">
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-white">الدليل العلمي والتحديات المعملية</h3>
-                    <p className="text-[11px] text-slate-400">الفيزياء الذرية وميكانيكا الكم</p>
+                    <h3 className="font-bold text-sm text-foreground">الدليل العلمي والتحديات المعملية</h3>
+                    <p className="text-xs text-muted-foreground">الفيزياء الذرية وميكانيكا الكم</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsGuideOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label="إغلاق الدليل"
+                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Navigation Tabs */}
-              <div className="grid grid-cols-3 p-2 bg-slate-950/40 border-b border-slate-800 gap-1">
+              <div className="grid grid-cols-3 p-2 bg-muted/30 border-b border-border gap-1.5">
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('theory')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'theory' 
-                      ? 'bg-fuchsia-600/20 text-fuchsia-400 border border-fuchsia-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`py-2 px-2.5 text-xs font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'theory'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   الأساس العلمي
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('missions')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'missions' 
-                      ? 'bg-fuchsia-600/20 text-fuchsia-400 border border-fuchsia-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`py-2 px-2.5 text-xs font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'missions'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   المهمات والتجارب
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('quiz')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'quiz' 
-                      ? 'bg-fuchsia-600/20 text-fuchsia-400 border border-fuchsia-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`py-2 px-2.5 text-xs font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'quiz'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   اختبار الفهم
@@ -526,50 +538,50 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Area */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-6 text-sm text-slate-300">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-sm text-foreground select-text">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-4">
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Sun className="w-4 h-4 text-amber-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-2xl">
+                      <h4 className="text-foreground font-bold mb-2 flex items-center gap-2">
+                        <Sun className="w-4 h-4 text-primary shrink-0" />
                         نموذج بور وتكميم مستويات الطاقة
                       </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
                         افترض نيلز بور عام 1913 أن الإلكترونات تدور في مدارات دائرية محددة ذات طاقة مكممة دون أن تشع طاقة. تعطى طاقة المدار n بالعلاقة:
                       </p>
-                      <div className="my-2.5 p-2.5 rounded-lg bg-slate-950/80 border border-fuchsia-500/20 font-mono text-xs text-center text-fuchsia-300" dir="ltr">
+                      <div className="my-2.5 p-2.5 rounded-xl bg-background border border-border font-mono text-xs text-center text-primary font-semibold" dir="ltr">
                         E_n = -13.6 eV / n²
                       </div>
-                      <p className="text-[11.5px] text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         يشع الإلكترون فوتوناً فقط عند هبوطه من مدار علوي n_initial إلى مدار سفلي n_final بطاقة:
                       </p>
-                      <div className="my-1.5 font-mono text-xs text-center text-cyan-300" dir="ltr">
+                      <div className="mt-2 p-2 rounded-lg bg-background border border-border font-mono text-xs text-center text-primary font-semibold" dir="ltr">
                         ΔE = h · ν = h · c / λ
                       </div>
                     </div>
 
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-purple-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-2xl">
+                      <h4 className="text-foreground font-bold mb-2 flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-primary shrink-0" />
                         موجات دي بروي والميكانيكا الموجية
                       </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
                         اقترح لويس دي بروي عام 1924 أن الإلكترون يسلك سلوك موجة مستقرة (Standing Wave) في مداره، بحيث يجب أن يكون محيط المدار مساوياً لعدد صحيح من أطوال موجة دي بروي (2πr = nλ)، مما يفسر تكميم المدارات بشكل طبيعي.
                       </p>
                     </div>
 
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Atom className="w-4 h-4 text-fuchsia-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-2xl">
+                      <h4 className="text-foreground font-bold mb-2 flex items-center gap-2">
+                        <Atom className="w-4 h-4 text-primary shrink-0" />
                         نموذج شرودنغر والأعداد الكمية الثلاثة
                       </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
                         تصف معادلة شرودنغر الإلكترون كسحابة احتمالية تحددها ثلاثة أعداد كمية:
                       </p>
-                      <ul className="text-xs space-y-1.5 list-disc list-inside text-slate-300 mt-2">
-                        <li><strong className="text-white">العدد الكمي الرئيسي (n):</strong> يحدد مستوى الطاقة ومتوسط بعد السحابة عن النواة.</li>
-                        <li><strong className="text-white">العدد الكمي المداري (l):</strong> يحدد الشكل الهندسي للسحابة المدارية (s كروي، p فصي...).</li>
-                        <li><strong className="text-white">العدد الكمي المغناطيسي (m):</strong> يحدد اتجاه المدار في الفضاء ثلاثي الأبعاد.</li>
+                      <ul className="text-xs space-y-1.5 list-disc list-inside text-muted-foreground mt-2">
+                        <li><strong className="text-foreground">العدد الكمي الرئيسي (n):</strong> يحدد مستوى الطاقة ومتوسط بعد السحابة عن النواة.</li>
+                        <li><strong className="text-foreground">العدد الكمي المداري (l):</strong> يحدد الشكل الهندسي للسحابة المدارية (s كروي، p فصي...).</li>
+                        <li><strong className="text-foreground">العدد الكمي المغناطيسي (m):</strong> يحدد اتجاه المدار في الفضاء ثلاثي الأبعاد.</li>
                       </ul>
                     </div>
                   </div>
@@ -577,18 +589,18 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
 
                 {activeGuideTab === 'missions' && (
                   <div className="space-y-4">
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                       نفّذ التحديات المعملية التالية داخل المحاكاة لاكتشاف أسرار الفيزياء الذرية:
                     </p>
                     {LAB_MISSIONS.map((m, idx) => (
-                      <div key={m.id} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-fuchsia-400">المهمة {idx + 1}: {m.title}</span>
-                          <Target className="w-4 h-4 text-fuchsia-400" />
+                      <div key={m.id} className="bg-muted/40 border border-border p-4 rounded-2xl space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-xs text-primary">المهمة {idx + 1}: {m.title}</span>
+                          <Target className="w-4 h-4 text-primary shrink-0" />
                         </div>
-                        <p className="text-xs text-slate-300">{m.target}</p>
-                        <div className="p-2 bg-slate-950/60 rounded border border-slate-800/80 text-[11px] text-slate-400">
-                          <span className="text-fuchsia-400 font-bold">معيار التحقق: </span>{m.condition}
+                        <p className="text-xs text-foreground leading-relaxed">{m.target}</p>
+                        <div className="p-2.5 bg-background rounded-xl border border-border text-xs text-muted-foreground">
+                          <span className="text-primary font-bold">معيار التحقق: </span>{m.condition}
                         </div>
                       </div>
                     ))}
@@ -598,41 +610,41 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-4">
                     {/* Round info & progress bar */}
-                    <div className="p-3 bg-slate-800/50 border border-slate-800 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between text-[11px] text-slate-300">
-                        <span className="font-bold text-fuchsia-300">
+                    <div className="p-3 bg-muted/40 border border-border rounded-2xl space-y-2">
+                      <div className="flex items-center justify-between text-xs text-foreground">
+                        <span className="font-bold text-primary">
                           الجولة {quizRound.roundNumber} • {Object.keys(quizAnswers).length} / {quizRound.questions.length} مُجاب
                         </span>
-                        <span className="text-slate-400">
+                        <span className="text-muted-foreground">
                           بنك الأسئلة: {quizRound.seenIds.length} / {QUIZ_QUESTIONS.length}
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-fuchsia-500 transition-all duration-300"
+                          className="h-full bg-primary transition-all duration-300"
                           style={{ width: `${(Object.keys(quizAnswers).length / quizRound.questions.length) * 100}%` }}
                         />
                       </div>
                       {quizRound.startedNewCycle && (
-                        <p className="text-[11px] text-cyan-300">
+                        <p className="text-xs text-primary">
                           أكملت جميع أسئلة البنك! بدأت دورة جديدة بأسئلة وترتيب خيارات مختلف.
                         </p>
                       )}
                     </div>
 
                     {quizRound.questions.map(q => (
-                      <div key={`${quizRound.roundNumber}-${q.id}`} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-3">
-                        <h4 className="text-xs font-bold text-white leading-relaxed">{q.displayNumber}. {q.question}</h4>
+                      <div key={`${quizRound.roundNumber}-${q.id}`} className="bg-muted/40 border border-border p-4 rounded-2xl space-y-3">
+                        <h4 className="text-xs sm:text-sm font-bold text-foreground leading-relaxed">{q.displayNumber}. {q.question}</h4>
                         <div className="space-y-2">
                           {q.options.map((opt, oIdx) => {
                             const isSelected = quizAnswers[q.id] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
-                            let btnStyle = "bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800";
+                            let btnStyle = 'bg-background border-border text-foreground hover:bg-accent';
                             if (quizSubmitted) {
-                              if (isCorrect) btnStyle = "bg-emerald-950/80 border-emerald-600 text-emerald-200";
-                              else if (isSelected) btnStyle = "bg-rose-950/80 border-rose-600 text-rose-200";
+                              if (isCorrect) btnStyle = 'bg-emerald-500/15 border-emerald-500 text-foreground font-semibold';
+                              else if (isSelected) btnStyle = 'bg-destructive/15 border-destructive text-foreground';
                             } else if (isSelected) {
-                              btnStyle = "bg-fuchsia-900/50 border-fuchsia-500 text-fuchsia-200";
+                              btnStyle = 'bg-primary/15 border-primary text-foreground font-semibold';
                             }
                             return (
                               <button
@@ -640,7 +652,7 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
                                 type="button"
                                 disabled={quizSubmitted}
                                 onClick={() => handleAnswerQuiz(q.id, oIdx)}
-                                className={`w-full text-right p-2.5 text-xs rounded-lg border transition-all ${btnStyle}`}
+                                className={`w-full text-right p-2.5 text-xs rounded-xl border transition-all leading-relaxed ${btnStyle}`}
                               >
                                 {opt}
                               </button>
@@ -648,8 +660,8 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
                           })}
                         </div>
                         {quizSubmitted && (
-                          <div className="p-2.5 bg-slate-950/80 rounded-lg border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
-                            <span className="text-fuchsia-400 font-bold">التفسير العلمي: </span>{q.explanation}
+                          <div className="p-3 bg-background rounded-xl border border-border text-xs text-muted-foreground leading-relaxed">
+                            <span className="text-primary font-bold">التفسير العلمي: </span>{q.explanation}
                           </div>
                         )}
                       </div>
@@ -659,19 +671,19 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
                       <Button
                         onClick={handleSubmitQuiz}
                         disabled={Object.keys(quizAnswers).length < quizRound.questions.length}
-                        className="w-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs h-10 rounded-xl"
+                        className="w-full font-bold text-xs h-10 rounded-xl"
                       >
                         تسليم الإجابات وتقييم الفهم
                       </Button>
                     ) : (
-                      <div className="p-4 bg-fuchsia-950/40 border border-fuchsia-600/40 rounded-xl text-center space-y-3">
-                        <h4 className="font-bold text-fuchsia-300">النتيجة: {quizScore} من {quizRound.questions.length}</h4>
+                      <div className="p-4 bg-accent/60 border border-primary/30 rounded-2xl text-center space-y-3">
+                        <h4 className="font-bold text-primary">النتيجة: {quizScore} من {quizRound.questions.length}</h4>
                         <div className="flex items-center justify-center gap-4 text-xs">
-                          <span className="text-emerald-400 font-semibold">صحيحة: {quizScore}</span>
-                          <span className="text-slate-500">•</span>
-                          <span className="text-rose-400 font-semibold">خاطئة: {quizRound.questions.length - quizScore}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">صحيحة: {quizScore}</span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="text-destructive font-semibold">خاطئة: {quizRound.questions.length - quizScore}</span>
                         </div>
-                        <p className="text-xs text-slate-300">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
                           {quizScore === quizRound.questions.length
                             ? 'إنجاز علمي مذهل! استوعبت تطور النماذج الذرية وميكانيكا الكم بجدارة.'
                             : 'يمكنك مراجعة التفسيرات العلمية وإعادة الأسئلة بمجموعة جديدة لتعزيز فهمك.'}
@@ -679,9 +691,9 @@ const ModelsOfHydrogenAtomSimulation: React.FC = () => {
                         <Button
                           onClick={handleRestartQuiz}
                           variant="outline"
-                          className="w-full border-fuchsia-500/60 text-fuchsia-200 hover:bg-fuchsia-900/40 text-xs font-bold h-9 rounded-xl"
+                          className="w-full text-xs font-bold h-9 rounded-xl gap-1.5"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 ml-1.5" />
+                          <RotateCcw className="w-3.5 h-3.5" />
                           إعادة الأسئلة (مجموعة جديدة)
                         </Button>
                       </div>

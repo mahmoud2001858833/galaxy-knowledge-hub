@@ -260,6 +260,12 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [iframeKey, setIframeKey] = useState(0);
+  const [completedMissions, setCompletedMissions] = useState<Record<string, boolean>>({});
+
+  const toggleMission = (id: string) => {
+    setCompletedMissions((prev) => ({ ...prev, [id]: !prev[id] }));
+    try { labSound?.click(); } catch (e) {}
+  };
 
   const { activeQuestions, seenIds, cycleNumber } = quizState;
   const totalRoundsPerCycle = Math.ceil(QUIZ_QUESTIONS.length / QUESTIONS_PER_ROUND);
@@ -326,54 +332,54 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen bg-[#030712] text-slate-100 flex flex-col overflow-hidden select-none" dir="rtl">
+    <div className="h-[100dvh] w-screen bg-background text-foreground flex flex-col overflow-hidden select-none font-sans" dir="rtl">
       
       {/* Sleek Top Laboratory Workbench Bar */}
-      <header className="h-14 bg-slate-950/95 border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-md">
+      <header className="h-14 bg-card/95 border-b border-border px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-30 backdrop-blur-md">
         
         {/* Right side: Back button & Lab Identity */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => navigate('/experiments')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800/80 gap-1.5 text-xs px-2.5 h-8.5 rounded-xl border border-slate-800"
+            className="gap-1.5 text-xs px-2.5 h-9 rounded-xl border-border shrink-0"
           >
-            <ArrowRight className="w-4 h-4 ml-0.5" />
+            <ArrowRight className="w-4 h-4" />
             <span className="hidden sm:inline">العودة لدليل التجارب</span>
             <span className="sm:hidden">رجوع</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-border hidden sm:block shrink-0" />
 
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
-              <Atom className="w-4 h-4 text-white animate-spin-slow" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-from to-brand-to text-white flex items-center justify-center shadow-sm shrink-0">
+              <Atom className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-xs sm:text-sm text-white tracking-tight">
+                <h1 className="font-bold text-xs sm:text-sm text-foreground tracking-tight truncate">
                   تداخل الموجات الكمية وازدواجية المادة
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 font-bold border border-cyan-800/60 hidden md:inline">
+                </h1>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
                   مختبر ذروة العلم 2.0
                 </span>
               </div>
-              <div className="text-[10.5px] text-slate-400 hidden lg:block">
+              <p className="text-[11px] text-muted-foreground hidden lg:block truncate">
                 مبدأ دي برولي (λ = h/p) • تجربة الشق المزدوج للجسيمات • انهيار الدالة الموجية بالرصد
-              </div>
+              </p>
             </div>
           </div>
         </div>
 
         {/* Left side: Quick Workbench Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Guide / Manual Drawer Toggle */}
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={() => setIsGuideOpen(true)}
-            className="h-8.5 px-3 text-xs gap-1.5 rounded-xl border-cyan-500/30 bg-cyan-950/20 text-cyan-300 hover:bg-cyan-900/40 hover:text-cyan-200"
+            className="h-9 px-3 text-xs gap-1.5 rounded-xl"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">دليل ومهمات التجربة</span>
@@ -382,34 +388,36 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
 
           {/* Reset / Reload Button */}
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={handleResetIframe}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-9 w-9 p-0 rounded-xl border-border"
             title="إعادة تشغيل التجربة"
+            aria-label="إعادة تشغيل التجربة"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </Button>
 
           {/* Fullscreen Button */}
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={handleToggleFullscreen}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-9 w-9 p-0 rounded-xl border-border"
             title="ملء الشاشة"
+            aria-label="ملء الشاشة"
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </Button>
         </div>
       </header>
 
       {/* Main Simulation Viewport (Edge-to-Edge Direct Immersion) */}
-      <main className="flex-1 w-full h-[calc(100vh-56px)] bg-black relative overflow-hidden">
+      <main className="flex-1 min-h-0 w-full bg-background relative overflow-hidden">
         <iframe
           key={iframeKey}
           ref={iframeRef}
-          src="/simulations/quantum-wave-interference.html?initialScreen=1"
+          src="/simulations/quantum-wave-interference.html?locale=ar&initialScreen=1"
           title="تداخل الموجات الكمية وازدواجية المادة | منصة ذروة العلم 2.0"
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
@@ -420,57 +428,73 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
       {/* Slide-over Lab Manual Drawer (Theory, Missions, Quiz) */}
       <AnimatePresence>
         {isGuideOpen && (
-          <div className="fixed inset-0 z-50 flex justify-start bg-black/60 backdrop-blur-xs">
+          <div
+            data-preserve-dark
+            className="fixed inset-0 z-50 flex justify-start bg-black/50 backdrop-blur-sm"
+            onClick={() => setIsGuideOpen(false)}
+          >
             <motion.div
               initial={{ x: '100%', opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="w-full max-w-lg h-full bg-slate-900/98 border-l border-slate-800 shadow-2xl flex flex-col text-right overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg h-full bg-card text-card-foreground border-l border-border shadow-2xl flex flex-col text-right overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center">
+              <div className="p-4 border-b border-border flex items-center justify-between bg-muted/40">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-from to-brand-to text-white flex items-center justify-center shadow-sm shrink-0">
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-white">الدليل العلمي والتحديات المعملية</h3>
-                    <p className="text-[11px] text-slate-400">تداخل الموجات الكمية وازدواجية المادة</p>
+                    <h3 className="font-bold text-sm text-foreground">الدليل العلمي والتحديات المعملية</h3>
+                    <p className="text-xs text-muted-foreground">تداخل الموجات الكمية وازدواجية المادة</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsGuideOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label="إغلاق الدليل"
+                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Drawer Tabs */}
-              <div className="flex border-b border-slate-800 bg-slate-950/30 p-2 gap-1.5 text-xs font-bold">
+              <div className="flex border-b border-border bg-muted/30 p-2 gap-1.5 text-xs font-bold">
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('theory')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'theory' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-2 px-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 ${
+                    activeGuideTab === 'theory'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   <Atom className="w-3.5 h-3.5" />
                   <span>الأساس العلمي</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('missions')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'missions' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-2 px-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 ${
+                    activeGuideTab === 'missions'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   <Target className="w-3.5 h-3.5" />
                   <span>مهام التحدي</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('quiz')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'quiz' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-2 px-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 ${
+                    activeGuideTab === 'quiz'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
                   <Award className="w-3.5 h-3.5" />
@@ -479,42 +503,42 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Body */}
-              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-4 space-y-4 text-xs text-slate-300">
+              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs text-foreground select-text">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-3.5">
-                    <div className="p-3.5 rounded-xl bg-slate-950/60 border border-cyan-500/20 space-y-2">
-                      <div className="font-bold text-cyan-300 flex items-center gap-1.5 text-sm">
-                        <Sparkles className="w-4 h-4 text-cyan-400" />
+                    <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                      <div className="font-bold text-primary flex items-center gap-1.5 text-sm">
+                        <Sparkles className="w-4 h-4 shrink-0" />
                         <span>معادلة دي برولي للموجات المادية (de Broglie Relation)</span>
                       </div>
-                      <div className="font-mono text-center text-sm sm:text-base font-bold text-white bg-slate-900/90 py-2.5 rounded-lg border border-slate-800">
+                      <div className="font-mono text-center text-sm sm:text-base font-bold text-primary bg-background py-2.5 rounded-xl border border-border" dir="ltr">
                         λ = h / p = h / (m · v)
                       </div>
-                      <p className="text-[11.5px] text-slate-400 leading-relaxed">
-                        افترض لويس دي برولي عام 1924 أن كل جسيم مادي ذي كتلة <code className="text-cyan-300">m</code> وسرعة <code className="text-cyan-300">v</code> يمتلك خاصية موجية مصاحبة بطول موجي <code className="text-cyan-300">λ</code>.
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        افترض لويس دي برولي عام 1924 أن كل جسيم مادي ذي كتلة <code className="text-primary font-semibold">m</code> وسرعة <code className="text-primary font-semibold">v</code> يمتلك خاصية موجية مصاحبة بطول موجي <code className="text-primary font-semibold">λ</code>.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                      <div className="font-bold text-slate-200 flex items-center gap-1.5">
-                        <Lightbulb className="w-4 h-4 text-amber-400" />
+                    <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                      <div className="font-bold text-foreground flex items-center gap-1.5">
+                        <Lightbulb className="w-4 h-4 text-primary shrink-0" />
                         <span>ظاهرة انهيار الدالة الموجية بالرصد (Wavefunction Collapse)</span>
                       </div>
-                      <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
                         عندما نضع كاشفاً لمعرفة المسار (Which-Way Detector) على أحد الشقين، يُجبر الجسيم على اتخاذ مسار محدد، مما يؤدي فوراً إلى تدمير خاصية التراكب الموجي وزوال أهداب التداخل وتحول التوزيع إلى نمط كلاسيكي حتمي.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                      <div className="font-bold text-slate-200 flex items-center gap-1.5">
-                        <Compass className="w-4 h-4 text-indigo-400" />
+                    <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                      <div className="font-bold text-foreground flex items-center gap-1.5">
+                        <Compass className="w-4 h-4 text-primary shrink-0" />
                         <span>قانون تباعد الأهداب (Young Interference Fringes)</span>
                       </div>
-                      <div className="font-mono text-center text-xs font-bold text-cyan-300 bg-slate-900/90 py-1.5 rounded-lg border border-slate-800">
+                      <div className="font-mono text-center text-xs font-bold text-primary bg-background py-2 rounded-xl border border-border" dir="ltr">
                         Δy = (λ · L) / d
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        حيث <code className="text-white">L</code> المسافة بين الحاجز والشاشة، و <code className="text-white">d</code> المسافة بين الشقين.
+                      <p className="text-xs text-muted-foreground">
+                        حيث <code className="text-foreground font-semibold">L</code> المسافة بين الحاجز والشاشة، و <code className="text-foreground font-semibold">d</code> المسافة بين الشقين.
                       </p>
                     </div>
                   </div>
@@ -522,27 +546,60 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
 
                 {activeGuideTab === 'missions' && (
                   <div className="space-y-3">
-                    {LAB_MISSIONS.map((m, idx) => (
-                      <div key={m.id} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-cyan-300">المهمة {idx + 1}: {m.title}</span>
-                          <Badge variant="outline" className="text-[10px] border-slate-700">تحدي علمي</Badge>
-                        </div>
-                        <p className="text-[11.5px] text-slate-300">{m.target}</p>
-                        <div className="text-[11px] text-emerald-400 font-medium">الشرط: {m.condition}</div>
-                      </div>
-                    ))}
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-border">
+                      <span className="font-bold text-primary">
+                        تقدم المهام: {Object.values(completedMissions).filter(Boolean).length} / {LAB_MISSIONS.length}
+                      </span>
+                      {Object.values(completedMissions).some(Boolean) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCompletedMissions({})}
+                          className="h-7 px-2 text-xs"
+                        >
+                          إعادة الضبط
+                        </Button>
+                      )}
+                    </div>
+                    {LAB_MISSIONS.map((m, idx) => {
+                      const done = Boolean(completedMissions[m.id]);
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => toggleMission(m.id)}
+                          className={`w-full text-right p-3.5 rounded-2xl border transition-all space-y-1.5 ${
+                            done
+                              ? 'bg-primary/10 border-primary/40'
+                              : 'bg-muted/40 border-border hover:bg-accent'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-foreground flex items-center gap-1.5">
+                              <CheckCircle2 className={`w-4 h-4 shrink-0 ${done ? 'text-primary' : 'text-muted-foreground'}`} />
+                              المهمة {idx + 1}: {m.title}
+                            </span>
+                            <Badge variant={done ? 'default' : 'outline'} className="text-[10px] shrink-0">
+                              {done ? 'مكتملة ✓' : 'تحديد كمكتملة'}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{m.target}</p>
+                          <div className="text-xs text-primary font-medium">معيار التحقق: {m.condition}</div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
 
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 px-3.5 py-2.5 rounded-xl text-[11px]">
+                    <div className="flex items-center justify-between gap-2 bg-muted/40 border border-border px-3.5 py-2.5 rounded-2xl text-xs">
                       <div className="space-y-0.5">
-                        <div className="text-cyan-300 font-bold">
+                        <div className="text-primary font-bold">
                           الجولة {currentRoundInCycle} من {totalRoundsPerCycle} • الدورة {cycleNumber}
                         </div>
-                        <div className="text-slate-400">
+                        <div className="text-muted-foreground text-[11px]">
                           بنك الأسئلة: {QUIZ_QUESTIONS.length} سؤالاً (عُرض {seenIds.length} من {QUIZ_QUESTIONS.length})
                         </div>
                       </div>
@@ -551,7 +608,7 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={handleRestartQuiz}
-                        className="h-8 px-2.5 text-[11px] gap-1.5 rounded-lg border-cyan-500/30 bg-cyan-950/20 text-cyan-300 hover:bg-cyan-900/40 hover:text-cyan-200 shrink-0"
+                        className="h-8 px-2.5 text-xs gap-1.5 rounded-xl border-border shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         إعادة الأسئلة
@@ -559,36 +616,37 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                     </div>
 
                     {activeQuestions.map((q, qIdx) => (
-                      <div key={q.id} className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-                        <div className="font-bold text-slate-200 text-xs">
+                      <div key={q.id} className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2.5">
+                        <div className="font-bold text-foreground text-xs sm:text-sm leading-relaxed">
                           {qIdx + 1}. {q.question}
                         </div>
                         <div className="space-y-1.5">
                           {q.options.map((opt, optIdx) => {
                             const isSelected = quizAnswers[q.id] === optIdx;
                             const isCorrect = q.correctIndex === optIdx;
-                            let style = 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700';
+                            let style = 'bg-background border-border text-foreground hover:bg-accent';
                             if (quizSubmitted) {
-                              if (isCorrect) style = 'bg-emerald-950/50 border-emerald-500 text-emerald-300 font-bold';
-                              else if (isSelected) style = 'bg-rose-950/50 border-rose-500 text-rose-300';
+                              if (isCorrect) style = 'bg-emerald-500/15 border-emerald-500 text-foreground font-bold';
+                              else if (isSelected) style = 'bg-destructive/15 border-destructive text-foreground';
                             } else if (isSelected) {
-                              style = 'bg-cyan-950/50 border-cyan-500 text-cyan-200 font-bold';
+                              style = 'bg-primary/15 border-primary text-foreground font-bold';
                             }
                             return (
                               <button
                                 key={optIdx}
+                                type="button"
                                 onClick={() => handleAnswerQuiz(q.id, optIdx)}
-                                className={`w-full text-right p-2 rounded-lg border text-[11px] transition-all flex items-center justify-between ${style}`}
+                                className={`w-full text-right p-2.5 rounded-xl border text-xs transition-all flex items-center justify-between ${style}`}
                               >
                                 <span>{opt}</span>
-                                {quizSubmitted && isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                                {quizSubmitted && isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />}
                               </button>
                             );
                           })}
                         </div>
                         {quizSubmitted && (
-                          <div className="p-2 rounded-lg bg-blue-950/30 border border-blue-900/50 text-[10.5px] text-blue-300">
-                            <strong>التعليل العلمي:</strong> {q.explanation}
+                          <div className="p-2.5 rounded-xl bg-background border border-border text-xs text-muted-foreground leading-relaxed">
+                            <strong className="text-primary">التعليل العلمي:</strong> {q.explanation}
                           </div>
                         )}
                       </div>
@@ -598,16 +656,16 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                       <Button
                         onClick={handleSubmitQuiz}
                         disabled={Object.keys(quizAnswers).length < activeQuestions.length}
-                        className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold h-9 text-xs rounded-xl"
+                        className="w-full font-bold h-10 text-xs rounded-xl"
                       >
                         تصحيح الاختبار وعرض النتيجة
                       </Button>
                     ) : (
-                      <div className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-center space-y-2.5">
-                        <div className="font-bold text-sm text-emerald-400">
+                      <div className="p-4 rounded-2xl bg-accent/60 border border-primary/30 text-center space-y-2.5">
+                        <div className="font-bold text-sm text-primary">
                           النتيجة: {quizScore} من {activeQuestions.length}
                         </div>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
                           {quizScore === activeQuestions.length
                             ? 'ممتاز! إتقان تام لمفاهيم تداخل الموجات الكمية.'
                             : 'أعد مراجعة الدليل واضغط على إعادة الأسئلة لتجربة مجموعة جديدة وتحقيق الدرجة الكاملة.'}
@@ -615,7 +673,7 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                         <Button
                           type="button"
                           onClick={handleRestartQuiz}
-                          className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold h-9 text-xs rounded-xl gap-1.5"
+                          className="w-full font-bold h-10 text-xs rounded-xl gap-1.5"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           إعادة الأسئلة

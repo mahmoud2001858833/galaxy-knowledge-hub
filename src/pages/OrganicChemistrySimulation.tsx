@@ -547,40 +547,31 @@ export const OrganicChemistrySimulation: React.FC = () => {
         id: 'unsaturated_hydrocarbon',
         title: 'استكشاف الهيدروكربونات غير المشبعة (sp² / sp)',
         description: 'انتقل إلى جزيء الإيثين (C₂H₄) أو الأسيتيلين (C₂H₂) وتفحص الرابطة المزدوجة أو الثلاثية لتقييم منع الدوران الحر وزاوية الرابطة.',
-        targetMetric: 'زاوية الروابط',
-        targetValue: 120,
-        unit: '°',
-        currentValue: currentMolecule.bondAngle,
-        holdTimeRequired: 3,
-        tolerance: 2,
-        isCompleted: false,
-        hint: 'اختر الإيثين (C₂H₄) من قائمة الجزيئات في الأعلى حيث التهجين sp² بزاوية 121.3°.',
+        targetDescription: 'اختيار الإيثين (C₂H₄) أو الأسيتيلين (C₂H₂)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => currentMolecule.id === 'ethene' || currentMolecule.id === 'ethyne',
       },
       {
         id: 'polar_functional_group',
         title: 'عزل مجموعة وظيفية عالية القطبية',
         description: 'قم باختيار مركب يحتوي على مجموعة كحولية (-OH) أو كربوكسيلية (-COOH) بحيث يتجاوز عزم ثنائي القطب 1.6 ديباي.',
-        targetMetric: 'عزم ثنائي القطب',
-        targetValue: 1.7,
-        unit: 'Debye',
-        currentValue: currentMolecule.dipoleMoment,
-        holdTimeRequired: 3,
-        tolerance: 0.15,
-        isCompleted: false,
-        hint: 'اختر الإيثانول (1.69 Debye) أو حمض الأسيتيك (1.74 Debye) لملاحظة تأثير شحنة الأكسجين السالبة جزئياً.',
+        targetDescription: 'عزم ثنائي القطب ≥ 1.6 Debye (الإيثانول أو حمض الأسيتيك)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => currentMolecule.dipoleMoment >= 1.6,
       },
       {
         id: 'chiral_inversion',
         title: 'الكيمياء الفراغية وتماثل الإنانتيومر (Enantiomer)',
         description: 'انتقل إلى حمض الألانين وقم بعكس التماثل الفراغي للمركب لمشاهدة المتشاكل الضوئي المرآوي L-Alanine vs D-Alanine.',
-        targetMetric: 'عكس التماثل الكايرالي',
-        targetValue: 1,
-        unit: 'state',
-        currentValue: currentMolecule.id === 'alanine' && isChiralFlipped ? 1 : 0,
-        holdTimeRequired: 3,
-        tolerance: 0.1,
-        isCompleted: false,
-        hint: 'اختر جزيء "الألانين اللامتناظر" ثم اضغط على زر "عكس التماثل المرآوي (Invert)".',
+        targetDescription: 'اختيار الألانين وتفعيل عكس التماثل المرآوي (Invert)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 200,
+        checkSuccess: () => currentMolecule.id === 'alanine' && isChiralFlipped,
       },
     ];
   }, [currentMolecule, isChiralFlipped]);
@@ -631,7 +622,10 @@ export const OrganicChemistrySimulation: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main 3D Canvas Viewport */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="relative w-full h-[520px] rounded-2xl overflow-hidden border border-emerald-500/30 bg-slate-950 shadow-2xl shadow-emerald-950/40">
+          <div
+            data-preserve-dark
+            className="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-border bg-slate-950 shadow-xl"
+          >
             {/* Real-time 3D Scene */}
             <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
               <ambientLight intensity={0.7} />
@@ -754,30 +748,30 @@ export const OrganicChemistrySimulation: React.FC = () => {
           </div>
 
           {/* Molecule Selection Cards Bar */}
-          <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 backdrop-blur-md space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
-                <Atom className="w-4 h-4 text-emerald-400" />
+          <div className="p-4 rounded-2xl border border-border bg-card shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Atom className="w-4 h-4 text-primary" />
                 <span>اختر الجزيء العضوي للفحص المجسم:</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant={showLabels ? 'secondary' : 'outline'}
                   onClick={() => setShowLabels(!showLabels)}
-                  className={`h-7 text-xs border-slate-700 ${showLabels ? 'text-emerald-300 bg-emerald-950/40' : 'text-slate-400'}`}
+                  className="h-7 text-xs rounded-lg gap-1"
                 >
-                  <Eye className="w-3.5 h-3.5 mr-1" />
+                  <Eye className="w-3.5 h-3.5" />
                   {showLabels ? 'إخفاء أسماء الذرات' : 'إظهار أسماء الذرات'}
                 </Button>
                 {currentMolecule.id === 'alanine' && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={isChiralFlipped ? 'default' : 'outline'}
                     onClick={() => setIsChiralFlipped(!isChiralFlipped)}
-                    className="h-7 text-xs border-amber-500/50 text-amber-300 bg-amber-950/30 hover:bg-amber-900/40"
+                    className="h-7 text-xs rounded-lg gap-1"
                   >
-                    <Compass className="w-3.5 h-3.5 mr-1" />
+                    <Compass className="w-3.5 h-3.5" />
                     عكس التماثل المرآوي (Invert)
                   </Button>
                 )}
@@ -788,36 +782,37 @@ export const OrganicChemistrySimulation: React.FC = () => {
               {MOLECULES.map((m, idx) => (
                 <button
                   key={m.id}
+                  type="button"
                   onClick={() => {
                     setSelectedMoleculeIdx(idx);
                     setIsChiralFlipped(false);
                   }}
-                  className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-all ${
+                  className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
                     selectedMoleculeIdx === idx
-                      ? 'border-emerald-500 bg-emerald-950/50 shadow-md shadow-emerald-900/30 text-white'
-                      : 'border-slate-800 bg-slate-900/40 hover:border-slate-700 text-slate-300'
+                      ? 'border-primary bg-primary/10 shadow-sm text-foreground font-bold'
+                      : 'border-border bg-muted/40 hover:bg-accent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <span className="text-xs font-bold">{m.name}</span>
-                  <span className="text-[11px] font-mono text-emerald-400 mt-0.5">{m.formula}</span>
+                  <span className="text-[11px] font-mono text-primary mt-0.5">{m.formula}</span>
                 </button>
               ))}
             </div>
 
             {/* Molecule Detailed Spec Pill */}
-            <div className="mt-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800/80 text-xs flex flex-wrap items-center justify-between gap-3 text-slate-300">
+            <div className="mt-3 p-3 rounded-xl bg-muted/40 border border-border text-xs flex flex-wrap items-center justify-between gap-3 text-muted-foreground">
               <div className="flex items-center gap-2">
-                <span className="text-emerald-400 font-semibold">{currentMolecule.arabicName}:</span>
-                <span>{currentMolecule.description}</span>
+                <span className="text-primary font-semibold">{currentMolecule.arabicName}:</span>
+                <span className="text-foreground">{currentMolecule.description}</span>
               </div>
-              <div className="flex items-center gap-4 text-slate-400 font-mono">
-                <span>التهجين: <strong className="text-cyan-300">{currentMolecule.hybridization}</strong></span>
-                <span>الشكل: <strong className="text-teal-300">{currentMolecule.geometry}</strong></span>
+              <div className="flex items-center gap-4 font-mono">
+                <span>التهجين: <strong className="text-primary">{currentMolecule.hybridization}</strong></span>
+                <span>الشكل: <strong className="text-foreground">{currentMolecule.geometry}</strong></span>
               </div>
             </div>
 
             {/* Temperature Slider for Vibration Simulation */}
-            <div className="pt-2 flex items-center gap-4 text-xs text-slate-400">
+            <div className="pt-2 flex items-center gap-4 text-xs text-muted-foreground">
               <span className="whitespace-nowrap">درجة الحرارة (الاهتزاز الحراري):</span>
               <Slider
                 value={[temperature]}
@@ -827,17 +822,12 @@ export const OrganicChemistrySimulation: React.FC = () => {
                 step={5}
                 className="flex-1"
               />
-              <span className="font-mono text-emerald-400 w-12 text-left">{temperature}°C</span>
+              <span className="font-mono text-primary font-bold w-12 text-left">{temperature}°C</span>
             </div>
           </div>
 
           {/* Gamified Laboratory Challenges */}
-          <LabChallengeEngine
-            challenges={challenges}
-            onChallengeComplete={(c) => {
-              console.log('Challenge completed:', c.title);
-            }}
-          />
+          <LabChallengeEngine challenges={challenges} />
         </div>
 
         {/* Right Pedagogical & Interactive CoPilot Sidebar */}

@@ -9,16 +9,18 @@ export interface FluidPreset {
   key: string;
   name: string;
   density: number; // kg/m³
+  /** Dynamic viscosity μ in Pa·s (at ~20°C) */
+  viscosity?: number;
   color: string;
 }
 
 export const FLUIDS: FluidPreset[] = [
-  { key: 'water', name: 'ماء عذب', density: 1000, color: '#3b82f6' },
-  { key: 'sea', name: 'ماء البحر', density: 1025, color: '#0ea5e9' },
-  { key: 'oil', name: 'زيت', density: 920, color: '#ca8a04' },
-  { key: 'alcohol', name: 'كحول إيثيلي', density: 789, color: '#a855f7' },
-  { key: 'glycerin', name: 'جليسرين', density: 1260, color: '#14b8a6' },
-  { key: 'mercury', name: 'زئبق', density: 13546, color: '#94a3b8' },
+  { key: 'water', name: 'ماء عذب', density: 1000, viscosity: 1.0e-3, color: '#3b82f6' },
+  { key: 'sea', name: 'ماء البحر', density: 1025, viscosity: 1.08e-3, color: '#0ea5e9' },
+  { key: 'oil', name: 'زيت', density: 920, viscosity: 0.084, color: '#ca8a04' },
+  { key: 'alcohol', name: 'كحول إيثيلي', density: 789, viscosity: 1.2e-3, color: '#a855f7' },
+  { key: 'glycerin', name: 'جليسرين', density: 1260, viscosity: 1.412, color: '#14b8a6' },
+  { key: 'mercury', name: 'زئبق', density: 13546, viscosity: 1.55e-3, color: '#94a3b8' },
 ];
 
 export const SOLIDS: FluidPreset[] = [
@@ -34,6 +36,8 @@ export interface FluidParams {
   mode: FluidMode;
   /** Fluid density kg/m³ */
   fluidDensity: number;
+  /** Dynamic viscosity μ in Pa·s (defaults to matching preset or water 1.0e-3) */
+  fluidViscosity?: number;
   /** Object density kg/m³ (archimedes) */
   objectDensity: number;
   /** Cube edge length in metres (archimedes) */
@@ -61,6 +65,7 @@ export interface FluidStats {
   netForce: number; // N (positive = upward)
   apparentWeight: number; // N
   floats: boolean;
+  buoyancyState: 'floating' | 'neutral' | 'sinking';
   // Pressure
   gaugePressure: number; // Pa
   absolutePressure: number; // Pa
@@ -86,7 +91,9 @@ export function computeFluid(p: FluidParams): FluidStats {
   const weight = mass * G;
 
   const ratio = p.objectDensity / p.fluidDensity;
-  const floats = ratio < 1;
+  const buoyancyState: 'floating' | 'neutral' | 'sinking' =
+    Math.abs(ratio - 1) < 1e-6 ? 'neutral' : ratio < 1 ? 'floating' : 'sinking';
+  const floats = buoyancyState !== 'sinking';
   const submergedFraction = clamp(ratio, 0, 1);
   const submergedVolume = volume * submergedFraction;
   const buoyancy = p.fluidDensity * G * submergedVolume;
@@ -107,9 +114,10 @@ export function computeFluid(p: FluidParams): FluidStats {
   const pressureDrop =
     dynamicThroat - dynamicIn - p.fluidDensity * G * p.heightDrop;
 
-  // Re = ρ v D / μ  (μ water ≈ 1.0e-3 Pa·s)
-  const mu = 1.0e-3;
-  const reynolds = (p.fluidDensity * vThroat * (2 * p.throatRadius) / 100) / mu;
+  // Re = ρ v D / μ using the selected fluid's actual dynamic viscosity
+  const matchedFluid = FLUIDS.find((f) => f.density === p.fluidDensity);
+  const mu = p.fluidViscosity ?? matchedFluid?.viscosity ?? 1.0e-3;
+  const reynolds = (p.fluidDensity * vThroat * (2 * p.throatRadius) / 100) / Math.max(mu, 1e-9);
   const regime = reynolds < 2300 ? 'صفائحي' : reynolds < 4000 ? 'انتقالي' : 'مضطرب';
 
   return {
@@ -122,6 +130,7 @@ export function computeFluid(p: FluidParams): FluidStats {
     netForce,
     apparentWeight,
     floats,
+    buoyancyState,
     gaugePressure,
     absolutePressure,
     pressureAtm: absolutePressure / P_ATM,

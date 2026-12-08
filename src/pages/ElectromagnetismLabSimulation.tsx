@@ -1,15 +1,16 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, Component, ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Float, Cylinder, Torus, Box, Sphere, Html } from '@react-three/drei';
+import { OrbitControls, Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import SimulationLayout from '@/components/simulations/SimulationLayout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { Play, Pause, RotateCcw, Zap, Compass, Magnet, RotateCw, Activity, Eye, Layers } from 'lucide-react';
+import { Play, Pause, RotateCcw, Zap } from 'lucide-react';
 import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 
 // Core Framework
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
@@ -18,6 +19,146 @@ import CinematicCameraController, { CameraPreset } from '@/components/simulation
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
 
 type WireType = 'straight' | 'loop' | 'solenoid' | 'motor';
+
+class WebGLErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: ReactNode; children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+const ElectromagnetismFallback2D: React.FC<{
+  wireType: WireType;
+  current: number;
+  currentDirection: 1 | -1;
+  showFieldLines: boolean;
+  showCompass: boolean;
+  fieldMicroTesla: number;
+  motorRPM: number;
+}> = ({ wireType, current, currentDirection, showFieldLines, showCompass, fieldMicroTesla, motorRPM }) => {
+  const dirArrow = currentDirection === 1 ? '↑' : '↓';
+  const fieldDirLabel = currentDirection === 1 ? 'عكس عقارب الساعة ↺' : 'مع عقارب الساعة ↻';
+
+  return (
+    <div
+      dir="rtl"
+      data-preserve-dark
+      className="w-full h-full flex flex-col justify-between bg-slate-950 p-4 gap-3 overflow-y-auto"
+    >
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 leading-relaxed">
+        العرض ثلاثي الأبعاد (WebGL) غير متاح حالياً على هذا الجهاز؛ تم تفعيل المخطط التفاعلي ثنائي الأبعاد مع استمرار جميع الحسابات والتحديات.
+      </div>
+
+      <svg
+        viewBox="0 0 600 260"
+        className="w-full flex-1 min-h-[210px] rounded-xl border border-slate-800 bg-slate-900/80"
+        role="img"
+        aria-label="مخطط تفاعلي ثنائي الأبعاد للكهرومغناطيسية"
+      >
+        {wireType === 'straight' && (
+          <g>
+            {showFieldLines &&
+              [50, 85, 120].map((r, i) => (
+                <ellipse
+                  key={i}
+                  cx="300"
+                  cy="130"
+                  rx={r * 1.35}
+                  ry={r * 0.45}
+                  fill="none"
+                  stroke="#c084fc"
+                  strokeWidth="2"
+                  strokeDasharray="6 4"
+                  opacity={0.75}
+                />
+              ))}
+            <line x1="300" y1="24" x2="300" y2="236" stroke="#f59e0b" strokeWidth="10" strokeLinecap="round" />
+            {showCompass && (
+              <g transform="translate(415, 130)">
+                <circle cx="0" cy="0" r="16" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.5" />
+                <line x1="0" y1={currentDirection === 1 ? -11 : 11} x2="0" y2="0" stroke="#ef4444" strokeWidth="3" />
+                <line x1="0" y1={currentDirection === 1 ? 11 : -11} x2="0" y2="0" stroke="#cbd5e1" strokeWidth="3" />
+              </g>
+            )}
+            <text x="300" y="250" fill="#fde047" fontSize="12" fontWeight="bold" textAnchor="middle">
+              سلك مستقيم: {dirArrow} I = {current.toFixed(1)} A • اتجاه المجال: {fieldDirLabel}
+            </text>
+          </g>
+        )}
+
+        {wireType === 'loop' && (
+          <g>
+            {showFieldLines && (
+              <>
+                <line x1="300" y1="25" x2="300" y2="235" stroke="#a855f7" strokeWidth="3.5" strokeDasharray="6 3" />
+                <ellipse cx="205" cy="130" rx="55" ry="70" fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.6" />
+                <ellipse cx="395" cy="130" rx="55" ry="70" fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.6" />
+              </>
+            )}
+            <ellipse cx="300" cy="130" rx="95" ry="34" fill="none" stroke="#f59e0b" strokeWidth="8" />
+            <text x="300" y="250" fill="#fde047" fontSize="12" fontWeight="bold" textAnchor="middle">
+              ملف دائري: B = {fieldMicroTesla.toFixed(1)} μT عند المركز
+            </text>
+          </g>
+        )}
+
+        {wireType === 'solenoid' && (
+          <g>
+            <rect x="150" y="102" width="300" height="56" rx="10" fill="#475569" />
+            {Array.from({ length: 12 }, (_, i) => (
+              <ellipse
+                key={i}
+                cx={170 + i * 24}
+                cy="130"
+                rx="8"
+                ry="38"
+                fill="none"
+                stroke="#f59e0b"
+                strokeWidth="4"
+              />
+            ))}
+            {showFieldLines &&
+              [115, 130, 145].map((y, idx) => (
+                <line key={idx} x1="90" y1={y} x2="510" y2={y} stroke="#c084fc" strokeWidth="2.5" strokeDasharray="7 4" />
+              ))}
+            <text x="300" y="245" fill="#fde047" fontSize="12" fontWeight="bold" textAnchor="middle">
+              سولينويد بنواة حديد: B = {fieldMicroTesla.toFixed(1)} μT • التيار {current.toFixed(1)} A
+            </text>
+          </g>
+        )}
+
+        {wireType === 'motor' && (
+          <g>
+            <rect x="90" y="75" width="70" height="110" rx="10" fill="#dc2626" />
+            <text x="125" y="135" fill="#fff" fontSize="18" fontWeight="bold" textAnchor="middle">N</text>
+            <rect x="440" y="75" width="70" height="110" rx="10" fill="#2563eb" />
+            <text x="475" y="135" fill="#fff" fontSize="18" fontWeight="bold" textAnchor="middle">S</text>
+            {showFieldLines &&
+              [95, 130, 165].map((y, idx) => (
+                <line key={idx} x1="165" y1={y} x2="435" y2={y} stroke="#38bdf8" strokeWidth="2" strokeDasharray="6 4" opacity="0.7" />
+              ))}
+            <rect x="250" y="88" width="100" height="84" rx="8" fill="none" stroke="#f59e0b" strokeWidth="6" />
+            <text x="300" y="245" fill="#fde047" fontSize="12" fontWeight="bold" textAnchor="middle">
+              محرك لورنتز DC: {motorRPM} RPM • الاتجاه {currentDirection === 1 ? 'موجب ↻' : 'معكوس ↺'}
+            </text>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+};
 
 // 3D Magnetic Field and Conductor Engine
 const ElectromagnetismEngine3D: React.FC<{
@@ -173,11 +314,11 @@ const ElectromagnetismEngine3D: React.FC<{
             <meshStandardMaterial color="#475569" metalness={0.9} roughness={0.3} />
           </mesh>
 
-          {/* Solenoid Copper Helix Turns (represented by stacked coils) */}
+          {/* Solenoid Copper Helix Turns (wrapped horizontally around the core) */}
           {Array.from({ length: 18 }, (_, i) => {
             const py = -1.8 + i * 0.21;
             return (
-              <mesh key={`solenoid-turn-${i}`} position={[0, py, 0]}>
+              <mesh key={`solenoid-turn-${i}`} position={[0, py, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.55, 0.06, 16, 32]} />
                 <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.2} />
               </mesh>
@@ -286,6 +427,7 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [resetToken, setResetToken] = useState(0);
+  const [webglLost, setWebglLost] = useState(false);
 
   const handleFullReset = () => {
     setCurrent(5.0);
@@ -666,29 +808,84 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main 3D Canvas Viewport */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="relative w-full h-[520px] rounded-2xl overflow-hidden border border-purple-500/30 bg-slate-950 shadow-2xl shadow-purple-950/40">
-            <Canvas camera={{ position: [0, 2.5, 6], fov: 45 }}>
-              <ambientLight intensity={0.7} />
-              <pointLight position={[10, 10, 10]} intensity={1.2} />
-              <pointLight position={[-10, -5, -6]} intensity={0.6} color="#a855f7" />
-              <directionalLight position={[0, 8, 4]} intensity={0.8} />
+          <div
+            data-preserve-dark
+            className="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-border bg-slate-950 shadow-xl"
+          >
+            {webglLost ? (
+              <ElectromagnetismFallback2D
+                wireType={wireType}
+                current={current}
+                currentDirection={currentDirection}
+                showFieldLines={showFieldLines}
+                showCompass={showCompass}
+                fieldMicroTesla={fieldAt5cmMicroTesla}
+                motorRPM={motorRPM}
+              />
+            ) : (
+              <SimQualityGate
+                fallback={
+                  <ElectromagnetismFallback2D
+                    wireType={wireType}
+                    current={current}
+                    currentDirection={currentDirection}
+                    showFieldLines={showFieldLines}
+                    showCompass={showCompass}
+                    fieldMicroTesla={fieldAt5cmMicroTesla}
+                    motorRPM={motorRPM}
+                  />
+                }
+              >
+                <WebGLErrorBoundary
+                  fallback={
+                    <ElectromagnetismFallback2D
+                      wireType={wireType}
+                      current={current}
+                      currentDirection={currentDirection}
+                      showFieldLines={showFieldLines}
+                      showCompass={showCompass}
+                      fieldMicroTesla={fieldAt5cmMicroTesla}
+                      motorRPM={motorRPM}
+                    />
+                  }
+                >
+                  <Canvas
+                    camera={{ position: [0, 2.5, 6], fov: 45 }}
+                    onCreated={({ gl }) => {
+                      gl.domElement.addEventListener(
+                        'webglcontextlost',
+                        (e) => {
+                          e.preventDefault();
+                          setWebglLost(true);
+                        },
+                        false,
+                      );
+                    }}
+                  >
+                    <ambientLight intensity={0.7} />
+                    <pointLight position={[10, 10, 10]} intensity={1.2} />
+                    <pointLight position={[-10, -5, -6]} intensity={0.6} color="#a855f7" />
+                    <directionalLight position={[0, 8, 4]} intensity={0.8} />
 
-              <CinematicCameraController preset={cameraPreset} />
+                    <CinematicCameraController preset={cameraPreset} />
 
-              <Float speed={0.5} rotationIntensity={0.03} floatIntensity={0.05}>
-                <ElectromagnetismEngine3D
-                  wireType={wireType}
-                  current={current}
-                  currentDirection={currentDirection}
-                  showFieldLines={showFieldLines}
-                  showCompass={showCompass}
-                  isPlaying={isPlaying}
-                  resetToken={resetToken}
-                />
-              </Float>
+                    <Float speed={0.5} rotationIntensity={0.03} floatIntensity={0.05}>
+                      <ElectromagnetismEngine3D
+                        wireType={wireType}
+                        current={current}
+                        currentDirection={currentDirection}
+                        showFieldLines={showFieldLines}
+                        showCompass={showCompass}
+                        isPlaying={isPlaying}
+                        resetToken={resetToken}
+                      />
+                    </Float>
 
-              <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
-            </Canvas>
+                    <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
+                  </Canvas>
+                </WebGLErrorBoundary>
+              </SimQualityGate>
+            )}
 
             {/* CyberLab HUD Overlay (positioned inside viewport so it is never clipped) */}
             <div className="pointer-events-none absolute bottom-4 right-4 z-20 w-[235px] sm:w-[310px] max-w-[calc(100%-7.5rem)]">
@@ -705,20 +902,23 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
             </div>
 
             {/* Live Camera Presets */}
-            <div className="absolute top-4 left-4 z-20 flex gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg">
-              <Button size="sm" variant={cameraPreset === 'overview' ? 'default' : 'ghost'} onClick={() => setCameraPreset('overview')} className="h-7 text-xs px-2.5 text-purple-300">شامل</Button>
-              <Button size="sm" variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'} onClick={() => setCameraPreset('microscopic')} className="h-7 text-xs px-2.5 text-purple-300">محور المجال</Button>
-              <Button size="sm" variant={cameraPreset === 'flow' ? 'default' : 'ghost'} onClick={() => setCameraPreset('flow')} className="h-7 text-xs px-2.5 text-purple-300">مسار الدوران</Button>
-              <Button size="sm" variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'} onClick={() => setCameraPreset('orbit360')} className="h-7 text-xs px-2.5 text-purple-300">دوران 360°</Button>
-            </div>
+            {!webglLost && (
+              <div className="absolute top-4 left-4 z-20 flex gap-1.5 flex-wrap bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-white/15 shadow-lg">
+                <Button size="sm" variant={cameraPreset === 'overview' ? 'default' : 'ghost'} onClick={() => setCameraPreset('overview')} className="h-7 text-xs px-2.5 text-purple-200">شامل</Button>
+                <Button size="sm" variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'} onClick={() => setCameraPreset('microscopic')} className="h-7 text-xs px-2.5 text-purple-200">محور المجال</Button>
+                <Button size="sm" variant={cameraPreset === 'flow' ? 'default' : 'ghost'} onClick={() => setCameraPreset('flow')} className="h-7 text-xs px-2.5 text-purple-200">مسار الدوران</Button>
+                <Button size="sm" variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'} onClick={() => setCameraPreset('orbit360')} className="h-7 text-xs px-2.5 text-purple-200">دوران 360°</Button>
+              </div>
+            )}
 
             {/* Bottom Playback Overlay */}
-            <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/80">
+            <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/15">
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setIsPlaying(!isPlaying)}
-                className="h-8 w-8 p-0 text-purple-400 hover:text-purple-300"
+                aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+                className="h-8 w-8 p-0 text-purple-300 hover:text-white"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               </Button>
@@ -726,7 +926,8 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
                 size="sm"
                 variant="ghost"
                 onClick={handleFullReset}
-                className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                aria-label="إعادة ضبط شاملة"
+                className="h-8 w-8 p-0 text-slate-300 hover:text-white"
                 title="إعادة ضبط شاملة"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -735,24 +936,24 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
           </div>
 
           {/* Mode Selector & Current Sliders */}
-          <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 backdrop-blur-md space-y-4">
+          <div className="p-4 rounded-2xl border border-border bg-card shadow-sm space-y-4">
             <Tabs value={wireType} onValueChange={(val) => setWireType(val as WireType)}>
-              <TabsList className="bg-slate-800/80 w-full grid grid-cols-4">
-                <TabsTrigger value="straight" className="text-xs">سلك مستقيم</TabsTrigger>
-                <TabsTrigger value="loop" className="text-xs">ملف دائري</TabsTrigger>
-                <TabsTrigger value="solenoid" className="text-xs">سولينويد</TabsTrigger>
-                <TabsTrigger value="motor" className="text-xs">محرك كهربائي</TabsTrigger>
+              <TabsList className="bg-muted/60 border border-border w-full grid grid-cols-2 sm:grid-cols-4 h-auto p-1 gap-1">
+                <TabsTrigger value="straight" className="text-xs rounded-lg">سلك مستقيم</TabsTrigger>
+                <TabsTrigger value="loop" className="text-xs rounded-lg">ملف دائري</TabsTrigger>
+                <TabsTrigger value="solenoid" className="text-xs rounded-lg">سولينويد</TabsTrigger>
+                <TabsTrigger value="motor" className="text-xs rounded-lg">محرك كهربائي</TabsTrigger>
               </TabsList>
             </Tabs>
 
             {/* Current Slider */}
-            <div className="space-y-2 p-3 rounded-lg bg-slate-950/40 border border-slate-800/60">
-              <div className="flex justify-between items-center text-xs text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-amber-400" />
+            <div className="space-y-2 p-3 rounded-xl bg-muted/40 border border-border">
+              <div className="flex justify-between items-center text-xs text-foreground">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Zap className="w-3.5 h-3.5 text-primary" />
                   شدة التيار الكهربائي (Current):
                 </span>
-                <span className="font-mono text-purple-400 font-bold">{current.toFixed(1)} A</span>
+                <span className="font-mono text-primary font-bold">{current.toFixed(1)} A</span>
               </div>
               <Slider
                 value={[current]}
@@ -764,7 +965,7 @@ export const ElectromagnetismLabSimulation: React.FC = () => {
             </div>
 
             {/* Visual Options Toggles */}
-            <div className="flex flex-wrap gap-4 p-2 text-xs text-slate-300">
+            <div className="flex flex-wrap gap-4 p-2 text-xs text-foreground">
               <label className="flex items-center gap-2 cursor-pointer">
                 <Switch checked={showFieldLines} onCheckedChange={setShowFieldLines} />
                 <span>إظهار خطوط المجال المغناطيسي</span>

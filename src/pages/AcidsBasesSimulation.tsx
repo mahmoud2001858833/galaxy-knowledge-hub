@@ -28,6 +28,50 @@ import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
 import { labSound } from '@/utils/labAudio';
 
+// Exact logarithmic pH calculation for strong acid (0.1M HCl) + strong base (0.1M NaOH) titration
+const KW = 1e-14;
+
+export const calculateTitrationPh = (
+  acidVolumeMl: number,
+  baseVolumeMl: number,
+  acidMolarity = 0.1,
+  baseMolarity = 0.1,
+): number => {
+  const totalVolumeMl = Math.max(acidVolumeMl + baseVolumeMl, 1e-6);
+  const netBaseConc = (baseMolarity * baseVolumeMl - acidMolarity * acidVolumeMl) / totalVolumeMl;
+
+  if (Math.abs(netBaseConc) < 1e-12) return 7.0;
+
+  if (netBaseConc > 0) {
+    const ohConc = (netBaseConc + Math.sqrt(netBaseConc * netBaseConc + 4 * KW)) / 2;
+    return Math.min(14, Math.max(0, 14 + Math.log10(ohConc)));
+  }
+
+  const acidConc = -netBaseConc;
+  const hConc = (acidConc + Math.sqrt(acidConc * acidConc + 4 * KW)) / 2;
+  return Math.min(14, Math.max(0, -Math.log10(hConc)));
+};
+
+// Pure water (100 mL) after adding drops (0.05 mL of 1.0 M HCl per drop)
+export const calculateWaterPhAfterDrops = (addedDrops: number): number => {
+  const acidMmol = addedDrops * 0.05;
+  const totalVolMl = 100 + addedDrops * 0.05;
+  const acidConc = acidMmol / totalVolMl;
+  const hConc = (acidConc + Math.sqrt(acidConc * acidConc + 4 * KW)) / 2;
+  return Math.min(14, Math.max(0, -Math.log10(hConc)));
+};
+
+// Phosphate buffer (100 mL, 0.1 M, pKa = 7.20, initial pH = 7.40) via Henderson-Hasselbalch
+export const calculateBufferPhAfterDrops = (addedDrops: number): number => {
+  const pKa = 7.2;
+  const initialBaseMmol = 6.13;
+  const initialAcidMmol = 3.87;
+  const acidMmol = addedDrops * 0.05;
+  const remainingBase = Math.max(0.01, initialBaseMmol - acidMmol);
+  const totalAcid = initialAcidMmol + acidMmol;
+  return Math.min(14, Math.max(0, pKa + Math.log10(remainingBase / totalAcid)));
+};
+
 // Color calculation for pH
 export const getPhColor = (val: number): string => {
   if (val <= 1.5) return '#ef4444'; // Strong red
@@ -173,17 +217,11 @@ const TitrationApparatus3D: React.FC<{
 }> = ({ acidVolume, baseVolume, isPlaying }) => {
   const dripRef = useRef<THREE.Mesh>(null);
   
-  // Calculate pH during strong acid - strong base titration
-  const currentPh = useMemo(() => {
-    // Equivalence at 25 ml
-    if (acidVolume < 24.5) {
-      return 13.0 - (acidVolume / 25) * 5.0;
-    } else if (acidVolume <= 25.5) {
-      return 7.0 - (acidVolume - 25.0) * 8.0;
-    } else {
-      return Math.max(1.0, 3.0 - ((acidVolume - 25) / 25) * 2.0);
-    }
-  }, [acidVolume]);
+  // Exact logarithmic pH during strong acid - strong base titration
+  const currentPh = useMemo(
+    () => calculateTitrationPh(acidVolume, baseVolume),
+    [acidVolume, baseVolume],
+  );
 
   const buretteFillRatio = (50 - acidVolume) / 50;
 
@@ -253,9 +291,9 @@ const TitrationApparatus3D: React.FC<{
 const BufferComparison3D: React.FC<{
   addedDrops: number;
 }> = ({ addedDrops }) => {
-  // Water pH swings rapidly, Buffer pH changes minutely
-  const waterPh = Math.max(1.5, 7.0 - addedDrops * 0.9);
-  const bufferPh = Math.max(6.8, 7.4 - addedDrops * 0.05);
+  // Water pH drops sharply, Buffer pH resists change via Henderson-Hasselbalch
+  const waterPh = calculateWaterPhAfterDrops(addedDrops);
+  const bufferPh = calculateBufferPhAfterDrops(addedDrops);
 
   return (
     <group position={[0, -0.4, 0]}>
@@ -296,18 +334,20 @@ const AcidsBasesSimulation = () => {
     { name: 'هيدروكسيد الصوديوم NaOH', ph: 13.5, type: 'strong-base' },
   ];
 
-  // Titration instantaneous pH calculation
-  const currentTitrationPh = useMemo(() => {
-    if (acidVolume < 24.5) {
-      return 13.0 - (acidVolume / 25) * 5.0;
-    } else if (acidVolume <= 25.5) {
-      return 7.0 - (acidVolume - 25.0) * 8.0;
-    } else {
-      return Math.max(1.0, 3.0 - ((acidVolume - 25) / 25) * 2.0);
-    }
-  }, [acidVolume]);
+  // Exact logarithmic titration & buffer pH calculations
+  const currentTitrationPh = useMemo(
+    () => calculateTitrationPh(acidVolume, baseVolume),
+    [acidVolume, baseVolume],
+  );
+  const currentWaterPh = useMemo(() => calculateWaterPhAfterDrops(addedDrops), [addedDrops]);
+  const currentBufferPh = useMemo(() => calculateBufferPhAfterDrops(addedDrops), [addedDrops]);
 
-  const effectivePh = activeTab === 'ph-scale' ? ph : activeTab === 'titration' ? currentTitrationPh : 7.4 - addedDrops * 0.05;
+  const effectivePh =
+    activeTab === 'ph-scale'
+      ? ph
+      : activeTab === 'titration'
+        ? currentTitrationPh
+        : currentBufferPh;
   const hConcentration = Math.pow(10, -effectivePh);
   const ohConcentration = Math.pow(10, -(14 - effectivePh));
 
@@ -425,18 +465,18 @@ const AcidsBasesSimulation = () => {
           <div className="xl:col-span-3 space-y-4">
             
             {/* Viewport Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-card rounded-2xl border border-border shadow-sm">
               
               {/* Tab Selector */}
               <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as any); labSound.play('click'); }}>
-                <TabsList className="bg-slate-800/80 border border-slate-700/60 p-1">
-                  <TabsTrigger value="ph-scale" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
+                <TabsList className="bg-muted/60 border border-border p-1 flex-wrap h-auto">
+                  <TabsTrigger value="ph-scale" className="text-xs px-3 py-1.5 rounded-lg">
                     🌡️ مقياس الـ pH والمحاليل
                   </TabsTrigger>
-                  <TabsTrigger value="titration" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-rose-600 data-[state=active]:text-white">
+                  <TabsTrigger value="titration" className="text-xs px-3 py-1.5 rounded-lg">
                     🧪 المعايرة الحجمية والدورق
                   </TabsTrigger>
-                  <TabsTrigger value="buffer" className="text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+                  <TabsTrigger value="buffer" className="text-xs px-3 py-1.5 rounded-lg">
                     🛡️ المحاليل المنظمة والمقارنة
                   </TabsTrigger>
                 </TabsList>
@@ -450,7 +490,10 @@ const AcidsBasesSimulation = () => {
             </div>
 
             {/* 3D Viewport Frame */}
-            <div className="relative w-full h-[520px] md:h-[600px] rounded-3xl overflow-hidden border border-amber-500/30 bg-radial from-slate-900 via-slate-950 to-black shadow-2xl">
+            <div
+              data-preserve-dark
+              className="relative w-full h-[420px] sm:h-[520px] md:h-[600px] rounded-3xl overflow-hidden border border-border bg-gradient-to-b from-slate-900 via-slate-950 to-black shadow-xl"
+            >
               
               <Canvas camera={{ position: [0, 2.5, 6.5], fov: 45 }}>
                 <ambientLight intensity={0.7} />
@@ -500,16 +543,16 @@ const AcidsBasesSimulation = () => {
             </div>
 
             {/* Interactive Physical Controls */}
-            <div className="p-4 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-lg space-y-4">
+            <div className="p-4 bg-card rounded-2xl border border-border shadow-sm space-y-4">
               
               {activeTab === 'ph-scale' && (
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-xs font-semibold">
-                    <span className="flex items-center gap-1.5 text-amber-300">
+                    <span className="flex items-center gap-1.5 text-primary">
                       <FlaskConical className="w-4 h-4" />
                       التحكم اليدوي في الرقم الهيدروجيني (pH)
                     </span>
-                    <Badge variant="outline" className="text-amber-400 border-amber-500/40">
+                    <Badge variant="secondary" className="font-mono">
                       pH = {ph.toFixed(2)}
                     </Badge>
                   </div>
@@ -523,17 +566,17 @@ const AcidsBasesSimulation = () => {
 
                   {/* Preset solution quick selectors */}
                   <div className="pt-2">
-                    <span className="text-[11px] text-slate-400 block mb-2 font-medium">محاليل كيميائية وواقعية شائعة:</span>
+                    <span className="text-xs text-muted-foreground block mb-2 font-medium">محاليل كيميائية وواقعية شائعة:</span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {solutionPresets.map((sol, idx) => (
                         <Button
                           key={idx}
                           size="sm"
-                          variant="outline"
+                          variant={Math.abs(ph - sol.ph) < 0.2 ? 'secondary' : 'outline'}
                           onClick={() => { setPh(sol.ph); labSound.play('click'); }}
-                          className={`text-xs justify-start h-8 border-white/10 ${Math.abs(ph - sol.ph) < 0.2 ? 'bg-amber-500/20 border-amber-500/50 text-amber-200' : 'text-slate-300'}`}
+                          className={`text-xs justify-start h-8 rounded-xl ${Math.abs(ph - sol.ph) < 0.2 ? 'border-primary/50 font-semibold' : ''}`}
                         >
-                          <span className="w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: getPhColor(sol.ph) }} />
+                          <span className="w-2 h-2 rounded-full ml-1.5 shrink-0" style={{ backgroundColor: getPhColor(sol.ph) }} />
                           <span className="truncate">{sol.name}</span>
                         </Button>
                       ))}
@@ -544,28 +587,30 @@ const AcidsBasesSimulation = () => {
 
               {activeTab === 'titration' && (
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center text-xs font-semibold">
-                    <span className="flex items-center gap-1.5 text-rose-300">
+                  <div className="flex justify-between items-center text-xs font-semibold flex-wrap gap-2">
+                    <span className="flex items-center gap-1.5 text-primary">
                       <Droplet className="w-4 h-4" />
-                      حجم الحمض القياسي المضاف من السحاحة (mL)
+                      حجم الحمض القياسي (0.1M HCl) المضاف إلى {baseVolume} mL من (0.1M NaOH)
                     </span>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-rose-400 border-rose-500/40">
+                      <Badge variant="secondary" className="font-mono">
                         {acidVolume.toFixed(1)} / 50 mL
                       </Badge>
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         onClick={() => setIsPlaying(!isPlaying)}
-                        className="h-7 px-2 text-xs"
+                        className="h-7 px-2 text-xs rounded-lg"
+                        aria-label={isPlaying ? 'إيقاف التقطير' : 'تشغيل التقطير'}
                       >
-                        {isPlaying ? <Pause className="w-3.5 h-3.5 text-amber-400" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
+                        {isPlaying ? <Pause className="w-3.5 h-3.5 text-primary" /> : <Play className="w-3.5 h-3.5 text-primary" />}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => { setAcidVolume(0); labSound.play('click'); }}
-                        className="h-7 px-2 text-xs border-white/20"
+                        className="h-7 px-2 text-xs rounded-lg"
+                        aria-label="إعادة التصفير"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                       </Button>
@@ -576,12 +621,12 @@ const AcidsBasesSimulation = () => {
                     onValueChange={(val) => setAcidVolume(val[0])}
                     min={0}
                     max={50}
-                    step={0.2}
+                    step={0.1}
                   />
-                  <div className="flex justify-between text-[11px] text-slate-400">
-                    <span>بداية المعايرة (0 mL - محلول قاعدي pH 13)</span>
-                    <span className="text-amber-300 font-bold">نقطة التكافؤ (25 mL - pH 7)</span>
-                    <span>فائض حمضي (50 mL - pH 1)</span>
+                  <div className="flex justify-between text-[11px] text-muted-foreground gap-2 flex-wrap">
+                    <span>بداية المعايرة (0 mL • pH 13.0)</span>
+                    <span className="text-primary font-bold">نقطة التكافؤ ({baseVolume} mL • pH 7.0)</span>
+                    <span>فائض حمضي (50 mL • pH 1.5)</span>
                   </div>
                 </div>
               )}
@@ -589,39 +634,43 @@ const AcidsBasesSimulation = () => {
               {activeTab === 'buffer' && (
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-xs font-semibold">
-                    <span className="flex items-center gap-1.5 text-cyan-300">
+                    <span className="flex items-center gap-1.5 text-primary">
                       <Beaker className="w-4 h-4" />
-                      إضافة قطرات حمض الهيدروكلوريك HCl إلى الكأسين
+                      إضافة قطرات حمض الهيدروكلوريك (1.0M HCl) إلى الكأسين (100 mL)
                     </span>
-                    <Badge variant="outline" className="text-cyan-400 border-cyan-500/40">
+                    <Badge variant="secondary">
                       {addedDrops} قطرات مضافة
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Button
                       onClick={() => { setAddedDrops(prev => Math.min(10, prev + 1)); labSound.play('laser'); }}
-                      className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs"
+                      className="text-xs rounded-xl gap-1.5"
                     >
-                      <Droplet className="w-3.5 h-3.5 mr-1" />
+                      <Droplet className="w-3.5 h-3.5" />
                       أضف قطرة حمض قوية (+1)
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => { setAddedDrops(0); labSound.play('click'); }}
-                      className="text-xs border-white/20"
+                      className="text-xs rounded-xl gap-1.5"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                      <RotateCcw className="w-3.5 h-3.5" />
                       إعادة ملء الكأسين
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-slate-950/60 border border-red-500/30">
-                      <div className="font-bold text-red-400 mb-1">الكأس الأيسر (ماء مقطر عادي):</div>
-                      <p className="text-slate-300 text-[11px]">ينهار الـ pH سريعاً من 7.0 إلى {Math.max(1.5, 7.0 - addedDrops * 0.9).toFixed(1)} لعدم وجود نظام تخزين أيوني.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+                    <div className="p-3 rounded-xl bg-muted/40 border border-destructive/30">
+                      <div className="font-bold text-destructive mb-1">الكأس الأيسر (ماء مقطر نقي):</div>
+                      <p className="text-muted-foreground text-xs leading-relaxed">
+                        يهبط الـ pH سريعاً من 7.00 إلى <strong className="text-foreground font-mono">{currentWaterPh.toFixed(2)}</strong> لعدم وجود نظام تخزين أيوني.
+                      </p>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-950/60 border border-emerald-500/30">
-                      <div className="font-bold text-emerald-400 mb-1">الكأس الأيمن (محلول أسيتات منظم):</div>
-                      <p className="text-slate-300 text-[11px]">يقاوم تغير الـ pH ويبقى ثابتاً تقريباً عند {Math.max(6.8, 7.4 - addedDrops * 0.05).toFixed(1)} بفضل تفاعل أيونات الأسيتات.</p>
+                    <div className="p-3 rounded-xl bg-muted/40 border border-primary/30">
+                      <div className="font-bold text-primary mb-1">الكأس الأيمن (محلول فوسفات منظم، pKa = 7.20):</div>
+                      <p className="text-muted-foreground text-xs leading-relaxed">
+                        يقاوم تغير الـ pH وفق معادلة هندرسون-هاسلبالخ ويبقى مستقراً عند <strong className="text-foreground font-mono">{currentBufferPh.toFixed(2)}</strong>.
+                      </p>
                     </div>
                   </div>
                 </div>

@@ -11,42 +11,10 @@ import RelativityLab3DScene from '@/components/relativity/RelativityLab3DScene';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import { labSound } from '@/utils/labAudio';
 
 const c = 299792458; // Speed of light m/s
-
-const relativityChallenges: Challenge[] = [
-  {
-    id: 'moderate_gamma',
-    title: 'عامل لورنتز المعتدل (γ ≈ 1.15)',
-    description: 'اضبط السرعة على 50% من سرعة الضوء (v = 0.50 c) وشاهد بداية تمدد الزمن الملحوظ واثبت 3 ثوانٍ.',
-    targetMetric: 'السرعة % c',
-    targetValue: 50,
-    unit: '% c',
-    holdDuration: 3,
-    check: (m) => Math.abs((m.velocityPercent ?? 0) - 50) <= 2,
-  },
-  {
-    id: 'double_time',
-    title: 'مضاعفة زمن لورنتز (γ ≥ 2.00)',
-    description: 'ارفع السرعة إلى ≥ 86.6% c لتشهد تدفق الزمن بمعدل النصف تماماً (تمدد الزمن للضعف) واثبت 3 ثوانٍ.',
-    targetMetric: 'عامل لورنتز γ',
-    targetValue: 2.0,
-    unit: 'γ',
-    holdDuration: 3,
-    check: (m) => (m.gamma ?? 0) >= 2.0,
-  },
-  {
-    id: 'ultra_relativistic',
-    title: 'الحافة الفائقة لسرعة الضوء (v ≥ 95% c)',
-    description: 'ادفع بالسرعة نحو الحاجز الأقصى (≥ 95% c) ولاحظ انكماش طول المركبة لأقل من ثلث طولها الأصلي واثبت 3 ثوانٍ.',
-    targetMetric: 'السرعة القصوى',
-    targetValue: 95,
-    unit: '% c',
-    holdDuration: 3,
-    check: (m) => (m.velocityPercent ?? 0) >= 95,
-  },
-];
 
 const SpecialRelativitySimulation = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -65,6 +33,42 @@ const SpecialRelativitySimulation = () => {
   const speedKms = Math.round((beta * c) / 1000);
   const timeDilationPct = Number(((1 - 1 / gamma) * 100).toFixed(1));
   const lengthContractionPct = Number(((1 - 1 / gamma) * 100).toFixed(1));
+
+  const relativityChallenges: Challenge[] = useMemo(
+    () => [
+      {
+        id: 'moderate_gamma',
+        title: 'عامل لورنتز المعتدل (γ ≈ 1.15)',
+        description: 'اضبط السرعة على 50% من سرعة الضوء (v = 0.50 c) وشاهد بداية تمدد الزمن الملحوظ واثبت 3 ثوانٍ.',
+        targetDescription: 'السرعة بين 48% و 52% من سرعة الضوء',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 120,
+        checkSuccess: () => Math.abs(velocityPercent - 50) <= 2,
+      },
+      {
+        id: 'double_time',
+        title: 'مضاعفة زمن لورنتز (γ ≥ 2.00)',
+        description: 'ارفع السرعة إلى ≥ 86.6% c لتشهد تدفق الزمن بمعدل النصف تماماً (تمدد الزمن للضعف) واثبت 3 ثوانٍ.',
+        targetDescription: 'عامل لورنتز γ ≥ 2.00 (السرعة ≥ 87% c)',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 180,
+        checkSuccess: () => gamma >= 2.0,
+      },
+      {
+        id: 'ultra_relativistic',
+        title: 'الحافة الفائقة لسرعة الضوء (v ≥ 95% c)',
+        description: 'ادفع بالسرعة نحو الحاجز الأقصى (≥ 95% c) ولاحظ انكماش طول المركبة لأقل من ثلث طولها الأصلي واثبت 3 ثوانٍ.',
+        targetDescription: 'السرعة ≥ 95% من سرعة الضوء',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 200,
+        checkSuccess: () => velocityPercent >= 95,
+      },
+    ],
+    [velocityPercent, gamma],
+  );
 
   // 2D Drawing Fallback
   const drawTimeDilation = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -205,16 +209,16 @@ const SpecialRelativitySimulation = () => {
     >
       <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as any); labSound.playLaserPulse(400); }} className="w-full" dir="rtl">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1">
-            <TabsTrigger value="time-dilation" className="text-xs data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300">
+          <TabsList className="bg-muted/60 border border-border p-1 flex-wrap h-auto">
+            <TabsTrigger value="time-dilation" className="text-xs rounded-lg">
               <Clock className="w-3.5 h-3.5 ml-1" />
               تمدد الزمن وساعة الضوء
             </TabsTrigger>
-            <TabsTrigger value="length-contraction" className="text-xs data-[state=active]:bg-rose-500/20 data-[state=active]:text-rose-300">
+            <TabsTrigger value="length-contraction" className="text-xs rounded-lg">
               <Ruler className="w-3.5 h-3.5 ml-1" />
               تقلص الطول لورنتز
             </TabsTrigger>
-            <TabsTrigger value="mass-energy" className="text-xs data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-300">
+            <TabsTrigger value="mass-energy" className="text-xs rounded-lg">
               <Zap className="w-3.5 h-3.5 ml-1" />
               تكافؤ الكتلة والطاقة E = mc²
             </TabsTrigger>
@@ -225,48 +229,60 @@ const SpecialRelativitySimulation = () => {
               variant="outline"
               size="sm"
               onClick={() => setViewMode(viewMode === '3d' ? '2d' : '3d')}
-              className="text-xs border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 flex items-center gap-1.5"
+              className="text-xs rounded-xl flex items-center gap-1.5"
             >
-              {viewMode === '3d' ? <Eye className="w-3.5 h-3.5 text-amber-400" /> : <Layers className="w-3.5 h-3.5 text-sky-400" />}
+              {viewMode === '3d' ? <Eye className="w-3.5 h-3.5 text-primary" /> : <Layers className="w-3.5 h-3.5 text-primary" />}
               {viewMode === '3d' ? 'عرض 3D Warp Arena' : 'عرض 2D Canvas'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 text-slate-200"
+              aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+              className="rounded-xl"
             >
-              {isPlaying ? <Pause className="w-3.5 h-3.5 text-amber-400" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-3.5 h-3.5 text-primary" /> : <Play className="w-3.5 h-3.5 text-primary" />}
             </Button>
           </div>
         </div>
 
         {/* Viewport Box */}
-        <div className="bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
+        <div
+          data-preserve-dark
+          className="bg-slate-950 rounded-2xl overflow-hidden border border-border shadow-xl relative"
+        >
           {viewMode === '3d' ? (
-            <div className="h-[460px] relative">
-              <Canvas camera={{ position: [0, 1.5, 6.5], fov: 45 }}>
-                <ambientLight intensity={0.6} />
-                <directionalLight position={[10, 15, 10]} intensity={1.2} />
-                <directionalLight position={[-10, -5, -5]} intensity={0.4} color="#f59e0b" />
-                <RelativityLab3DScene
-                  mode={activeTab}
-                  velocityPercent={velocityPercent}
-                  gamma={gamma}
-                  isPlaying={isPlaying}
-                />
-                <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={14} />
-              </Canvas>
+            <div className="h-[400px] sm:h-[460px] relative">
+              <SimQualityGate
+                fallback={
+                  <div className="p-4 h-full flex items-center justify-center">
+                    <canvas ref={canvasRef} width={700} height={420} className="w-full rounded-lg" style={{ maxHeight: '420px' }} />
+                  </div>
+                }
+              >
+                <Canvas camera={{ position: [0, 1.5, 6.5], fov: 45 }}>
+                  <ambientLight intensity={0.6} />
+                  <directionalLight position={[10, 15, 10]} intensity={1.2} />
+                  <directionalLight position={[-10, -5, -5]} intensity={0.4} color="#f59e0b" />
+                  <RelativityLab3DScene
+                    mode={activeTab}
+                    velocityPercent={velocityPercent}
+                    gamma={gamma}
+                    isPlaying={isPlaying}
+                  />
+                  <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={14} />
+                </Canvas>
+              </SimQualityGate>
 
               {/* CyberLab HUD */}
               <div className="absolute top-3 left-3 pointer-events-none">
                 <CyberLabHUD
                   metrics={[
-                    { label: 'السرعة v', value: `${velocityPercent}% c`, color: '#f59e0b' },
-                    { label: 'معامل لورنتز γ', value: gamma.toFixed(4), color: '#38bdf8' },
-                    { label: 'السرعة الفعلية', value: `${speedKms.toLocaleString()} km/s`, color: '#10b981' },
-                    { label: 'تمدد الزمن Δt', value: `+${timeDilationPct}%`, color: '#c084fc' },
-                    { label: 'انكماش الطول L', value: `${(100 / gamma).toFixed(1)}%`, color: '#f43f5e' },
+                    { label: 'السرعة v', value: `${velocityPercent}% c`, color: 'text-amber-400' },
+                    { label: 'معامل لورنتز γ', value: gamma.toFixed(4), color: 'text-sky-400' },
+                    { label: 'السرعة الفعلية', value: `${speedKms.toLocaleString()} km/s`, color: 'text-emerald-400' },
+                    { label: 'تمدد الزمن Δt', value: `+${timeDilationPct}%`, color: 'text-purple-400' },
+                    { label: 'انكماش الطول L', value: `${(100 / gamma).toFixed(1)}%`, color: 'text-rose-400' },
                   ]}
                   status={velocityPercent >= 90 ? 'ERROR' : isPlaying ? 'ACTIVE' : 'IDLE'}
                   waveformData={[
@@ -287,26 +303,26 @@ const SpecialRelativitySimulation = () => {
 
         {/* Controls Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-          <div className="bg-slate-900/80 rounded-xl p-4 border border-slate-800">
-            <div className="flex justify-between text-xs text-slate-300 font-semibold mb-2">
+          <div className="bg-card rounded-2xl p-4 border border-border shadow-sm">
+            <div className="flex justify-between text-xs text-foreground font-semibold mb-2">
               <span>السرعة النسبية كنسبة من سرعة الضوء (v/c)</span>
-              <span className="font-mono text-amber-400 font-bold">{velocityPercent}% c</span>
+              <span className="font-mono text-primary font-bold">{velocityPercent}% c</span>
             </div>
             <Slider min={0} max={99} step={1} value={[velocityPercent]} onValueChange={([v]) => setVelocityPercent(v)} />
-            <div className="flex justify-between text-[10px] text-slate-500 mt-2">
+            <div className="flex justify-between text-[11px] text-muted-foreground mt-2 gap-2 flex-wrap">
               <span>0% (سكون كلاسيكي)</span>
               <span>86.6% (تضاعف الزمن γ=2)</span>
-              <span>99% (أقصى سرعة relativistic)</span>
+              <span>99% (أقصى سرعة نسبية)</span>
             </div>
           </div>
 
-          <div className="bg-slate-900/80 rounded-xl p-4 border border-slate-800 flex flex-col justify-center">
+          <div className="bg-card rounded-2xl p-4 border border-border shadow-sm flex flex-col justify-center">
             <div className="flex justify-between items-center">
-              <span className="text-xs text-slate-300">معامل لورنتز الحسابي (Lorentz Factor γ):</span>
-              <span className="text-xl font-bold font-mono text-cyan-400">{gamma.toFixed(4)}</span>
+              <span className="text-xs text-muted-foreground font-semibold">معامل لورنتز الحسابي (Lorentz Factor γ):</span>
+              <span className="text-xl font-bold font-mono text-primary">{gamma.toFixed(4)}</span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              الزمن يمر أبطأ بنسبة {timeDilationPct}% والطول يتقلص إلى {(100 / gamma).toFixed(1)}% من قيمته الأصلية.
+            <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+              الزمن يمر أبطأ بنسبة <strong className="text-foreground">{timeDilationPct}%</strong> والطول يتقلص إلى <strong className="text-foreground">{(100 / gamma).toFixed(1)}%</strong> من قيمته الأصلية.
             </p>
           </div>
         </div>

@@ -51,6 +51,13 @@ const ProbabilitySimulation = () => {
     setIsRunning(false);
   }, []);
 
+  const handleStop = useCallback(() => {
+    cancelActiveRun();
+    if (resultsRef.current.length > 0) {
+      setResults([...resultsRef.current]);
+    }
+  }, [cancelActiveRun]);
+
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -109,6 +116,24 @@ const ProbabilitySimulation = () => {
         ctx.fillText(`${i + 1}`, x + barW / 2, marginTop + chartH + 20);
         ctx.fillText(`${c}`, x + barW / 2, Math.max(marginTop - 4, y - 6));
       });
+
+      // Theoretical expected line (n / 6)
+      const expected = data.length / 6;
+      const expY = marginTop + chartH - (expected / max) * chartH;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(marginX, expY);
+      ctx.lineTo(marginX + chartW, expY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '11px Cairo, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`المتوقع (${expected.toFixed(1)})`, marginX + chartW, Math.max(marginTop + 12, expY - 6));
+      ctx.restore();
     } else if (activeMode === 'coin') {
       let heads = 0;
       for (let i = 0; i < data.length; i++) {
@@ -116,8 +141,9 @@ const ProbabilitySimulation = () => {
       }
       const tails = data.length - heads;
       const cx = W / 2;
-      const cy = marginTop + (chartH - 34) / 2;
-      const r = Math.max(24, Math.min(chartW, chartH - 44) / 2.4);
+      const availableH = Math.max(80, chartH - 56);
+      const r = Math.max(28, Math.min(chartW / 2.6, availableH / 2.2));
+      const cy = marginTop + r + 8;
       const headAngle = (heads / data.length) * 2 * Math.PI;
 
       ctx.beginPath();
@@ -135,10 +161,10 @@ const ProbabilitySimulation = () => {
       ctx.fill();
 
       ctx.fillStyle = '#fff';
-      ctx.font = '14px sans-serif';
+      ctx.font = '13px Cairo, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`صورة: ${heads} (${((heads / data.length) * 100).toFixed(1)}%)`, cx, cy + r + 26);
-      ctx.fillText(`كتابة: ${tails} (${((tails / data.length) * 100).toFixed(1)}%)`, cx, cy + r + 46);
+      ctx.fillText(`صورة: ${heads} (${((heads / data.length) * 100).toFixed(1)}%)`, cx, cy + r + 24);
+      ctx.fillText(`كتابة: ${tails} (${((tails / data.length) * 100).toFixed(1)}%)`, cx, cy + r + 44);
     } else {
       const bins = 20;
       let minVal = data[0];
@@ -148,6 +174,7 @@ const ProbabilitySimulation = () => {
         if (data[i] > maxVal) maxVal = data[i];
       }
       const range = maxVal - minVal || 1;
+      const binWidth = range / bins;
       const binCounts = new Array(bins).fill(0);
       for (let i = 0; i < data.length; i++) {
         const idx = Math.min(Math.floor(((data[i] - minVal) / range) * bins), bins - 1);
@@ -170,19 +197,32 @@ const ProbabilitySimulation = () => {
 
       if (stdVal > 1e-6) {
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         const steps = Math.max(40, Math.round(chartW));
+        const normFactor = (data.length * binWidth) / (stdVal * Math.sqrt(2 * Math.PI));
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
           const x = minVal + t * range;
-          const normalizedY = Math.exp(-0.5 * ((x - meanVal) / stdVal) ** 2) * chartH;
+          const expectedCount = normFactor * Math.exp(-0.5 * ((x - meanVal) / stdVal) ** 2);
+          const normalizedY = Math.min(chartH, (expectedCount / max) * chartH);
           const px = marginX + t * chartW;
           const py = marginTop + chartH - normalizedY;
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
         ctx.stroke();
+
+        // X-axis reference labels
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        const meanX = marginX + ((meanVal - minVal) / range) * chartW;
+        ctx.fillText(`μ=${meanVal.toFixed(2)}`, meanX, marginTop + chartH + 20);
+        ctx.textAlign = 'left';
+        ctx.fillText(minVal.toFixed(1), marginX, marginTop + chartH + 20);
+        ctx.textAlign = 'right';
+        ctx.fillText(maxVal.toFixed(1), marginX + chartW, marginTop + chartH + 20);
       }
     }
 
@@ -332,17 +372,22 @@ const ProbabilitySimulation = () => {
     return { mean: Number(m.toFixed(3)), stdDev: Number(Math.sqrt(v).toFixed(3)) };
   }, [results]);
 
+  const expectedLabel = mode === 'dice' ? '3.500' : mode === 'coin' ? '0.500 (50%)' : '0.000';
+
   return (
-    <SimulationLayout title="نظرية الاحتمالات" titleGradient="from-green-400 to-cyan-400" backgroundGradient="from-slate-900 via-green-900 to-slate-900">
+    <SimulationLayout title="نظرية الاحتمالات" titleGradient="from-brand-from to-brand-to">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
-          <div className="relative">
+          <div className="relative" data-preserve-dark>
             <canvas
               ref={canvasRef}
-              className="w-full block rounded-xl border border-green-500/30 bg-slate-900/80 h-[360px] sm:h-[440px] lg:h-[500px]"
+              className="w-full block rounded-2xl border border-border bg-slate-950 h-[360px] sm:h-[440px] lg:h-[500px] shadow-sm"
             />
             {isRunning && (
-              <div className="absolute top-3 right-3 flex items-center gap-2 rounded-lg bg-slate-900/90 border border-green-500/40 px-3 py-1.5 text-xs text-green-300 shadow-lg">
+              <div
+                data-preserve-dark
+                className="absolute top-3 right-3 flex items-center gap-2 rounded-xl bg-slate-900/90 border border-white/15 px-3 py-1.5 text-xs text-emerald-300 shadow-lg"
+              >
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>
                   جاري تنفيذ التجربة... ({progressCount} / {trials})
@@ -351,24 +396,25 @@ const ProbabilitySimulation = () => {
             )}
           </div>
           <div className="flex gap-2 mt-3 justify-center flex-wrap">
-            <Button onClick={runExperiment} disabled={isRunning} size="sm" className="bg-green-600 hover:bg-green-700">
-              {isRunning ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Play className="w-4 h-4 mr-1" />}
+            <Button onClick={runExperiment} disabled={isRunning} size="sm" className="rounded-xl gap-1.5">
+              {isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {isRunning ? 'جاري التنفيذ...' : 'تشغيل التجربة'}
             </Button>
             {isRunning && (
-              <Button onClick={cancelActiveRun} size="sm" variant="destructive">
-                <Square className="w-4 h-4 mr-1" /> إيقاف
+              <Button onClick={handleStop} size="sm" variant="destructive" className="rounded-xl gap-1.5">
+                <Square className="w-4 h-4" /> إيقاف
               </Button>
             )}
-            <Button onClick={handleReset} size="sm" variant="outline" className="border-green-500 text-green-400">
-              <RotateCcw className="w-4 h-4 mr-1" /> إعادة
+            <Button onClick={handleReset} size="sm" variant="outline" className="rounded-xl gap-1.5">
+              <RotateCcw className="w-4 h-4" /> إعادة
             </Button>
             {(['dice', 'coin', 'normal'] as SimMode[]).map(m => (
               <Button
                 key={m}
                 size="sm"
+                variant={mode === m ? 'default' : 'secondary'}
                 onClick={() => handleModeChange(m)}
-                className={mode === m ? 'bg-cyan-600' : 'bg-slate-700'}
+                className="rounded-xl"
               >
                 {m === 'dice' ? '🎲 نرد' : m === 'coin' ? '🪙 عملة' : '📊 توزيع طبيعي'}
               </Button>
@@ -376,16 +422,23 @@ const ProbabilitySimulation = () => {
           </div>
         </div>
         <div className="space-y-4">
-          <div className="p-4 bg-slate-800/60 rounded-xl border border-green-500/30">
-            <h3 className="text-sm font-bold text-green-300 mb-3">عدد التجارب</h3>
+          <div className="p-4 bg-card rounded-2xl border border-border shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-foreground">عدد التجارب</h3>
+              <span className="text-xs font-mono font-semibold text-primary">{trials} تجربة</span>
+            </div>
             <Slider value={[trials]} onValueChange={v => setTrials(v[0])} min={10} max={10000} step={10} disabled={isRunning} />
-            <span className="text-xs text-slate-400 mt-1 block">{trials} تجربة</span>
+            <div className="flex justify-between text-[11px] text-muted-foreground mt-1.5">
+              <span>10</span>
+              <span>10,000</span>
+            </div>
           </div>
           <InfoSection
             data={[
-              { label: 'عدد التجارب', value: results.length, color: 'text-green-300' },
-              { label: 'المتوسط', value: mean, color: 'text-cyan-300' },
-              { label: 'الانحراف المعياري', value: stdDev, color: 'text-amber-300' },
+              { label: 'عدد التجارب', value: results.length, color: 'text-primary' },
+              { label: mode === 'coin' ? 'نسبة الصورة (المتوسط)' : 'المتوسط التجريبي', value: mean, color: 'text-foreground' },
+              { label: 'المتوسط النظري', value: expectedLabel, color: 'text-primary' },
+              { label: 'الانحراف المعياري', value: stdDev, color: 'text-muted-foreground' },
             ]}
             explanation="نظرية الاحتمالات تدرس قياس إمكانية وقوع الأحداث. قانون الأعداد الكبيرة يثبت أن المتوسط التجريبي يقترب من القيمة المتوقعة كلما زاد عدد التجارب."
             formulas={[

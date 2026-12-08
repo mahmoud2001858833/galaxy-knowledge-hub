@@ -280,10 +280,14 @@ const FluidMechanics3D = () => {
   const [resetKey, setResetKey] = useState(0);
   const [challenge, setChallenge] = useState<number | null>(null);
 
+  const fluid = FLUIDS.find((f) => f.key === fluidKey) ?? FLUIDS[0];
+  const solid = SOLIDS.find((s) => s.key === solidKey) ?? SOLIDS[1];
+
   const params = useMemo(
     () => ({
       mode,
       fluidDensity,
+      fluidViscosity: fluid.viscosity,
       objectDensity,
       side,
       depth,
@@ -292,16 +296,13 @@ const FluidMechanics3D = () => {
       flowRate,
       heightDrop,
     }),
-    [mode, fluidDensity, objectDensity, side, depth, inletRadius, throatRadius, flowRate, heightDrop]
+    [mode, fluidDensity, fluid.viscosity, objectDensity, side, depth, inletRadius, throatRadius, flowRate, heightDrop]
   );
 
   const stats = useMemo(() => computeFluid(params), [params]);
   const sweepDensity = useMemo(() => densitySweep(params), [params]);
   const sweepDepth = useMemo(() => depthSweep(params), [params]);
   const profile = useMemo(() => venturiProfile(params), [params]);
-
-  const fluid = FLUIDS.find((f) => f.key === fluidKey) ?? FLUIDS[0];
-  const solid = SOLIDS.find((s) => s.key === solidKey) ?? SOLIDS[1];
 
   const { entries, record, clear } = useSimNotebook('fluids-3d');
 
@@ -578,7 +579,15 @@ const FluidMechanics3D = () => {
                 { l: 'قوة الطفو', v: `${stats.buoyancy.toFixed(2)} N` },
                 { l: 'حجم مُزاح', v: `${(stats.submergedVolume * 1000).toFixed(2)} لتر` },
                 { l: 'الجزء المغمور', v: `${(stats.submergedFraction * 100).toFixed(1)} %` },
-                { l: 'الحالة', v: stats.floats ? 'يطفو' : 'يغوص' },
+                {
+                  l: 'الحالة',
+                  v:
+                    stats.buoyancyState === 'floating'
+                      ? 'يطفو'
+                      : stats.buoyancyState === 'neutral'
+                        ? 'معلّق (اتزان)'
+                        : 'يغوص',
+                },
               ]
             : mode === 'pressure'
             ? [
