@@ -181,7 +181,7 @@ export const FUTURE_PROJECTS: PlatformPage[] = [
 export const FUTURE_PROJECTS_PATH = '/future-projects';
 
 /**
- * «منصاتنا»: the four sister platforms. Each is its own site on a subdomain of althrow.com, with the
+ * «منصاتنا»: the four sister platforms. Each is its own site on a subdomain of afaqalilm.com, with the
  * same account (shared .althrow.com session cookie, see src/integrations/supabase/althrowAuth.ts)
  * and AI through the platform-ai edge function. Shown as a menu in the Navbar.
  */
@@ -189,7 +189,7 @@ export interface ConnectedPlatform {
   id: 'future' | 'mudam' | 'khuta' | 'bayan';
   title: string;
   description: string;
-  /** Final home: <id>.althrow.com */
+  /** Final home: <id>.afaqalilm.com */
   url: string;
   /** Where it runs until its subdomain is connected; no value = not public yet («قريباً») */
   currentUrl?: string;
@@ -200,10 +200,10 @@ export interface ConnectedPlatform {
 export const CONNECTED_SUBDOMAINS_LIVE = false;
 
 export const CONNECTED_PLATFORMS: ConnectedPlatform[] = [
-  { id: 'future', title: 'مستقبل الطلاب', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.althrow.com', icon: GraduationCap },
-  { id: 'mudam', title: 'مُدام', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.althrow.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
-  { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://khuta.althrow.com', currentUrl: '/khuta/', icon: HandHeart },
-  { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://bayan.althrow.com', icon: PenTool },
+  { id: 'future', title: 'مستقبل الطلاب', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.afaqalilm.com', icon: GraduationCap },
+  { id: 'mudam', title: 'مُدام', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
+  { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://khuta.afaqalilm.com', currentUrl: '/khuta/', icon: HandHeart },
+  { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://bayan.afaqalilm.com', icon: PenTool },
 ];
 
 /** The link to show today: the subdomain when live, else the current address, else null (قريباً). */
