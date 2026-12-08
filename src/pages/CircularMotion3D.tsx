@@ -30,9 +30,12 @@ import {
 } from '@/components/sim3d';
 import type { SimQuizQuestion, SimView } from '@/components/sim3d';
 import {
+  CIRCULAR_LIMITS,
+  CentripetalChallenge,
   CircularMode,
-  R_EARTH_KM,
   computeCircular,
+  generateCentripetalChallenge,
+  getCentripetalChallengeSpec,
   radiusSweep,
   sceneRadius,
 } from '@/lib/sim-physics/circular';
@@ -262,7 +265,7 @@ const CircularMotion3D = () => {
   const [autoRotate, setAutoRotate] = useState(false);
   const [resetKey, setResetKey] = useState(0);
 
-  const [challenge, setChallenge] = useState<number | null>(null);
+  const [challenge, setChallenge] = useState<CentripetalChallenge | null>(null);
 
   const params = useMemo(
     () => ({ mode, radius: mode === 'orbit' ? orbitRadius : radius, omega, mass }),
@@ -271,6 +274,7 @@ const CircularMotion3D = () => {
   const stats = useMemo(() => computeCircular(params), [params]);
   const worldRadius = useMemo(() => sceneRadius(params), [params]);
   const sweep = useMemo(() => radiusSweep(params), [params]);
+  const challengeSpec = useMemo(() => getCentripetalChallengeSpec(mode), [mode]);
 
   const { entries, record, clear } = useSimNotebook('circular-3d');
 
@@ -284,11 +288,14 @@ const CircularMotion3D = () => {
     setMode(m);
     setReleased(false);
     setResetKey((k) => k + 1);
+    setChallenge(null);
   };
 
-  const newChallenge = () => setChallenge(Math.round(20 + Math.random() * 180));
+  const newChallenge = () => setChallenge(generateCentripetalChallenge(mode, stats.ac));
 
-  const challengeError = challenge === null ? null : Math.abs(stats.ac - challenge);
+  const challengeError = challenge === null ? null : Math.abs(stats.ac - challenge.target);
+  const challengeSolved =
+    challenge !== null && challengeError !== null && challengeError <= challenge.tolerance;
 
   const scene = (
     <SimQualityGate>
@@ -380,9 +387,9 @@ const CircularMotion3D = () => {
               </Label>
               <Slider
                 value={[orbitRadius]}
-                min={R_EARTH_KM + 200}
-                max={42500}
-                step={100}
+                min={CIRCULAR_LIMITS.orbitRadiusKm.min}
+                max={CIRCULAR_LIMITS.orbitRadiusKm.max}
+                step={CIRCULAR_LIMITS.orbitRadiusKm.step}
                 onValueChange={([v]) => setOrbitRadius(v)}
               />
               <p className="text-[0.7rem] text-muted-foreground">
@@ -397,7 +404,13 @@ const CircularMotion3D = () => {
                   <span>نصف القطر r</span>
                   <span className="font-mono text-primary">{radius.toFixed(2)} م</span>
                 </Label>
-                <Slider value={[radius]} min={0.3} max={5} step={0.1} onValueChange={([v]) => setRadius(v)} />
+                <Slider
+                  value={[radius]}
+                  min={CIRCULAR_LIMITS.radius.min}
+                  max={CIRCULAR_LIMITS.radius.max}
+                  step={CIRCULAR_LIMITS.radius.step}
+                  onValueChange={([v]) => setRadius(v)}
+                />
               </div>
 
               <div className="space-y-2">
@@ -405,7 +418,13 @@ const CircularMotion3D = () => {
                   <span>السرعة الزاوية ω</span>
                   <span className="font-mono text-primary">{omega.toFixed(2)} راد/ث</span>
                 </Label>
-                <Slider value={[omega]} min={0.2} max={12} step={0.1} onValueChange={([v]) => setOmega(v)} />
+                <Slider
+                  value={[omega]}
+                  min={CIRCULAR_LIMITS.omega.min}
+                  max={CIRCULAR_LIMITS.omega.max}
+                  step={CIRCULAR_LIMITS.omega.step}
+                  onValueChange={([v]) => setOmega(v)}
+                />
               </div>
             </>
           )}
@@ -415,7 +434,13 @@ const CircularMotion3D = () => {
               <span>الكتلة m</span>
               <span className="font-mono text-primary">{mass.toFixed(1)} كغم</span>
             </Label>
-            <Slider value={[mass]} min={0.1} max={20} step={0.1} onValueChange={([v]) => setMass(v)} />
+            <Slider
+              value={[mass]}
+              min={CIRCULAR_LIMITS.mass.min}
+              max={CIRCULAR_LIMITS.mass.max}
+              step={CIRCULAR_LIMITS.mass.step}
+              onValueChange={([v]) => setMass(v)}
+            />
           </div>
 
           <div className="space-y-2">
@@ -529,7 +554,9 @@ const CircularMotion3D = () => {
   const charts = (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">تأثير نصف القطر عند ثبات ω</CardTitle>
+        <CardTitle className="text-base">
+          {mode === 'orbit' ? 'تأثير نصف قطر المدار على v و a_c و F_c' : 'تأثير نصف القطر عند ثبات ω'}
+        </CardTitle>
       </CardHeader>
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
@@ -558,7 +585,9 @@ const CircularMotion3D = () => {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
-          سيُعطيك النظام قيمة مطلوبة للتسارع المركزي. اضبط نصف القطر والسرعة الزاوية للوصول إليها بفارق أقل من 2 م/ث².
+          {mode === 'orbit'
+            ? `سيُعطيك النظام قيمة مطلوبة للتسارع المركزي ضمن نطاق المدار (${challengeSpec.minAc.toFixed(2)} – ${challengeSpec.maxAc.toFixed(2)} م/ث²). اضبط نصف قطر المدار للوصول إليها بفارق أقل من ${challengeSpec.tolerance} م/ث².`
+            : `سيُعطيك النظام قيمة مطلوبة للتسارع المركزي. اضبط نصف القطر والسرعة الزاوية للوصول إليها بفارق أقل من ${challengeSpec.tolerance} م/ث².`}
         </p>
         <Button onClick={newChallenge} className="gap-2">
           <Trophy className="h-4 w-4" /> تحدٍّ جديد
@@ -567,7 +596,9 @@ const CircularMotion3D = () => {
           <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4">
             <div className="flex items-center justify-between">
               <span>الهدف المطلوب</span>
-              <Badge variant="secondary" className="font-mono">{challenge} م/ث²</Badge>
+              <Badge variant="secondary" className="font-mono">
+                {challenge.target.toFixed(challenge.decimals)} م/ث²
+              </Badge>
             </div>
             <div className="flex items-center justify-between">
               <span>قيمتك الحالية</span>
@@ -575,12 +606,12 @@ const CircularMotion3D = () => {
             </div>
             <div
               className={`rounded-md border p-2 text-center font-bold ${
-                (challengeError ?? 99) <= 2
+                challengeSolved
                   ? 'border-primary/30 bg-primary/15 text-primary'
                   : 'border-border bg-muted text-foreground'
               }`}
             >
-              {(challengeError ?? 99) <= 2
+              {challengeSolved
                 ? `أحسنت! الفارق ${challengeError?.toFixed(2)} م/ث² فقط.`
                 : `الفارق ${challengeError?.toFixed(2)} م/ث² — واصل الضبط.`}
             </div>

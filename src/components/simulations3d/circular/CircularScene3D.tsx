@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line, Trail } from '@react-three/drei';
 import * as THREE from 'three';
@@ -84,7 +84,7 @@ export const CircularScene3D = ({
   const [tick, setTick] = useState(0);
 
   // reset
-  useMemo(() => {
+  useEffect(() => {
     phiRef.current = 0;
     flightRef.current = 0;
     wasReleased.current = false;
@@ -255,7 +255,11 @@ export const CircularScene3D = ({
       )}
 
       {/* Labels */}
-      <SimLabel3D position={[0, mode === 'orbit' ? 3.2 : bodyY + 1.6, 0]} variant="muted" distanceFactor={8}>
+      <SimLabel3D
+        position={[0, mode === 'orbit' ? 3.2 : mode === 'conical' ? bodyY + coneHeight + 0.6 : bodyY + 1.6, 0]}
+        variant="muted"
+        distanceFactor={8}
+      >
         {mode === 'orbit' ? 'الأرض' : mode === 'conical' ? 'نقطة التعليق' : 'مركز الدوران'}
       </SimLabel3D>
 

@@ -222,7 +222,7 @@ const ElectronicWorkbench3D: React.FC<{
                 )}
                 <Html position={[0, 0.9, 0]} center distanceFactor={12}>
                   <div className="bg-slate-900/90 text-rose-300 font-mono text-[10px] px-1.5 py-0.5 rounded border border-rose-500/50 whitespace-nowrap">
-                    LED
+                    صمام ضوئي
                   </div>
                 </Html>
               </group>
@@ -254,7 +254,7 @@ const ElectronicWorkbench3D: React.FC<{
                 </mesh>
                 <Html position={[0, 0.7, 0]} center distanceFactor={12}>
                   <div className={`font-mono text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap ${comp.isOn ? 'bg-emerald-950/90 text-emerald-400 border-emerald-500/60' : 'bg-rose-950/90 text-rose-400 border-rose-500/60'}`}>
-                    {comp.isOn ? 'مغلق (ON)' : 'مفتوح (OFF)'}
+                    {comp.isOn ? 'مغلق' : 'مفتوح'}
                   </div>
                 </Html>
               </group>
@@ -760,7 +760,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
       {
         id: 'resistance',
         label: 'المقاومة المكافئة (R_eq)',
-        value: Number(state.totalResistance.toFixed(1)),
+        value: Number.isFinite(state.totalResistance) ? Number(state.totalResistance.toFixed(1)) : 0,
         unit: 'Ω',
         status: state.totalResistance < 0.1 && state.totalVoltage > 0 ? ('critical' as const) : ('normal' as const),
         min: 0,
@@ -832,7 +832,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
       question: 'وفق قانون أوم (V = I × R)، ماذا يحدث للتيار إذا تضاعفت المقاومة مع ثبوت الجهد؟',
       options: ['ينخفض التيار إلى النصف', 'يتضاعف التيار للضعف', 'يبقى ثابتاً', 'يصبح صفراً فوراً'],
       correctIndex: 0,
-      explanation: 'العلاقة بين التيار والمقاومة علاقة عكسية؛ فمضاعفة المقاومة تعيق تدفق الإلكترونات وتقلل التيار إلى النصف.',
+      explanation: 'العلاقة بين التيار والمقاومة علاقة عكسية؛ فمضاعفة المقاومة تعيق تدفق الشحنات وتقلل التيار إلى النصف.',
     },
     {
       question: 'ما سبب حدوث دائرة القصر وخطورتها؟',
@@ -843,7 +843,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
         'استخدام بطارية ذات جهد منخفض',
       ],
       correctIndex: 1,
-      explanation: 'عند انعدام المقاومة، يسري تيار هائل مسبباً انصهار الأسلاك وخطر الحريق.',
+      explanation: 'عند انعدام المقاومة تقريباً، يسري تيار هائل مسبباً سخونة شديدة وانصهار الأسلاك وخطر الحريق.',
     },
     {
       question: 'كيف تحسب المقاومة المكافئة لمقاومتين متطابقتين موصلتين على التوازي؟',
@@ -861,13 +861,107 @@ export const CircuitBuilderSimulation: React.FC = () => {
       question: 'ما قيمة القدرة الكهربائية المستهلكة في مقاومة يمر بها تيار 2 A تحت فرق جهد 12 V؟',
       options: ['24 W', '6 W', '14 W', '10 W'],
       correctIndex: 0,
-      explanation: 'بتطبيق قانون القدرة P = V × I = 12 × 2 = 24 W.',
+      explanation: 'بتطبيق قانون القدرة الكهربائية P = V × I = 12 × 2 = 24 W.',
     },
     {
       question: 'في دائرة تحتوي على ثلاث مقاومات 100 Ω موصلة على التوالي، ما المقاومة المكافئة؟',
       options: ['33.3 Ω', '300 Ω', '100 Ω', '1000 Ω'],
       correctIndex: 1,
       explanation: 'في التوصيل على التوالي تُجمع المقاومات مباشرة: Req = 100 + 100 + 100 = 300 Ω.',
+    },
+    {
+      question: 'كيف يُوصل جهاز الفولتميتر لقياس فرق الجهد بين طرفي مقاومة في الدائرة؟',
+      options: [
+        'على التوالي قبل المقاومة',
+        'على التوالي بعد البطارية',
+        'على التوازي بين طرفي المقاومة المراد قياس جهدها',
+        'بطرف واحد فقط دون إغلاق المسار',
+      ],
+      correctIndex: 2,
+      explanation: 'يُوصل الفولتميتر على التوازي لأن مقاومته الداخلية كبيرة جداً فلا يسحب تياراً يُذكر من الدائرة.',
+    },
+    {
+      question: 'على أي مبدأ فيزيائي يستند قانون كيرشوف الأول للتيار عند نقطة التفرع؟',
+      options: [
+        'مبدأ حفظ الزخم الخطي',
+        'مبدأ حفظ الشحنة الكهربائية',
+        'مبدأ حفظ الكتلة فقط',
+        'مبدأ القصور الذاتي',
+      ],
+      correctIndex: 1,
+      explanation: 'مجموع التيارات الداخلة إلى أي عقدة يساوي مجموع التيارات الخارجة منها لأن الشحنة الكهربائية لا تفنى ولا تستحدث.',
+    },
+    {
+      question: 'ما الذي ينص عليه قانون كيرشوف الثاني للجهد في أي مسار مغلق داخل دائرة كهربائية؟',
+      options: [
+        'مجموع فروق الجهد الجبري حول أي مسار مغلق يساوي صفراً',
+        'التيار يساوي صفراً في المسار المغلق',
+        'المقاومة المكافئة تساوي صفراً دائماً',
+        'الجهد يتضاعف عند كل مقاومة',
+      ],
+      correctIndex: 0,
+      explanation: 'يستند قانون كيرشوف للجهد إلى حفظ الطاقة؛ فمجموع القوى الدافعة الكهربائية يساوي مجموع هبوطات الجهد في المسار المغلق.',
+    },
+    {
+      question: 'لماذا تُوصل مقاومة على التوالي مع الصمام الثنائي الباعث للضوء عند تشغيله ببطارية؟',
+      options: [
+        'لزيادة جهد البطارية',
+        'لعكس اتجاه التيار في الدائرة',
+        'لتحديد شدة التيار ومنع احتراق الصمام',
+        'لتحويل التيار المستمر إلى تيار متردد',
+      ],
+      correctIndex: 2,
+      explanation: 'مقاومة الصمام في الانحياز الأمامي صغيرة جداً، لذا تعمل المقاومة الموالية على تحديد التيار ضمن الحد الآمن.',
+    },
+    {
+      question: 'ما الوظيفة الأساسية للمصهر الكهربائي داخل الدوائر الكهربائية؟',
+      options: [
+        'تخزين الطاقة الكهربائية لفترات طويلة',
+        'قطع الدائرة تلقائياً بانصهار سلكه عند تجاوز التيار للحد الآمن',
+        'رفع فرق الجهد الكهربائي',
+        'قياس شدة التيار الكهربائي',
+      ],
+      correctIndex: 1,
+      explanation: 'يعمل المصهر كعنصر حماية ينصهر سلكه الدقيق عند حدوث تيار زائد أو دائرة قصر لمنع تلف الأجهزة.',
+    },
+    {
+      question: 'إذا كان فرق الجهد 12 V والمقاومة الكلية للدائرة 60 Ω، فما شدة التيار المار فيها؟',
+      options: ['0.2 A', '5 A', '72 A', '0.5 A'],
+      correctIndex: 0,
+      explanation: 'من قانون أوم: I = V / R = 12 / 60 = 0.2 A.',
+    },
+    {
+      question: 'ما الذي يميز فرق الجهد عبر الفروع الموصلة على التوازي في الدائرة الكهربائية؟',
+      options: [
+        'يكون أكبر في الفرع ذي المقاومة الأصغر',
+        'ينعدم في الفروع المتوازية',
+        'يتوزع بالتناسب مع قيمة كل مقاومة',
+        'يكون متساوياً عبر جميع الفروع المتوازية',
+      ],
+      correctIndex: 3,
+      explanation: 'جميع الفروع الموصلة على التوازي تشترك في نقطتي التفرع نفسيهما، لذلك يكون فرق الجهد عبرها متساوياً.',
+    },
+    {
+      question: 'كيف يتصرف المكثف المثالي في دائرة تيار مستمر بعد اكتمال شحنه تماماً؟',
+      options: [
+        'يعمل كسلك مقاومته صفر',
+        'يعمل كدائرة مفتوحة ويتوقف مرور التيار في فرعه',
+        'يولد تياراً متردداً مستمراً',
+        'يتحول إلى بطارية لا تنفد طاقتها',
+      ],
+      correctIndex: 1,
+      explanation: 'عندما يساوي جهد المكثف جهد المصدر، يتوقف تدفق الشحنات في فرعه فيتصرف كدائرة مفتوحة للتيار المستمر.',
+    },
+    {
+      question: 'ما وحدة قياس كل من المقاومة الكهربائية والقدرة الكهربائية في النظام الدولي للوحدات؟',
+      options: [
+        'الأوم (Ω) والواط (W)',
+        'الأمبير (A) والفولت (V)',
+        'الفاراد (F) والهنري (H)',
+        'الجول (J) والكولوم (C)',
+      ],
+      correctIndex: 0,
+      explanation: 'تُقاس المقاومة الكهربائية بوحدة الأوم (Ω)، بينما تُقاس القدرة الكهربائية بوحدة الواط (W).',
     },
   ];
 
@@ -1062,9 +1156,9 @@ export const CircuitBuilderSimulation: React.FC = () => {
                   }
                 }}
                 suggestions={[
-                  'كيف أستطيع تطبيق قانون كيرشوف للتيار (KCL) عند نقطة التفرع؟',
+                  'كيف أستطيع تطبيق قانون كيرشوف للتيار عند نقطة التفرع؟',
                   'ما الفرق الجوهري بين توصيل البطاريات على التوالي وتوصيلها على التوازي؟',
-                  'كيف أحسب قيمة مقاومة الحماية المناسبة لصمام LED أزرق يعمل على 12 V؟',
+                  'كيف أحسب قيمة مقاومة الحماية المناسبة لصمام ضوئي أزرق يعمل على 12 V؟',
                   'اشرح سلوك المكثف في دائرة التيار المستمر عند الغلق المفاجئ.',
                 ]}
               />
@@ -1090,11 +1184,24 @@ export const CircuitBuilderSimulation: React.FC = () => {
                         إيقاف
                       </Button>
                     )}
-                    <Button onClick={clearCircuit} variant="outline" className="flex-1 min-h-[40px] text-xs border-border">
-                      <Trash2 size={14} className="ml-1.5" />
-                      مسح الكل
+                    <Button
+                      onClick={() => {
+                        stopSimulation();
+                        setDraggedType(null);
+                        setCameraPreset('overview');
+                        loadPreset('simple-bulb');
+                      }}
+                      variant="outline"
+                      className="flex-1 min-h-[40px] text-xs border-border"
+                    >
+                      <RotateCcw size={14} className="ml-1.5" />
+                      إعادة ضبط
                     </Button>
                   </div>
+                  <Button onClick={clearCircuit} variant="outline" className="w-full min-h-[38px] text-xs border-border text-muted-foreground hover:text-destructive">
+                    <Trash2 size={14} className="ml-1.5" />
+                    مسح الكل
+                  </Button>
                 </CardContent>
               </Card>
 
@@ -1138,21 +1245,65 @@ export const CircuitBuilderSimulation: React.FC = () => {
                       {COMPONENT_DEFINITIONS[selectedComp.type].nameAr}
                     </Badge>
 
-                    <div>
-                      <label className="text-xs text-muted-foreground">
-                        القيمة ({COMPONENT_DEFINITIONS[selectedComp.type].unit || 'وحدة'})
-                      </label>
-                      <Slider
-                        value={[selectedComp.value]}
-                        onValueChange={([v]) => updateComponent(selectedComp.id, { value: v })}
-                        min={1}
-                        max={selectedComp.type === 'battery' ? 24 : 10000}
-                        className="mt-2"
-                      />
-                      <div className="text-center text-sm font-bold mt-1 text-primary font-mono">
-                        {selectedComp.value} {COMPONENT_DEFINITIONS[selectedComp.type].unit}
+                    {selectedComp.type === 'switch' ? (
+                      <Button
+                        variant={selectedComp.isOn ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => toggleSwitch(selectedComp.id)}
+                        className="w-full min-h-[38px] text-xs"
+                      >
+                        {selectedComp.isOn ? 'فتح المفتاح (إيقاف التوصيل)' : 'إغلاق المفتاح (توصيل الدائرة)'}
+                      </Button>
+                    ) : !['ammeter', 'voltmeter', 'ground'].includes(selectedComp.type) ? (
+                      <div>
+                        <label className="text-xs text-muted-foreground">
+                          القيمة ({COMPONENT_DEFINITIONS[selectedComp.type].unit || 'وحدة'})
+                        </label>
+                        <Slider
+                          value={[selectedComp.value]}
+                          onValueChange={([v]) => updateComponent(selectedComp.id, { value: v })}
+                          min={
+                            selectedComp.type === 'battery'
+                              ? 1
+                              : ['led', 'diode', 'transistor', 'fuse'].includes(selectedComp.type)
+                                ? 0.5
+                                : selectedComp.type === 'bulb'
+                                  ? 5
+                                  : 10
+                          }
+                          max={
+                            selectedComp.type === 'battery'
+                              ? 24
+                              : ['led', 'diode', 'transistor'].includes(selectedComp.type)
+                                ? 5
+                                : selectedComp.type === 'fuse'
+                                  ? 20
+                                  : selectedComp.type === 'bulb'
+                                    ? 200
+                                    : selectedComp.type === 'capacitor'
+                                      ? 1000
+                                      : 10000
+                          }
+                          step={
+                            selectedComp.type === 'battery' || selectedComp.type === 'fuse'
+                              ? 0.5
+                              : ['led', 'diode', 'transistor'].includes(selectedComp.type)
+                                ? 0.1
+                                : selectedComp.type === 'bulb'
+                                  ? 5
+                                  : 10
+                          }
+                          className="mt-2"
+                        />
+                        <div className="text-center text-sm font-bold mt-1 text-primary font-mono">
+                          {selectedComp.value} {COMPONENT_DEFINITIONS[selectedComp.type].unit}
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground text-center">
+                        هذا العنصر للقياس أو التأريض ولا يحتاج إلى ضبط قيمة رقمية.
+                      </p>
+                    )}
 
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => rotateComponent(selectedComp.id)} className="flex-1 min-h-[36px] text-xs border-border">
@@ -1193,7 +1344,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
                   </div>
                   <ul className="space-y-1 text-xs text-muted-foreground list-disc pr-4">
                     <li>سرعة انسياق الإلكترونات داخل سلك النحاس أقل من 1 mm/s، بينما تنتشر الإشارة الكهرومغناطيسية بسرعة تقارب سرعة الضوء.</li>
-                    <li>قانون كيرشوف الأول (KCL) مبني على مبدأ حفظ الشحنة الكهربائية.</li>
+                    <li>قانون كيرشوف الأول للتيار مبني على مبدأ حفظ الشحنة الكهربائية.</li>
                   </ul>
                 </CardContent>
               </Card>

@@ -8,6 +8,7 @@ interface InterferenceDiffraction3DProps {
   wavelength: number;     // nm (380 to 750)
   slitDistance: number;   // μm
   slitWidth: number;      // μm
+  lensRadius?: number;    // m (for Newton's rings)
   isPlaying: boolean;
 }
 
@@ -44,6 +45,7 @@ export default function InterferenceDiffraction3DScene({
   wavelength,
   slitDistance,
   slitWidth,
+  lensRadius = 1.5,
   isPlaying,
 }: InterferenceDiffraction3DProps) {
   const timeRef = useRef(0);
@@ -63,7 +65,7 @@ export default function InterferenceDiffraction3DScene({
         const dNorm = slitDistance / 30;
         const phase = yRel * dNorm * (1000 / wavelength) * 2;
         const doubleSlitFactor = Math.pow(Math.cos(phase), 2);
-        const singleSlitBeta = yRel * (slitWidth / 10) * 1.5;
+        const singleSlitBeta = yRel * (slitWidth / 10) * (550 / wavelength) * 1.5;
         const envelope = singleSlitBeta === 0 ? 1 : Math.pow(Math.sin(singleSlitBeta) / singleSlitBeta, 2);
         intensity = doubleSlitFactor * envelope;
       } else if (mode === 'single-slit') {
@@ -126,7 +128,10 @@ export default function InterferenceDiffraction3DScene({
               <meshBasicMaterial color={colorData.hex} />
             </mesh>
             <Html position={[0, 0.8, 0]} center>
-              <div className="bg-slate-900/90 text-[10px] font-mono px-2 py-0.5 rounded border border-slate-700 whitespace-nowrap shadow-lg">
+              <div
+                data-preserve-dark
+                className="bg-slate-900/90 text-slate-100 text-xs font-mono px-2 py-0.5 rounded border border-slate-700 whitespace-nowrap shadow-lg"
+              >
                 ليزر أحادي اللون: {wavelength} nm
               </div>
             </Html>
@@ -156,7 +161,10 @@ export default function InterferenceDiffraction3DScene({
                   <meshBasicMaterial color={colorData.hex} />
                 </mesh>
                 <Html position={[0, 1.9, 0]} center>
-                  <div className="bg-cyan-950/90 text-cyan-300 text-[10px] font-bold px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
+                  <div
+                    data-preserve-dark
+                    className="bg-cyan-950/90 text-cyan-100 text-xs font-bold px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg"
+                  >
                     حاجز الشق المزدوج: d = {slitDistance} μm
                   </div>
                 </Html>
@@ -168,7 +176,10 @@ export default function InterferenceDiffraction3DScene({
                   <meshBasicMaterial color={colorData.hex} />
                 </mesh>
                 <Html position={[0, 1.9, 0]} center>
-                  <div className="bg-cyan-950/90 text-cyan-300 text-[10px] font-bold px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg">
+                  <div
+                    data-preserve-dark
+                    className="bg-cyan-950/90 text-cyan-100 text-xs font-bold px-2 py-0.5 rounded border border-cyan-500/40 whitespace-nowrap shadow-lg"
+                  >
                     حاجز الشق الأحادي: a = {slitWidth} μm
                   </div>
                 </Html>
@@ -206,7 +217,10 @@ export default function InterferenceDiffraction3DScene({
             ))}
 
             <Html position={[0, 2.2, 0]} center>
-              <div className="bg-slate-900/90 text-slate-200 text-[10px] font-mono px-2 py-0.5 rounded border border-slate-700 whitespace-nowrap shadow-lg">
+              <div
+                data-preserve-dark
+                className="bg-slate-900/90 text-slate-100 text-xs font-mono px-2 py-0.5 rounded border border-slate-700 whitespace-nowrap shadow-lg"
+              >
                 شاشة الرصد ومخطط الهدب
               </div>
             </Html>
@@ -228,7 +242,10 @@ export default function InterferenceDiffraction3DScene({
               <meshBasicMaterial color={colorData.hex} />
             </mesh>
             <Html position={[0, 0.9, 0]} center>
-              <div className="bg-slate-900/90 text-[10px] font-mono px-2 py-0.5 rounded border border-slate-700 shadow-lg">
+              <div
+                data-preserve-dark
+                className="bg-slate-900/90 text-slate-100 text-xs font-mono px-2 py-0.5 rounded border border-slate-700 shadow-lg whitespace-nowrap"
+              >
                 مجهر ضوئي بحلقات نيوتن
               </div>
             </Html>
@@ -269,7 +286,7 @@ export default function InterferenceDiffraction3DScene({
 
             {/* Concentric Newton Rings */}
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => {
-              const radius = Math.sqrt(n * (wavelength / 550) * 0.18);
+              const radius = Math.sqrt(n * (wavelength / 550) * (lensRadius / 1.5) * 0.18);
               return (
                 <mesh key={`newton-ring-${n}`}>
                   <ringGeometry args={[radius, radius + 0.045, 64]} />

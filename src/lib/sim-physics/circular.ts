@@ -7,6 +7,81 @@ export const G_EARTH = 9.81;
 export const MU_EARTH = 3.986e14;
 export const R_EARTH_KM = 6371;
 
+export const CIRCULAR_LIMITS = {
+  radius: { min: 0.3, max: 5, step: 0.1 },
+  omega: { min: 0.2, max: 12, step: 0.1 },
+  orbitRadiusKm: { min: R_EARTH_KM + 200, max: 42500, step: 100 },
+  mass: { min: 0.1, max: 20, step: 0.1 },
+} as const;
+
+export interface CentripetalChallengeSpec {
+  minAc: number;
+  maxAc: number;
+  tolerance: number;
+  decimals: number;
+}
+
+export interface CentripetalChallenge {
+  target: number;
+  tolerance: number;
+  decimals: number;
+  mode: CircularMode;
+}
+
+export function getCentripetalChallengeSpec(mode: CircularMode): CentripetalChallengeSpec {
+  if (mode === 'orbit') {
+    const minAc = computeCircular({
+      mode: 'orbit',
+      radius: CIRCULAR_LIMITS.orbitRadiusKm.max,
+      omega: 0,
+      mass: 1,
+    }).ac;
+    const maxAc = computeCircular({
+      mode: 'orbit',
+      radius: CIRCULAR_LIMITS.orbitRadiusKm.min,
+      omega: 0,
+      mass: 1,
+    }).ac;
+    return { minAc, maxAc, tolerance: 0.25, decimals: 2 };
+  }
+  const minAc = CIRCULAR_LIMITS.omega.min ** 2 * CIRCULAR_LIMITS.radius.min;
+  const maxAc = CIRCULAR_LIMITS.omega.max ** 2 * CIRCULAR_LIMITS.radius.max;
+  return { minAc, maxAc, tolerance: 2, decimals: 0 };
+}
+
+/** Generate a guaranteed-achievable centripetal acceleration target for the given mode. */
+export function generateCentripetalChallenge(
+  mode: CircularMode,
+  currentAc?: number
+): CentripetalChallenge {
+  const spec = getCentripetalChallengeSpec(mode);
+
+  if (mode === 'orbit') {
+    const { min, max, step } = CIRCULAR_LIMITS.orbitRadiusKm;
+    const stepsCount = Math.floor((max - min) / step);
+    let target = Number(spec.minAc.toFixed(2));
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const idx = Math.floor(Math.random() * (stepsCount + 1));
+      const rKm = min + idx * step;
+      const ac = computeCircular({ mode: 'orbit', radius: rKm, omega: 0, mass: 1 }).ac;
+      target = Number(ac.toFixed(2));
+      if (currentAc === undefined || Math.abs(target - currentAc) > spec.tolerance * 2) {
+        break;
+      }
+    }
+    return { target, tolerance: spec.tolerance, decimals: spec.decimals, mode };
+  }
+
+  let target = 20;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    target = Math.round(20 + Math.random() * 180);
+    if (currentAc === undefined || Math.abs(target - currentAc) > spec.tolerance * 2) {
+      break;
+    }
+  }
+  return { target, tolerance: spec.tolerance, decimals: spec.decimals, mode };
+}
+
 export interface CircularParams {
   /** Radius in meters (for orbit mode: orbital radius in km). */
   radius: number;
@@ -136,11 +211,11 @@ export interface CircularChartPoint {
   السرعة: number;
 }
 
-/** Sweep radius while keeping ω constant — shows ac ∝ r. */
+/** Sweep radius across the mode's valid range. */
 export function radiusSweep(p: CircularParams): CircularChartPoint[] {
   const points: CircularChartPoint[] = [];
-  const max = p.mode === 'orbit' ? 42000 : 5;
-  const min = p.mode === 'orbit' ? R_EARTH_KM + 200 : 0.2;
+  const max = p.mode === 'orbit' ? CIRCULAR_LIMITS.orbitRadiusKm.max : CIRCULAR_LIMITS.radius.max;
+  const min = p.mode === 'orbit' ? CIRCULAR_LIMITS.orbitRadiusKm.min : CIRCULAR_LIMITS.radius.min;
   const steps = 24;
   for (let i = 0; i <= steps; i++) {
     const r = min + ((max - min) * i) / steps;
