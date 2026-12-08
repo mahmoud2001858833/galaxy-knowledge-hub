@@ -296,6 +296,7 @@ const CircularMotion3D = () => {
         <Suspense fallback={null}>
           <CircularScene3D
             mode={mode}
+            radius={params.radius}
             stats={stats}
             worldRadius={worldRadius}
             playing={playing}
@@ -345,11 +346,17 @@ const CircularMotion3D = () => {
           </Tabs>
 
           <div className="flex gap-2">
-            <Button className="flex-1 gap-2" onClick={() => setPlaying((p) => !p)}>
+            <Button className="min-h-11 flex-1 gap-2" onClick={() => setPlaying((p) => !p)}>
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {playing ? 'إيقاف' : 'تشغيل'}
             </Button>
-            <Button variant="outline" onClick={reset} title="إعادة">
+            <Button
+              variant="outline"
+              className="min-h-11 min-w-11"
+              onClick={reset}
+              title="إعادة ضبط التجربة"
+              aria-label="إعادة ضبط التجربة"
+            >
               <RotateCcw className="h-4 w-4" />
             </Button>
           </div>
@@ -357,10 +364,10 @@ const CircularMotion3D = () => {
           {mode !== 'orbit' && (
             <Button
               variant={released ? 'default' : 'secondary'}
-              className="w-full gap-2"
+              className="min-h-11 w-full gap-2 whitespace-normal text-center"
               onClick={() => setReleased((r) => !r)}
             >
-              <Scissors className="h-4 w-4" />
+              <Scissors className="h-4 w-4 shrink-0" />
               {released ? 'إعادة ربط الخيط' : 'اقطع الخيط (اختبر القصور الذاتي)'}
             </Button>
           )}
@@ -545,7 +552,7 @@ const CircularMotion3D = () => {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Trophy className="h-5 w-5 text-amber-500" />
+          <Trophy className="h-5 w-5 text-primary" />
           تحدّي: اضبط التسارع المركزي
         </CardTitle>
       </CardHeader>
@@ -567,10 +574,10 @@ const CircularMotion3D = () => {
               <span className="font-mono font-bold">{stats.ac.toFixed(2)} م/ث²</span>
             </div>
             <div
-              className={`rounded-md p-2 text-center font-bold ${
+              className={`rounded-md border p-2 text-center font-bold ${
                 (challengeError ?? 99) <= 2
-                  ? 'bg-emerald-500/15 text-emerald-500'
-                  : 'bg-amber-500/15 text-amber-500'
+                  ? 'border-primary/30 bg-primary/15 text-primary'
+                  : 'border-border bg-muted text-foreground'
               }`}
             >
               {(challengeError ?? 99) <= 2
@@ -586,7 +593,7 @@ const CircularMotion3D = () => {
   return (
     <SimLessonShell
       title="الحركة الدائرية ثلاثية الأبعاد"
-      subtitle="Circular Motion 3D — منتظمة، بندول مخروطي، ومدارات فضائية"
+      subtitle="حركة دائرية منتظمة، بندول مخروطي، ومدارات فضائية"
       icon={<Orbit className="h-8 w-8 text-primary" />}
       objectives={[
         'تمييز اتجاه السرعة المماسية عن اتجاه التسارع المركزي',
@@ -617,13 +624,13 @@ const CircularMotion3D = () => {
           onRecord={() =>
             record({
               'النمط': MODE_LABEL[mode],
-              'r': mode === 'orbit' ? `${orbitRadius} كم` : radius.toFixed(2),
-              'ω': stats.omega.toFixed(4),
-              'm': mass.toFixed(1),
-              'v': stats.v.toFixed(2),
-              'a_c': stats.ac.toFixed(2),
-              'F_c': stats.fc.toFixed(2),
-              'T': stats.period.toFixed(2),
+              'نصف القطر r': mode === 'orbit' ? `${orbitRadius} كم` : `${radius.toFixed(2)} م`,
+              'ω (راد/ث)': stats.omega.toFixed(4),
+              'm (كغم)': mass.toFixed(1),
+              'v (م/ث)': stats.v.toFixed(2),
+              'a_c (م/ث²)': stats.ac.toFixed(2),
+              'F_c (نيوتن)': stats.fc.toFixed(2),
+              'T (ث)': stats.period.toFixed(2),
             })
           }
         />

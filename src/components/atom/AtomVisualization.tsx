@@ -1,10 +1,11 @@
 import React, { useRef, useState, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Sphere, Ring, Cylinder, Float, Trail } from '@react-three/drei';
+import { OrbitControls, Sphere, Ring } from '@react-three/drei';
 import * as THREE from 'three';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import type { Particle } from '@/types/atom';
 import { ORBITAL_CAPACITY } from '@/types/atom';
 import { isNucleusStable } from '@/utils/atomCalculations';
@@ -317,17 +318,99 @@ const PhotonBurst: React.FC<{ active: boolean; wavelength: number }> = ({ active
   );
 };
 
+// ----------------------------------------------------
+// LIGHTWEIGHT 2D SVG FALLBACK (NO WEBGL / LOW POWER)
+// ----------------------------------------------------
+const Atom2DFallback: React.FC<{
+  protons: number;
+  neutrons: number;
+  electrons: number;
+  isStable: boolean;
+}> = ({ protons, neutrons, electrons, isStable }) => {
+  const shells: number[] = [];
+  let remaining = electrons;
+  for (const cap of ORBITAL_CAPACITY) {
+    if (remaining <= 0) break;
+    const count = Math.min(remaining, cap);
+    shells.push(count);
+    remaining -= count;
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center bg-background p-4">
+      <svg viewBox="0 0 360 360" className="h-full max-h-[380px] w-full max-w-[380px]">
+        {shells.map((count, idx) => {
+          const r = 48 + idx * 24;
+          return (
+            <g key={idx}>
+              <circle
+                cx={180}
+                cy={180}
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                className="text-border"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+              />
+              {Array.from({ length: count }).map((_, eIdx) => {
+                const angle = (eIdx / count) * Math.PI * 2 - Math.PI / 2;
+                const ex = 180 + Math.cos(angle) * r;
+                const ey = 180 + Math.sin(angle) * r;
+                return (
+                  <circle
+                    key={eIdx}
+                    cx={ex}
+                    cy={ey}
+                    r={5}
+                    className="fill-primary"
+                  />
+                );
+              })}
+            </g>
+          );
+        })}
+
+        {/* Nucleus */}
+        <circle
+          cx={180}
+          cy={180}
+          r={protons + neutrons > 0 ? Math.min(28, 12 + Math.cbrt(protons + neutrons) * 4) : 14}
+          className={
+            protons === 0
+              ? 'fill-muted stroke-border'
+              : isStable
+              ? 'fill-destructive/80 stroke-primary'
+              : 'fill-destructive stroke-warning'
+          }
+          strokeWidth={2}
+        />
+        <text
+          x={180}
+          y={184}
+          textAnchor="middle"
+          className="fill-foreground text-xs font-bold"
+        >
+          {protons}p / {neutrons}n
+        </text>
+      </svg>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        وضع العرض ثنائي الأبعاد الخفيف (متوافق مع جميع الأجهزة)
+      </p>
+    </div>
+  );
+};
+
 // ====================================================
 // MAIN ATOM VISUALIZATION EXPORT
 // ====================================================
 export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
   particles,
-  onAddParticle,
-  onRemoveParticle
 }) => {
   const [hoveredParticleId, setHoveredParticleId] = useState<string | null>(null);
   const [showQuantumCloud, setShowQuantumCloud] = useState<boolean>(false);
   const [photonBurst, setPhotonBurst] = useState<boolean>(false);
+  const [useLite2D, setUseLite2D] = useState<boolean>(false);
 
   const protons = useMemo(() => particles.filter(p => p.type === 'proton'), [particles]);
   const neutrons = useMemo(() => particles.filter(p => p.type === 'neutron'), [particles]);
@@ -361,10 +444,10 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
               variant="outline"
               className={
                 protons.length === 0
-                  ? 'text-muted-foreground border-border text-[10px]'
+                  ? 'text-muted-foreground border-border text-xs'
                   : isStable
-                  ? 'text-success border-success/40 text-[10px]'
-                  : 'text-destructive border-destructive/40 text-[10px] animate-pulse'
+                  ? 'text-success border-success/40 text-xs'
+                  : 'text-destructive border-destructive/40 text-xs animate-pulse'
               }
             >
               {protons.length === 0
@@ -375,65 +458,97 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant={showQuantumCloud ? 'default' : 'outline'}
-              onClick={() => { setShowQuantumCloud(!showQuantumCloud); labSound.play('click'); }}
-              className="text-xs h-7 gap-1.5"
+              variant={useLite2D ? 'default' : 'outline'}
+              onClick={() => { setUseLite2D((v) => !v); labSound.play('click'); }}
+              className="min-h-9 text-xs gap-1.5"
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{showQuantumCloud ? 'إخفاء السحابة الكمية' : 'السحابة الاحتمالية الكمية'}</span>
+              <span>{useLite2D ? 'العرض ثلاثي الأبعاد' : 'وضع 2D خفيف'}</span>
             </Button>
 
-            <Button
-              size="sm"
-              onClick={triggerQuantumJump}
-              disabled={electrons.length === 0}
-              className="text-xs h-7 gap-1.5 bg-gradient-to-r from-brand-from to-brand-to text-white"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>قفزة كمية وانبعاث فوتون</span>
-            </Button>
+            {!useLite2D && (
+              <>
+                <Button
+                  size="sm"
+                  variant={showQuantumCloud ? 'default' : 'outline'}
+                  onClick={() => { setShowQuantumCloud(!showQuantumCloud); labSound.play('click'); }}
+                  className="min-h-9 text-xs gap-1.5"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>{showQuantumCloud ? 'إخفاء السحابة الكمية' : 'السحابة الاحتمالية الكمية'}</span>
+                </Button>
+
+                <Button
+                  size="sm"
+                  onClick={triggerQuantumJump}
+                  disabled={electrons.length === 0}
+                  className="min-h-9 text-xs gap-1.5 bg-gradient-to-r from-brand-from to-brand-to text-white"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>قفزة كمية وانبعاث فوتون</span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
-        {/* 3D CANVAS VIEWPORT */}
-        <div className="relative w-full h-[520px] md:h-[600px] bg-background overflow-hidden">
-          
-          <Canvas camera={{ position: [0, 8, 12], fov: 45 }}>
-            <ambientLight intensity={0.7} />
-            <pointLight position={[10, 15, 10]} intensity={1.2} />
-            <pointLight position={[-10, -10, -10]} intensity={0.5} color="#38bdf8" />
-
-            {/* Nucleus Cluster in 3D */}
-            <NucleusCluster3D
-              protons={protons}
-              neutrons={neutrons}
-              hoveredId={hoveredParticleId}
-              onHover={setHoveredParticleId}
+        {/* 3D CANVAS VIEWPORT WITH QUALITY GATE & 2D FALLBACK */}
+        <div className="relative w-full h-[420px] sm:h-[520px] md:h-[600px] bg-background overflow-hidden">
+          {useLite2D ? (
+            <Atom2DFallback
+              protons={protons.length}
+              neutrons={neutrons.length}
+              electrons={electrons.length}
               isStable={isStable}
             />
+          ) : (
+            <SimQualityGate
+              fallback={
+                <Atom2DFallback
+                  protons={protons.length}
+                  neutrons={neutrons.length}
+                  electrons={electrons.length}
+                  isStable={isStable}
+                />
+              }
+            >
+              <Canvas camera={{ position: [0, 8, 12], fov: 45 }} dpr={[1, 1.5]}>
+                <ambientLight intensity={0.7} />
+                <pointLight position={[10, 15, 10]} intensity={1.2} />
+                <pointLight position={[-10, -10, -10]} intensity={0.5} color="#38bdf8" />
 
-            {/* Bohr Shells and Orbiting Electrons in 3D */}
-            <BohrOrbits3D
-              electrons={electrons}
-              hoveredId={hoveredParticleId}
-              onHover={setHoveredParticleId}
-              showQuantumCloud={showQuantumCloud}
-            />
+                {/* Nucleus Cluster in 3D */}
+                <NucleusCluster3D
+                  protons={protons}
+                  neutrons={neutrons}
+                  hoveredId={hoveredParticleId}
+                  onHover={setHoveredParticleId}
+                  isStable={isStable}
+                />
 
-            {/* Quantum Jump Photon Burst */}
-            <PhotonBurst active={photonBurst} wavelength={656} />
+                {/* Bohr Shells and Orbiting Electrons in 3D */}
+                <BohrOrbits3D
+                  electrons={electrons}
+                  hoveredId={hoveredParticleId}
+                  onHover={setHoveredParticleId}
+                  showQuantumCloud={showQuantumCloud}
+                />
 
-            <OrbitControls
-              enablePan={true}
-              enableZoom={true}
-              enableRotate={true}
-              minDistance={3}
-              maxDistance={25}
-            />
-          </Canvas>
+                {/* Quantum Jump Photon Burst */}
+                <PhotonBurst active={photonBurst} wavelength={656} />
+
+                <OrbitControls
+                  enablePan={true}
+                  enableZoom={true}
+                  enableRotate={true}
+                  minDistance={3}
+                  maxDistance={25}
+                />
+              </Canvas>
+            </SimQualityGate>
+          )}
 
           {/* OVERLAY: HOVERED PARTICLE TELEMETRY */}
           {hoveredParticle && (
@@ -487,9 +602,11 @@ export const AtomVisualization: React.FC<AtomVisualizationProps> = ({
           </div>
 
           {/* TOUCH/MOUSE INSTRUCTION */}
-          <div className="absolute bottom-4 right-4 text-[10px] text-muted-foreground bg-card/90 px-3 py-1.5 rounded-full border border-border pointer-events-none shadow-sm">
-            تدوير 360° حر • عجلة الفأرة للتكبير والاقتراب من النواة
-          </div>
+          {!useLite2D && (
+            <div className="absolute bottom-4 right-4 hidden sm:block text-xs text-muted-foreground bg-card/90 px-3 py-1.5 rounded-full border border-border pointer-events-none shadow-sm">
+              تدوير 360° حر • عجلة الفأرة للتكبير والاقتراب من النواة
+            </div>
+          )}
 
         </div>
 

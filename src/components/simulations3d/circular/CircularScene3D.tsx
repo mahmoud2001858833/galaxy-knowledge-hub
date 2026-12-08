@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Line, Trail, Sphere, Ring, Torus } from '@react-three/drei';
+import { Line, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 import { SimStage, SimControls, SimLabel3D, useSimQuality } from '@/components/sim3d';
 import type { SimView } from '@/components/sim3d';
@@ -43,6 +43,7 @@ const VectorArrow = ({ origin, dir, color, label }: VectorArrowProps) => {
 
 interface CircularScene3DProps {
   mode: CircularMode;
+  radius: number;
   stats: CircularStats;
   worldRadius: number;
   playing: boolean;
@@ -59,6 +60,7 @@ interface CircularScene3DProps {
 
 export const CircularScene3D = ({
   mode,
+  radius,
   stats,
   worldRadius,
   playing,
@@ -215,15 +217,15 @@ export const CircularScene3D = ({
       )}
 
       {/* Moving body */}
-      {showTrail && settings.shadows ? (
-        <Trail width={2.5} length={6} color={new THREE.Color('#22d3ee')} attenuation={(w) => w}>
-          <mesh ref={bodyRef} castShadow>
+      {showTrail ? (
+        <Trail width={2.5} length={settings.shadows ? 6 : 4} color="#22d3ee" attenuation={(w) => w}>
+          <mesh ref={bodyRef} castShadow={settings.shadows}>
             <sphereGeometry args={[0.28, 28, 28]} />
             <meshStandardMaterial color="#22d3ee" emissive="#0891b2" emissiveIntensity={0.55} metalness={0.4} roughness={0.25} />
           </mesh>
         </Trail>
       ) : (
-        <mesh ref={bodyRef} castShadow>
+        <mesh ref={bodyRef} castShadow={settings.shadows}>
           <sphereGeometry args={[0.28, 28, 28]} />
           <meshStandardMaterial color="#22d3ee" emissive="#0891b2" emissiveIntensity={0.55} metalness={0.4} roughness={0.25} />
         </mesh>
@@ -262,7 +264,7 @@ export const CircularScene3D = ({
         variant="accent"
         distanceFactor={8}
       >
-        {mode === 'orbit' ? `r = ${stats.stringLength.toFixed(0)} كم` : `r = ${(worldRadius / 1.6).toFixed(2)} م`}
+        {mode === 'orbit' ? `r = ${radius.toFixed(0)} كم` : `r = ${radius.toFixed(2)} م`}
       </SimLabel3D>
 
       {mode === 'conical' && (

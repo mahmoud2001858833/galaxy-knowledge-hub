@@ -464,13 +464,13 @@ const Thermodynamics3D = () => {
             <>
               <div className="space-y-2">
                 <Label className="text-xs">العملية الديناميكية</Label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {(Object.keys(PROCESS_LABEL) as GasProcess[]).map((p) => (
                     <Button
                       key={p}
                       size="sm"
                       variant={process === p ? 'default' : 'outline'}
-                      className="h-7 px-2 text-[0.7rem]"
+                      className="min-h-9 px-3 text-xs"
                       onClick={() => setProcess(p)}
                     >
                       {PROCESS_LABEL[p].split(' ')[0]}
@@ -595,13 +595,13 @@ const Thermodynamics3D = () => {
             <>
               <div className="space-y-2">
                 <Label className="text-xs">مادة الجدار</Label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {MATERIALS.map((m) => (
                     <Button
                       key={m.key}
                       size="sm"
                       variant={materialKey === m.key ? 'default' : 'outline'}
-                      className="h-7 px-2 text-[0.7rem]"
+                      className="min-h-9 px-3 text-xs"
                       onClick={() => setMaterialKey(m.key)}
                     >
                       {m.name}
@@ -824,66 +824,181 @@ const Thermodynamics3D = () => {
 
   const charts = (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">
             {mode === 'carnot'
-              ? 'الكفاءة مقابل حرارة الخزان الساخن'
+              ? 'الكفاءة والشغل مقابل حرارة الخزان الساخن'
               : mode === 'heat-transfer'
-              ? 'التوصيل الحراري مقابل السماكة'
-              : 'منحنى الضغط–الحجم للعملية'}
+              ? 'التوصيل الحراري والمقاومة مقابل السماكة'
+              : 'منحنى الضغط–الحجم والحرارة للعملية'}
           </CardTitle>
         </CardHeader>
-        <CardContent className="h-72">
+        <CardContent className="h-80 px-2 sm:px-6">
           <ResponsiveContainer width="100%" height="100%">
             {mode === 'carnot' ? (
-              <LineChart data={effSweep} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+              <LineChart data={effSweep} margin={{ top: 12, right: 16, left: 8, bottom: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                <XAxis dataKey="tHot" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis
+                  dataKey="tHot"
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'حرارة الخزان الساخن (كلفن)', position: 'insideBottom', offset: -14, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11 }}
+                  width={44}
+                  label={{ value: 'الكفاءة (%)', angle: -90, position: 'insideLeft', offset: 4, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  tick={{ fontSize: 11 }}
+                  width={52}
+                  label={{ value: 'الشغل (جول)', angle: 90, position: 'insideRight', offset: 4, fontSize: 11 }}
+                />
                 <Tooltip />
-                <Legend />
-                <RLine type="monotone" dataKey="الكفاءة (%)" stroke="#22c55e" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="الشغل (جول)" stroke="#f97316" dot={false} strokeWidth={2} />
+                <Legend verticalAlign="top" height={28} />
+                <RLine
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="الكفاءة (%)"
+                  stroke="#22c55e"
+                  dot={false}
+                  strokeWidth={2}
+                />
+                <RLine
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="الشغل (جول)"
+                  stroke="#f97316"
+                  dot={false}
+                  strokeWidth={2}
+                />
               </LineChart>
             ) : mode === 'heat-transfer' ? (
-              <LineChart data={thickSweep} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+              <LineChart data={thickSweep} margin={{ top: 12, right: 16, left: 8, bottom: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                <XAxis dataKey="thickness" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis
+                  dataKey="thickness"
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'سماكة الجدار (م)', position: 'insideBottom', offset: -14, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  tick={{ fontSize: 11 }}
+                  width={52}
+                  label={{ value: 'التوصيل (واط)', angle: -90, position: 'insideLeft', offset: 4, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  tick={{ fontSize: 11 }}
+                  width={56}
+                  label={{
+                    value: 'المقاومة (م²·كلفن/واط)',
+                    angle: 90,
+                    position: 'insideRight',
+                    offset: 4,
+                    fontSize: 10,
+                  }}
+                />
                 <Tooltip />
-                <Legend />
-                <RLine type="monotone" dataKey="التوصيل (واط)" stroke="#f97316" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="المقاومة الحرارية" stroke="#38bdf8" dot={false} strokeWidth={2} />
+                <Legend verticalAlign="top" height={28} />
+                <RLine
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="التوصيل (واط)"
+                  stroke="#f97316"
+                  dot={false}
+                  strokeWidth={2}
+                />
+                <RLine
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="المقاومة الحرارية"
+                  name="المقاومة الحرارية (م²·كلفن/واط)"
+                  stroke="#38bdf8"
+                  dot={false}
+                  strokeWidth={2}
+                />
               </LineChart>
             ) : (
-              <LineChart data={pv} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+              <LineChart data={pv} margin={{ top: 12, right: 16, left: 8, bottom: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                <XAxis dataKey="volume" type="number" domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis
+                  dataKey="volume"
+                  type="number"
+                  domain={['auto', 'auto']}
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'الحجم (لتر)', position: 'insideBottom', offset: -14, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  tick={{ fontSize: 11 }}
+                  width={52}
+                  label={{ value: 'الضغط (كيلو باسكال)', angle: -90, position: 'insideLeft', offset: 4, fontSize: 10 }}
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  tick={{ fontSize: 11 }}
+                  width={48}
+                  label={{ value: 'الحرارة (كلفن)', angle: 90, position: 'insideRight', offset: 4, fontSize: 11 }}
+                />
                 <Tooltip />
-                <Legend />
-                <RLine type="monotone" dataKey="الضغط (كيلو باسكال)" stroke="#38bdf8" dot={false} strokeWidth={2} />
-                <RLine type="monotone" dataKey="الحرارة (كلفن)" stroke="#ef4444" dot={false} strokeWidth={2} />
+                <Legend verticalAlign="top" height={28} />
+                <RLine
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="الضغط (كيلو باسكال)"
+                  stroke="#38bdf8"
+                  dot={false}
+                  strokeWidth={2}
+                />
+                <RLine
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="الحرارة (كلفن)"
+                  stroke="#ef4444"
+                  dot={false}
+                  strokeWidth={2}
+                />
               </LineChart>
             )}
           </ResponsiveContainer>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">توزيع ماكسويل–بولتزمان للسرعات عند {temperature} كلفن</CardTitle>
         </CardHeader>
-        <CardContent className="h-72">
+        <CardContent className="h-80 px-2 sm:px-6">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={maxwell} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+            <LineChart data={maxwell} margin={{ top: 12, right: 16, left: 12, bottom: 24 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="speed" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis
+                dataKey="speed"
+                tick={{ fontSize: 11 }}
+                label={{ value: 'السرعة الجزيئية (م/ث)', position: 'insideBottom', offset: -14, fontSize: 11 }}
+              />
+              <YAxis
+                tick={{ fontSize: 11 }}
+                width={52}
+                label={{ value: 'كثافة الاحتمال (×10⁻³ ث/م)', angle: -90, position: 'insideLeft', offset: 4, fontSize: 10 }}
+              />
               <Tooltip />
-              <Legend />
-              <RLine type="monotone" dataKey="التوزيع" stroke="#a855f7" dot={false} strokeWidth={2} />
+              <Legend verticalAlign="top" height={28} />
+              <RLine
+                type="monotone"
+                dataKey="التوزيع"
+                name="توزيع السرعات (×10⁻³ ث/م)"
+                stroke="#a855f7"
+                dot={false}
+                strokeWidth={2}
+              />
             </LineChart>
           </ResponsiveContainer>
         </CardContent>
@@ -937,7 +1052,7 @@ const Thermodynamics3D = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Trophy className="h-5 w-5 text-amber-500" />
+            <Trophy className="h-5 w-5 text-warning" />
             تحدّي: اضبط كفاءة المحرك
           </CardTitle>
         </CardHeader>
@@ -945,7 +1060,7 @@ const Thermodynamics3D = () => {
           <p className="text-muted-foreground">
             انتقل إلى نمط «كارنو» واضبط حرارتَي الخزانين للوصول إلى الكفاءة المطلوبة بفارق أقل من 1.5%.
           </p>
-          <Button onClick={newChallenge} className="gap-2">
+          <Button onClick={newChallenge} className="min-h-10 gap-2">
             <Trophy className="h-4 w-4" /> تحدٍّ جديد
           </Button>
           {challenge !== null && (
@@ -961,8 +1076,8 @@ const Thermodynamics3D = () => {
               <div
                 className={`rounded-md p-2 text-center font-bold ${
                   (challengeError ?? 99) <= 1.5
-                    ? 'bg-emerald-500/15 text-emerald-500'
-                    : 'bg-amber-500/15 text-amber-500'
+                    ? 'bg-success/15 text-success'
+                    : 'bg-warning/15 text-warning'
                 }`}
               >
                 {(challengeError ?? 99) <= 1.5
