@@ -1,10 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Play, Pause, RotateCcw, Maximize2, Minimize2, 
-  Sparkles, BookOpen, Layers, Target, CheckCircle2, 
-  ArrowRight, X, Dna, Activity, Droplets
+import {
+  RotateCcw, Maximize2, Minimize2,
+  BookOpen, Layers, Target, CheckCircle2,
+  ArrowRight, X, Activity, Droplets,
+  Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import confetti from 'canvas-confetti';
@@ -215,21 +216,24 @@ function selectNextQuizRound(
 const LAB_MISSIONS = [
   {
     id: 'm1',
+    screen: 'الانتشار البسيط',
     title: 'توازن الانتشار البسيط للغازات',
-    target: 'أضف كمية كبيرة من جزيئات الأكسجين خارج الخلية وراقب حركتها العشوائية حتى يتساوى تركيزها على جانبي الغشاء.',
+    target: 'في شاشة «الانتشار البسيط» (الشاشة الافتراضية)، أضف كمية كبيرة من جزيئات الأكسجين (O₂) خارج الخلية وراقب حركتها العشوائية حتى يتساوى تركيزها على جانبي الغشاء.',
     condition: 'وصول النظام إلى حالة اتزان ديناميكي تتساوى فيها معدلات الدخول والخروج.'
   },
   {
     id: 'm2',
+    screen: 'الانتشار الميسر',
     title: 'تفعيل قنوات التسريب الأيونية',
-    target: 'أضف قنوات تسريب الصوديوم والبوتاسيوم إلى الغشاء الخلوي ولاحظ حركة الأيونات مع تدرج تركيزها.',
-    condition: 'تدفق أيونات Na⁺ إلى الداخل وتدفق K⁺ إلى الخارج عبر قنواتها المخصصة.'
+    target: 'انتقل أولاً إلى شاشة «الانتشار الميسر» من الشريط السفلي داخل المحاكاة، ثم أضف قنوات تسريب الصوديوم (Na⁺) والبوتاسيوم (K⁺) إلى الغشاء الخلوي ولاحظ حركة الأيونات مع تدرج تركيزها.',
+    condition: 'تدفق أيونات Na⁺ إلى الداخل وتدفق أيونات K⁺ إلى الخارج عبر قنواتها المخصصة.'
   },
   {
     id: 'm3',
+    screen: 'النقل النشط',
     title: 'إعادة بناء تدرج التركيز بالمضخة النشطة',
-    target: 'ضع مضخة الصوديوم-البوتاسيوم وزوّدها بطاقة ATP لضخ أيونات الصوديوم إلى الخارج واستعادة الجهد الغشائي الطبيعي.',
-    condition: 'تراكم الصوديوم خارج الخلية والبوتاسيوم داخلها.'
+    target: 'انتقل أولاً إلى شاشة «النقل النشط» من الشريط السفلي داخل المحاكاة، ثم ضع مضخة الصوديوم-البوتاسيوم (Na⁺/K⁺) وزوّدها بطاقة ATP لضخ 3 أيونات Na⁺ إلى الخارج وإدخال أيوني K⁺ إلى الداخل.',
+    condition: 'تراكم أيونات الصوديوم خارج الخلية وأيونات البوتاسيوم داخلها واستعادة الجهد الغشائي الطبيعي.'
   }
 ];
 
@@ -240,6 +244,8 @@ const MembraneTransportSimulation: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [activeGuideTab, setActiveGuideTab] = useState<'theory' | 'missions' | 'quiz'>('theory');
+  const [iframeStatus, setIframeStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
   const [quizState, setQuizState] = useState<{
     activeQuestions: QuizQuestion[];
     seenIds: number[];
@@ -264,25 +270,55 @@ const MembraneTransportSimulation: React.FC = () => {
     Math.ceil(seenIds.length / QUESTIONS_PER_ROUND)
   );
 
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    if (iframeStatus !== 'loading') {
+      setIsSlowLoad(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsSlowLoad(true);
+    }, 15000);
+    return () => window.clearTimeout(timer);
+  }, [iframeStatus, iframeKey]);
+
+  useEffect(() => {
+    if (!isGuideOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsGuideOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isGuideOpen]);
+
   const handleToggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
     }
   };
 
   const handleResetIframe = () => {
+    setIframeStatus('loading');
+    setIsSlowLoad(false);
     setIframeKey(prev => prev + 1);
-    try { labSound?.click(); } catch(e) {}
+    try { labSound?.click(); } catch (e) {}
   };
 
   const handleAnswerQuiz = (qId: number, optionIdx: number) => {
     if (quizSubmitted) return;
     setQuizAnswers(prev => ({ ...prev, [qId]: optionIdx }));
-    try { labSound?.click(); } catch(e) {}
+    try { labSound?.click(); } catch (e) {}
   };
 
   const handleSubmitQuiz = () => {
@@ -317,87 +353,141 @@ const MembraneTransportSimulation: React.FC = () => {
     setQuizSubmitted(false);
     setQuizScore(0);
     drawerContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    try { labSound?.click(); } catch(e) {}
+    try { labSound?.click(); } catch (e) {}
   };
 
   return (
-    <div className="h-screen w-screen bg-[#030712] text-slate-100 flex flex-col overflow-hidden select-none" dir="rtl">
-      
-      {/* Sleek Top Laboratory Workbench Bar */}
-      <header className="h-14 bg-slate-950/95 border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-md">
-        
+    <div className="h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-hidden" dir="rtl">
+
+      {/* Top Laboratory Workbench Bar */}
+      <header className="min-h-[3.5rem] bg-card/95 border-b border-border px-2.5 sm:px-6 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30 backdrop-blur-md">
+
         {/* Right side: Back button & Lab Identity */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => navigate('/experiments')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800/80 gap-1.5 text-xs px-2.5 h-8.5 rounded-xl border border-slate-800"
+            className="shrink-0 h-10 px-2.5 sm:px-3 gap-1.5 text-xs sm:text-sm rounded-xl border-border bg-background text-foreground hover:bg-muted"
+            aria-label="العودة لدليل التجارب"
           >
-            <ArrowRight className="w-4 h-4 ml-0.5" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">العودة لدليل التجارب</span>
             <span className="sm:hidden">رجوع</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-border hidden sm:block shrink-0" />
 
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-md shadow-sky-500/20">
-              <Droplets className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-primary text-primary-foreground items-center justify-center shrink-0 shadow-sm">
+              <Droplets className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-xs sm:text-sm text-white tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="font-bold text-sm sm:text-base text-foreground tracking-tight truncate">
                   النقل عبر الغشاء الخلوي
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-950/80 text-sky-300 font-bold border border-sky-800/60 hidden md:inline">
+                </h1>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold border border-primary/20 hidden md:inline-block shrink-0">
                   مختبر ذروة العلم 2.0
                 </span>
               </div>
-              <div className="text-[10.5px] text-slate-400 hidden lg:block">
+              <p className="text-xs text-muted-foreground hidden lg:block truncate">
                 الانتشار البسيط والميسر • النقل النشط ومضخة Na⁺/K⁺ • الجهد الغشائي وقنوات الأيونات
-              </div>
+              </p>
             </div>
           </div>
         </div>
 
         {/* Left side: Quick Workbench Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={() => setIsGuideOpen(true)}
-            className="h-8.5 px-3 text-xs gap-1.5 rounded-xl border-sky-500/30 bg-sky-950/20 text-sky-300 hover:bg-sky-900/40 hover:text-sky-200"
+            className="h-10 px-3 text-xs sm:text-sm gap-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">دليل ومهمات التجربة</span>
             <span className="sm:hidden">الدليل</span>
           </Button>
 
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon"
             onClick={handleResetIframe}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-10 w-10 rounded-xl border-border bg-background text-foreground hover:bg-muted shrink-0"
             title="إعادة تشغيل التجربة"
+            aria-label="إعادة تشغيل التجربة"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </Button>
 
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon"
             onClick={handleToggleFullscreen}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-            title="ملء الشاشة"
+            className="hidden sm:inline-flex h-10 w-10 rounded-xl border-border bg-background text-foreground hover:bg-muted shrink-0"
+            title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+            aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </Button>
         </div>
       </header>
 
-      {/* Main Simulation Viewport (Edge-to-Edge Direct Immersion) */}
-      <main className="flex-1 w-full h-[calc(100vh-56px)] bg-black relative overflow-hidden">
+      {/* Main Simulation Viewport (Dynamic Viewport Height for Mobile Compatibility) */}
+      <main className="flex-1 min-h-0 w-full bg-background relative overflow-hidden">
+        {iframeStatus === 'loading' && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/95 p-6 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+            <div className="space-y-1.5 max-w-sm">
+              <p className="text-sm sm:text-base font-bold text-foreground">
+                جارٍ تحميل محاكاة النقل عبر الغشاء الخلوي...
+              </p>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                قد يستغرق التحميل بضع ثوانٍ في المرة الأولى (حجم المحاكاة نحو 3.3 ميجابايت).
+              </p>
+            </div>
+            {isSlowLoad && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleResetIframe}
+                className="h-10 px-4 text-xs sm:text-sm gap-2 rounded-xl border-border"
+              >
+                <RotateCcw className="w-4 h-4" />
+                إعادة محاولة التحميل
+              </Button>
+            )}
+          </div>
+        )}
+
+        {iframeStatus === 'error' && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">
+            <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm space-y-4">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-base font-bold text-foreground">تعذّر تحميل المحاكاة التفاعلية</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  حدث خطأ أثناء تحميل ملف المحاكاة. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={handleResetIframe}
+                className="w-full h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2 text-sm font-semibold"
+              >
+                <RotateCcw className="w-4 h-4" />
+                إعادة تحميل المحاكاة
+              </Button>
+            </div>
+          </div>
+        )}
+
         <iframe
           key={iframeKey}
           ref={iframeRef}
@@ -406,67 +496,85 @@ const MembraneTransportSimulation: React.FC = () => {
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"
+          onLoad={() => setIframeStatus('loaded')}
+          onError={() => setIframeStatus('error')}
         />
       </main>
 
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>
         {isGuideOpen && (
-          <div className="fixed inset-0 z-50 flex justify-start bg-black/60 backdrop-blur-xs">
+          <div
+            className="fixed inset-0 z-50 flex justify-start bg-foreground/40 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsGuideOpen(false);
+              }
+            }}
+          >
             <motion.div
               initial={{ x: '100%', opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="w-full max-w-lg h-full bg-slate-900/98 border-l border-slate-800 shadow-2xl flex flex-col text-right overflow-hidden"
+              className="w-full max-w-lg h-full bg-card text-foreground border-l border-border shadow-2xl flex flex-col text-right overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center">
+              <div className="p-4 border-b border-border flex items-center justify-between gap-3 bg-muted/40 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
                     <BookOpen className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-white">الدليل العلمي والتحديات المعملية</h3>
-                    <p className="text-[11px] text-slate-400">آليات النقل الحيوي والفسيولوجيا الخلوية</p>
+                  <div className="min-w-0">
+                    <h2 className="font-bold text-sm sm:text-base text-foreground truncate">
+                      الدليل العلمي والتحديات المعملية
+                    </h2>
+                    <p className="text-xs text-muted-foreground truncate">
+                      آليات النقل الحيوي والفسيولوجيا الخلوية
+                    </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsGuideOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors shrink-0"
+                  aria-label="إغلاق الدليل"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Navigation Tabs */}
-              <div className="grid grid-cols-3 p-2 bg-slate-950/40 border-b border-slate-800 gap-1">
+              <div className="grid grid-cols-3 p-2 bg-muted/30 border-b border-border gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('theory')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'theory' 
-                      ? 'bg-sky-600/20 text-sky-400 border border-sky-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'theory'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   الأساس العلمي
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('missions')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'missions' 
-                      ? 'bg-sky-600/20 text-sky-400 border border-sky-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'missions'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   المهمات والتجارب
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('quiz')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    activeGuideTab === 'quiz' 
-                      ? 'bg-sky-600/20 text-sky-400 border border-sky-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
+                    activeGuideTab === 'quiz'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   اختبار الفهم
@@ -474,36 +582,36 @@ const MembraneTransportSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Area */}
-              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-5 space-y-6 text-sm text-slate-300">
+              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-sm text-foreground">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-4">
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Droplets className="w-4 h-4 text-sky-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
+                      <h3 className="text-foreground font-bold text-sm flex items-center gap-2">
+                        <Droplets className="w-4 h-4 text-primary shrink-0" />
                         الانتشار البسيط (Simple Diffusion)
-                      </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
                         حركة تلقائية للجزيئات الصغيرة غير المشحونة (مثل O₂ و CO₂) عبر طبقة الفسفوليبيد الثنائية من منطقة التركيز المرتفع إلى التركيز المنخفض حتى الوصول لحالة الاتزان الديناميكي دون استهلاك أي طاقة خلوية.
                       </p>
                     </div>
 
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-indigo-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
+                      <h3 className="text-foreground font-bold text-sm flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-primary shrink-0" />
                         الانتشار الميسر (Facilitated Diffusion)
-                      </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
                         يحدث للمواد القطبية أو الأيونات المشحونة (مثل Na⁺ و K⁺ والغلوكوز) التي لا تستطيع اختراق طبقة الليبيدات بمفردها، فتستعين بقنوات بروتينية متخصصة أو نواقل جزيئية، ويتم دائماً مع تدرج التركيز ودون استهلاك ATP.
                       </p>
                     </div>
 
-                    <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl">
-                      <h4 className="text-white font-bold mb-2 flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-purple-400" />
+                    <div className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
+                      <h3 className="text-foreground font-bold text-sm flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-primary shrink-0" />
                         النقل النشط ومضخة (Na⁺/K⁺ Pump)
-                      </h4>
-                      <p className="text-xs leading-relaxed text-slate-300">
-                        ضخ المواد عكس تدرج التركيز الطبيعي (من التركيز المنخفض إلى المرتفع). تستهلك مضخة الصوديوم والبوتاسيوم جزيء ATP لتضخ 3 أيونات Na⁺ للخارج وتدخل أيوني K⁺ للداخل، مما يحافظ على استقطاب الغشاء وإمكانية توليد السيالات العصبية.
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                        ضخ المواد عكس تدرج التركيز الطبيعي (من التركيز المنخفض إلى المرتفع). تستهلك مضخة الصوديوم والبوتاسيوم جزيء ATP واحداً لتضخ 3 أيونات Na⁺ للخارج وتدخل أيوني K⁺ للداخل، مما يحافظ على استقطاب الغشاء وإمكانية توليد السيالات العصبية.
                       </p>
                     </div>
                   </div>
@@ -511,18 +619,25 @@ const MembraneTransportSimulation: React.FC = () => {
 
                 {activeGuideTab === 'missions' && (
                   <div className="space-y-4">
-                    <p className="text-xs text-slate-400">
-                      نفّذ التحديات المعملية التالية داخل المحاكاة لإتقان آليات النقل الحيوي:
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      نفّذ التحديات المعملية التالية داخل المحاكاة لإتقان آليات النقل الحيوي. يمكنك التنقل بين شاشات التجربة الثلاث من الشريط السفلي داخل المحاكاة:
                     </p>
                     {LAB_MISSIONS.map((m, idx) => (
-                      <div key={m.id} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-sky-400">المهمة {idx + 1}: {m.title}</span>
-                          <Target className="w-4 h-4 text-sky-400" />
+                      <div key={m.id} className="bg-muted/40 border border-border p-4 rounded-xl space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <span className="inline-block text-xs px-2 py-0.5 rounded-md bg-primary/10 text-primary font-semibold border border-primary/20">
+                              الشاشة: {m.screen}
+                            </span>
+                            <h3 className="font-bold text-sm text-foreground">
+                              المهمة {idx + 1}: {m.title}
+                            </h3>
+                          </div>
+                          <Target className="w-4 h-4 text-primary shrink-0 mt-1" />
                         </div>
-                        <p className="text-xs text-slate-300">{m.target}</p>
-                        <div className="p-2 bg-slate-950/60 rounded border border-slate-800/80 text-[11px] text-slate-400">
-                          <span className="text-sky-400 font-bold">معيار التحقق: </span>{m.condition}
+                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{m.target}</p>
+                        <div className="p-2.5 bg-card rounded-lg border border-border text-xs text-muted-foreground leading-relaxed">
+                          <span className="text-primary font-bold">معيار التحقق: </span>{m.condition}
                         </div>
                       </div>
                     ))}
@@ -531,12 +646,12 @@ const MembraneTransportSimulation: React.FC = () => {
 
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-5">
-                    <div className="flex items-center justify-between gap-2 bg-slate-800/50 border border-slate-800 px-3.5 py-2.5 rounded-xl text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 border border-border px-3.5 py-3 rounded-xl text-xs">
                       <div className="space-y-0.5">
-                        <div className="text-sky-300 font-bold">
+                        <div className="text-primary font-bold">
                           الجولة {currentRoundInCycle} من {totalRoundsPerCycle} • الدورة {cycleNumber}
                         </div>
-                        <div className="text-slate-400">
+                        <div className="text-muted-foreground">
                           بنك الأسئلة: {QUIZ_QUESTIONS.length} سؤالاً (عُرض {seenIds.length} من {QUIZ_QUESTIONS.length})
                         </div>
                       </div>
@@ -545,7 +660,7 @@ const MembraneTransportSimulation: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={handleRestartQuiz}
-                        className="h-8 px-2.5 text-[11px] gap-1.5 rounded-lg border-sky-500/30 bg-sky-950/20 text-sky-300 hover:bg-sky-900/40 hover:text-sky-200 shrink-0"
+                        className="h-9 px-3 text-xs gap-1.5 rounded-lg border-border bg-card text-foreground hover:bg-muted shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         إعادة الأسئلة
@@ -553,33 +668,42 @@ const MembraneTransportSimulation: React.FC = () => {
                     </div>
 
                     {activeQuestions.map((q, qIdx) => (
-                      <div key={q.id} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-3">
-                        <h4 className="text-xs font-bold text-white">{qIdx + 1}. {q.question}</h4>
+                      <div key={q.id} className="bg-muted/40 border border-border p-4 rounded-xl space-y-3">
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground leading-relaxed">
+                          {qIdx + 1}. {q.question}
+                        </h3>
                         <div className="space-y-2">
                           {q.options.map((opt, oIdx) => {
                             const isSelected = quizAnswers[q.id] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
-                            let btnStyle = "bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800";
+                            let btnStyle = 'bg-card border-border text-foreground hover:bg-muted';
                             if (quizSubmitted) {
-                              if (isCorrect) btnStyle = "bg-emerald-950/80 border-emerald-600 text-emerald-200";
-                              else if (isSelected) btnStyle = "bg-rose-950/80 border-rose-600 text-rose-200";
+                              if (isCorrect) {
+                                btnStyle = 'bg-primary/15 border-primary text-foreground font-semibold';
+                              } else if (isSelected) {
+                                btnStyle = 'bg-destructive/15 border-destructive text-foreground';
+                              }
                             } else if (isSelected) {
-                              btnStyle = "bg-sky-900/50 border-sky-500 text-sky-200";
+                              btnStyle = 'bg-primary/15 border-primary text-foreground font-semibold';
                             }
                             return (
                               <button
                                 key={oIdx}
+                                type="button"
                                 onClick={() => handleAnswerQuiz(q.id, oIdx)}
-                                className={`w-full text-right p-2.5 text-xs rounded-lg border transition-all ${btnStyle}`}
+                                className={`w-full min-h-[44px] text-right p-3 text-xs sm:text-sm rounded-xl border transition-all flex items-center justify-between gap-2 ${btnStyle}`}
                               >
-                                {opt}
+                                <span className="leading-relaxed">{opt}</span>
+                                {quizSubmitted && isCorrect && (
+                                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                                )}
                               </button>
                             );
                           })}
                         </div>
                         {quizSubmitted && (
-                          <div className="p-2.5 bg-slate-950/80 rounded-lg border border-slate-800 text-[11px] text-slate-300">
-                            <span className="text-sky-400 font-bold">التفسير العلمي: </span>{q.explanation}
+                          <div className="p-3 bg-card rounded-lg border border-border text-xs text-muted-foreground leading-relaxed">
+                            <span className="text-primary font-bold">التفسير العلمي: </span>{q.explanation}
                           </div>
                         )}
                       </div>
@@ -587,26 +711,29 @@ const MembraneTransportSimulation: React.FC = () => {
 
                     {!quizSubmitted ? (
                       <Button
+                        type="button"
                         onClick={handleSubmitQuiz}
                         disabled={Object.keys(quizAnswers).length < activeQuestions.length}
-                        className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs h-10 rounded-xl"
+                        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm h-11 rounded-xl"
                       >
                         تسليم الإجابات وتقييم الفهم
                       </Button>
                     ) : (
-                      <div className="p-4 bg-sky-950/40 border border-sky-600/40 rounded-xl text-center space-y-3">
-                        <h4 className="font-bold text-sky-300">النتيجة: {quizScore} من {activeQuestions.length}</h4>
-                        <p className="text-xs text-slate-300">
-                          {quizScore === activeQuestions.length 
-                            ? 'أداء علمي باهر! لقد أتقنت آليات النقل عبر الأغشية الخلوية بدقة.' 
+                      <div className="p-4 bg-primary/10 border border-primary/30 rounded-xl text-center space-y-3">
+                        <h3 className="font-bold text-base text-foreground">
+                          النتيجة: {quizScore} من {activeQuestions.length}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                          {quizScore === activeQuestions.length
+                            ? 'أداء علمي باهر! لقد أتقنت آليات النقل عبر الأغشية الخلوية بدقة.'
                             : 'يمكنك مراجعة الأساس العلمي وإعادة الأسئلة لتجربة مجموعة جديدة وتحقيق الدرجة الكاملة.'}
                         </p>
                         <Button
                           type="button"
                           onClick={handleRestartQuiz}
-                          className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs h-10 rounded-xl gap-1.5"
+                          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm h-11 rounded-xl gap-2"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-4 h-4" />
                           إعادة الأسئلة
                         </Button>
                       </div>

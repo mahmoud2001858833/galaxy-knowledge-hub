@@ -4,10 +4,10 @@ import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Layers, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
+import {
+  ArrowRight, Layers, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle,
   Activity, BookOpen, Zap, Maximize2, Minimize2, Sparkles, Trophy, ChevronLeft,
-  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare 
+  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare, RefreshCw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,6 @@ import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-import StarField from '@/components/StarField';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import confetti from 'canvas-confetti';
@@ -23,6 +22,7 @@ import { labSound } from '@/utils/labAudio';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 
 interface CrystalSample {
   id: string;
@@ -269,6 +269,21 @@ function Goniometer3DScene({
 }: XRD3DProps) {
   const thetaRad = (thetaDeg * Math.PI) / 180;
   const detectorAngleRad = ((2 * thetaDeg) * Math.PI) / 180;
+  const incidentPulseRef = useRef<THREE.Mesh>(null);
+  const diffractedPulseRef = useRef<THREE.Mesh>(null);
+  const pulsePhaseRef = useRef<number>(0);
+
+  useFrame((_, delta) => {
+    if (!isPlaying) return;
+    pulsePhaseRef.current = (pulsePhaseRef.current + delta * 1.4) % 1;
+    const phase = pulsePhaseRef.current;
+    if (incidentPulseRef.current) {
+      incidentPulseRef.current.position.x = -3.3 + phase * 3.3;
+    }
+    if (diffractedPulseRef.current) {
+      diffractedPulseRef.current.position.x = phase * 3.4;
+    }
+  });
 
   const latticePoints = useMemo(() => {
     const points: Array<[number, number, number, boolean]> = [];
@@ -291,7 +306,7 @@ function Goniometer3DScene({
         <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.2} />
       </mesh>
 
-      {/* ROTATING CRYSTAL SAMPLE */}
+      {/* ROTATING CRYSTAL SAMPLE (-theta) */}
       <group rotation={[0, -thetaRad, 0]}>
         {latticePoints.map((pt, idx) => (
           <mesh key={`atom-${idx}`} position={[pt[0], pt[1], pt[2]]}>
@@ -320,7 +335,7 @@ function Goniometer3DScene({
           <meshStandardMaterial color="#e2e8f0" metalness={0.9} />
         </mesh>
         <Html position={[0, 1.8, 0]} center>
-          <div className="bg-slate-900/90 text-cyan-300 text-[10px] font-bold px-2 py-0.5 rounded border border-cyan-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/95 text-cyan-200 text-xs font-bold px-2.5 py-1 rounded-md border border-cyan-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             أنبوب الأشعة السينية (Cu Kα)
           </div>
         </Html>
@@ -331,9 +346,13 @@ function Goniometer3DScene({
         <cylinderGeometry args={[0.03, 0.03, 3.5, 8]} />
         <meshBasicMaterial color="#38bdf8" />
       </mesh>
+      <mesh ref={incidentPulseRef} position={[-3.3, 0, 0]}>
+        <sphereGeometry args={[0.09, 12, 12]} />
+        <meshBasicMaterial color="#7dd3fc" />
+      </mesh>
 
-      {/* ROTATING DETECTOR ARM */}
-      <group rotation={[0, detectorAngleRad, 0]}>
+      {/* ROTATING DETECTOR ARM (-2theta matching crystal -theta rotation) */}
+      <group rotation={[0, -detectorAngleRad, 0]}>
         <mesh position={[2.2, -1.2, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.06, 0.06, 3.2, 16]} />
           <meshStandardMaterial color="#475569" metalness={0.8} />
@@ -352,17 +371,73 @@ function Goniometer3DScene({
           />
         </mesh>
 
+        <mesh ref={diffractedPulseRef} position={[0, 0, 0]} visible={isConstructive}>
+          <sphereGeometry args={[0.1, 12, 12]} />
+          <meshBasicMaterial color="#4ade80" />
+        </mesh>
+
         {isConstructive && (
           <pointLight position={[3.6, 0, 0]} color="#22c55e" intensity={4} distance={4} />
         )}
 
         <Html position={[3.6, 1.0, 0]} center>
-          <div className="bg-slate-900/90 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded border border-emerald-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/95 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-md border border-emerald-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             كاشف الحيود (2θ = {(2 * thetaDeg).toFixed(1)}°)
           </div>
         </Html>
       </group>
     </group>
+  );
+}
+
+function Goniometer2DFallback({
+  thetaDeg,
+  selectedCrystal,
+  isConstructive,
+}: Omit<XRD3DProps, 'isPlaying'>) {
+  const twoThetaRad = ((2 * thetaDeg) * Math.PI) / 180;
+  const cx = 200;
+  const cy = 140;
+  const armLen = 110;
+  const detX = cx + armLen * Math.cos(twoThetaRad);
+  const detY = cy - armLen * Math.sin(twoThetaRad);
+
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-slate-950 text-slate-100">
+      <svg viewBox="0 0 400 260" className="w-full max-w-md h-auto" role="img" aria-label="مخطط ثنائي الأبعاد لمقياس الزوايا البلوري">
+        <circle cx={cx} cy={cy} r={115} fill="none" stroke="#334155" strokeDasharray="4 4" strokeWidth={1.5} />
+        {/* X-ray tube */}
+        <rect x={30} y={cy - 14} width={48} height={28} rx={6} fill="#334155" stroke="#64748b" />
+        <text x={54} y={cy - 22} textAnchor="middle" fill="#7dd3fc" fontSize={11} fontWeight="bold">أنبوب الأشعة</text>
+        {/* Incident beam */}
+        <line x1={78} y1={cy} x2={cx} y2={cy} stroke="#38bdf8" strokeWidth={3} />
+        {/* Crystal sample rotated by -theta */}
+        <g transform={`translate(${cx}, ${cy}) rotate(${-thetaDeg})`}>
+          <rect x={-18} y={-10} width={36} height={20} rx={4} fill={selectedCrystal.color} fillOpacity={0.35} stroke={selectedCrystal.color} strokeWidth={2} />
+        </g>
+        {/* Diffracted beam to detector at -2theta */}
+        <line
+          x1={cx}
+          y1={cy}
+          x2={detX}
+          y2={detY}
+          stroke={isConstructive ? '#22c55e' : '#64748b'}
+          strokeWidth={isConstructive ? 3.5 : 2}
+          strokeDasharray={isConstructive ? undefined : '5 4'}
+        />
+        {/* Detector */}
+        <circle cx={detX} cy={detY} r={12} fill="#1e293b" stroke={isConstructive ? '#22c55e' : '#94a3b8'} strokeWidth={2.5} />
+        <text x={detX} y={detY - 18} textAnchor="middle" fill={isConstructive ? '#4ade80' : '#cbd5e1'} fontSize={11} fontWeight="bold">
+          الكاشف (2θ = {(2 * thetaDeg).toFixed(1)}°)
+        </text>
+        <text x={cx} y={cy + 36} textAnchor="middle" fill="#e2e8f0" fontSize={11}>
+          {selectedCrystal.nameAr} • θ = {thetaDeg.toFixed(1)}°
+        </text>
+      </svg>
+      <p className="text-xs text-slate-400 text-center mt-2">
+        وضع العرض ثنائي الأبعاد (بديل WebGL) — يعرض هندسة السقوط والحيود بزاوية 2θ بدقة.
+      </p>
+    </div>
   );
 }
 
@@ -410,13 +485,42 @@ export default function XRayDiffractionSimulation() {
     return +(rad * (180 / Math.PI)).toFixed(1);
   }, [selectedCrystal]);
 
-  const isConstructive = Math.abs(thetaDeg - theoreticalPeakTheta) < 0.6;
+  const theoreticalPeak2Theta = useMemo(() => {
+    const sinTheta2 = (2 * XRAY_WAVELENGTH_ANGSTROM) / (2 * selectedCrystal.dSpacingAngstrom);
+    if (sinTheta2 > 1) return null;
+    const rad = Math.asin(sinTheta2);
+    return +(rad * (180 / Math.PI)).toFixed(1);
+  }, [selectedCrystal]);
+
+  const isConstructiveFirst = Math.abs(thetaDeg - theoreticalPeakTheta) < 0.6;
+  const isConstructiveSecond =
+    theoreticalPeak2Theta !== null && Math.abs(thetaDeg - theoreticalPeak2Theta) < 0.6;
+  const isConstructive = isConstructiveFirst || isConstructiveSecond;
+  const activeBraggOrder = isConstructiveFirst ? 1 : isConstructiveSecond ? 2 : null;
 
   const relativeIntensity = useMemo(() => {
-    const diff = thetaDeg - theoreticalPeakTheta;
-    const peak = 100 / (1 + Math.pow(diff / 0.5, 2));
-    return +peak.toFixed(1);
-  }, [thetaDeg, theoreticalPeakTheta]);
+    const diff1 = thetaDeg - theoreticalPeakTheta;
+    const peak1 = 100 / (1 + Math.pow(diff1 / 0.5, 2));
+    let peak2 = 0;
+    if (theoreticalPeak2Theta !== null) {
+      const diff2 = thetaDeg - theoreticalPeak2Theta;
+      peak2 = 45 / (1 + Math.pow(diff2 / 0.5, 2));
+    }
+    return +Math.min(100, peak1 + peak2).toFixed(1);
+  }, [thetaDeg, theoreticalPeakTheta, theoreticalPeak2Theta]);
+
+  const liveStateRef = useRef({
+    crystalId: selectedCrystal.id,
+    thetaDeg,
+    relativeIntensity,
+    isConstructive,
+  });
+  liveStateRef.current = {
+    crystalId: selectedCrystal.id,
+    thetaDeg,
+    relativeIntensity,
+    isConstructive,
+  };
 
   const hudMetrics = useMemo(() => {
     return [
@@ -463,49 +567,49 @@ export default function XRayDiffractionSimulation() {
     return [
       {
         id: 'nacl_peak',
-        title: 'رصد قمة حيود ملح الطعام NaCl (100)',
-        description: 'اختر بلورة NaCl واضبط زاوية مقياس الزوايا θ إلى 15.8° لتحقيق شرط براغ والحصول على شدة حيود عظمى.',
+        title: 'رصد قمة حيود ملح الطعام NaCl (200)',
+        description: 'اختر بلورة NaCl واضبط زاوية مقياس الزوايا θ إلى 15.8° (2θ = 31.6°) لتحقيق شرط براغ للمستوى (200) والحصول على شدة حيود عظمى.',
+        targetDescription: 'عينة NaCl • شدة الحيود ≥ 87% عند θ ≈ 15.8° لمدة 3 ثوانٍ',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 100,
         targetMetric: 'شدة الحيود',
-        targetValue: 95,
-        unit: '%',
-        currentValue: selectedCrystal.id === 'nacl' ? relativeIntensity : 0,
-        holdTimeRequired: 3,
-        tolerance: 8,
-        isCompleted: false,
-        hint: 'اختر عينة NaCl وحرك زاوية θ بالقرب من 15.8° أو اضغط الانتقال التلقائي للقمة.',
+        checkSuccess: () =>
+          liveStateRef.current.crystalId === 'nacl' &&
+          liveStateRef.current.relativeIntensity >= 87,
       },
       {
         id: 'silicon_lattice',
         title: 'حيود مستويات السيليكون Si (111)',
-        description: 'اختر بلورة السيليكون واضبط الزاوية عند قمة براغ الأولى θ = 14.2° (2θ = 28.5°) لدراسة الشبيكة الألماسية.',
+        description: 'اختر بلورة السيليكون واضبط الزاوية عند قمة براغ الأولى θ = 14.2° (2θ = 28.4°) لدراسة الشبيكة الألماسية.',
+        targetDescription: 'عينة السيليكون (Si) • شدة الحيود ≥ 87% عند θ ≈ 14.2° لمدة 3 ثوانٍ',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 120,
         targetMetric: 'شدة حيود السيليكون',
-        targetValue: 95,
-        unit: '%',
-        currentValue: selectedCrystal.id === 'silicon' ? relativeIntensity : 0,
-        holdTimeRequired: 3,
-        tolerance: 8,
-        isCompleted: false,
-        hint: 'اختر السيليكون واضبط θ على 14.2°.',
+        checkSuccess: () =>
+          liveStateRef.current.crystalId === 'silicon' &&
+          liveStateRef.current.relativeIntensity >= 87,
       },
       {
         id: 'gold_fcc',
         title: 'تحليل شبكة الذهب النقي Au (111)',
-        description: 'اختر الذهب واضبط زاوية الحيود θ على 19.1° لرصد انعكاس المستويات البلورية كثيفة التراص (FCC).',
+        description: 'اختر الذهب واضبط زاوية الحيود θ على 19.1° (2θ = 38.2°) لرصد انعكاس المستويات البلورية كثيفة التراص (FCC).',
+        targetDescription: 'عينة الذهب (Au) • شدة الحيود ≥ 87% عند θ ≈ 19.1° لمدة 3 ثوانٍ',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 150,
         targetMetric: 'شدة حيود الذهب',
-        targetValue: 95,
-        unit: '%',
-        currentValue: selectedCrystal.id === 'gold' ? relativeIntensity : 0,
-        holdTimeRequired: 3,
-        tolerance: 8,
-        isCompleted: false,
-        hint: 'اختر الذهب واضبط الزاوية على 19.1°.',
+        checkSuccess: () =>
+          liveStateRef.current.crystalId === 'gold' &&
+          liveStateRef.current.relativeIntensity >= 87,
       },
     ];
-  }, [selectedCrystal, relativeIntensity]);
+  }, []);
 
   // Mission check
   useEffect(() => {
-    // Mission 1: Find Bragg peak of NaCl (approx 15.8°)
+    // Mission 1: Find Bragg peak of NaCl (200) (approx 15.8°)
     if (selectedCrystal.id === 'nacl' && isConstructive && !mission1Completed) {
       setMission1Completed(true);
       labSound.playSuccessChime();
@@ -527,22 +631,20 @@ export default function XRayDiffractionSimulation() {
     for (let t = 8; t <= 45; t += 0.5) {
       const diff1 = t - theoreticalPeakTheta;
       const peak1 = 100 / (1 + Math.pow(diff1 / 0.4, 2));
-      const sinTheta2 = (2 * XRAY_WAVELENGTH_ANGSTROM) / (2 * selectedCrystal.dSpacingAngstrom);
       let peak2 = 0;
-      if (sinTheta2 <= 1) {
-        const theta2 = Math.asin(sinTheta2) * (180 / Math.PI);
-        const diff2 = t - theta2;
+      if (theoreticalPeak2Theta !== null) {
+        const diff2 = t - theoreticalPeak2Theta;
         peak2 = 45 / (1 + Math.pow(diff2 / 0.4, 2));
       }
-
+      const baseline = 1.2 + 0.35 * Math.sin(t * 2.7);
       data.push({
         twoTheta: +(2 * t).toFixed(1),
         theta: t,
-        intensity: +(peak1 + peak2 + (Math.random() * 2)).toFixed(1),
+        intensity: +Math.min(100, peak1 + peak2 + baseline).toFixed(1),
       });
     }
     return data;
-  }, [theoreticalPeakTheta, selectedCrystal]);
+  }, [theoreticalPeakTheta, theoreticalPeak2Theta]);
 
   const setCameraView = (view: 'default' | 'top' | 'crystal' | 'detector') => {
     if (!controlsRef.current) return;
@@ -583,12 +685,26 @@ export default function XRayDiffractionSimulation() {
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
+      containerRef.current?.requestFullscreen().catch(() => {});
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      document.exitFullscreen().catch(() => {});
     }
+  };
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const handleResetExperiment = () => {
+    setSelectedCrystal(CRYSTALS[0]);
+    setThetaDeg(15.8);
+    setIsPlaying(true);
+    setCameraView('default');
+    labSound.playLaserPulse(520);
   };
 
   const currentQuestion = quizRound.questions[currentQuestionIndex] ?? quizRound.questions[0];
@@ -641,31 +757,30 @@ export default function XRayDiffractionSimulation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-      <StarField />
+    <div className="min-h-screen bg-background text-foreground flex flex-col" dir="rtl">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 pt-24 pb-16 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6">
+          <div className="min-w-0 w-full lg:w-auto">
             <Button
               variant="ghost"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="text-muted-foreground hover:text-foreground mb-2 px-0 h-9 font-normal flex items-center gap-2 text-xs sm:text-sm"
             >
-              <ArrowLeft className="w-4 h-4 ml-1" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
               العودة إلى مختبر التجارب العلمية
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl shadow-lg shadow-cyan-500/20">
-                <Layers className="w-8 h-8 text-white" />
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-2.5 sm:p-3 bg-primary text-primary-foreground rounded-2xl shadow-sm shrink-0">
+                <Layers className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-cyan-300 via-sky-200 to-blue-400 bg-clip-text text-transparent">
-                  حيود الأشعة السينية وقانون براغ ثلاثية الأبعاد (3D Pro)
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-3xl font-extrabold text-foreground leading-tight">
+                  حيود الأشعة السينية وقانون براغ ثلاثي الأبعاد
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                   تداخل الأشعة السينية على المستويات الذرية وقياس أبعاد الشبكة البلورية بدقة الأنغستروم
                 </p>
               </div>
@@ -673,40 +788,51 @@ export default function XRayDiffractionSimulation() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto">
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تشغيل المؤثرات الصوتية' : 'كتم المؤثرات الصوتية'}
+              title={isMuted ? 'تشغيل المؤثرات الصوتية' : 'كتم المؤثرات الصوتية'}
+              className="h-10 w-10 rounded-xl border-border bg-card text-foreground hover:bg-muted shrink-0"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4 text-primary" />}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="h-10 px-3 rounded-xl border-border bg-card hover:bg-muted text-foreground text-xs sm:text-sm flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير البيانات (CSV)
+              <Download className="w-4 h-4 text-primary shrink-0" />
+              تصدير البيانات
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="h-10 px-3 rounded-xl border-border bg-card hover:bg-muted text-foreground text-xs sm:text-sm flex items-center gap-1.5"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 text-primary shrink-0" /> : <Play className="w-4 h-4 text-primary shrink-0" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCameraView('default')}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              onClick={handleResetExperiment}
+              className="h-10 px-3 rounded-xl border-border bg-card hover:bg-muted text-foreground text-xs sm:text-sm flex items-center gap-1.5"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <RefreshCw className="w-4 h-4 text-primary shrink-0" />
+              إعادة ضبط التجربة
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCameraView('default')}
+              className="h-10 px-3 rounded-xl border-border bg-card hover:bg-muted text-foreground text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4 text-primary shrink-0" />
               إعادة الكاميرا
             </Button>
           </div>
@@ -714,168 +840,209 @@ export default function XRayDiffractionSimulation() {
 
         {/* Live Gauges */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">زاوية الحيود (θ)</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{thetaDeg.toFixed(1)}°</p>
-              <span className="text-[10px] text-slate-500">زاوية السقوط</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">زاوية السقوط (θ)</span>
+              <p className="text-lg font-bold text-primary font-mono">{thetaDeg.toFixed(1)}°</p>
+              <span className="text-xs text-muted-foreground block">زاوية البلورة</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">زاوية الكاشف (2θ)</span>
-              <p className="text-lg font-bold text-sky-400 font-mono">{(2 * thetaDeg).toFixed(1)}°</p>
-              <span className="text-[10px] text-slate-500">ذراع مقياس الزوايا</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">زاوية الكاشف (2θ)</span>
+              <p className="text-lg font-bold text-foreground font-mono">{(2 * thetaDeg).toFixed(1)}°</p>
+              <span className="text-xs text-muted-foreground block">ذراع مقياس الزوايا</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">المسافة البينية (d)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">{selectedCrystal.dSpacingAngstrom} Å</p>
-              <span className="text-[10px] text-slate-500">{selectedCrystal.nameAr.split(' ')[0]}</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">المسافة البينية (d)</span>
+              <p className="text-lg font-bold text-foreground font-mono">{selectedCrystal.dSpacingAngstrom} Å</p>
+              <span className="text-xs text-muted-foreground block">{selectedCrystal.nameAr.split(' ')[0]}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">شدة إشارة الحيود</span>
-              <p className={`text-lg font-bold font-mono ${isConstructive ? 'text-emerald-400 animate-pulse' : 'text-slate-500'}`}>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">شدة إشارة الحيود</span>
+              <p className={`text-lg font-bold font-mono ${isConstructive ? 'text-primary' : 'text-muted-foreground'}`}>
                 {relativeIntensity}%
               </p>
-              <span className="text-[10px] text-slate-500">{isConstructive ? 'قمة تداخل بناء' : 'تداخل هدام'}</span>
+              <span className="text-xs text-muted-foreground block">
+                {isConstructive ? `تداخل بنّاء (n=${activeBraggOrder})` : 'تداخل هدّام'}
+              </span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">زاوية القمة النظرية</span>
-              <p className="text-lg font-bold text-purple-400 font-mono">{theoreticalPeakTheta}°</p>
-              <span className="text-[10px] text-slate-500">2θ = {(2 * theoreticalPeakTheta).toFixed(1)}°</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">القمة النظرية (n=1)</span>
+              <p className="text-lg font-bold text-foreground font-mono">{theoreticalPeakTheta}°</p>
+              <span className="text-xs text-muted-foreground block">2θ = {(2 * theoreticalPeakTheta).toFixed(1)}°</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">الطول الموجي للأشعة</span>
-              <p className="text-lg font-bold text-slate-200 font-mono">1.5406 Å</p>
-              <span className="text-[10px] text-slate-500">نحاس Cu Kα</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-0.5">
+              <span className="text-xs text-muted-foreground block">الطول الموجي (λ)</span>
+              <p className="text-lg font-bold text-foreground font-mono">1.5406 Å</p>
+              <span className="text-xs text-muted-foreground block">نحاس Cu Kα</span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300">
-              <Activity className="w-4 h-4" />
-              مقياس الزوايا البلوري ثلاثي الأبعاد (3D Goniometer)
+          <TabsList className="w-full flex flex-wrap sm:inline-flex h-auto bg-muted/60 border border-border p-1.5 mb-6 rounded-xl gap-1.5">
+            <TabsTrigger
+              value="simulation"
+              className="flex-1 sm:flex-none min-h-[40px] px-3 py-2 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>مقياس الزوايا</span>
             </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              مهام وتحديات براغ ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
+            <TabsTrigger
+              value="missions"
+              className="flex-1 sm:flex-none min-h-[40px] px-3 py-2 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <Target className="w-4 h-4 shrink-0" />
+              <span>المهام ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)</span>
             </TabsTrigger>
-            <TabsTrigger value="diffractogram" className="flex items-center gap-2 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-300">
-              <Layers className="w-4 h-4" />
-              مخطط الحيود (XRD Diffractogram)
+            <TabsTrigger
+              value="diffractogram"
+              className="flex-1 sm:flex-none min-h-[40px] px-3 py-2 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>مخطط الحيود</span>
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              قانون براغ والشبكات البلورية
+            <TabsTrigger
+              value="theory"
+              className="flex-1 sm:flex-none min-h-[40px] px-3 py-2 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>قانون براغ</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger
+              value="quiz"
+              className="flex-1 sm:flex-none min-h-[40px] px-3 py-2 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <Award className="w-4 h-4 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: 3D Simulation */}
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 3D WebGL Canvas */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Layers className="w-4 h-4 text-cyan-400" />
-                      جهاز حيود الأشعة السينية ثلاثي الأبعاد (3D XRD)
+              {/* 3D WebGL Canvas + HUD + Challenge Engine */}
+              <div className="lg:col-span-2 space-y-4" ref={containerRef}>
+                <Card className="bg-card border-border overflow-hidden shadow-sm">
+                  <CardHeader className="py-3 px-4 bg-muted/40 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-foreground">
+                      <Layers className="w-4 h-4 text-primary shrink-0" />
+                      جهاز حيود الأشعة السينية ثلاثي الأبعاد
                     </CardTitle>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={`${isConstructive ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10' : 'border-slate-700 text-slate-400'}`}>
-                        {isConstructive ? '✓ تداخل بناء (nλ = 2d sinθ)' : 'تداخل هدام'}
+                      <Badge
+                        variant="outline"
+                        className={
+                          isConstructive
+                            ? 'border-primary/50 text-primary bg-primary/10 text-xs'
+                            : 'border-border text-muted-foreground bg-muted/40 text-xs'
+                        }
+                      >
+                        {isConstructive ? `✓ تداخل بنّاء (n=${activeBraggOrder})` : 'تداخل هدّام'}
                       </Badge>
                       <button
+                        type="button"
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                        title="ملء الشاشة"
+                        className="h-9 w-9 rounded-lg border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center transition-colors"
+                        title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                        aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 5.5, 8.5], fov: 45 }}>
-                      <ambientLight intensity={0.6} />
-                      <directionalLight position={[10, 10, 10]} intensity={1.2} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#38bdf8" />
-                      <Goniometer3DScene
-                        thetaDeg={thetaDeg}
-                        selectedCrystal={selectedCrystal}
-                        isConstructive={isConstructive}
-                        isPlaying={isPlaying}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={4}
-                        maxDistance={16}
-                      />
-                    </Canvas>
-
-                    {/* CyberLabHUD */}
-                    <CyberLabHUD
-                      title="مقياس الزوايا ومطياف براغ"
-                      metrics={hudMetrics}
-                      waveformMode="pulse"
-                      status={isConstructive ? 'nominal' : 'idle'}
-                    />
+                  <CardContent className="p-0 h-[360px] sm:h-[460px] bg-slate-950 relative" data-preserve-dark>
+                    <SimQualityGate
+                      fallback={
+                        <Goniometer2DFallback
+                          thetaDeg={thetaDeg}
+                          selectedCrystal={selectedCrystal}
+                          isConstructive={isConstructive}
+                        />
+                      }
+                    >
+                      <Canvas camera={{ position: [0, 5.5, 8.5], fov: 45 }} dpr={[1, 1.5]}>
+                        <ambientLight intensity={0.6} />
+                        <directionalLight position={[10, 10, 10]} intensity={1.2} />
+                        <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#38bdf8" />
+                        <Goniometer3DScene
+                          thetaDeg={thetaDeg}
+                          selectedCrystal={selectedCrystal}
+                          isConstructive={isConstructive}
+                          isPlaying={isPlaying}
+                        />
+                        <OrbitControls
+                          ref={controlsRef}
+                          enablePan={true}
+                          enableZoom={true}
+                          minDistance={4}
+                          maxDistance={16}
+                        />
+                      </Canvas>
+                    </SimQualityGate>
 
                     {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-20">
+                    <div className="absolute top-3 right-3 flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700 text-xs z-20">
                       <button
+                        type="button"
                         onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                       >
-                        المنظور العام
+                        عام
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('crystal')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                       >
                         البلورة
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('detector')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                       >
                         الكاشف
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100"
                       >
                         علوي
                       </button>
                     </div>
 
                     {/* Live Assistant Hint */}
-                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2 z-20">
+                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-700 text-xs text-slate-100 flex items-center gap-2 z-20">
                       <Lightbulb className="w-4 h-4 text-cyan-400 shrink-0" />
-                      <span>
+                      <span className="leading-relaxed">
                         {isConstructive
-                          ? `💡 تحقق شرط براغ (2d sinθ = λ): عند الزاوية θ = ${thetaDeg.toFixed(1)}° تتطابق قمم الموجات المنعكسة فيحدث تداخل بناء وشدة عظمى.`
-                          : `💡 الزاوية الحالية (${thetaDeg.toFixed(1)}°) لا تحقق شرط التداخل البناء. حرك المنزلق أو اضغط على زر "الانتقال لقمة الحيود".`}
+                          ? `تحقق شرط براغ (nλ = 2d sinθ، الرتبة n = ${activeBraggOrder}): عند الزاوية θ = ${thetaDeg.toFixed(1)}° تتطابق قمم الموجات المنعكسة فيحدث تداخل بنّاء وشدة عظمى.`
+                          : `الزاوية الحالية (${thetaDeg.toFixed(1)}°) لا تحقق شرط التداخل البنّاء. حرّك المنزلق أو اضغط على زر «الانتقال التلقائي لقمة الحيود».`}
                       </span>
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* CyberLabHUD placed cleanly outside the fixed-height canvas so it is never clipped */}
+                <CyberLabHUD
+                  title="مقياس الزوايا ومطياف براغ"
+                  statusBadge={isConstructive ? `قمة تداخل بنّاء (n=${activeBraggOrder})` : 'رصد مباشر'}
+                  metrics={hudMetrics}
+                  waveformColor={isConstructive ? '#22c55e' : '#06b6d4'}
+                  waveformSpeed={isPlaying ? 1 : 0}
+                />
 
                 {/* Cyber Challenge Engine */}
                 <LabChallengeEngine challenges={challenges} />
@@ -883,33 +1050,38 @@ export default function XRayDiffractionSimulation() {
 
               {/* Controls Column */}
               <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-cyan-400" />
+                <Card className="bg-card border-border shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border bg-muted/40">
+                    <CardTitle className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-primary shrink-0" />
                       التحكم بزاوية السقوط والبلورة
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4 space-y-5">
                     {/* Crystal Selector */}
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر العينة البلورية</label>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <label className="text-xs sm:text-sm font-semibold text-foreground block mb-2">
+                        اختر العينة البلورية
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
                         {CRYSTALS.map((c) => (
                           <button
                             key={c.id}
+                            type="button"
                             onClick={() => {
                               setSelectedCrystal(c);
                               labSound.playLaserPulse(500);
                             }}
-                            className={`p-2 rounded-xl text-xs font-medium border transition-all text-right ${
+                            className={`min-h-[56px] p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
                               selectedCrystal.id === c.id
-                                ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                                ? 'bg-primary/15 border-primary text-foreground'
+                                : 'bg-muted/40 border-border text-muted-foreground hover:bg-muted'
                             }`}
                           >
-                            <div className="font-bold text-slate-200">{c.nameAr}</div>
-                            <div className="text-[10px] opacity-75 font-mono">d = {c.dSpacingAngstrom} Å</div>
+                            <div className="font-bold text-foreground">{c.nameAr}</div>
+                            <div className="text-xs text-muted-foreground font-mono mt-0.5">
+                              d = {c.dSpacingAngstrom} Å
+                            </div>
                           </button>
                         ))}
                       </div>
@@ -917,9 +1089,11 @@ export default function XRayDiffractionSimulation() {
 
                     {/* Theta Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">زاوية السقوط (θ)</label>
-                        <span className="text-xs font-mono text-cyan-400 font-bold">{thetaDeg.toFixed(1)}° (2θ = {(2 * thetaDeg).toFixed(1)}°)</span>
+                      <div className="flex justify-between items-center gap-2 mb-2 flex-wrap">
+                        <label className="text-xs sm:text-sm font-semibold text-foreground">زاوية السقوط (θ)</label>
+                        <span className="text-xs font-mono text-primary font-bold">
+                          {thetaDeg.toFixed(1)}° (2θ = {(2 * thetaDeg).toFixed(1)}°)
+                        </span>
                       </div>
                       <Slider
                         value={[thetaDeg]}
@@ -928,7 +1102,10 @@ export default function XRayDiffractionSimulation() {
                         step={0.1}
                         onValueChange={(val) => {
                           setThetaDeg(val[0]);
-                          if (Math.abs(val[0] - theoreticalPeakTheta) < 0.6) {
+                          if (
+                            Math.abs(val[0] - theoreticalPeakTheta) < 0.6 ||
+                            (theoreticalPeak2Theta !== null && Math.abs(val[0] - theoreticalPeak2Theta) < 0.6)
+                          ) {
                             labSound.playGeigerClick();
                           }
                         }}
@@ -936,17 +1113,31 @@ export default function XRayDiffractionSimulation() {
                       />
                     </div>
 
-                    {/* Snap to Peak */}
-                    <div className="pt-2">
+                    {/* Snap to Peaks */}
+                    <div className="space-y-2 pt-1">
                       <Button
+                        type="button"
                         onClick={() => {
                           setThetaDeg(theoreticalPeakTheta);
                           labSound.playSuccessChime();
                         }}
-                        className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs"
+                        className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-xl"
                       >
-                        الانتقال التلقائي لقمة الحيود ({theoreticalPeakTheta}°)
+                        الانتقال التلقائي لقمة الحيود الأولى ({theoreticalPeakTheta}°)
                       </Button>
+                      {theoreticalPeak2Theta !== null && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setThetaDeg(theoreticalPeak2Theta);
+                            labSound.playSuccessChime();
+                          }}
+                          className="w-full h-10 border-border bg-background hover:bg-muted text-foreground font-semibold text-xs sm:text-sm rounded-xl"
+                        >
+                          الانتقال لقمة الرتبة الثانية ({theoreticalPeak2Theta}°)
+                        </Button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -962,7 +1153,7 @@ export default function XRayDiffractionSimulation() {
                     relativeIntensity,
                     isConstructive,
                   }}
-                  hint="اضبط زاوية السقوط لتتطابق مع قمة براغ النظرية لتحقيق تداخل بناء وانعكاس للأشعة السينية من المستويات الذرية."
+                  hint="اضبط زاوية السقوط لتتطابق مع قمة براغ النظرية لتحقيق تداخل بنّاء وانعكاس للأشعة السينية من المستويات الذرية."
                 />
               </div>
             </div>
@@ -970,67 +1161,67 @@ export default function XRayDiffractionSimulation() {
 
           {/* TAB 2: Guided Missions */}
           <TabsContent value="missions" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-6">
+            <Card className="bg-card border-border p-4 sm:p-6 shadow-sm space-y-5">
               <div>
-                <CardTitle className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <Target className="w-5 h-5" />
-                  مهام وتحديات حيود براغ المعملية (Bragg XRD Missions)
+                <CardTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary shrink-0" />
+                  مهام وتحديات حيود براغ المعملية
                 </CardTitle>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                   أكمل هذه المهام لتحديد أبعاد الشبكات البلورية المختلفة باستخدام الأشعة السينية.
                 </p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* Mission 1 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 1: رصد قمة حيود ملح الطعام NaCl عند زاوية 15.8°
+                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
+                      <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                        المهمة 1: رصد قمة حيود ملح الطعام NaCl (200) عند زاوية 15.8°
                       </div>
-                      <p className="text-xs text-slate-400">
-                        حرك ذراع مقياس الزوايا حتى تصل زاوية السقوط إلى 15.8° (2θ = 31.6°) لملاحظة حدوث التداخل البناء وإضاءة الكاشف بالأخضر.
+                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                        حرّك ذراع مقياس الزوايا حتى تصل زاوية السقوط إلى 15.8° (2θ = 31.6°) لملاحظة حدوث التداخل البنّاء وإضاءة الكاشف بالأخضر.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission1Completed ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground'}>
                       {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 2 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
+                      <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission2Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 2: قياس أبعاد بلورة السيليكون Si (111)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر عينة السيليكون (d = 3.13 Å) واضبط الزاوية عند 14.2° لرصد قمة الحيود الرئيسية.
+                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                        اختر عينة السيليكون (d = 3.13 Å) واضبط الزاوية عند 14.2° (2θ = 28.4°) لرصد قمة الحيود الرئيسية.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission2Completed ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground'}>
                       {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 3 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission3Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-primary/10 border-primary/40' : 'bg-muted/40 border-border'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
+                      <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission3Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 3: فحص عينة معدنية (الألمنيوم أو الذهب)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر عينة الألمنيوم أو الذهب وحقق شرط براغ لرصد انعكاس المستويات الذرية المعدنية.
+                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                        اختر عينة الألمنيوم (d = 2.02 Å) أو الذهب (d = 2.35 Å) وحقق شرط براغ لرصد انعكاس المستويات الذرية المعدنية.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission3Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission3Completed ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground'}>
                       {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
@@ -1041,17 +1232,86 @@ export default function XRayDiffractionSimulation() {
 
           {/* TAB 3: Diffractogram */}
           <TabsContent value="diffractogram" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl">
-              <CardTitle className="text-base font-bold text-sky-300 mb-2">مخطط شدة الحيود مع زاوية الكاشف (XRD Diffractogram)</CardTitle>
-              <div className="h-[300px]">
+            <Card className="bg-card border-border p-4 sm:p-6 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-sm sm:text-base font-bold text-foreground">
+                  مخطط شدة الحيود بدلالة زاوية الكاشف (2θ) — {selectedCrystal.nameAr}
+                </CardTitle>
+                <span className="text-xs text-muted-foreground font-mono">
+                  قمة n=1: 2θ = {(2 * theoreticalPeakTheta).toFixed(1)}°
+                  {theoreticalPeak2Theta !== null ? ` • قمة n=2: 2θ = ${(2 * theoreticalPeak2Theta).toFixed(1)}°` : ''}
+                </span>
+              </div>
+              <div className="h-[320px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={xrdData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis dataKey="twoTheta" stroke="#94a3b8" label={{ value: '2θ (درجات)', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
-                    <YAxis stroke="#94a3b8" label={{ value: 'الشدة النسبية (a.u.)', angle: -90, position: 'left', fill: '#94a3b8', fontSize: 12 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 8 }} />
-                    <ReferenceLine x={+(2 * theoreticalPeakTheta).toFixed(1)} stroke="#22c55e" strokeDasharray="4 4" label={{ value: 'قمة الحيود n=1', fill: '#22c55e', fontSize: 10 }} />
-                    <Line type="monotone" dataKey="intensity" stroke="#38bdf8" strokeWidth={2} dot={false} name="الشدة" />
+                  <LineChart data={xrdData} margin={{ top: 16, right: 16, left: 8, bottom: 24 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="twoTheta"
+                      type="number"
+                      domain={[16, 90]}
+                      tickCount={8}
+                      stroke="hsl(var(--muted-foreground))"
+                      tick={{ fontSize: 12 }}
+                      label={{
+                        value: 'زاوية الكاشف 2θ (درجة)',
+                        position: 'insideBottom',
+                        offset: -14,
+                        fill: 'hsl(var(--muted-foreground))',
+                        fontSize: 12,
+                      }}
+                    />
+                    <YAxis
+                      domain={[0, 105]}
+                      stroke="hsl(var(--muted-foreground))"
+                      tick={{ fontSize: 12 }}
+                      label={{
+                        value: 'الشدة النسبية (%)',
+                        angle: -90,
+                        position: 'insideLeft',
+                        fill: 'hsl(var(--muted-foreground))',
+                        fontSize: 12,
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [`${value}%`, 'الشدة النسبية']}
+                      labelFormatter={(label) => `زاوية الكاشف 2θ = ${label}°`}
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        borderColor: 'hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
+                        borderRadius: 10,
+                        fontSize: 12,
+                      }}
+                    />
+                    <ReferenceLine
+                      x={+(2 * theoreticalPeakTheta).toFixed(1)}
+                      stroke="#16a34a"
+                      strokeDasharray="4 4"
+                      label={{ value: 'قمة n=1', fill: '#16a34a', fontSize: 12, position: 'top' }}
+                    />
+                    {theoreticalPeak2Theta !== null && (
+                      <ReferenceLine
+                        x={+(2 * theoreticalPeak2Theta).toFixed(1)}
+                        stroke="#d97706"
+                        strokeDasharray="4 4"
+                        label={{ value: 'قمة n=2', fill: '#d97706', fontSize: 12, position: 'top' }}
+                      />
+                    )}
+                    <ReferenceLine
+                      x={+(2 * thetaDeg).toFixed(1)}
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      label={{ value: 'الحالي', fill: 'hsl(var(--primary))', fontSize: 12, position: 'insideTopRight' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="intensity"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2.5}
+                      dot={false}
+                      name="الشدة النسبية"
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1060,20 +1320,27 @@ export default function XRayDiffractionSimulation() {
 
           {/* TAB 4: Theory */}
           <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-cyan-300">قانون براغ وحيود الأشعة السينية (جائزة نوبل 1915)</h3>
-              <p>
-                استنتج ويليام هنري براغ وابنه ويليام لورنس براغ القانون الأساسي لحيود الأشعة السينية على البلورات، والذي مكّن العلماء من معرفة التركيب الذري ثلاثي الأبعاد للمواد والمركبات الحيوية بما فيها الـ DNA.
+            <Card className="bg-card border-border p-4 sm:p-6 space-y-4 text-foreground leading-relaxed shadow-sm">
+              <h2 className="text-lg sm:text-xl font-bold text-foreground">
+                قانون براغ وحيود الأشعة السينية (جائزة نوبل 1915)
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                استنتج ويليام هنري براغ وابنه ويليام لورنس براغ القانون الأساسي لحيود الأشعة السينية على البلورات، والذي مكّن العلماء من معرفة التركيب الذري ثلاثي الأبعاد للمواد والمركبات الحيوية بما فيها الحمض النووي (DNA).
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">1. معادلة براغ للحيود</h4>
-                  <p className="text-sm font-mono text-cyan-300">n · λ = 2 · d · sin(θ)</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h3 className="font-bold text-sm text-foreground">1. معادلة براغ للحيود</h3>
+                  <p className="text-base font-mono font-bold text-primary" dir="ltr">
+                    n · λ = 2 · d · sin(θ)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    حيث n رتبة الحيود (1، 2، ...)، وλ الطول الموجي (Å)، وd المسافة البينية بين المستويات الذرية (Å)، وθ زاوية السقوط (درجة).
+                  </p>
                 </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">2. شرط تطبيق القانون</h4>
-                  <p className="text-xs text-slate-400">
-                    يجب أن يكون الطول الموجي للأشعة السينية مقارباً للمسافة بين الذرات (λ ≈ d ≈ 1 Å = 0.1 nm).
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h3 className="font-bold text-sm text-foreground">2. شرط تطبيق القانون</h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    يجب أن يكون الطول الموجي للأشعة السينية مقارباً للمسافة بين الذرات (λ ≈ d ≈ 1 Å = 0.1 nm) وألا يتجاوز ضعف المسافة البينية (λ ≤ 2d).
                   </p>
                 </div>
               </div>
@@ -1082,42 +1349,42 @@ export default function XRayDiffractionSimulation() {
 
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+            <Card className="bg-card border-border p-4 sm:p-6 space-y-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                    <HelpCircle className="w-5 h-5 text-emerald-400" />
+                  <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl shrink-0">
+                    <HelpCircle className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-lg font-bold text-emerald-300">
-                        اختبار الفهم – مفاهيم حيود الأشعة السينية وقانون براغ
-                      </h3>
-                      <Badge variant="outline" className="border-cyan-500/40 text-cyan-300 bg-cyan-500/10 text-[11px] flex items-center gap-1">
+                      <h2 className="text-base sm:text-lg font-bold text-foreground">
+                        اختبار الفهم — حيود الأشعة السينية وقانون براغ
+                      </h2>
+                      <Badge variant="outline" className="border-primary/30 text-primary bg-primary/10 text-xs flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
                         الجولة {quizRound.roundNumber}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       بنك أسئلة متنوع ({XRD_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                  <Badge variant="outline" className="border-border text-foreground bg-muted/50 text-xs">
                     السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
                   </Badge>
-                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
+                  <Badge variant="outline" className="text-primary border-primary/30 bg-primary/10 text-xs">
                     النقاط: {quizScore} / {quizRound.questions.length}
                   </Badge>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleResetQuestions}
-                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                    className="h-9 px-3 border-border bg-background hover:bg-muted text-foreground text-xs flex items-center gap-1.5 rounded-lg"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                    <RotateCcw className="w-3.5 h-3.5 text-primary" />
                     إعادة الأسئلة
                   </Button>
                 </div>
@@ -1125,15 +1392,15 @@ export default function XRayDiffractionSimulation() {
 
               {/* Progress Bar */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground flex-wrap">
                   <span>تقدم الجولة الحالية</span>
                   <span>
                     تم استكشاف {quizRound.seenIds.length} من {XRD_QUIZ_BANK.length} سؤالاً في البنك
                   </span>
                 </div>
-                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                   <motion.div
-                    className="h-full bg-gradient-to-l from-emerald-400 to-cyan-500"
+                    className="h-full bg-primary"
                     initial={false}
                     animate={{
                       width: `${
@@ -1148,9 +1415,9 @@ export default function XRayDiffractionSimulation() {
               </div>
 
               {freshRoundNotice && !isQuizComplete && (
-                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}!</span>
+                <div className="px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/30 text-foreground text-xs flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 shrink-0 text-primary" />
+                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}.</span>
                 </div>
               )}
 
@@ -1162,18 +1429,18 @@ export default function XRayDiffractionSimulation() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
-                    className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4"
+                    className="p-4 sm:p-5 bg-muted/40 rounded-xl border border-border space-y-4"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <Badge variant="outline" className="border-sky-500/40 text-sky-300 bg-sky-500/10 text-[11px]">
+                      <Badge variant="outline" className="border-primary/30 text-primary bg-primary/10 text-xs">
                         {currentQuestion.topic}
                       </Badge>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        Q#{currentQuestion.id}
+                      <span className="text-xs text-muted-foreground font-mono">
+                        سؤال #{currentQuestion.id}
                       </span>
                     </div>
 
-                    <p className="font-semibold text-slate-100 text-base leading-relaxed">
+                    <p className="font-semibold text-foreground text-sm sm:text-base leading-relaxed">
                       {currentQuestion.question}
                     </p>
 
@@ -1185,16 +1452,17 @@ export default function XRayDiffractionSimulation() {
                         return (
                           <button
                             key={idx}
+                            type="button"
                             disabled={quizSubmitted}
                             onClick={() => handleQuizSubmit(idx)}
-                            className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                            className={`w-full min-h-[48px] text-right p-3.5 rounded-xl border text-xs sm:text-sm transition-all flex items-center justify-between gap-3 ${
                               quizSubmitted
                                 ? isCorrect
-                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
+                                  ? 'bg-primary/15 border-primary text-foreground font-bold'
                                   : isSelected
-                                  ? 'bg-red-500/20 border-red-500 text-red-300'
-                                  : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
-                                : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-200 cursor-pointer'
+                                  ? 'bg-destructive/15 border-destructive text-foreground'
+                                  : 'bg-card border-border text-muted-foreground opacity-65'
+                                : 'bg-card border-border hover:bg-muted text-foreground cursor-pointer'
                             }`}
                           >
                             <div className="flex items-center gap-3 flex-1">
@@ -1202,11 +1470,11 @@ export default function XRayDiffractionSimulation() {
                                 className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border ${
                                   quizSubmitted
                                     ? isCorrect
-                                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                                      ? 'bg-primary text-primary-foreground border-primary'
                                       : isSelected
-                                      ? 'bg-red-500/30 border-red-400 text-red-200'
-                                      : 'bg-slate-900 border-slate-800 text-slate-500'
-                                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                                      ? 'bg-destructive text-destructive-foreground border-destructive'
+                                      : 'bg-muted border-border text-muted-foreground'
+                                    : 'bg-muted border-border text-foreground'
                                 }`}
                               >
                                 {OPTION_LABELS[idx] ?? idx + 1}
@@ -1214,10 +1482,10 @@ export default function XRayDiffractionSimulation() {
                               <span className="flex-1 leading-relaxed">{option}</span>
                             </div>
                             {quizSubmitted && isCorrect && (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
                             )}
                             {quizSubmitted && isSelected && !isCorrect && (
-                              <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                              <XCircle className="w-5 h-5 text-destructive shrink-0" />
                             )}
                           </button>
                         );
@@ -1227,40 +1495,40 @@ export default function XRayDiffractionSimulation() {
                     {quizSubmitted && (
                       <div className="space-y-4 pt-2">
                         <div
-                          className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                          className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed border ${
                             quizAnswer === currentQuestion.correctAnswer
-                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                              : 'bg-red-500/10 text-red-300 border-red-500/30'
+                              ? 'bg-primary/10 text-foreground border-primary/30'
+                              : 'bg-destructive/10 text-foreground border-destructive/30'
                           }`}
                         >
                           <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
                             {quizAnswer === currentQuestion.correctAnswer ? (
                               <>
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                                 <span>إجابة صحيحة ورائعة!</span>
                               </>
                             ) : (
                               <>
-                                <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                                <XCircle className="w-4 h-4 text-destructive shrink-0" />
                                 <span>إجابة غير صحيحة. التفسير العلمي:</span>
                               </>
                             )}
                           </div>
-                          <p className="text-slate-300 leading-relaxed">{currentQuestion.explanation}</p>
+                          <p className="text-muted-foreground leading-relaxed">{currentQuestion.explanation}</p>
                         </div>
 
                         <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
                           <Button
                             variant="outline"
                             onClick={handleResetQuestions}
-                            className="border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs flex items-center gap-1.5"
+                            className="h-10 border-border bg-card hover:bg-muted text-foreground text-xs sm:text-sm flex items-center gap-1.5 rounded-xl"
                           >
-                            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                            <RotateCcw className="w-4 h-4 text-primary" />
                             إعادة الأسئلة (مجموعة جديدة)
                           </Button>
                           <Button
                             onClick={handleNextQuestion}
-                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                            className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-5 rounded-xl flex items-center gap-2 text-xs sm:text-sm"
                           >
                             <span>
                               {currentQuestionIndex < quizRound.questions.length - 1
@@ -1279,14 +1547,14 @@ export default function XRayDiffractionSimulation() {
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
-                    className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 text-center space-y-5"
+                    className="p-6 bg-muted/40 rounded-xl border border-border text-center space-y-5"
                   >
-                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center">
-                      <Trophy className="w-9 h-9 text-amber-400" />
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                      <Trophy className="w-9 h-9 text-primary" />
                     </div>
 
                     <div className="space-y-1.5">
-                      <h4 className="text-xl font-extrabold text-slate-100">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-foreground">
                         {quizScore === quizRound.questions.length
                           ? 'إتقان كامل لمفاهيم حيود الأشعة السينية وقانون براغ!'
                           : quizScore >= Math.ceil(quizRound.questions.length * 0.75)
@@ -1294,30 +1562,24 @@ export default function XRayDiffractionSimulation() {
                           : quizScore >= Math.ceil(quizRound.questions.length * 0.5)
                           ? 'أداء جيد، يمكنك تعزيز فهمك بجولة جديدة!'
                           : 'محاولة جيدة، جرّب جولة جديدة لتثبيت المفاهيم!'}
-                      </h4>
-                      <p className="text-sm text-slate-300">
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
                         حصلت على{' '}
-                        <span className="font-bold text-emerald-400">
+                        <span className="font-bold text-primary">
                           {quizScore} من {quizRound.questions.length}
                         </span>{' '}
                         ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         {quizRound.seenIds.length < XRD_QUIZ_BANK.length
                           ? `لا يزال أمامك ${XRD_QUIZ_BANK.length - quizRound.seenIds.length} سؤالاً جديداً لم تشاهده بعد في بنك الأسئلة.`
                           : `أحسنت! استكشفت جميع الأسئلة الـ ${XRD_QUIZ_BANK.length} في بنك الأسئلة، ويمكنك بدء دورة جديدة بترتيب وخيارات متجددة.`}
                       </p>
                     </div>
 
-                    <div className="max-w-md mx-auto w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                    <div className="max-w-md mx-auto w-full bg-muted rounded-full h-3 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          quizScore === quizRound.questions.length
-                            ? 'bg-emerald-500'
-                            : quizScore >= quizRound.questions.length / 2
-                            ? 'bg-amber-500'
-                            : 'bg-cyan-500'
-                        }`}
+                        className="h-full rounded-full bg-primary transition-all duration-500"
                         style={{ width: `${(quizScore / quizRound.questions.length) * 100}%` }}
                       />
                     </div>
@@ -1325,7 +1587,7 @@ export default function XRayDiffractionSimulation() {
                     <div className="pt-2 flex justify-center">
                       <Button
                         onClick={handleResetQuestions}
-                        className="bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+                        className="h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-6 rounded-xl flex items-center gap-2 text-sm"
                       >
                         <RotateCcw className="w-4 h-4" />
                         إعادة الأسئلة (أسئلة جديدة)
