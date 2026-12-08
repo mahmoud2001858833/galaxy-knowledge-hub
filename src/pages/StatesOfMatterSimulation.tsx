@@ -26,6 +26,7 @@ import {
   Thermometer,
 } from 'lucide-react';
 import CinematicCameraController, { CameraPreset } from '@/components/simulations/CinematicCameraController';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
 
@@ -954,34 +955,61 @@ export const StatesOfMatterSimulation: React.FC = () => {
             {/* Tab 1: 3D Chamber */}
             {visualTab === 'chamber' && (
               <div className="space-y-3">
-                <div className="relative w-full h-[360px] sm:h-[460px] rounded-2xl overflow-hidden border border-border bg-background">
-                  <Canvas camera={{ position: [0, 1.8, 6.5], fov: 45 }}>
-                    <ambientLight intensity={0.65} />
-                    <pointLight position={[10, 10, 10]} intensity={1.2} />
-                    <pointLight position={[-10, -5, -6]} intensity={0.6} color="#0284c7" />
-                    <directionalLight position={[0, 8, 4]} intensity={0.85} />
+                <div
+                  data-preserve-dark
+                  className="relative w-full h-[360px] sm:h-[460px] rounded-2xl overflow-hidden border border-border bg-slate-950"
+                >
+                  <SimQualityGate
+                    fallback={
+                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-100 gap-4">
+                        <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900/90 p-5 space-y-3">
+                          <p className="text-sm font-bold text-sky-300">
+                            العرض المبسط ثنائي الأبعاد لغرفة حالات المادة
+                          </p>
+                          <div className="rounded-lg border border-slate-800 bg-slate-950 p-4 space-y-2 text-xs">
+                            <div className="font-bold text-amber-300">{stateMeta.label}</div>
+                            <p className="text-slate-300">{stateMeta.description}</p>
+                            <div className="flex flex-wrap justify-center gap-3 pt-1 font-mono text-sky-300" dir="ltr">
+                              <span>T = {temperature}°C ({kelvin.toFixed(0)} K)</span>
+                              <span>P = {pressure.toFixed(1)} atm</span>
+                              <span>T_boil = {boilingPointC.toFixed(1)}°C</span>
+                            </div>
+                          </div>
+                          <p className="text-xs text-slate-400">
+                            جهازك أو متصفحك لا يدعم العرض ثلاثي الأبعاد (WebGL)، ويمكنك متابعة جميع القياسات والتحديات ومخطط الطور بسلاسة.
+                          </p>
+                        </div>
+                      </div>
+                    }
+                  >
+                    <Canvas camera={{ position: [0, 1.8, 6.5], fov: 45 }}>
+                      <ambientLight intensity={0.65} />
+                      <pointLight position={[10, 10, 10]} intensity={1.2} />
+                      <pointLight position={[-10, -5, -6]} intensity={0.6} color="#0284c7" />
+                      <directionalLight position={[0, 8, 4]} intensity={0.85} />
 
-                    <CinematicCameraController preset={cameraPreset} />
+                      <CinematicCameraController preset={cameraPreset} />
 
-                    <Float speed={0.4} rotationIntensity={0.04} floatIntensity={0.06}>
-                      <MatterChamber3D
-                        temperature={temperature}
-                        pressure={pressure}
-                        state={matterState}
-                        isPlaying={isPlaying}
-                      />
-                    </Float>
+                      <Float speed={0.4} rotationIntensity={0.04} floatIntensity={0.06}>
+                        <MatterChamber3D
+                          temperature={temperature}
+                          pressure={pressure}
+                          state={matterState}
+                          isPlaying={isPlaying}
+                        />
+                      </Float>
 
-                    <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
-                  </Canvas>
+                      <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
+                    </Canvas>
+                  </SimQualityGate>
 
                   {/* Playback & Reset Overlay */}
-                  <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 bg-card/90 backdrop-blur-md p-1.5 rounded-xl border border-border shadow-sm">
+                  <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700 shadow-sm">
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => setIsPlaying((prev) => !prev)}
-                      className="h-8 w-8 p-0 text-foreground hover:bg-accent"
+                      className="h-10 w-10 p-0 text-slate-100 hover:bg-slate-800"
                       title={isPlaying ? 'إيقاف المحاكاة مؤقتاً' : 'تشغيل المحاكاة'}
                       aria-label={isPlaying ? 'إيقاف المحاكاة مؤقتاً' : 'تشغيل المحاكاة'}
                     >
@@ -991,7 +1019,7 @@ export const StatesOfMatterSimulation: React.FC = () => {
                       size="sm"
                       variant="ghost"
                       onClick={handleResetSimulation}
-                      className="h-8 w-8 p-0 text-foreground hover:bg-accent"
+                      className="h-10 w-10 p-0 text-slate-100 hover:bg-slate-800"
                       title="إعادة ضبط المحاكاة"
                       aria-label="إعادة ضبط المحاكاة"
                     >
@@ -1217,7 +1245,7 @@ export const StatesOfMatterSimulation: React.FC = () => {
               <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
                 <span className="flex items-center gap-1.5 font-semibold text-foreground">
                   <Flame className="w-3.5 h-3.5 text-destructive shrink-0" />
-                  <span>درجة حرارة الغرفة</span>
+                  <span>درجة حرارة العينة</span>
                 </span>
                 <span className="font-mono text-primary font-bold" dir="ltr">
                   {temperature}°C ({kelvin.toFixed(1)} K)
@@ -1229,7 +1257,7 @@ export const StatesOfMatterSimulation: React.FC = () => {
                 min={-50}
                 max={3500}
                 step={5}
-                aria-label="منزلق درجة حرارة الغرفة"
+                aria-label="منزلق درجة حرارة العينة"
               />
               <div className="flex flex-wrap justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>-50°م (تجميد)</span>

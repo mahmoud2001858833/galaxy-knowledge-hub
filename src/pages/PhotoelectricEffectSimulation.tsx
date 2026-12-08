@@ -23,6 +23,7 @@ import { labSound } from '@/utils/labAudio';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 
 // Physical Constants
 const H_EV_S = 4.135667696e-15; // Planck's constant in eV·s
@@ -355,7 +356,7 @@ function PhotocellChamber3D({
           />
         </mesh>
         <Html position={[0, 2.2, 0]} center>
-          <div className="bg-slate-900/90 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/90 text-amber-300 text-xs font-bold px-2.5 py-1 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             المهبط (كاثود): {selectedMetal.nameAr}
           </div>
         </Html>
@@ -368,7 +369,7 @@ function PhotocellChamber3D({
           <meshStandardMaterial color="#64748b" metalness={0.9} roughness={0.15} />
         </mesh>
         <Html position={[0, 2.2, 0]} center>
-          <div className="bg-slate-900/90 text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded border border-sky-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/90 text-sky-300 text-xs font-bold px-2.5 py-1 rounded border border-sky-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             المصعد (أنود جامع)
           </div>
         </Html>
@@ -454,15 +455,19 @@ export default function PhotoelectricEffectSimulation() {
   const [quizScore, setQuizScore] = useState<number>(0);
 
   // Physical Calculations
-  const frequencyHz = (C / (wavelengthNm * 1e-9));
-  const photonEnergyEV = (H_EV_S * frequencyHz);
+  const frequencyHz = C / (wavelengthNm * 1e-9);
+  const photonEnergyEV = H_EV_S * frequencyHz;
   const maxKineticEnergyEV = Math.max(0, photonEnergyEV - selectedMetal.workFunctionEV);
   const isEmitting = wavelengthNm <= selectedMetal.thresholdWlNm && intensity > 0;
   const stoppingVoltage = isEmitting ? maxKineticEnergyEV : 0;
-  const isCurrentFlowing = isEmitting && (voltage >= -stoppingVoltage);
+  const isCurrentFlowing = isEmitting && voltage > -stoppingVoltage + 1e-6;
   const photocurrentUA = isCurrentFlowing
-    ? +( (intensity * 0.15) * Math.min(1.5, Math.max(0.05, (voltage + stoppingVoltage) / (stoppingVoltage + 0.1))) ).toFixed(2)
-    : 0.0;
+    ? +(
+        intensity *
+        0.15 *
+        Math.min(1.5, Math.max(0, (voltage + stoppingVoltage) / (stoppingVoltage + 0.5)))
+      ).toFixed(2)
+    : 0;
 
   // CyberLab HUD Metrics
   const hudMetrics = useMemo(() => {
@@ -511,42 +516,37 @@ export default function PhotoelectricEffectSimulation() {
     return [
       {
         id: 'photoemission',
-        title: 'تحرير الإلكترونات الضوئية (Photoelectric Effect)',
-        description: 'اضبط الطول الموجي ليكون أقصر من الطول الموجي الحرج للمعدن (λ < λ₀) لتحرير إلكترونات وبدء سريان التيار.',
-        targetMetric: 'التيار الكهروضوئي (I_ph)',
-        targetValue: 8.0,
-        unit: 'μA',
-        currentValue: photocurrentUA,
-        holdTimeRequired: 3,
-        tolerance: 5.0,
-        isCompleted: false,
-        hint: 'اختر السيزيوم أو قلل الطول الموجي إلى النطاق الأزرق أو البنفسجي.',
+        title: 'تحرير الإلكترونات الضوئية',
+        description:
+          'اضبط الطول الموجي ليكون أقصر من طول موجة العتبة للمعدن (λ < λ₀) مع شدة إضاءة كافية لتحرير الإلكترونات وبدء سريان التيار.',
+        targetDescription: 'تحقيق تيار كهروضوئي لا يقل عن 5.0 µA لمدة 3 ثوانٍ متواصلة.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 500,
+        checkSuccess: () => isEmitting && photocurrentUA >= 5.0,
       },
       {
         id: 'stopping_voltage',
-        title: 'جهد الإيقاف التام (Stopping Potential)',
-        description: 'قم بعكس الجهد الكهربائي إلى قيمة سالبة تعادل أو تتجاوز جهد الإيقاف (-V₀) لإيقاف التيار الكهروضوئي تماماً I = 0.',
-        targetMetric: 'الجهد العكسي المطبق',
-        targetValue: -Number(stoppingVoltage.toFixed(1)),
-        unit: 'V',
-        currentValue: voltage,
-        holdTimeRequired: 2,
-        tolerance: 0.2,
-        isCompleted: false,
-        hint: 'حرك منزلق الجهد إلى قيمة سالبة تكفي لمنع أسرع الإلكترونات من الوصول للمصعد.',
+        title: 'جهد الإيقاف التام',
+        description:
+          'مع استمرار سقوط ضوء فوق تردد العتبة، اخفض الجهد الكهربائي إلى قيمة سالبة تعادل أو تتجاوز جهد الإيقاف (−V₀) لإيقاف التيار تماماً.',
+        targetDescription: 'إيقاف التيار الكهروضوئي ليصبح 0 µA عبر الجهد العكسي أثناء سقوط ضوء فوق العتبة.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        points: 600,
+        checkSuccess: () =>
+          isEmitting && stoppingVoltage > 0.2 && voltage <= -stoppingVoltage + 0.05 && photocurrentUA === 0,
       },
       {
         id: 'high_work_function',
-        title: 'تحرير إلكترونات البلاتين فائق دالة الشغل',
-        description: 'اختر معدن البلاتين (Φ = 5.65 eV) واستخدم أشعة فوق بنفسجية عميقة (λ < 219 nm) لانتزاع إلكتروناته المقيدة.',
-        targetMetric: 'أقصى طاقة حركية (K_max)',
-        targetValue: 0.5,
-        unit: 'eV',
-        currentValue: selectedMetal.id === 'platinum' && isEmitting ? maxKineticEnergyEV : 0,
-        holdTimeRequired: 3,
-        tolerance: 0.4,
-        isCompleted: false,
-        hint: 'اختر البلاتين وقلل الطول الموجي إلى أقل من 219 nm.',
+        title: 'تحرير إلكترونات البلاتين',
+        description:
+          'اختر معدن البلاتين (Φ = 5.65 eV) واستخدم أشعة فوق بنفسجية عميقة (λ < 219 nm) لانتزاع إلكتروناته المقيدة.',
+        targetDescription: 'اختيار البلاتين وتحقيق طاقة حركية قصوى K_max ≥ 0.30 eV لمدة 3 ثوانٍ.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 700,
+        checkSuccess: () => selectedMetal.id === 'platinum' && isEmitting && maxKineticEnergyEV >= 0.3,
       },
     ];
   }, [photocurrentUA, stoppingVoltage, voltage, selectedMetal, isEmitting, maxKineticEnergyEV]);
@@ -576,22 +576,45 @@ export default function PhotoelectricEffectSimulation() {
     }
   }, [wavelengthNm, intensity, voltage, selectedMetal, stoppingVoltage, isEmitting, mission1Completed, mission2Completed, mission3Completed]);
 
-  // Graph Data: Stopping Potential vs Frequency
+  // Graph Data: Max Kinetic Energy vs Frequency (sorted ascending by frequency)
+  const thresholdFrequencyPHz = +(selectedMetal.workFunctionEV / H_EV_S / 1e15).toFixed(3);
+
   const graphData = useMemo(() => {
-    const data = [];
-    for (let wl = 200; wl <= 650; wl += 25) {
-      const f = C / (wl * 1e-9);
+    const frequenciesPHz: number[] = [];
+    for (let fPHz = 0.45; fPHz <= 1.65; fPHz = +(fPHz + 0.05).toFixed(3)) {
+      frequenciesPHz.push(fPHz);
+    }
+    if (thresholdFrequencyPHz >= 0.45 && thresholdFrequencyPHz <= 1.65) {
+      frequenciesPHz.push(thresholdFrequencyPHz);
+    }
+    const uniqueSorted = Array.from(new Set(frequenciesPHz)).sort((a, b) => a - b);
+
+    return uniqueSorted.map((fPHz) => {
+      const f = fPHz * 1e15;
       const ePhoton = H_EV_S * f;
       const kMax = Math.max(0, ePhoton - selectedMetal.workFunctionEV);
-      data.push({
+      const wl = Math.round((C / f) * 1e9);
+      return {
         wl,
-        frequencyPHz: +(f / 1e15).toFixed(3),
+        frequencyPHz: fPHz,
         kMaxEV: +kMax.toFixed(2),
         photonEnergy: +ePhoton.toFixed(2),
-      });
-    }
-    return data;
-  }, [selectedMetal]);
+      };
+    });
+  }, [selectedMetal, thresholdFrequencyPHz]);
+
+  const handleResetExperiment = () => {
+    setSelectedMetal(METALS[0]);
+    setWavelengthNm(450);
+    setIntensity(80);
+    setVoltage(0.0);
+    setIsPlaying(true);
+    setMission1Completed(false);
+    setMission2Completed(false);
+    setMission3Completed(false);
+    setCameraView('default');
+    labSound.playGeigerClick();
+  };
 
   const setCameraView = (view: 'default' | 'top' | 'cathode' | 'anode') => {
     if (!controlsRef.current) return;
@@ -689,31 +712,31 @@ export default function PhotoelectricEffectSimulation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground flex flex-col overflow-x-hidden" dir="rtl">
       <StarField />
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+          <div className="min-w-0">
             <Button
               variant="ghost"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="text-muted-foreground hover:text-foreground mb-2 p-0 h-auto font-normal flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4 ml-1" />
               العودة إلى مختبر التجارب العلمية
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-amber-500 via-yellow-500 to-orange-600 rounded-2xl shadow-lg shadow-amber-500/20">
-                <Atom className="w-8 h-8 text-white" />
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-3 bg-gradient-to-br from-brand-from to-brand-to rounded-2xl shadow-lg shrink-0">
+                <Atom className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
               </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-400 bg-clip-text text-transparent">
-                  الظاهرة الكهروضوئية وثابت بلانك ثلاثية الأبعاد (3D Pro)
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  الظاهرة الكهروضوئية وثابت بلانك ثلاثية الأبعاد
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted-foreground mt-1">
                   تفسير أينشتاين للكم الضوئي وتكميم الطاقة وانبعاث الإلكترونات الضوئية (جائزة نوبل 1921)
                 </p>
               </div>
@@ -721,117 +744,132 @@ export default function PhotoelectricEffectSimulation() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? (
+                <VolumeX className="w-4 h-4 text-destructive" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-primary" />
+              )}
+              <span>{isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير البيانات (CSV)
+              <Download className="w-4 h-4 text-primary" />
+              تصدير البيانات
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 text-primary" /> : <Play className="w-4 h-4 text-primary" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCameraView('default')}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <Eye className="w-4 h-4 text-primary" />
               إعادة الكاميرا
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleResetExperiment}
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4 text-primary" />
+              إعادة ضبط التجربة
             </Button>
           </div>
         </div>
 
         {/* Live Gauges */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">طاقة الفوتون الساقط (E)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">{photonEnergyEV.toFixed(2)} eV</p>
-              <span className="text-[10px] text-slate-500 font-mono">{(photonEnergyEV * 1.602e-19).toExponential(2)} J</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">طاقة الفوتون الساقط (E)</span>
+              <p className="text-lg font-bold text-primary font-mono" dir="ltr">{photonEnergyEV.toFixed(2)} eV</p>
+              <span className="text-xs text-muted-foreground font-mono block" dir="ltr">{(photonEnergyEV * 1.602e-19).toExponential(2)} J</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">دالة الشغل للمعدن (Φ)</span>
-              <p className="text-lg font-bold text-sky-400 font-mono">{selectedMetal.workFunctionEV.toFixed(2)} eV</p>
-              <span className="text-[10px] text-slate-500">طول عتبة: {selectedMetal.thresholdWlNm} nm</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">دالة الشغل للمعدن (Φ)</span>
+              <p className="text-lg font-bold text-primary font-mono" dir="ltr">{selectedMetal.workFunctionEV.toFixed(2)} eV</p>
+              <span className="text-xs text-muted-foreground block">طول العتبة: {selectedMetal.thresholdWlNm} nm</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">أقصى طاقة حركية (K_max)</span>
-              <p className="text-lg font-bold text-emerald-400 font-mono">{maxKineticEnergyEV.toFixed(2)} eV</p>
-              <span className="text-[10px] text-slate-500">{isEmitting ? 'انبعاث إلكترونات ضوئية' : 'لا يوجد انبعاث'}</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">أقصى طاقة حركية (K_max)</span>
+              <p className="text-lg font-bold text-foreground font-mono" dir="ltr">{maxKineticEnergyEV.toFixed(2)} eV</p>
+              <span className="text-xs text-muted-foreground block">{isEmitting ? 'انبعاث إلكترونات ضوئية' : 'لا يوجد انبعاث'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">جهد الإيقاف (V₀)</span>
-              <p className="text-lg font-bold text-purple-400 font-mono">-{stoppingVoltage.toFixed(2)} V</p>
-              <span className="text-[10px] text-slate-500">يوقف أسرع الإلكترونات</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">جهد الإيقاف (V₀)</span>
+              <p className="text-lg font-bold text-foreground font-mono" dir="ltr">-{stoppingVoltage.toFixed(2)} V</p>
+              <span className="text-xs text-muted-foreground block">يوقف أسرع الإلكترونات</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">التيار الكهروضوئي (I)</span>
-              <p className={`text-lg font-bold font-mono ${photocurrentUA > 0 ? 'text-cyan-400 animate-pulse' : 'text-slate-500'}`}>
-                {photocurrentUA} µA
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">التيار الكهروضوئي (I)</span>
+              <p className={`text-lg font-bold font-mono ${photocurrentUA > 0 ? 'text-primary' : 'text-muted-foreground'}`} dir="ltr">
+                {photocurrentUA.toFixed(2)} µA
               </p>
-              <span className="text-[10px] text-slate-500">{photocurrentUA > 0 ? 'دائرة مغلقة وتيار سارٍ' : 'تيار متوقف (0)'}</span>
+              <span className="text-xs text-muted-foreground block">{photocurrentUA > 0 ? 'دائرة مغلقة وتيار سارٍ' : 'تيار متوقف (0 µA)'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">حالة الانبعاث</span>
-              <p className={`text-xs font-bold mt-1 ${isEmitting ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">حالة الانبعاث</span>
+              <p className={`text-xs font-bold mt-1 ${isEmitting ? 'text-primary' : 'text-destructive'}`}>
                 {isEmitting ? '✓ فوتونات كافية للتحرير' : '✗ التردد أقل من العتبة'}
               </p>
-              <span className="text-[10px] text-slate-500">{selectedMetal.nameAr}</span>
+              <span className="text-xs text-muted-foreground block">{selectedMetal.nameAr}</span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300">
-              <Activity className="w-4 h-4" />
-              الخلية الكهروضوئية ثلاثية الأبعاد (3D Lab)
+          <TabsList className="w-full h-auto flex flex-wrap justify-start gap-1.5 bg-card border border-border p-1.5 mb-6 rounded-xl">
+            <TabsTrigger value="simulation" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>المختبر ثلاثي الأبعاد</span>
             </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              المهام التعليمية والتحديات ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
+            <TabsTrigger value="missions" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Target className="w-4 h-4 shrink-0" />
+              <span>المهام ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)</span>
             </TabsTrigger>
-            <TabsTrigger value="charts" className="flex items-center gap-2 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-300">
-              <BarChart3 className="w-4 h-4" />
-              الرسم البياني وثابت بلانك
+            <TabsTrigger value="charts" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <BarChart3 className="w-4 h-4 shrink-0" />
+              <span>الرسم البياني وثابت بلانك</span>
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              معادلة أينشتاين والنظرية
+            <TabsTrigger value="theory" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>معادلة أينشتاين والنظرية</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger value="quiz" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
@@ -839,96 +877,131 @@ export default function PhotoelectricEffectSimulation() {
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* 3D WebGL Canvas */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Sun className="w-4 h-4 text-amber-400" />
-                      أنبوب الخلية الكهروضوئية ثلاثي الأبعاد (3D Phototube)
+              <div className="lg:col-span-2 space-y-4" ref={containerRef}>
+                <Card className="bg-card border-border overflow-hidden shadow-lg relative">
+                  <CardHeader className="py-3 px-4 bg-card border-b border-border flex flex-row items-center justify-between gap-2 flex-wrap">
+                    <CardTitle className="text-base font-bold flex items-center gap-2 text-foreground">
+                      <Sun className="w-4 h-4 text-primary shrink-0" />
+                      أنبوب الخلية الكهروضوئية ثلاثي الأبعاد
                     </CardTitle>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={`${isEmitting ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10' : 'border-slate-700 text-slate-400'}`}>
+                      <Badge variant="outline" className={`${isEmitting ? 'border-primary/50 text-primary bg-primary/10' : 'border-border text-muted-foreground'}`}>
                         {isEmitting ? '✓ انبعاث كهروضوئي نشط' : 'لا يوجد تحرير إلكترونات'}
                       </Badge>
                       <button
+                        type="button"
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
+                        aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-muted hover:bg-muted/80 text-foreground border border-border transition-all"
                         title="ملء الشاشة"
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 3.5, 9.5], fov: 45 }}>
-                      <ambientLight intensity={0.6} />
-                      <directionalLight position={[10, 10, 10]} intensity={1.2} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fef08a" />
-                      <PhotocellChamber3D
-                        wavelengthNm={wavelengthNm}
-                        intensity={intensity}
-                        voltage={voltage}
-                        selectedMetal={selectedMetal}
-                        isPlaying={isPlaying}
-                        isEmitting={isEmitting}
-                        maxKineticEnergyEV={maxKineticEnergyEV}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={4}
-                        maxDistance={18}
-                      />
-                    </Canvas>
-
-                    {/* CyberLabHUD */}
-                    <CyberLabHUD
-                      title="مختبر التأثير الكهروضوئي الكمومي"
-                      metrics={hudMetrics}
-                      waveformMode="sine"
-                      status={isEmitting ? 'nominal' : 'warning'}
-                    />
+                  <CardContent data-preserve-dark className="p-0 h-[420px] sm:h-[460px] bg-slate-950 relative">
+                    <SimQualityGate
+                      fallback={
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-100 gap-4">
+                          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900/90 p-5 space-y-3">
+                            <p className="text-sm font-bold text-amber-300">
+                              العرض المبسط ثنائي الأبعاد للخلية الكهروضوئية
+                            </p>
+                            <div className="flex items-center justify-between gap-2 py-4 px-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                              <div className="px-2.5 py-2 rounded border border-amber-500/50 bg-amber-500/10 text-amber-300 font-bold">
+                                المهبط: {selectedMetal.nameAr}
+                              </div>
+                              <div className="flex-1 text-center font-mono text-sky-300">
+                                {isEmitting ? '— e⁻ → e⁻ → e⁻ —' : '— لا يوجد انبعاث —'}
+                              </div>
+                              <div className="px-2.5 py-2 rounded border border-sky-500/50 bg-sky-500/10 text-sky-300 font-bold">
+                                المصعد
+                              </div>
+                            </div>
+                            <p className="text-xs text-slate-300">
+                              طاقة الفوتون: {photonEnergyEV.toFixed(2)} eV | دالة الشغل: {selectedMetal.workFunctionEV.toFixed(2)} eV | التيار: {photocurrentUA.toFixed(2)} µA
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              جهازك أو متصفحك لا يدعم العرض ثلاثي الأبعاد (WebGL)، ويمكنك متابعة جميع القياسات والتحديات بسلاسة من هنا.
+                            </p>
+                          </div>
+                        </div>
+                      }
+                    >
+                      <Canvas camera={{ position: [0, 3.5, 9.5], fov: 45 }}>
+                        <ambientLight intensity={0.6} />
+                        <directionalLight position={[10, 10, 10]} intensity={1.2} />
+                        <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#fef08a" />
+                        <PhotocellChamber3D
+                          wavelengthNm={wavelengthNm}
+                          intensity={intensity}
+                          voltage={voltage}
+                          selectedMetal={selectedMetal}
+                          isPlaying={isPlaying}
+                          isEmitting={isEmitting}
+                          maxKineticEnergyEV={maxKineticEnergyEV}
+                        />
+                        <OrbitControls
+                          ref={controlsRef}
+                          enablePan={true}
+                          enableZoom={true}
+                          minDistance={4}
+                          maxDistance={18}
+                        />
+                      </Canvas>
+                    </SimQualityGate>
 
                     {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-20">
+                    <div className="absolute top-3 right-3 left-3 sm:left-auto flex items-center gap-1.5 flex-wrap bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700 text-xs z-20">
                       <button
+                        type="button"
                         onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
                         المنظور العام
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('cathode')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
-                        الكاثود (المعدن)
+                        المهبط (المعدن)
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('anode')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
-                        الأنود (الجامع)
+                        المصعد (الجامع)
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
-                        علوي
+                        منظور علوي
                       </button>
                     </div>
 
                     {/* Live Assistant Hint */}
-                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2 z-20">
+                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-100 flex items-center gap-2 z-20">
                       <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
                       <span>
                         {isEmitting
-                          ? `💡 فوتونات الضوء (${wavelengthNm}nm / ${photonEnergyEV.toFixed(2)}eV) تملك طاقة أعلى من دالة الشغل (${selectedMetal.workFunctionEV}eV). الإلكترونات تنطلق بطاقة حركية ${maxKineticEnergyEV.toFixed(2)}eV.`
-                          : `💡 طاقة الفوتون (${photonEnergyEV.toFixed(2)}eV) أقل من دالة شغل ${selectedMetal.nameAr} (${selectedMetal.workFunctionEV}eV). قلل الطول الموجي تحت ${selectedMetal.thresholdWlNm}nm لبدء الانبعاث.`}
+                          ? `فوتونات الضوء (${wavelengthNm} nm / ${photonEnergyEV.toFixed(2)} eV) تملك طاقة أعلى من دالة الشغل (${selectedMetal.workFunctionEV.toFixed(2)} eV)، فتنطلق الإلكترونات بطاقة حركية قصوى ${maxKineticEnergyEV.toFixed(2)} eV.`
+                          : `طاقة الفوتون (${photonEnergyEV.toFixed(2)} eV) أقل من دالة شغل ${selectedMetal.nameAr} (${selectedMetal.workFunctionEV.toFixed(2)} eV). قلّل الطول الموجي تحت ${selectedMetal.thresholdWlNm} nm لبدء الانبعاث.`}
                       </span>
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* CyberLabHUD — placed outside fixed-height Canvas container so it is never clipped */}
+                <CyberLabHUD
+                  title="مختبر التأثير الكهروضوئي الكمومي"
+                  metrics={hudMetrics}
+                  waveformMode="sine"
+                  status={isEmitting ? 'nominal' : 'warning'}
+                />
 
                 {/* Cyber Challenge Engine */}
                 <LabChallengeEngine challenges={challenges} />
@@ -936,33 +1009,34 @@ export default function PhotoelectricEffectSimulation() {
 
               {/* Controls Column */}
               <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-amber-400" />
+                <Card className="bg-card border-border shadow-md">
+                  <CardHeader className="py-3 px-4 border-b border-border">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-primary" />
                       التحكم بمصدر الضوء والجهد
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4 space-y-5">
                     {/* Metal Selector */}
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر مادة الكاثود (Target Metal)</label>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <label className="text-xs font-semibold text-foreground block mb-2">اختر مادة المهبط</label>
+                      <div className="grid grid-cols-2 gap-2">
                         {METALS.map((metal) => (
                           <button
+                            type="button"
                             key={metal.id}
                             onClick={() => {
                               setSelectedMetal(metal);
                               labSound.playLaserPulse(500);
                             }}
-                            className={`p-2 rounded-xl text-xs font-medium border transition-all text-right ${
+                            className={`min-h-[52px] p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
                               selectedMetal.id === metal.id
-                                ? 'bg-amber-500/20 border-amber-500 text-amber-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                                ? 'bg-primary/15 border-primary text-foreground font-bold'
+                                : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                             }`}
                           >
-                            <div className="font-bold text-slate-200">{metal.nameAr}</div>
-                            <div className="text-[10px] opacity-75 font-mono">Φ = {metal.workFunctionEV} eV</div>
+                            <div className="font-bold text-foreground">{metal.nameAr}</div>
+                            <div className="text-xs text-muted-foreground font-mono" dir="ltr">Φ = {metal.workFunctionEV.toFixed(2)} eV</div>
                           </button>
                         ))}
                       </div>
@@ -970,9 +1044,9 @@ export default function PhotoelectricEffectSimulation() {
 
                     {/* Wavelength Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">الطول الموجي للضوء (Wavelength λ)</label>
-                        <span className="text-xs font-mono font-bold" style={{ color: getWavelengthColor(wavelengthNm) }}>
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground">الطول الموجي للضوء (λ)</label>
+                        <span className="text-xs font-mono font-bold text-primary" dir="ltr">
                           {wavelengthNm} nm ({photonEnergyEV.toFixed(2)} eV)
                         </span>
                       </div>
@@ -982,20 +1056,20 @@ export default function PhotoelectricEffectSimulation() {
                         max={750}
                         step={5}
                         onValueChange={(val) => setWavelengthNm(val[0])}
-                        className="py-1"
+                        className="py-2"
                       />
-                      <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                        <span>أشعة فوق بنفسجية (180nm)</span>
+                      <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                        <span>فوق بنفسجية (180 nm)</span>
                         <span>ضوء مرئي</span>
-                        <span>أحمر (750nm)</span>
+                        <span>أحمر (750 nm)</span>
                       </div>
                     </div>
 
                     {/* Intensity Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">شدة الإضاءة (Light Intensity)</label>
-                        <span className="text-xs font-mono text-amber-400 font-bold">{intensity}%</span>
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground">شدة الإضاءة</label>
+                        <span className="text-xs font-mono text-primary font-bold" dir="ltr">{intensity}%</span>
                       </div>
                       <Slider
                         value={[intensity]}
@@ -1003,15 +1077,17 @@ export default function PhotoelectricEffectSimulation() {
                         max={100}
                         step={5}
                         onValueChange={(val) => setIntensity(val[0])}
-                        className="py-1"
+                        className="py-2"
                       />
                     </div>
 
                     {/* Voltage Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">جهد البطارية (Voltage)</label>
-                        <span className="text-xs font-mono text-purple-400 font-bold">{voltage > 0 ? `+${voltage.toFixed(2)}` : voltage.toFixed(2)} V</span>
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground">جهد البطارية</label>
+                        <span className="text-xs font-mono text-primary font-bold" dir="ltr">
+                          {voltage > 0 ? `+${voltage.toFixed(2)}` : voltage.toFixed(2)} V
+                        </span>
                       </div>
                       <Slider
                         value={[voltage]}
@@ -1019,12 +1095,12 @@ export default function PhotoelectricEffectSimulation() {
                         max={5.0}
                         step={0.05}
                         onValueChange={(val) => setVoltage(val[0])}
-                        className="py-1"
+                        className="py-2"
                       />
-                      <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                        <span>جهد إعاقة (-5V)</span>
-                        <span>0V</span>
-                        <span>جهد تسريع (+5V)</span>
+                      <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                        <span>جهد إعاقة (-5 V)</span>
+                        <span>0 V</span>
+                        <span>جهد تسريع (+5 V)</span>
                       </div>
                     </div>
                   </CardContent>
@@ -1044,7 +1120,7 @@ export default function PhotoelectricEffectSimulation() {
                     photocurrentUA,
                     isEmitting,
                   }}
-                  hint="قم بتغيير الطول الموجي للضوء أو تغيير مادة الكاثود لدراسة تكميم طاقة الفوتون وعلاقة أينشتاين للظاهرة الكهروضوئية."
+                  hint="قم بتغيير الطول الموجي للضوء أو تغيير مادة المهبط لدراسة تكميم طاقة الفوتون وعلاقة أينشتاين للظاهرة الكهروضوئية."
                 />
               </div>
             </div>
@@ -1052,67 +1128,67 @@ export default function PhotoelectricEffectSimulation() {
 
           {/* TAB 2: Guided Missions */}
           <TabsContent value="missions" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-6">
+            <Card className="bg-card border-border p-5 sm:p-6 shadow-md space-y-6">
               <div>
-                <CardTitle className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <Target className="w-5 h-5" />
-                  مهام وتحديات الاكتشاف المعملي الموجه (Guided Lab Challenges)
+                <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary shrink-0" />
+                  مهام الاكتشاف المعملي الموجّه
                 </CardTitle>
-                <p className="text-xs text-slate-400 mt-1">
-                  أكمل هذه المهام بالتحكم بالمتغيرات داخل المشهد الثلاثي الأبعاد لتأكيد فهمك العملي للظاهرة الكهروضوئية.
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                  أكمل هذه المهام بالتحكم بالمتغيرات داخل المشهد ثلاثي الأبعاد لتأكيد فهمك العملي للظاهرة الكهروضوئية.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {/* Mission 1 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 1: تحديد طول موجة العتبة (Threshold Wavelength)
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                        المهمة 1: تحديد طول موجة العتبة (λ₀)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر أي معدن (مثل السيزيوم أو الصوديوم)، ثم اضبط الطول الموجي لليزر بالقرب من طول موجة العتبة الخاص به وشاهد نقطة بدء انبعاث الإلكترونات.
+                      <p className="text-xs text-muted-foreground">
+                        اختر أي معدن (مثل السيزيوم أو الصوديوم)، ثم اضبط الطول الموجي بالقرب من طول موجة العتبة الخاص به وشاهد نقطة بدء انبعاث الإلكترونات.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission1Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 2 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 2: قياس جهد الإيقاف (Stopping Voltage V₀)
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission2Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                        المهمة 2: قياس جهد الإيقاف (V₀)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        شغّل الانبعاث الكهروضوئي، ثم حرك منزلق الجهد باتجاه القيم السالبة حتى يصل التيار إلى الصفر تماماً وتتوقف أسرع الإلكترونات.
+                      <p className="text-xs text-muted-foreground">
+                        شغّل الانبعاث الكهروضوئي، ثم حرّك منزلق الجهد باتجاه القيم السالبة حتى يصل التيار إلى 0 µA وتتوقف أسرع الإلكترونات.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission2Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 3 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission3Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 3: تحرير الإلكترونات من المعادن ذات دالة الشغل العالية (UV Photoemission)
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission3Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                        المهمة 3: تحرير الإلكترونات من المعادن ذات دالة الشغل العالية
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر معدن الزنك أو النحاس أو البلاتين، واضبط مصدر الضوء على نطاق الأشعة فوق البنفسجية القصيرة (&lt; 280nm) لتحرير الإلكترونات منها.
+                      <p className="text-xs text-muted-foreground">
+                        اختر معدن الزنك أو النحاس أو البلاتين، واضبط مصدر الضوء على نطاق الأشعة فوق البنفسجية القصيرة (أقل من 280 nm) لتحرير الإلكترونات منها.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission3Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission3Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
@@ -1123,20 +1199,54 @@ export default function PhotoelectricEffectSimulation() {
 
           {/* TAB 3: Charts */}
           <TabsContent value="charts" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-4">
-              <CardTitle className="text-base font-bold text-sky-300">الرسم البياني: أقصى طاقة حركية للإلكترونات مقابل تردد الضوء (K_max vs Frequency)</CardTitle>
-              <p className="text-xs text-slate-400">
-                ميل هذا الخط المستقيم يمثل القيمة الدقيقة لثابت بلانك \(h = 4.136 \times 10^{-15} eV·s\)، وتقاطع الخط مع المحور الأفقي يمثل تردد العتبة \(f_0\).
+            <Card className="bg-card border-border p-5 sm:p-6 shadow-md space-y-4">
+              <CardTitle className="text-base font-bold text-foreground">
+                الرسم البياني: أقصى طاقة حركية للإلكترونات (K_max) مقابل تردد الضوء (f)
+              </CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                يمثّل ميل هذا الخط المستقيم القيمة الدقيقة لثابت بلانك (h = 4.136 × 10⁻¹⁵ eV·s)، ويمثّل تقاطع الخط مع المحور الأفقي تردد العتبة f₀ = {thresholdFrequencyPHz} PHz لمعدن {selectedMetal.nameAr}.
               </p>
-              <div className="h-[320px]">
+              <div className="h-[320px] w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={graphData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis dataKey="frequencyPHz" stroke="#94a3b8" label={{ value: 'التردد (PHz = 10¹⁵ Hz)', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
-                    <YAxis stroke="#94a3b8" label={{ value: 'أقصى طاقة حركية K_max (eV)', angle: -90, position: 'left', fill: '#94a3b8', fontSize: 12 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 8 }} />
-                    <ReferenceLine y={0} stroke="#64748b" />
-                    <Line type="monotone" dataKey="kMaxEV" stroke="#38bdf8" strokeWidth={2.5} dot={{ r: 3 }} name="الطاقة الحركية K_max" />
+                  <LineChart data={graphData} margin={{ top: 10, right: 20, left: 10, bottom: 24 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.15} />
+                    <XAxis
+                      dataKey="frequencyPHz"
+                      type="number"
+                      domain={['dataMin', 'dataMax']}
+                      tickFormatter={(v) => `${Number(v).toFixed(2)}`}
+                      stroke="currentColor"
+                      label={{ value: 'التردد (PHz = 10¹⁵ Hz)', position: 'insideBottom', offset: -14, fontSize: 12 }}
+                    />
+                    <YAxis
+                      stroke="currentColor"
+                      label={{ value: 'K_max (eV)', angle: -90, position: 'insideLeft', fontSize: 12 }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [`${value} eV`, 'أقصى طاقة حركية (K_max)']}
+                      labelFormatter={(label) => `التردد: ${label} PHz`}
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        borderColor: 'hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
+                        borderRadius: 8,
+                      }}
+                    />
+                    <ReferenceLine y={0} stroke="currentColor" opacity={0.4} />
+                    <ReferenceLine
+                      x={thresholdFrequencyPHz}
+                      stroke="hsl(var(--primary))"
+                      strokeDasharray="4 4"
+                      label={{ value: `f₀`, position: 'top', fontSize: 12 }}
+                    />
+                    <Line
+                      type="linear"
+                      dataKey="kMaxEV"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2.5}
+                      dot={{ r: 3 }}
+                      name="أقصى طاقة حركية (K_max)"
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1145,21 +1255,21 @@ export default function PhotoelectricEffectSimulation() {
 
           {/* TAB 4: Theory */}
           <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-amber-300">الفيزياء الكوانتية للظاهرة الكهروضوئية (أينشتاين 1905)</h3>
-              <p>
-                عجزت الفيزياء الكلاسيكية الموجية عن تفسير الظاهرة الكهروضوئية لأنها افترضت أن زيادة شدة الضوء تزيد طاقة الإلكترونات، بينما أثبتت التجارب أن طاقة الإلكترونات تعتمد حصرياً على <strong>تردد الضوء</strong> وليس شدته.
+            <Card className="bg-card border-border p-5 sm:p-6 space-y-4 text-foreground leading-relaxed">
+              <h3 className="text-xl font-bold text-foreground">الفيزياء الكمومية للظاهرة الكهروضوئية (أينشتاين 1905)</h3>
+              <p className="text-sm text-muted-foreground">
+                عجزت الفيزياء الكلاسيكية الموجية عن تفسير الظاهرة الكهروضوئية لأنها افترضت أن زيادة شدة الضوء تزيد طاقة الإلكترونات، بينما أثبتت التجارب أن طاقة الإلكترونات تعتمد حصرياً على <strong className="text-foreground">تردد الضوء</strong> وليس شدته.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">1. معادلة أينشتاين الكهروضوئية</h4>
-                  <p className="text-sm font-mono text-amber-300">E = h · f = Φ + K_max</p>
-                  <p className="text-xs text-slate-400">طاقة الفوتون = دالة الشغل للمعدن + أقصى طاقة حركية للإلكترون المتحرر.</p>
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-primary">1. معادلة أينشتاين الكهروضوئية</h4>
+                  <p className="text-sm font-mono text-foreground" dir="ltr">E = h · f = Φ + K_max</p>
+                  <p className="text-xs text-muted-foreground">طاقة الفوتون = دالة الشغل للمعدن + أقصى طاقة حركية للإلكترون المتحرر.</p>
                 </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-sky-400">2. جهد الإيقاف (Stopping Potential)</h4>
-                  <p className="text-sm font-mono text-amber-300">e · V₀ = K_max = h · f - Φ</p>
-                  <p className="text-xs text-slate-400">الجهد الكهربائي العكسي اللازم لإيقاف أسرع الإلكترونات الضوئية عن الوصول للمصعد.</p>
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-primary">2. جهد الإيقاف (V₀)</h4>
+                  <p className="text-sm font-mono text-foreground" dir="ltr">e · V₀ = K_max = h · f − Φ</p>
+                  <p className="text-xs text-muted-foreground">الجهد الكهربائي العكسي اللازم لإيقاف أسرع الإلكترونات الضوئية عن الوصول إلى المصعد.</p>
                 </div>
               </div>
             </Card>
@@ -1167,33 +1277,33 @@ export default function PhotoelectricEffectSimulation() {
 
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" dir="rtl" className="space-y-4">
-            <Card dir="rtl" className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
+            <Card dir="rtl" className="bg-card border-border p-5 sm:p-6 space-y-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
+                <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <HelpCircle className="w-5 h-5 text-primary shrink-0" />
                   اختبار استيعاب الظاهرة الكهروضوئية
                 </h3>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
+                  <Badge variant="outline" className="border-border text-foreground bg-muted/50 text-xs">
                     السؤال {seenQuestionIds.length} من {PHOTOELECTRIC_QUIZ_BANK.length}
                   </Badge>
-                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 text-xs">
+                  <Badge variant="outline" className="text-primary border-primary/40 text-xs">
                     النقاط: {quizScore}
                   </Badge>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleResetQuestions}
-                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
+                    className="min-h-[38px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
-                    إعادة الأسئلة
+                    <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                    سؤال جديد
                   </Button>
                 </div>
               </div>
 
-              <div className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                <p className="font-semibold text-slate-200 leading-relaxed">
+              <div className="p-4 sm:p-5 bg-muted/30 rounded-xl border border-border space-y-4">
+                <p className="font-semibold text-foreground leading-relaxed text-sm sm:text-base">
                   سؤال: {currentQuestion.question}
                 </p>
                 <div className="space-y-2">
@@ -1203,22 +1313,23 @@ export default function PhotoelectricEffectSimulation() {
 
                     return (
                       <button
+                        type="button"
                         key={`${currentQuestion.id}-${idx}`}
                         disabled={quizSubmitted}
                         onClick={() => handleQuizSubmit(idx)}
-                        className={`w-full text-right p-3 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                        className={`w-full min-h-[44px] text-right p-3 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
                           quizSubmitted
                             ? isCorrect
-                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                              ? 'bg-primary/15 border-primary text-foreground font-bold'
                               : isSelected
-                              ? 'bg-red-500/20 border-red-500 text-red-300'
-                              : 'bg-slate-900 border-slate-800 text-slate-500'
-                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
+                              ? 'bg-destructive/15 border-destructive text-destructive'
+                              : 'bg-card border-border text-muted-foreground'
+                            : 'bg-card border-border hover:bg-muted text-foreground'
                         }`}
                       >
                         <span className="flex-1">{optionText}</span>
                         {quizSubmitted && isCorrect && (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
                         )}
                       </button>
                     );
@@ -1228,15 +1339,15 @@ export default function PhotoelectricEffectSimulation() {
                 {quizSubmitted && (
                   <div className="space-y-3">
                     <div
-                      className={`p-3 rounded-xl text-xs leading-relaxed ${
+                      className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed border ${
                         quizAnswer === displayedCorrectIndex
-                          ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-red-500/10 text-red-300 border border-red-500/30'
+                          ? 'bg-primary/10 text-foreground border-primary/40'
+                          : 'bg-destructive/10 text-destructive border-destructive/40'
                       }`}
                     >
                       {quizAnswer === displayedCorrectIndex ? (
                         <div className="flex items-start gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                           <span>إجابة صحيحة ورائعة! {currentQuestion.explanation}</span>
                         </div>
                       ) : (
@@ -1247,10 +1358,10 @@ export default function PhotoelectricEffectSimulation() {
                     <div className="flex items-center justify-end">
                       <Button
                         onClick={handleResetQuestions}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2"
+                        className="min-h-[40px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center gap-2"
                       >
                         <RotateCcw className="w-4 h-4" />
-                        إعادة الأسئلة
+                        السؤال التالي
                       </Button>
                     </div>
                   </div>

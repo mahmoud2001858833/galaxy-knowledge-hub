@@ -686,40 +686,40 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
   };
 
   return (
-    <div className="h-screen w-screen bg-[#030712] text-slate-100 flex flex-col overflow-hidden select-none" dir="rtl">
+    <div className="h-screen w-screen bg-background text-foreground flex flex-col overflow-hidden select-none" dir="rtl">
       
       {/* Sleek Top Laboratory Workbench Bar */}
-      <header className="h-14 bg-slate-950/95 border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-md">
+      <header className="min-h-[56px] py-2 bg-card border-b border-border px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-30">
         
         {/* Right side: Back button & Lab Identity */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => navigate('/experiments')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800/80 gap-1.5 text-xs px-2.5 h-8.5 rounded-xl border border-slate-800"
+            className="min-h-[40px] shrink-0 text-foreground hover:bg-muted gap-1.5 text-xs px-2.5 sm:px-3 rounded-xl border-border bg-card"
           >
-            <ArrowRight className="w-4 h-4 ml-0.5" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">العودة لدليل التجارب</span>
             <span className="sm:hidden">رجوع</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-border hidden sm:block shrink-0" />
 
-          <div className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${sim.gradient} flex items-center justify-center shadow-md shadow-cyan-500/20`}>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-from to-brand-to flex items-center justify-center shadow-sm shrink-0">
               {sim.icon}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-xs sm:text-sm text-white tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight truncate block">
                   {sim.title}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 font-bold border border-cyan-800/60 hidden md:inline">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold border border-primary/25 hidden md:inline shrink-0">
                   {sim.badge}
                 </span>
               </div>
-              <div className="text-[10.5px] text-slate-400 hidden lg:block">
+              <div className="text-xs text-muted-foreground hidden lg:block truncate">
                 {sim.subtitle}
               </div>
             </div>
@@ -727,47 +727,49 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
         </div>
 
         {/* Left side: Quick Workbench Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsGuideOpen(true)}
-            className="h-8.5 px-3 text-xs gap-1.5 rounded-xl border-cyan-500/30 bg-cyan-950/20 text-cyan-300 hover:bg-cyan-900/40 hover:text-cyan-200"
+            className="min-h-[40px] px-2.5 sm:px-3 text-xs gap-1.5 rounded-xl border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 font-semibold"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">دليل ومهمات التجربة</span>
             <span className="sm:hidden">الدليل</span>
           </Button>
 
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon"
             onClick={handleResetIframe}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-10 w-10 rounded-xl border-border bg-card text-foreground hover:bg-muted shrink-0"
             title="إعادة تشغيل التجربة"
+            aria-label="إعادة تشغيل التجربة"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </Button>
 
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon"
             onClick={handleToggleFullscreen}
-            className="h-8.5 w-8.5 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-            title="ملء الشاشة"
+            className="h-10 w-10 rounded-xl border-border bg-card text-foreground hover:bg-muted shrink-0"
+            title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+            aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </Button>
         </div>
       </header>
 
       {/* Main Simulation Viewport (Edge-to-Edge Direct Immersion) */}
-      <main className="flex-1 w-full h-[calc(100vh-56px)] bg-black relative overflow-hidden">
+      <main data-preserve-dark className="flex-1 w-full min-h-0 bg-black relative overflow-hidden">
         <iframe
           key={iframeKey}
           ref={iframeRef}
           src={`/simulations/${sim.file}?initialScreen=1`}
-          title={`${sim.title} | منصة ذروة العلم 2.0`}
+          title={`${sim.title} | منصة ذروة العلم`}
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"
@@ -777,61 +779,71 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>
         {isGuideOpen && (
-          <div className="fixed inset-0 z-50 flex justify-start bg-black/60 backdrop-blur-xs">
+          <div
+            className="fixed inset-0 z-50 flex justify-start bg-background/70 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsGuideOpen(false);
+            }}
+          >
             <motion.div
               initial={{ x: '100%', opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="w-full max-w-lg h-full bg-slate-900/98 border-l border-slate-800 shadow-2xl flex flex-col text-right overflow-hidden"
+              className="w-full max-w-lg h-full bg-card border-l border-border shadow-2xl flex flex-col text-right overflow-hidden text-foreground"
             >
               {/* Drawer Header */}
-              <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-                <div className="flex items-center gap-2">
-                  <div className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${sim.gradient} text-white flex items-center justify-center`}>
+              <div className="p-4 border-b border-border flex items-center justify-between gap-2 bg-muted/40">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-brand-from to-brand-to text-primary-foreground flex items-center justify-center shrink-0">
                     <BookOpen className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-white">الدليل العلمي والتحديات المعملية</h3>
-                    <p className="text-[11px] text-slate-400">{sim.title}</p>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-foreground truncate">الدليل العلمي والتحديات المعملية</h3>
+                    <p className="text-xs text-muted-foreground truncate">{sim.title}</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsGuideOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label="إغلاق الدليل"
+                  className="h-10 w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Navigation Tabs */}
-              <div className="grid grid-cols-3 p-2 bg-slate-950/40 border-b border-slate-800 gap-1">
+              <div className="grid grid-cols-3 p-2 bg-muted/30 border-b border-border gap-1.5">
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('theory')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                  className={`min-h-[40px] py-2 px-2 text-xs font-bold rounded-lg transition-all ${
                     activeGuideTab === 'theory' 
-                      ? 'bg-cyan-600/20 text-cyan-400 border border-cyan-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-primary text-primary-foreground shadow-sm' 
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   الأساس العلمي
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('missions')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                  className={`min-h-[40px] py-2 px-2 text-xs font-bold rounded-lg transition-all ${
                     activeGuideTab === 'missions' 
-                      ? 'bg-cyan-600/20 text-cyan-400 border border-cyan-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-primary text-primary-foreground shadow-sm' 
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   المهمات والتجارب
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveGuideTab('quiz')}
-                  className={`py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                  className={`min-h-[40px] py-2 px-2 text-xs font-bold rounded-lg transition-all ${
                     activeGuideTab === 'quiz' 
-                      ? 'bg-cyan-600/20 text-cyan-400 border border-cyan-500/40' 
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-primary text-primary-foreground shadow-sm' 
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
                   اختبار الفهم
@@ -839,25 +851,25 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
               </div>
 
               {/* Drawer Content Area */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-6 text-sm text-slate-300">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 text-sm text-foreground">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-4">
                     {sim.theory.map((t, idx) => (
-                      <div key={idx} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-2">
-                        <h4 className="text-white font-bold text-xs flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                      <div key={idx} className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
+                        <h4 className="text-foreground font-bold text-sm flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-primary shrink-0" />
                           {t.title}
                         </h4>
-                        <p className="text-xs leading-relaxed text-slate-300">
+                        <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
                           {t.description}
                         </p>
                         {t.equation && (
-                          <div className="my-2 p-2 rounded-lg bg-slate-950/80 border border-cyan-500/20 font-mono text-xs text-center text-cyan-300" dir="ltr">
+                          <div className="my-2 p-2.5 rounded-lg bg-card border border-border font-mono text-xs sm:text-sm text-center text-primary font-semibold overflow-x-auto" dir="ltr">
                             {t.equation}
                           </div>
                         )}
                         {t.points && (
-                          <ul className="text-xs space-y-1.5 list-disc list-inside text-slate-300 mt-2">
+                          <ul className="text-xs sm:text-sm space-y-1.5 list-disc list-inside text-muted-foreground mt-2">
                             {t.points.map((pt, pIdx) => (
                               <li key={pIdx}>{pt}</li>
                             ))}
@@ -870,18 +882,18 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
 
                 {activeGuideTab === 'missions' && (
                   <div className="space-y-4">
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
                       نفّذ التحديات المعملية التالية داخل المحاكاة لإتقان المفاهيم الفيزيائية والكيميائية:
                     </p>
                     {sim.missions.map((m, idx) => (
-                      <div key={idx} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-cyan-400">المهمة {idx + 1}: {m.title}</span>
-                          <Target className="w-4 h-4 text-cyan-400" />
+                      <div key={idx} className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-xs sm:text-sm text-primary">المهمة {idx + 1}: {m.title}</span>
+                          <Target className="w-4 h-4 text-primary shrink-0" />
                         </div>
-                        <p className="text-xs text-slate-300">{m.target}</p>
-                        <div className="p-2 bg-slate-950/60 rounded border border-slate-800/80 text-[11px] text-slate-400">
-                          <span className="text-cyan-400 font-bold">معيار التحقق: </span>{m.condition}
+                        <p className="text-xs sm:text-sm text-foreground">{m.target}</p>
+                        <div className="p-2.5 bg-card rounded-lg border border-border text-xs text-muted-foreground">
+                          <span className="text-primary font-bold">معيار التحقق: </span>{m.condition}
                         </div>
                       </div>
                     ))}
@@ -891,24 +903,26 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
                 {activeGuideTab === 'quiz' && (
                   <div className="space-y-5">
                     {sim.quiz.map((q, qIdx) => (
-                      <div key={qIdx} className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl space-y-3">
-                        <h4 className="text-xs font-bold text-white">{qIdx + 1}. {q.question}</h4>
+                      <div key={qIdx} className="bg-muted/40 border border-border p-4 rounded-xl space-y-3">
+                        <h4 className="text-xs sm:text-sm font-bold text-foreground leading-relaxed">{qIdx + 1}. {q.question}</h4>
                         <div className="space-y-2">
                           {q.options.map((opt, oIdx) => {
                             const isSelected = quizAnswers[qIdx] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
-                            let btnStyle = "bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800";
+                            let btnStyle = "bg-card border-border text-foreground hover:bg-muted";
                             if (quizSubmitted) {
-                              if (isCorrect) btnStyle = "bg-emerald-950/80 border-emerald-600 text-emerald-200";
-                              else if (isSelected) btnStyle = "bg-rose-950/80 border-rose-600 text-rose-200";
+                              if (isCorrect) btnStyle = "bg-primary/15 border-primary text-foreground font-bold";
+                              else if (isSelected) btnStyle = "bg-destructive/15 border-destructive text-destructive";
+                              else btnStyle = "bg-card border-border text-muted-foreground";
                             } else if (isSelected) {
-                              btnStyle = "bg-cyan-900/50 border-cyan-500 text-cyan-200";
+                              btnStyle = "bg-primary/15 border-primary text-foreground font-semibold";
                             }
                             return (
                               <button
+                                type="button"
                                 key={oIdx}
                                 onClick={() => handleAnswerQuiz(qIdx, oIdx)}
-                                className={`w-full text-right p-2.5 text-xs rounded-lg border transition-all ${btnStyle}`}
+                                className={`w-full min-h-[44px] text-right p-3 text-xs sm:text-sm rounded-lg border transition-all ${btnStyle}`}
                               >
                                 {opt}
                               </button>
@@ -916,8 +930,8 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
                           })}
                         </div>
                         {quizSubmitted && (
-                          <div className="p-2.5 bg-slate-950/80 rounded-lg border border-slate-800 text-[11px] text-slate-300">
-                            <span className="text-cyan-400 font-bold">التفسير العلمي: </span>{q.explanation}
+                          <div className="p-3 bg-card rounded-lg border border-border text-xs text-muted-foreground leading-relaxed">
+                            <span className="text-primary font-bold">التفسير العلمي: </span>{q.explanation}
                           </div>
                         )}
                       </div>
@@ -927,14 +941,14 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
                       <Button
                         onClick={handleSubmitQuiz}
                         disabled={Object.keys(quizAnswers).length < sim.quiz.length}
-                        className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs h-10 rounded-xl"
+                        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm min-h-[44px] rounded-xl"
                       >
                         تسليم الإجابات وتقييم الفهم
                       </Button>
                     ) : (
-                      <div className="p-4 bg-cyan-950/40 border border-cyan-600/40 rounded-xl text-center space-y-2">
-                        <h4 className="font-bold text-cyan-300">النتيجة: {quizScore} من {sim.quiz.length}</h4>
-                        <p className="text-xs text-slate-300">
+                      <div className="p-4 bg-primary/10 border border-primary/40 rounded-xl text-center space-y-2">
+                        <h4 className="font-bold text-primary text-sm">النتيجة: {quizScore} من {sim.quiz.length}</h4>
+                        <p className="text-xs sm:text-sm text-foreground">
                           {quizScore === sim.quiz.length 
                             ? 'أداء علمي مذهل! استوعبت المفاهيم العلمية بجدارة فائقة.' 
                             : 'يمكنك مراجعة الأساس العلمي وإعادة التجربة لتحقيق الدرجة الكاملة.'}

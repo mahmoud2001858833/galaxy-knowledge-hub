@@ -100,21 +100,21 @@ export const SimLessonShell = ({
         </Card>
 
         <Tabs defaultValue="explain" dir="rtl" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
-            <TabsTrigger value="explain" className="gap-1 text-xs sm:text-sm">
-              <BookOpen className="h-4 w-4" /> الشرح
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-5">
+            <TabsTrigger value="explain" className="min-h-[40px] gap-1 text-xs sm:text-sm">
+              <BookOpen className="h-4 w-4 shrink-0" /> الشرح
             </TabsTrigger>
-            <TabsTrigger value="steps" className="gap-1 text-xs sm:text-sm">
-              <ListChecks className="h-4 w-4" /> الخطوات
+            <TabsTrigger value="steps" className="min-h-[40px] gap-1 text-xs sm:text-sm">
+              <ListChecks className="h-4 w-4 shrink-0" /> الخطوات
             </TabsTrigger>
-            <TabsTrigger value="challenge" className="gap-1 text-xs sm:text-sm">
-              <Trophy className="h-4 w-4" /> التحدي
+            <TabsTrigger value="challenge" className="min-h-[40px] gap-1 text-xs sm:text-sm">
+              <Trophy className="h-4 w-4 shrink-0" /> التحدي
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="gap-1 text-xs sm:text-sm">
-              <GraduationCap className="h-4 w-4" /> الاختبار
+            <TabsTrigger value="quiz" className="min-h-[40px] gap-1 text-xs sm:text-sm">
+              <GraduationCap className="h-4 w-4 shrink-0" /> الاختبار
             </TabsTrigger>
-            <TabsTrigger value="notebook" className="gap-1 text-xs sm:text-sm">
-              <NotebookPen className="h-4 w-4" /> الدفتر
+            <TabsTrigger value="notebook" className="min-h-[40px] gap-1 text-xs sm:text-sm">
+              <NotebookPen className="h-4 w-4 shrink-0" /> الدفتر
             </TabsTrigger>
           </TabsList>
 

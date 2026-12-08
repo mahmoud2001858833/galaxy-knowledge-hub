@@ -23,6 +23,7 @@ import { labSound } from '@/utils/labAudio';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 
 interface SuperconductorMaterial {
   id: string;
@@ -322,7 +323,7 @@ function Meissner3DScene({
           />
         </mesh>
         <Html position={[0, -0.4, 1.9]} center>
-          <div className="bg-slate-900/90 text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded border border-sky-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/90 text-sky-300 text-xs font-bold px-2.5 py-1 rounded border border-sky-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             قرص: {selectedMaterial.nameAr} (Tc = {selectedMaterial.tcKelvin} K)
           </div>
         </Html>
@@ -339,7 +340,7 @@ function Meissner3DScene({
           <meshStandardMaterial color="#3b82f6" metalness={0.9} roughness={0.1} />
         </mesh>
         <Html position={[0, 0.55, 0]} center>
-          <div className="bg-slate-900/90 text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
+          <div className="bg-slate-900/90 text-amber-300 text-xs font-bold px-2 py-0.5 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
             مغناطيس نيوديميوم (N/S)
           </div>
         </Html>
@@ -365,9 +366,9 @@ export default function SuperconductivitySimulation() {
   const controlsRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // States
+  // States — start at 120.0 K (above YBCO Tc = 93 K) so missions do not auto-complete on load
   const [selectedMaterial, setSelectedMaterial] = useState<SuperconductorMaterial>(MATERIALS[0]);
-  const [temperatureK, setTemperatureK] = useState<number>(77.0);
+  const [temperatureK, setTemperatureK] = useState<number>(120.0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('simulation');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -385,11 +386,10 @@ export default function SuperconductivitySimulation() {
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [quizRoundScore, setQuizRoundScore] = useState<number>(0);
   const [quizFinished, setQuizFinished] = useState<boolean>(false);
-  const [quizScore, setQuizScore] = useState<number>(0);
   const [quizRoundNumber, setQuizRoundNumber] = useState<number>(1);
   const currentQuizQuestion = quizRound.questions[quizIndex];
 
-  const isSuperconducting = temperatureK < selectedMaterial.tcKelvin;
+  const isSuperconducting = temperatureK <= selectedMaterial.tcKelvin;
 
   const electricalResistanceOhms = useMemo(() => {
     if (isSuperconducting) return 0.0;
@@ -444,42 +444,39 @@ export default function SuperconductivitySimulation() {
     return [
       {
         id: 'meissner_ybco',
-        title: 'تحقيق ظاهرة مايسنر (Meissner Effect)',
-        description: 'قم بتبريد قرص YBCO بالنيتروجين السائل تحت 93 K لمراقبة طرد خطوط الفيض المغناطيسي التام وطفو مغناطيس النيوديميوم.',
-        targetMetric: 'المقاومة الكهربائية (R)',
-        targetValue: 0.0,
-        unit: 'Ω',
-        currentValue: selectedMaterial.id === 'ybco' && isSuperconducting ? 0.0 : electricalResistanceOhms,
-        holdTimeRequired: 3,
-        tolerance: 0.0001,
-        isCompleted: false,
-        hint: 'اختر مادة YBCO واضغط على زر "نيتروجين سائل (77 K)".',
+        title: 'تحقيق ظاهرة مايسنر',
+        description:
+          'برّد قرص YBCO بالنيتروجين السائل إلى 93 K أو أقل لمراقبة طرد خطوط الفيض المغناطيسي وطفو مغناطيس النيوديميوم.',
+        targetDescription: 'اختيار YBCO وخفض الحرارة إلى 93 K أو أقل مع مقاومة 0.0000 Ω لمدة 3 ثوانٍ.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 500,
+        checkSuccess: () => selectedMaterial.id === 'ybco' && isSuperconducting && electricalResistanceOhms === 0,
       },
       {
         id: 'lts_liquid_helium',
-        title: 'الموصلية الفائقة منخفضة الحرارة (LTS)',
-        description: 'اختر سبيكة النيوبيوم والقصدير (Nb₃Sn) أو الزئبق وبردها لدرجة حرارة الهيليوم السائل 4.2 K لتشغيل المغانط الفائقة.',
-        targetMetric: 'درجة حرارة العينة (T)',
-        targetValue: 4.2,
-        unit: 'K',
-        currentValue: (selectedMaterial.id === 'nb3sn' || selectedMaterial.id === 'mercury') && isSuperconducting ? 4.2 : temperatureK,
-        holdTimeRequired: 3,
-        tolerance: 0.5,
-        isCompleted: false,
-        hint: 'اختر مادة الزئبق أو Nb3Sn واضغط على زر "هيليوم سائل (4.2 K)".',
+        title: 'الموصلية الفائقة منخفضة الحرارة',
+        description:
+          'اختر سبيكة النيوبيوم والقصدير (Nb₃Sn) أو الزئبق (Hg) وبرّدها بالهيليوم السائل (4.2 K) لتفعيل التوصيل الفائق.',
+        targetDescription: 'اختيار الزئبق أو Nb₃Sn وخفض الحرارة إلى 4.2 K أو أقل لمدة 3 ثوانٍ.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 600,
+        checkSuccess: () =>
+          (selectedMaterial.id === 'nb3sn' || selectedMaterial.id === 'mercury') &&
+          isSuperconducting &&
+          temperatureK <= 4.2,
       },
       {
         id: 'zero_resistance_stability',
-        title: 'استقرار المقاومة الصفرية وتماسك أزواج كوبر',
-        description: 'حافظ على استقرار حالة التوصيل الفائق وانعدام المقاومة تماماً R = 0.0000 Ω لأكثر من 5 ثوانٍ.',
-        targetMetric: 'المقاومة الكهربائية (R)',
-        targetValue: 0.0,
-        unit: 'Ω',
-        currentValue: electricalResistanceOhms,
-        holdTimeRequired: 5,
-        tolerance: 0.0001,
-        isCompleted: false,
-        hint: 'أبق درجة الحرارة تحت الدرجة الحرجة دون رفعها.',
+        title: 'استقرار المقاومة الصفرية',
+        description:
+          'حافظ على استقرار حالة التوصيل الفائق وانعدام المقاومة الكهربائية تماماً (R = 0.0000 Ω) لمدة 5 ثوانٍ متواصلة.',
+        targetDescription: 'إبقاء المقاومة الكهربائية عند 0.0000 Ω لمدة 5 ثوانٍ متواصلة.',
+        durationSeconds: 60,
+        requiredHoldSeconds: 5,
+        points: 700,
+        checkSuccess: () => isSuperconducting && electricalResistanceOhms === 0,
       },
     ];
   }, [selectedMaterial, isSuperconducting, electricalResistanceOhms, temperatureK]);
@@ -504,17 +501,33 @@ export default function SuperconductivitySimulation() {
   }, [selectedMaterial, isSuperconducting, electricalResistanceOhms, mission1Completed, mission2Completed, mission3Completed]);
 
   const resistanceCurveData = useMemo(() => {
-    const data = [];
+    const tc = selectedMaterial.tcKelvin;
+    const temps = new Set<number>([0, tc, +(tc + 0.1).toFixed(2)]);
     for (let t = 2; t <= 150; t += 4) {
-      const isSC = t < selectedMaterial.tcKelvin;
-      const res = isSC ? 0 : 0.05 + (t - selectedMaterial.tcKelvin) * 0.008;
-      data.push({
-        temperature: t,
-        resistance: +res.toFixed(4),
-      });
+      temps.add(t);
     }
-    return data;
+    return Array.from(temps)
+      .sort((a, b) => a - b)
+      .map((t) => {
+        const isSC = t <= tc;
+        const res = isSC ? 0 : 0.05 + (t - tc) * 0.008;
+        return {
+          temperature: t,
+          resistance: +res.toFixed(4),
+        };
+      });
   }, [selectedMaterial]);
+
+  const handleResetExperiment = () => {
+    setSelectedMaterial(MATERIALS[0]);
+    setTemperatureK(120.0);
+    setIsPlaying(true);
+    setMission1Completed(false);
+    setMission2Completed(false);
+    setMission3Completed(false);
+    setCameraView('default');
+    labSound.playGeigerClick();
+  };
 
   const setCameraView = (view: 'default' | 'top' | 'levitation' | 'side') => {
     if (!controlsRef.current) return;
@@ -568,7 +581,6 @@ export default function SuperconductivitySimulation() {
     setQuizAnswer(selected);
     setQuizSubmitted(true);
     if (currentQuizQuestion.options[selected]?.isCorrect) {
-      setQuizScore((prev) => prev + 1);
       setQuizRoundScore((prev) => prev + 1);
       labSound.playSuccessChime();
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
@@ -597,31 +609,31 @@ export default function SuperconductivitySimulation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground flex flex-col overflow-x-hidden" dir="rtl">
       <StarField />
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+          <div className="min-w-0">
             <Button
               variant="ghost"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="text-muted-foreground hover:text-foreground mb-2 p-0 h-auto font-normal flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4 ml-1" />
               العودة إلى مختبر التجارب العلمية
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-cyan-500 via-sky-600 to-blue-700 rounded-2xl shadow-lg shadow-cyan-500/20">
-                <Magnet className="w-8 h-8 text-white" />
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-3 bg-gradient-to-br from-brand-from to-brand-to rounded-2xl shadow-lg shrink-0">
+                <Magnet className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
               </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-cyan-300 via-sky-200 to-blue-400 bg-clip-text text-transparent">
-                  الموصلية الفائقة وتأثير مايسنر ثلاثي الأبعاد (3D Pro)
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  الموصلية الفائقة وتأثير مايسنر ثلاثي الأبعاد
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted-foreground mt-1">
                   انعدام المقاومة الكهربائية، طرد خطوط المجال المغناطيسي، وظاهرة الطفو المغناطيسي الكمي
                 </p>
               </div>
@@ -629,121 +641,133 @@ export default function SuperconductivitySimulation() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              aria-label={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
+              title={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4 text-primary" />}
+              <span>{isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير البيانات (CSV)
+              <Download className="w-4 h-4 text-primary" />
+              تصدير البيانات
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 text-primary" /> : <Play className="w-4 h-4 text-primary" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCameraView('default')}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <RotateCcw className="w-4 h-4 text-primary" />
               إعادة الكاميرا
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleResetExperiment}
+              className="min-h-[40px] border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4 text-primary" />
+              إعادة ضبط التجربة
             </Button>
           </div>
         </div>
 
         {/* Live Cryo Telemetry */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">درجة الحرارة (T)</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{temperatureK.toFixed(1)} K</p>
-              <span className="text-[10px] text-slate-500">{(temperatureK - 273.15).toFixed(1)} °C</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">درجة الحرارة (T)</span>
+              <p className="text-lg font-bold text-primary font-mono" dir="ltr">{temperatureK.toFixed(1)} K</p>
+              <span className="text-xs text-muted-foreground font-mono block" dir="ltr">{(temperatureK - 273.15).toFixed(1)} °C</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">الحرارة الحرجة (Tc)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">{selectedMaterial.tcKelvin} K</p>
-              <span className="text-[10px] text-slate-500">عتبة الموصلية الفائقة</span>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">الحرارة الحرجة (Tc)</span>
+              <p className="text-lg font-bold text-foreground font-mono" dir="ltr">{selectedMaterial.tcKelvin} K</p>
+              <span className="text-xs text-muted-foreground block">عتبة الموصلية الفائقة</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">المقاومة النوعية (R)</span>
-              <p className={`text-lg font-bold font-mono ${isSuperconducting ? 'text-emerald-400' : 'text-slate-300'}`}>
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">المقاومة الكهربائية (R)</span>
+              <p className={`text-lg font-bold font-mono ${isSuperconducting ? 'text-primary' : 'text-foreground'}`} dir="ltr">
                 {electricalResistanceOhms.toFixed(4)} Ω
               </p>
-              <span className="text-[10px] text-slate-500">{isSuperconducting ? 'صفر مطلق (0.0000)' : 'مقاومة عادية'}</span>
+              <span className="text-xs text-muted-foreground block">{isSuperconducting ? 'مقاومة صفرية (0.0000 Ω)' : 'مقاومة عادية'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">تأثير مايسنر (Meissner)</span>
-              <p className={`text-sm font-bold mt-1 ${isSuperconducting ? 'text-emerald-400' : 'text-slate-500'}`}>
-                {isSuperconducting ? '✓ طرد كامل للمجال B=0' : 'نفاذ المجال المغناطيسي'}
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">تأثير مايسنر</span>
+              <p className={`text-xs font-bold mt-1 ${isSuperconducting ? 'text-primary' : 'text-muted-foreground'}`}>
+                {isSuperconducting ? '✓ طرد كامل للمجال (B = 0)' : 'نفاذ المجال المغناطيسي'}
               </p>
-              <span className="text-[10px] text-slate-500">{isSuperconducting ? 'طفو مغناطيسي نشط' : 'استقرار على السطح'}</span>
+              <span className="text-xs text-muted-foreground block">{isSuperconducting ? 'طفو مغناطيسي نشط' : 'استقرار على السطح'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">الحالة الكمية للمادة</span>
-              <p className={`text-xs font-bold mt-1 ${isSuperconducting ? 'text-cyan-400' : 'text-slate-400'}`}>
-                {isSuperconducting ? 'أزواج كوبر (Cooper Pairs)' : 'إلكترونات حرة عادية'}
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">الحالة الكمية للمادة</span>
+              <p className={`text-xs font-bold mt-1 ${isSuperconducting ? 'text-primary' : 'text-muted-foreground'}`}>
+                {isSuperconducting ? 'أزواج كوبر متماسكة' : 'إلكترونات حرة عادية'}
               </p>
-              <span className="text-[10px] text-slate-500">{selectedMaterial.nameAr.split(' ')[0]}</span>
+              <span className="text-xs text-muted-foreground block">{selectedMaterial.nameAr.split(' ')[0]}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">سائل التبريد المستعمل</span>
-              <p className="text-xs font-bold text-sky-400 mt-1">
+          <Card className="bg-card border-border">
+            <CardContent className="p-3 text-center space-y-1">
+              <span className="text-xs text-muted-foreground block">سائل التبريد المناسب</span>
+              <p className="text-xs font-bold text-primary mt-1">
                 {selectedMaterial.tcKelvin > 77 ? 'نيتروجين سائل (77 K)' : 'هيليوم سائل (4.2 K)'}
               </p>
-              <span className="text-[10px] text-slate-500">حمام التبريد الفائق</span>
+              <span className="text-xs text-muted-foreground block">حمام التبريد الفائق</span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300">
-              <Activity className="w-4 h-4" />
-              الطفو المغناطيسي ثلاثي الأبعاد (3D Levitation)
+        <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="w-full">
+          <TabsList className="w-full h-auto flex flex-wrap justify-start gap-1.5 bg-card border border-border p-1.5 mb-6 rounded-xl">
+            <TabsTrigger value="simulation" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>الطفو المغناطيسي ثلاثي الأبعاد</span>
             </TabsTrigger>
-            <TabsTrigger value="missions" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              مهام وتحديات مايسنر ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)
+            <TabsTrigger value="missions" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Target className="w-4 h-4 shrink-0" />
+              <span>المهام ({[mission1Completed, mission2Completed, mission3Completed].filter(Boolean).length}/3)</span>
             </TabsTrigger>
-            <TabsTrigger value="curve" className="flex items-center gap-2 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-300">
-              <Zap className="w-4 h-4" />
-              منحنى هبوط المقاومة لصفر
+            <TabsTrigger value="curve" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>منحنى المقاومة والحرارة</span>
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              نظرية BCS وأزواج كوبر
+            <TabsTrigger value="theory" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>نظرية BCS وأزواج كوبر</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger value="quiz" className="min-h-[40px] flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
@@ -751,102 +775,129 @@ export default function SuperconductivitySimulation() {
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* 3D WebGL Canvas */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Magnet className="w-4 h-4 text-cyan-400" />
-                      وعاء التبريد والطفو المغناطيسي ثلاثي الأبعاد (3D Meissner Effect)
+              <div className="lg:col-span-2 space-y-4" ref={containerRef}>
+                <Card className="bg-card border-border overflow-hidden shadow-lg relative">
+                  <CardHeader className="py-3 px-4 bg-card border-b border-border flex flex-row items-center justify-between gap-2 flex-wrap">
+                    <CardTitle className="text-base font-bold flex items-center gap-2 text-foreground">
+                      <Magnet className="w-4 h-4 text-primary shrink-0" />
+                      وعاء التبريد والطفو المغناطيسي ثلاثي الأبعاد
                     </CardTitle>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={`${isSuperconducting ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10' : 'border-slate-700 text-slate-400'}`}>
-                        {isSuperconducting ? '✓ حالة موصلية فائقة (R = 0)' : 'حالة توصيل عادية'}
+                      <Badge variant="outline" className={`${isSuperconducting ? 'border-primary/50 text-primary bg-primary/10' : 'border-border text-muted-foreground'}`}>
+                        {isSuperconducting ? '✓ موصلية فائقة (0 Ω)' : 'حالة توصيل عادية'}
                       </Badge>
                       <button
+                        type="button"
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
+                        aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-muted hover:bg-muted/80 text-foreground border border-border transition-all"
                         title="ملء الشاشة"
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[460px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 3.5, 7.5], fov: 45 }}>
-                      <ambientLight intensity={0.6} />
-                      <directionalLight position={[10, 10, 10]} intensity={1.2} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#38bdf8" />
-                      <Meissner3DScene
-                        temperatureK={temperatureK}
-                        selectedMaterial={selectedMaterial}
-                        isSuperconducting={isSuperconducting}
-                        isPlaying={isPlaying}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={3.5}
-                        maxDistance={14}
-                      />
-                    </Canvas>
-
-                    {/* CyberLab HUD Overlay */}
-                    <CyberLabHUD
-                      metrics={hudMetrics}
-                      title={`الموصلية الفائقة • ${selectedMaterial.nameAr}`}
-                      status={isSuperconducting ? 'active' : 'idle'}
-                      oscilloscopeWaveform={isSuperconducting ? 'sine' : 'flat'}
-                      oscilloscopeFrequency={isSuperconducting ? 4 : 0.5}
-                    />
+                  <CardContent data-preserve-dark className="p-0 h-[420px] sm:h-[460px] bg-slate-950 relative">
+                    <SimQualityGate
+                      fallback={
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-100 gap-4">
+                          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900/90 p-5 space-y-3">
+                            <p className="text-sm font-bold text-cyan-300">
+                              العرض المبسط ثنائي الأبعاد لتأثير مايسنر
+                            </p>
+                            <div className="flex flex-col items-center justify-center gap-3 py-4 px-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                              <div className={`px-3 py-1.5 rounded border font-bold transition-all ${isSuperconducting ? 'border-amber-400 bg-amber-500/20 text-amber-200 -translate-y-2' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>
+                                مغناطيس النيوديميوم ({isSuperconducting ? 'يطفو على ارتفاع 14 mm' : 'مستقر على القرص'})
+                              </div>
+                              <div className="px-4 py-2 rounded-lg border border-sky-500/50 bg-sky-500/10 text-sky-300 font-bold">
+                                قرص {selectedMaterial.nameAr} (Tc = {selectedMaterial.tcKelvin} K)
+                              </div>
+                            </div>
+                            <p className="text-xs text-slate-300">
+                              الحرارة: {temperatureK.toFixed(1)} K | المقاومة: {electricalResistanceOhms.toFixed(4)} Ω
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              جهازك أو متصفحك لا يدعم العرض ثلاثي الأبعاد (WebGL)، ويمكنك متابعة جميع القياسات والتحديات بسلاسة من هنا.
+                            </p>
+                          </div>
+                        </div>
+                      }
+                    >
+                      <Canvas camera={{ position: [0, 3.5, 7.5], fov: 45 }}>
+                        <ambientLight intensity={0.6} />
+                        <directionalLight position={[10, 10, 10]} intensity={1.2} />
+                        <directionalLight position={[-10, -5, -10]} intensity={0.4} color="#38bdf8" />
+                        <Meissner3DScene
+                          temperatureK={temperatureK}
+                          selectedMaterial={selectedMaterial}
+                          isSuperconducting={isSuperconducting}
+                          isPlaying={isPlaying}
+                        />
+                        <OrbitControls
+                          ref={controlsRef}
+                          enablePan={true}
+                          enableZoom={true}
+                          minDistance={3.5}
+                          maxDistance={14}
+                        />
+                      </Canvas>
+                    </SimQualityGate>
 
                     {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-20">
+                    <div className="absolute top-3 right-3 left-3 sm:left-auto flex items-center gap-1.5 flex-wrap bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700 text-xs z-20">
                       <button
+                        type="button"
                         onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
                         المنظور العام
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('levitation')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
                         الطفو
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('side')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
                         جانبي
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors"
                       >
                         علوي
                       </button>
                     </div>
 
                     {/* Live Assistant Hint */}
-                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2 z-20">
+                    <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-100 flex items-center gap-2 z-20">
                       <Lightbulb className="w-4 h-4 text-cyan-400 shrink-0" />
                       <span>
                         {isSuperconducting
-                          ? `💡 تأثير مايسنر نشط (T = ${temperatureK}K < Tc = ${selectedMaterial.tcKelvin}K): تم طرد جميع خطوط المجال المغناطيسي بالكامل (B=0)، ويطفو المغناطيس في الهواء بلا أي احتكاك.`
-                          : `💡 المادة في الحالة العادية (T = ${temperatureK}K > Tc = ${selectedMaterial.tcKelvin}K): خفض درجة الحرارة بواسطة المنزلق لتفعيل ظاهرة التوصيل الفائق.`}
+                          ? `تأثير مايسنر نشط (T = ${temperatureK.toFixed(1)} K ≤ Tc = ${selectedMaterial.tcKelvin} K): طُردت خطوط المجال المغناطيسي بالكامل (B = 0)، ويطفو المغناطيس في الهواء بلا احتكاك.`
+                          : `المادة في الحالة العادية (T = ${temperatureK.toFixed(1)} K > Tc = ${selectedMaterial.tcKelvin} K): اخفض درجة الحرارة بواسطة المنزلق أو أزرار التبريد لتفعيل التوصيل الفائق.`}
                       </span>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Gamified Laboratory Challenges */}
-                <LabChallengeEngine
-                  challenges={challenges}
-                  onChallengeComplete={(c) => {
-                    console.log('Challenge completed:', c.title);
-                  }}
+                {/* CyberLab HUD — placed outside fixed-height Canvas container so it is never clipped */}
+                <CyberLabHUD
+                  metrics={hudMetrics}
+                  title={`الموصلية الفائقة • ${selectedMaterial.nameAr}`}
+                  status={isSuperconducting ? 'active' : 'idle'}
+                  oscilloscopeWaveform={isSuperconducting ? 'sine' : 'flat'}
+                  oscilloscopeFrequency={isSuperconducting ? 4 : 0.5}
                 />
+
+                {/* Gamified Laboratory Challenges */}
+                <LabChallengeEngine challenges={challenges} />
               </div>
 
               {/* Controls Column */}
@@ -856,50 +907,51 @@ export default function SuperconductivitySimulation() {
                   experimentContext={{
                     title: 'الموصلية الفائقة وتأثير مايسنر',
                     currentStep: `مادة العينة: ${selectedMaterial.nameAr}`,
-                    userAction: `مراقبة السلوك الكمي عند ${temperatureK} K ومقاومة كهربائية ${electricalResistanceOhms.toFixed(4)} Ω`,
+                    userAction: `مراقبة السلوك الكمي عند ${temperatureK.toFixed(1)} K ومقاومة كهربائية ${electricalResistanceOhms.toFixed(4)} Ω`,
                     activeMetrics: {
                       material: selectedMaterial.nameEn,
-                      temperature: `${temperatureK} K`,
+                      temperature: `${temperatureK.toFixed(1)} K`,
                       criticalTemp: `${selectedMaterial.tcKelvin} K`,
                       resistance: `${electricalResistanceOhms.toFixed(4)} Ω`,
                       meissnerEffect: isSuperconducting ? 'نشط (طرد تام B=0)' : 'غير نشط',
                     }
                   }}
                   suggestions={[
-                    'كيف تتشكل أزواج كوبر (Cooper Pairs) عبر التفاعل مع اهتزازات الشبكة البلورية (Phonons)؟',
-                    'ما الفرق الجوهري بين فائق التوصيل من النوع الأول (Type I) والنوع الثاني (Type II)؟',
-                    'كيف يفسر تأثير مايسنر ظاهرة حبس التدفق الكمي (Quantum Flux Pinning)؟',
-                    'لماذا يعتبر اكتشاف موصل فائق في درجة حرارة الغرفة الكأس المقدسة للفيزياء التطبيقية؟',
+                    'كيف تتشكل أزواج كوبر عبر التفاعل مع اهتزازات الشبكة البلورية (الفونونات)؟',
+                    'ما الفرق الجوهري بين فائق التوصيل من النوع الأول والنوع الثاني؟',
+                    'كيف يفسر تأثير مايسنر ظاهرة حبس التدفق الكمي؟',
+                    'لماذا يُعد اكتشاف موصل فائق في درجة حرارة الغرفة هدفاً رئيسياً للفيزياء التطبيقية؟',
                   ]}
                 />
 
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Thermometer className="w-4 h-4 text-cyan-400" />
+                <Card className="bg-card border-border shadow-md">
+                  <CardHeader className="py-3 px-4 border-b border-border">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Thermometer className="w-4 h-4 text-primary" />
                       التحكم بدرجة الحرارة ومادة الفائق
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4 space-y-5">
                     {/* Material Selector */}
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر مادة فائق التوصيل</label>
-                      <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground block mb-2">اختر مادة فائق التوصيل</label>
+                      <div className="space-y-2">
                         {MATERIALS.map((mat) => (
                           <button
+                            type="button"
                             key={mat.id}
                             onClick={() => {
                               setSelectedMaterial(mat);
                               labSound.playLaserPulse(450);
                             }}
-                            className={`w-full p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
+                            className={`w-full min-h-[52px] p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
                               selectedMaterial.id === mat.id
-                                ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                                ? 'bg-primary/15 border-primary text-foreground font-bold'
+                                : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                             }`}
                           >
-                            <div className="font-bold text-slate-200">{mat.nameAr}</div>
-                            <div className="text-[10px] opacity-75 font-mono">الحرارة الحرجة Tc = {mat.tcKelvin} K</div>
+                            <div className="font-bold text-foreground">{mat.nameAr}</div>
+                            <div className="text-xs text-muted-foreground font-mono" dir="ltr">الحرارة الحرجة Tc = {mat.tcKelvin} K</div>
                           </button>
                         ))}
                       </div>
@@ -907,9 +959,9 @@ export default function SuperconductivitySimulation() {
 
                     {/* Temperature Slider */}
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">درجة حرارة العينة (Temperature)</label>
-                        <span className={`text-xs font-mono font-bold ${isSuperconducting ? 'text-cyan-400' : 'text-orange-400'}`}>
+                      <div className="flex justify-between items-center gap-2 mb-1">
+                        <label className="text-xs font-semibold text-foreground">درجة حرارة العينة</label>
+                        <span className="text-xs font-mono font-bold text-primary" dir="ltr">
                           {temperatureK.toFixed(1)} K ({(temperatureK - 273.15).toFixed(1)} °C)
                         </span>
                       </div>
@@ -917,9 +969,9 @@ export default function SuperconductivitySimulation() {
                         value={[temperatureK]}
                         min={2}
                         max={150}
-                        step={1}
+                        step={0.2}
                         onValueChange={(val) => setTemperatureK(val[0])}
-                        className="py-1"
+                        className="py-2"
                       />
                     </div>
 
@@ -930,16 +982,17 @@ export default function SuperconductivitySimulation() {
                           setTemperatureK(77);
                           labSound.playSuccessChime();
                         }}
-                        className="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs"
+                        className="min-h-[42px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs"
                       >
                         نيتروجين سائل (77 K)
                       </Button>
                       <Button
+                        variant="outline"
                         onClick={() => {
                           setTemperatureK(4.2);
                           labSound.playSuccessChime();
                         }}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs"
+                        className="min-h-[42px] border-primary/50 bg-card hover:bg-muted text-foreground font-bold text-xs"
                       >
                         هيليوم سائل (4.2 K)
                       </Button>
@@ -952,67 +1005,67 @@ export default function SuperconductivitySimulation() {
 
           {/* TAB 2: Guided Missions */}
           <TabsContent value="missions" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl space-y-6">
+            <Card className="bg-card border-border p-5 sm:p-6 shadow-md space-y-6">
               <div>
-                <CardTitle className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <Target className="w-5 h-5" />
-                  مهام وتحديات الموصلية الفائقة (Superconductivity Missions)
+                <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary shrink-0" />
+                  مهام وتحديات الموصلية الفائقة
                 </CardTitle>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                   أكمل هذه المهام لاكتشاف أسرار الطفو الكمي وانعدام المقاومة الكهربائية.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {/* Mission 1 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission1Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission1Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 1: تبريد مركب YBCO بالنيتروجين السائل (77 K) وتفعيل الطفو
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر مركب YBCO (حرارته الحرجة 93K) واضبط الحرارة عند 77K لمشاهدة طفو المغناطيس الدائم في الهواء.
+                      <p className="text-xs text-muted-foreground">
+                        اختر مركب YBCO (حرارته الحرجة 93 K) واضبط الحرارة عند 77 K لمشاهدة طفو المغناطيس الدائم في الهواء.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission1Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission1Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission1Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 2 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission2Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission2Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        المهمة 2: رصد هبوط المقاومة الكهربائية إلى الصفر المطلق (0.0000 Ω)
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission2Completed ? 'text-primary' : 'text-muted-foreground'}`} />
+                        المهمة 2: رصد هبوط المقاومة الكهربائية إلى الصفر (0.0000 Ω)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        راقب مؤشر المقاومة الكهربائية عند النزول تحت الحرارة الحرجة Tc لتأكيد انتقال التيار بدون أي فقد طاقي.
+                      <p className="text-xs text-muted-foreground">
+                        راقب مؤشر المقاومة الكهربائية عند النزول إلى الحرارة الحرجة Tc أو أقل لتأكيد انتقال التيار دون أي فقد طاقي.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission2Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission2Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission2Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Mission 3 */}
-                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                <div className={`p-4 rounded-xl border transition-all ${mission3Completed ? 'bg-primary/10 border-primary/40 text-foreground' : 'bg-muted/40 border-border text-foreground'}`}>
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm">
-                        <CheckSquare className={`w-4 h-4 ${mission3Completed ? 'text-emerald-400' : 'text-slate-500'}`} />
+                        <CheckSquare className={`w-4 h-4 shrink-0 ${mission3Completed ? 'text-primary' : 'text-muted-foreground'}`} />
                         المهمة 3: اختبار فائقات التوصيل التقليدية بالهيليوم السائل (4.2 K)
                       </div>
-                      <p className="text-xs text-slate-400">
-                        اختر عينة الزئبق أو النيوبيوم-قصدير وقم بتبريدها بالهيليوم السائل لدراسة فائقات التوصيل الكلاسيكية.
+                      <p className="text-xs text-muted-foreground">
+                        اختر عينة الزئبق أو النيوبيوم-قصدير وبرّدها بالهيليوم السائل (4.2 K) لدراسة فائقات التوصيل الكلاسيكية.
                       </p>
                     </div>
-                    <Badge variant="outline" className={mission3Completed ? 'border-emerald-500 text-emerald-400' : 'border-slate-700 text-slate-500'}>
+                    <Badge variant="outline" className={mission3Completed ? 'border-primary text-primary' : 'border-border text-muted-foreground'}>
                       {mission3Completed ? 'مكتملة ✓' : 'قيد الإنجاز'}
                     </Badge>
                   </div>
@@ -1023,17 +1076,52 @@ export default function SuperconductivitySimulation() {
 
           {/* TAB 3: Curve */}
           <TabsContent value="curve" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 shadow-xl">
-              <CardTitle className="text-base font-bold text-sky-300 mb-2">منحنى المقاومة الكهربائية مقابل درجة الحرارة (R vs T)</CardTitle>
-              <div className="h-[300px]">
+            <Card className="bg-card border-border p-5 sm:p-6 shadow-md space-y-4">
+              <CardTitle className="text-base font-bold text-foreground">
+                منحنى المقاومة الكهربائية (R) مقابل درجة الحرارة (T)
+              </CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                يهبط المنحنى فجأة إلى 0.0000 Ω عند درجة الحرارة الحرجة Tc = {selectedMaterial.tcKelvin} K لمادة {selectedMaterial.nameAr}.
+              </p>
+              <div className="h-[320px] w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={resistanceCurveData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis dataKey="temperature" stroke="#94a3b8" label={{ value: 'درجة الحرارة (K)', position: 'bottom', fill: '#94a3b8', fontSize: 12 }} />
-                    <YAxis stroke="#94a3b8" label={{ value: 'المقاومة (Ω)', angle: -90, position: 'left', fill: '#94a3b8', fontSize: 12 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 8 }} />
-                    <ReferenceLine x={selectedMaterial.tcKelvin} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: `Tc = ${selectedMaterial.tcKelvin} K`, fill: '#f59e0b', fontSize: 11 }} />
-                    <Line type="monotone" dataKey="resistance" stroke="#38bdf8" strokeWidth={2.5} dot={false} name="المقاومة" />
+                  <LineChart data={resistanceCurveData} margin={{ top: 16, right: 20, left: 10, bottom: 24 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.15} />
+                    <XAxis
+                      dataKey="temperature"
+                      type="number"
+                      domain={[0, 150]}
+                      stroke="currentColor"
+                      label={{ value: 'درجة الحرارة (K)', position: 'insideBottom', offset: -14, fontSize: 12 }}
+                    />
+                    <YAxis
+                      stroke="currentColor"
+                      label={{ value: 'المقاومة (Ω)', angle: -90, position: 'insideLeft', fontSize: 12 }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [`${value} Ω`, 'المقاومة الكهربائية (R)']}
+                      labelFormatter={(label) => `درجة الحرارة: ${label} K`}
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        borderColor: 'hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
+                        borderRadius: 8,
+                      }}
+                    />
+                    <ReferenceLine
+                      x={selectedMaterial.tcKelvin}
+                      stroke="hsl(var(--primary))"
+                      strokeDasharray="4 4"
+                      label={{ value: `Tc = ${selectedMaterial.tcKelvin} K`, position: 'top', fontSize: 11 }}
+                    />
+                    <Line
+                      type="linear"
+                      dataKey="resistance"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2.5}
+                      dot={false}
+                      name="المقاومة الكهربائية"
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1042,22 +1130,22 @@ export default function SuperconductivitySimulation() {
 
           {/* TAB 4: Theory */}
           <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-cyan-300">الفيزياء الكمية للموصلية الفائقة وتأثير مايسنر</h3>
-              <p>
-                تحدث الموصلية الفائقة عندما تترابط الإلكترونات في أزواج تسمى <strong>أزواج كوبر (Cooper Pairs)</strong> عبر التفاعل مع اهتزازات الشبكة البلورية (الفونونات)، فتسري في المادة كحالة كمية واحدة دون أي تصادم أو مقاومة أومية.
+            <Card className="bg-card border-border p-5 sm:p-6 space-y-4 text-foreground leading-relaxed">
+              <h3 className="text-xl font-bold text-foreground">الفيزياء الكمية للموصلية الفائقة وتأثير مايسنر</h3>
+              <p className="text-sm text-muted-foreground">
+                تحدث الموصلية الفائقة عندما تترابط الإلكترونات في أزواج تسمى <strong className="text-foreground">أزواج كوبر</strong> عبر التفاعل مع اهتزازات الشبكة البلورية (الفونونات)، فتسري في المادة كحالة كمية واحدة دون أي تصادم أو مقاومة أومية.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">1. تأثير مايسنر-أوكسنفيلد (1933)</h4>
-                  <p className="text-xs text-slate-400">
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-primary">1. تأثير مايسنر-أوكسنفيلد (1933)</h4>
+                  <p className="text-xs text-muted-foreground">
                     طرد فائق التوصيل لجميع خطوط المجال المغناطيسي من داخله (B = 0) عبر توليد تيارات سطحية مستمرة تعاكس المجال الخارجي وتسبب الطفو.
                   </p>
                 </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">2. نظرية BCS (جائزة نوبل 1972)</h4>
-                  <p className="text-xs text-slate-400">
-                    باردين، كوبر، وشريفر فسروا الآلية المجهرية لتشكل الفجوة الطاقية الكمية التي تحمي أزواج كوبر من التبعثر.
+                <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-2">
+                  <h4 className="font-bold text-primary">2. نظرية BCS (جائزة نوبل 1972)</h4>
+                  <p className="text-xs text-muted-foreground">
+                    فسّر باردين وكوبر وشريفر الآلية المجهرية لتشكل الفجوة الطاقية الكمية التي تحمي أزواج كوبر من التبعثر.
                   </p>
                 </div>
               </div>
@@ -1066,57 +1154,58 @@ export default function SuperconductivitySimulation() {
 
           {/* TAB 5: Quiz */}
           <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-emerald-300 flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5" />
+            <Card className="bg-card border-border p-5 sm:p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <HelpCircle className="w-5 h-5 text-primary shrink-0" />
                   اختبار مفاهيم الموصلية الفائقة
                 </h3>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
-                  النقاط: {quizScore}
+                <Badge variant="outline" className="text-primary border-primary/40 text-xs">
+                  نتيجة الجولة: {quizRoundScore} / {quizRound.questions.length}
                 </Badge>
               </div>
 
               {quizFinished ? (
-                <div className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4 text-center">
-                  <Award className="w-10 h-10 text-amber-400 mx-auto" />
-                  <p className="text-lg font-bold text-slate-100">
+                <div className="p-6 bg-muted/30 rounded-xl border border-border space-y-4 text-center">
+                  <Award className="w-10 h-10 text-primary mx-auto" />
+                  <p className="text-lg font-bold text-foreground">
                     انتهت الجولة {quizRoundNumber}
                   </p>
-                  <p className="text-sm text-slate-300">
+                  <p className="text-sm text-muted-foreground">
                     نتيجتك: {quizRoundScore} من {quizRound.questions.length}
                   </p>
                   <Button
                     onClick={handleQuizRestart}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white gap-2"
+                    className="min-h-[42px] bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
                   >
                     <RotateCcw className="w-4 h-4" />
                     إعادة الأسئلة (أسئلة جديدة)
                   </Button>
                 </div>
               ) : currentQuizQuestion ? (
-                <div key={`${quizRoundNumber}-${currentQuizQuestion.id}`} className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                <div key={`${quizRoundNumber}-${currentQuizQuestion.id}`} className="p-4 sm:p-5 bg-muted/30 rounded-xl border border-border space-y-4">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>الجولة {quizRoundNumber}</span>
                     <span>السؤال {quizIndex + 1} من {quizRound.questions.length}</span>
                   </div>
-                  <p className="font-semibold text-slate-200">
+                  <p className="font-semibold text-foreground text-sm sm:text-base leading-relaxed">
                     سؤال: {currentQuizQuestion.question}
                   </p>
                   <div className="space-y-2">
                     {currentQuizQuestion.options.map((option, idx) => (
                       <button
+                        type="button"
                         key={idx}
                         disabled={quizSubmitted}
                         onClick={() => handleQuizSubmit(idx)}
-                        className={`w-full text-right p-3 rounded-xl border text-sm transition-all ${
+                        className={`w-full min-h-[44px] text-right p-3 rounded-xl border text-sm transition-all ${
                           quizSubmitted
                             ? option.isCorrect
-                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                              ? 'bg-primary/15 border-primary text-foreground font-bold'
                               : quizAnswer === idx
-                              ? 'bg-red-500/20 border-red-500 text-red-300'
-                              : 'bg-slate-900 border-slate-800 text-slate-500'
-                            : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 text-slate-300'
+                              ? 'bg-destructive/15 border-destructive text-destructive'
+                              : 'bg-card border-border text-muted-foreground'
+                            : 'bg-card border-border hover:bg-muted text-foreground'
                         }`}
                       >
                         {option.text}
@@ -1126,10 +1215,10 @@ export default function SuperconductivitySimulation() {
 
                   {quizSubmitted && quizAnswer !== null && (
                     <>
-                      <div className={`p-3 rounded-xl text-xs ${currentQuizQuestion.options[quizAnswer]?.isCorrect ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/10 text-red-300 border border-red-500/30'}`}>
+                      <div className={`p-3.5 rounded-xl text-xs sm:text-sm border ${currentQuizQuestion.options[quizAnswer]?.isCorrect ? 'bg-primary/10 text-foreground border-primary/40' : 'bg-destructive/10 text-destructive border-destructive/40'}`}>
                         <div className="flex items-start gap-2">
                           {currentQuizQuestion.options[quizAnswer]?.isCorrect && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                           )}
                           <span>
                             {currentQuizQuestion.options[quizAnswer]?.isCorrect ? 'إجابة صحيحة! ' : 'إجابة غير صحيحة. '}
@@ -1140,7 +1229,7 @@ export default function SuperconductivitySimulation() {
                       <div className="flex justify-end">
                         <Button
                           onClick={handleQuizNext}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                          className="min-h-[40px] bg-primary hover:bg-primary/90 text-primary-foreground"
                         >
                           {quizIndex + 1 < quizRound.questions.length ? 'السؤال التالي' : 'عرض النتيجة'}
                         </Button>

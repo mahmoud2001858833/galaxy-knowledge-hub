@@ -1,5 +1,5 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react';
-import { Target, Play, Pause, RotateCcw, Trophy, CheckCircle2 } from 'lucide-react';
+import { Target, Play, Pause, RotateCcw, Trophy, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
@@ -68,7 +68,7 @@ const QUIZ: SimQuizQuestion[] = [
     explanation: 'المقاومة تستهلك الطاقة، فيصبح فرع الهبوط أقصر وأكثر انحداراً — مسار غير متماثل.',
   },
   {
-    question: 'إذا أطلقنا نفس الجسم على القمر (g = 1.62) بدل الأرض، فإن زمن التحليق:',
+    question: 'إذا أطلقنا نفس الجسم على القمر (g = 1.62 م/ث²) بدل الأرض، فإن زمن التحليق:',
     options: ['يقلّ', 'لا يتغير', 'يزداد كثيراً', 'يصبح صفراً'],
     correctIndex: 2,
     explanation: 'زمن التحليق يتناسب عكسياً مع g، وبما أن جاذبية القمر أضعف بنحو 6 مرات يزداد الزمن.',
@@ -335,7 +335,7 @@ const ProjectileMotion3D = () => {
 
   const [live, setLive] = useState<ProjectileSample | null>(null);
   const [challengeTarget, setChallengeTarget] = useState<number | null>(null);
-  const [challengeResult, setChallengeResult] = useState<string | null>(null);
+  const [challengeResult, setChallengeResult] = useState<{ hit: boolean; message: string } | null>(null);
   const liveRef = useRef<ProjectileSample | null>(null);
 
   const gravity = GRAVITY_PRESETS[planet].g;
@@ -375,12 +375,15 @@ const ProjectileMotion3D = () => {
     if (done && playing) {
       setPlaying(false);
       if (challengeTarget !== null) {
-        const err = Math.abs(stats.range - challengeTarget);
-        setChallengeResult(
-          err <= 2
+        const landing = samples[samples.length - 1] ?? s;
+        const err = Math.hypot(landing.x - challengeTarget, landing.z);
+        const hit = err <= 2;
+        setChallengeResult({
+          hit,
+          message: hit
             ? `أحسنت! أصبت الهدف بفارق ${err.toFixed(2)} م فقط.`
-            : `المدى ${stats.range.toFixed(1)} م — الفارق ${err.toFixed(1)} م. عدّل الزاوية أو السرعة وحاول مجدداً.`
-        );
+            : `سقط المقذوف على بُعد ${err.toFixed(1)} م من الهدف (المدى الشعاعي ${stats.range.toFixed(1)} م). عدّل الزاوية أو الاتجاه الأفقي أو السرعة وحاول مجدداً.`,
+        });
       }
     }
   };
@@ -451,7 +454,7 @@ const ProjectileMotion3D = () => {
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {playing ? 'إيقاف' : 'إطلاق'}
             </Button>
-            <Button variant="outline" onClick={relaunch} title="إعادة الإطلاق">
+            <Button variant="outline" onClick={relaunch} title="إعادة الإطلاق" aria-label="إعادة الإطلاق">
               <RotateCcw className="h-4 w-4" />
             </Button>
           </div>
@@ -499,7 +502,7 @@ const ProjectileMotion3D = () => {
           <div className="space-y-2">
             <Label className="flex justify-between text-xs">
               <span>مقاومة الهواء (k)</span>
-              <span className="font-mono text-primary">{drag.toFixed(2)}</span>
+              <span className="font-mono text-primary">{drag.toFixed(2)} 1/ث</span>
             </Label>
             <Slider value={[drag]} min={0} max={0.6} step={0.01} onValueChange={([v]) => setDrag(v)} />
           </div>
@@ -611,16 +614,26 @@ const ProjectileMotion3D = () => {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">الارتفاع والمسافة مقابل الزمن</CardTitle>
+          <CardTitle className="text-base">الارتفاع والمسافة (م) مقابل الزمن (ث)</CardTitle>
         </CardHeader>
-        <CardContent className="h-64">
+        <CardContent className="h-64" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
+            <LineChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 20 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="t" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Legend />
+              <XAxis
+                dataKey="t"
+                tick={{ fontSize: 11 }}
+                label={{ value: 'الزمن (ث)', position: 'insideBottom', offset: -12, fontSize: 11 }}
+              />
+              <YAxis
+                tick={{ fontSize: 11 }}
+                label={{ value: 'المسافة / الارتفاع (م)', angle: -90, position: 'insideLeft', fontSize: 11 }}
+              />
+              <Tooltip
+                formatter={(value: number, name: string) => [`${value} م`, name]}
+                labelFormatter={(label) => `الزمن: ${label} ث`}
+              />
+              <Legend verticalAlign="top" height={28} />
               <RLine type="monotone" dataKey="الارتفاع" stroke="#38bdf8" dot={false} strokeWidth={2} />
               <RLine type="monotone" dataKey="المسافة" stroke="#f59e0b" dot={false} strokeWidth={2} />
             </LineChart>
@@ -629,16 +642,26 @@ const ProjectileMotion3D = () => {
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">تحوّل الطاقة</CardTitle>
+          <CardTitle className="text-base">تحوّل الطاقة (J) مقابل الزمن (ث)</CardTitle>
         </CardHeader>
-        <CardContent className="h-64">
+        <CardContent className="h-64" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
+            <LineChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 20 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="t" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Legend />
+              <XAxis
+                dataKey="t"
+                tick={{ fontSize: 11 }}
+                label={{ value: 'الزمن (ث)', position: 'insideBottom', offset: -12, fontSize: 11 }}
+              />
+              <YAxis
+                tick={{ fontSize: 11 }}
+                label={{ value: 'الطاقة (J)', angle: -90, position: 'insideLeft', fontSize: 11 }}
+              />
+              <Tooltip
+                formatter={(value: number, name: string) => [`${value} J`, name]}
+                labelFormatter={(label) => `الزمن: ${label} ث`}
+              />
+              <Legend verticalAlign="top" height={28} />
               <RLine type="monotone" dataKey="طاقة الحركة" stroke="#22c55e" dot={false} strokeWidth={2} />
               <RLine type="monotone" dataKey="طاقة الوضع" stroke="#a855f7" dot={false} strokeWidth={2} />
             </LineChart>
@@ -674,9 +697,19 @@ const ProjectileMotion3D = () => {
           )}
         </div>
         {challengeResult && (
-          <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-            <span>{challengeResult}</span>
+          <div
+            className={`flex items-start gap-2 rounded-lg border p-3 ${
+              challengeResult.hit
+                ? 'border-primary/40 bg-primary/10 text-foreground'
+                : 'border-destructive/40 bg-destructive/10 text-destructive'
+            }`}
+          >
+            {challengeResult.hit ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            ) : (
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            )}
+            <span>{challengeResult.message}</span>
           </div>
         )}
       </CardContent>
@@ -686,7 +719,7 @@ const ProjectileMotion3D = () => {
   return (
     <SimLessonShell
       title="حركة المقذوفات ثلاثية الأبعاد"
-      subtitle="Projectile Motion 3D — مختبر تفاعلي بمتجهات وقياسات حيّة"
+      subtitle="مختبر تفاعلي بمتجهات وقياسات حيّة"
       icon={<Target className="h-7 w-7 text-primary" />}
       objectives={[
         'تحليل حركة المقذوف إلى مركبتين أفقية ورأسية مستقلتين',
@@ -718,8 +751,10 @@ const ProjectileMotion3D = () => {
             record({
               'السرعة (م/ث)': speed,
               'الزاوية (°)': angle,
+              'الاتجاه الأفقي (°)': azimuth,
               'الارتفاع (م)': height,
-              'المقاومة k': drag,
+              'الكتلة (كغم)': mass,
+              'المقاومة k (1/ث)': drag,
               الجاذبية: GRAVITY_PRESETS[planet].label,
               'المدى (م)': stats.range.toFixed(2),
               'أقصى ارتفاع (م)': stats.maxHeight.toFixed(2),

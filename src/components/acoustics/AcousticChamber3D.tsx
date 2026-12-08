@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, useState } from 'react';
+import React, { useRef, useMemo, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -56,11 +56,15 @@ export default function AcousticChamber3D({
   }, [gridSize]);
   const surfaceRef = useRef<THREE.Mesh>(null);
 
-  const speedOfSound = 343; // m/s
-  const machNumber = (dopplerSpeed * 3) / speedOfSound;
+  useEffect(() => {
+    return () => {
+      surfaceGeometry.dispose();
+    };
+  }, [surfaceGeometry]);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     if (!isPlaying) return;
+    const delta = Math.min(rawDelta, 0.05);
     timeRef.current += delta;
     const t = timeRef.current;
     const omega = (frequency / 200) * Math.PI * 2;
@@ -151,14 +155,16 @@ export default function AcousticChamber3D({
     // 3. INTERFERENCE SURFACE
     if (simulationType === 'interference' && surfaceRef.current) {
       const posAttr = surfaceGeometry.attributes.position;
-      const s1 = new THREE.Vector2(-1.8, 0);
-      const s2 = new THREE.Vector2(1.8, 0);
+      const s1x = -1.8;
+      const s1y = 0;
+      const s2x = 1.8;
+      const s2y = 0;
 
       for (let i = 0; i < posAttr.count; i++) {
         const x = posAttr.getX(i);
         const y = posAttr.getY(i);
-        const d1 = Math.sqrt((x - s1.x) ** 2 + (y - s1.y) ** 2);
-        const d2 = Math.sqrt((x - s2.x) ** 2 + (y - s2.y) ** 2);
+        const d1 = Math.sqrt((x - s1x) ** 2 + (y - s1y) ** 2);
+        const d2 = Math.sqrt((x - s2x) ** 2 + (y - s2y) ** 2);
 
         const z1 = Math.sin(k * d1 - omega * t);
         const z2 = Math.sin(k * d2 - omega * t);

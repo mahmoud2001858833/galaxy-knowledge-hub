@@ -244,9 +244,12 @@ const AdvancedNuclearSimulation: React.FC = () => {
 
   const handleResetSimulation = () => {
     timeRef.current = 0;
+    setHalfLife(5);
+    setIsPlaying(true);
   };
 
   const getFormulas = () => {
+    const decayConstant = (Math.LN2 / halfLife).toFixed(3);
     switch (simulationType) {
       case 'alpha':
         return [
@@ -266,7 +269,11 @@ const AdvancedNuclearSimulation: React.FC = () => {
       case 'halflife':
         return [
           { name: 'قانون التناقص الإشعاعي', formula: 'N(t) = N₀ × (½)^(t / t½)', description: 'عدد الذرات المتبقية عند الزمن t' },
-          { name: 'ثابت الانحلال الإشعاعي', formula: 'λ = ln(2) / t½', description: 'معدل الانحلال بوحدة (1 / ثانية)' },
+          {
+            name: 'ثابت الانحلال الإشعاعي',
+            formula: 'λ = ln(2) / t½',
+            description: `معدل الانحلال الحالي: λ = ${decayConstant} ث⁻¹`,
+          },
         ];
     }
   };
@@ -842,7 +849,9 @@ const AdvancedNuclearSimulation: React.FC = () => {
       else if (simulationType === 'gamma') drawGammaDecay(ctx, canvas, t);
       else drawHalfLife(ctx, canvas, t);
 
-      animationId = requestAnimationFrame(animate);
+      if (isPlaying) {
+        animationId = requestAnimationFrame(animate);
+      }
     };
 
     animationId = requestAnimationFrame(animate);
@@ -875,6 +884,7 @@ const AdvancedNuclearSimulation: React.FC = () => {
               ref={canvasRef}
               width={800}
               height={500}
+              role="img"
               className="block w-full h-auto aspect-[8/5]"
               aria-label="محاكاة تفاعلية للفيزياء النووية المتقدمة"
             />
@@ -896,7 +906,10 @@ const AdvancedNuclearSimulation: React.FC = () => {
                 timeRef.current = 0;
               }}
             >
-              <TabsList className="grid grid-cols-2 gap-1.5 h-auto bg-muted p-1.5 rounded-xl">
+              <TabsList
+                aria-label="اختيار نوع الانحلال النووي"
+                className="grid grid-cols-2 gap-1.5 h-auto bg-muted p-1.5 rounded-xl"
+              >
                 <TabsTrigger
                   value="alpha"
                   className="min-h-[42px] text-xs sm:text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
@@ -955,6 +968,7 @@ const AdvancedNuclearSimulation: React.FC = () => {
               <Button
                 type="button"
                 onClick={() => setIsPlaying((prev) => !prev)}
+                aria-pressed={isPlaying}
                 className="flex-1 min-h-[44px] font-semibold"
               >
                 {isPlaying ? (
@@ -973,10 +987,11 @@ const AdvancedNuclearSimulation: React.FC = () => {
                 type="button"
                 variant="outline"
                 onClick={handleResetSimulation}
+                aria-label="إعادة ضبط المحاكاة"
                 className="min-h-[44px] px-4 font-semibold"
               >
                 <RotateCcw className="h-4 w-4 ml-1.5" aria-hidden />
-                إعادة
+                إعادة ضبط
               </Button>
             </div>
           </div>
@@ -1004,6 +1019,7 @@ const AdvancedNuclearSimulation: React.FC = () => {
               </div>
               {getFormulas().map((item, idx) => (
                 <div key={idx} className="rounded-xl border border-border bg-muted/40 p-3 text-center">
+                  <div className="text-xs font-semibold text-foreground mb-1">{item.name}</div>
                   <div className="font-mono text-sm font-bold text-primary break-words" dir="ltr">
                     {item.formula}
                   </div>
@@ -1017,6 +1033,8 @@ const AdvancedNuclearSimulation: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowFacts((prev) => !prev)}
+                aria-expanded={showFacts}
+                aria-controls="nuclear-facts-list"
                 className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl border border-border bg-muted/40 hover:bg-muted transition-colors text-sm font-semibold text-foreground"
               >
                 <span className="flex items-center gap-2">
@@ -1030,7 +1048,10 @@ const AdvancedNuclearSimulation: React.FC = () => {
                 )}
               </button>
               {showFacts && (
-                <ul className="mt-2 space-y-2 pr-4 list-disc text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <ul
+                  id="nuclear-facts-list"
+                  className="mt-2 space-y-2 pr-4 list-disc text-xs sm:text-sm text-muted-foreground leading-relaxed"
+                >
                   {FACTS.map((fact, idx) => (
                     <li key={idx}>{fact}</li>
                   ))}

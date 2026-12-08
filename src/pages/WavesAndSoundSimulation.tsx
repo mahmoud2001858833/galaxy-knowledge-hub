@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Volume2, Settings, Lightbulb, HelpCircle, Eye, Layers } from 'lucide-react';
+import { ArrowLeft, Volume2, Settings, Lightbulb, HelpCircle, Eye, Layers, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -15,6 +15,7 @@ import AcousticChamber3D from '@/components/acoustics/AcousticChamber3D';
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { ChallengeDef } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate, detectWebGL, detectQuality, qualitySettings } from '@/components/sim3d';
 import { labSound } from '@/utils/labAudio';
 
 const ACOUSTIC_QUIZ_BANK = [
@@ -99,20 +100,28 @@ const WavesAndSoundSimulation = () => {
   const oscillatorRef = useRef<OscillatorNode | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const animationRef = useRef<number>();
+  const timeRef = useRef<number>(0);
+
+  const webglSupported = useMemo(() => detectWebGL(), []);
+  const canvasDpr = useMemo(() => qualitySettings[detectQuality()].dpr, []);
 
   const [isPlaying, setIsPlaying] = useState(true);
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>(() => (webglSupported ? '3d' : '2d'));
+  const [webglFallbackReason, setWebglFallbackReason] = useState<string | null>(() =>
+    webglSupported ? null : 'جهازك أو متصفحك لا يدعم WebGL حالياً؛ تم التحويل تلقائياً إلى العرض ثنائي الأبعاد 2D.'
+  );
   const [frequency, setFrequency] = useState(440);
   const [amplitude, setAmplitude] = useState(50);
   const [waveType, setWaveType] = useState<'sine' | 'square' | 'triangle' | 'sawtooth'>('sine');
   const [simulationType, setSimulationType] = useState<'wave' | 'doppler' | 'interference'>('wave');
   const [dopplerSpeed, setDopplerSpeed] = useState(30);
-  const [time, setTime] = useState(0);
+  const [resetTick, setResetTick] = useState(0);
   const [isSoundPlaying, setIsSoundPlaying] = useState(false);
 
   const speedOfSound = 343;
   const wavelength = speedOfSound / frequency;
   const observedDopplerFreq = Math.round(frequency * (speedOfSound / Math.max(1, speedOfSound - dopplerSpeed)));
+  const recedingDopplerFreq = Math.round(frequency * (speedOfSound / (speedOfSound + dopplerSpeed)));
 
   const stateRef = useRef({ frequency, simulationType, dopplerSpeed, amplitude });
   stateRef.current = { frequency, simulationType, dopplerSpeed, amplitude };
@@ -155,8 +164,19 @@ const WavesAndSoundSimulation = () => {
 
   const stopSound = useCallback(() => {
     try {
-      oscillatorRef.current?.stop();
-      oscillatorRef.current?.disconnect();
+      const ctx = audioContextRef.current;
+      const gain = gainNodeRef.current;
+      const osc = oscillatorRef.current;
+      if (ctx && gain && osc) {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.03);
+        osc.stop(now + 0.035);
+      } else {
+        osc?.stop();
+        osc?.disconnect();
+      }
     } catch {
       // Oscillator may already be stopped
     }
@@ -175,14 +195,17 @@ const WavesAndSoundSimulation = () => {
       if (audioContextRef.current.state === 'suspended') {
         audioContextRef.current.resume();
       }
-      const oscillator = audioContextRef.current.createOscillator();
-      const gainNode = audioContextRef.current.createGain();
+      const ctx = audioContextRef.current;
+      const now = ctx.currentTime;
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
       oscillator.type = waveType;
-      oscillator.frequency.value = frequency;
-      gainNode.gain.value = (amplitude / 100) * 0.16;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      gainNode.gain.setValueAtTime(0.0001, now);
+      gainNode.gain.linearRampToValueAtTime((amplitude / 100) * 0.16, now + 0.03);
       oscillator.connect(gainNode);
-      gainNode.connect(audioContextRef.current.destination);
-      oscillator.start();
+      gainNode.connect(ctx.destination);
+      oscillator.start(now);
       oscillatorRef.current = oscillator;
       gainNodeRef.current = gainNode;
       setIsSoundPlaying(true);
@@ -190,12 +213,13 @@ const WavesAndSoundSimulation = () => {
   }, [isSoundPlaying, frequency, waveType, amplitude, stopSound]);
 
   useEffect(() => {
-    if (oscillatorRef.current) {
-      oscillatorRef.current.frequency.value = frequency;
+    const ctx = audioContextRef.current;
+    if (oscillatorRef.current && ctx) {
+      oscillatorRef.current.frequency.setTargetAtTime(frequency, ctx.currentTime, 0.015);
       oscillatorRef.current.type = waveType;
     }
-    if (gainNodeRef.current) {
-      gainNodeRef.current.gain.value = (amplitude / 100) * 0.16;
+    if (gainNodeRef.current && ctx) {
+      gainNodeRef.current.gain.setTargetAtTime((amplitude / 100) * 0.16, ctx.currentTime, 0.015);
     }
   }, [frequency, waveType, amplitude]);
 
@@ -210,7 +234,7 @@ const WavesAndSoundSimulation = () => {
     };
   }, []);
 
-  // 2D Canvas Animation Fallback
+  // 2D Canvas Simulation Engine (always renders current frame, uses delta-time ref without React re-renders)
   useEffect(() => {
     if (viewMode !== '2d') return;
     const canvas = canvasRef.current;
@@ -218,8 +242,9 @@ const WavesAndSoundSimulation = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const animate = () => {
-      if (!isPlaying) return;
+    let lastTimestamp = performance.now();
+
+    const drawFrame = (t: number) => {
       const width = canvas.width;
       const height = canvas.height;
       const centerY = height / 2;
@@ -230,6 +255,7 @@ const WavesAndSoundSimulation = () => {
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
 
+      // Subtle oscilloscope grid
       ctx.strokeStyle = 'rgba(59, 130, 246, 0.12)';
       ctx.lineWidth = 1;
       for (let x = 0; x < width; x += 40) {
@@ -246,6 +272,19 @@ const WavesAndSoundSimulation = () => {
       }
 
       if (simulationType === 'wave') {
+        // Equilibrium axis
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, centerY);
+        ctx.lineTo(width, centerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const ampPx = (amplitude / 100) * (height * 0.34);
+        const spatialFreq = (frequency / 100) * 0.014;
+        const angularSpeed = (frequency / 200) * Math.PI * 1.6;
+
         ctx.shadowColor = '#22c55e';
         ctx.shadowBlur = 12;
         ctx.strokeStyle = '#22c55e';
@@ -253,21 +292,21 @@ const WavesAndSoundSimulation = () => {
         ctx.beginPath();
 
         for (let x = 0; x < width; x++) {
-          const phase = (x / 100) * (frequency / 100) - time * 3;
+          const phase = x * spatialFreq - t * angularSpeed;
           const frac = (((phase / (2 * Math.PI)) % 1) + 1) % 1;
           let y = centerY;
           switch (waveType) {
             case 'sine':
-              y = centerY + amplitude * Math.sin(phase);
+              y = centerY - ampPx * Math.sin(phase);
               break;
             case 'square':
-              y = centerY + amplitude * Math.sign(Math.sin(phase));
+              y = centerY - ampPx * Math.sign(Math.sin(phase));
               break;
             case 'triangle':
-              y = centerY + amplitude * (2 * Math.abs(2 * frac - 1) - 1);
+              y = centerY - ampPx * (2 * Math.abs(2 * frac - 1) - 1);
               break;
             case 'sawtooth':
-              y = centerY + amplitude * (2 * frac - 1);
+              y = centerY - ampPx * (2 * frac - 1);
               break;
           }
           if (x === 0) ctx.moveTo(x, y);
@@ -275,52 +314,160 @@ const WavesAndSoundSimulation = () => {
         }
         ctx.stroke();
         ctx.shadowBlur = 0;
+
+        // Wavelength label
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+        ctx.font = 'bold 13px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`f = ${frequency} Hz | λ = ${wavelength.toFixed(2)} m`, 16, 28);
       } else if (simulationType === 'doppler') {
         const speedFactor = 0.6 + (dopplerSpeed / 100) * 1.4;
-        const sourceX = width / 2 + Math.sin(time * speedFactor) * 200;
+        const sourceX = width / 2 + Math.sin(t * speedFactor) * 200;
+        const sourceVx = Math.cos(t * speedFactor) * 200 * speedFactor;
+        const movingRight = sourceVx >= 0;
         const sourceY = centerY;
+
+        // Draw expanding Doppler wavefronts emitted from past source positions
+        const ringCount = 12;
+        const waveCycle = 2.4;
+        const waveSpeedPx = 175;
+        for (let i = 0; i < ringCount; i++) {
+          const age = ((t + (i / ringCount) * waveCycle) % waveCycle);
+          const emitTime = t - age;
+          const emitX = width / 2 + Math.sin(emitTime * speedFactor) * 200;
+          const radius = age * waveSpeedPx;
+          const alpha = Math.max(0, 0.75 * (1 - age / waveCycle));
+
+          ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(emitX, sourceY, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Left & Right stationary observers
+        const leftObsX = 64;
+        const rightObsX = width - 64;
+
+        const drawObserver = (x: number, label: string, isHigh: boolean) => {
+          ctx.fillStyle = isHigh ? '#10b981' : '#3b82f6';
+          ctx.beginPath();
+          ctx.arc(x, sourceY, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = isHigh ? '#a7f3d0' : '#bfdbfe';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, sourceY - 26);
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(`${isHigh ? observedDopplerFreq : recedingDopplerFreq} Hz`, x, sourceY + 34);
+        };
+
+        drawObserver(leftObsX, movingRight ? 'راصد أيسر (ابتعاد)' : 'راصد أيسر (اقتراب)', !movingRight);
+        drawObserver(rightObsX, movingRight ? 'راصد أيمن (اقتراب)' : 'راصد أيمن (ابتعاد)', movingRight);
+
+        // Moving sound source
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.roundRect(sourceX - 35, sourceY - 20, 70, 40, 8);
+        ctx.roundRect(sourceX - 30, sourceY - 18, 60, 36, 8);
         ctx.fill();
+        ctx.strokeStyle = '#fecaca';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Direction arrow inside source
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 20px Arial';
+        ctx.font = 'bold 18px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🚑', sourceX, sourceY + 7);
+        ctx.fillText(movingRight ? '▶' : '◀', sourceX, sourceY + 6);
       } else if (simulationType === 'interference') {
         const source1X = width * 0.35;
         const source2X = width * 0.65;
         const sourceY = centerY;
-        const resolution = 4;
+        const step = 4;
         const ampScale = amplitude / 100;
-        for (let x = 0; x < width; x += resolution) {
-          for (let y = 0; y < height; y += resolution) {
-            const d1 = Math.sqrt((x - source1X) ** 2 + (y - sourceY) ** 2);
-            const d2 = Math.sqrt((x - source2X) ** 2 + (y - sourceY) ** 2);
-            const wave1 = Math.sin(d1 / 20 - time * 3);
-            const wave2 = Math.sin(d2 / 20 - time * 3);
-            const combined = (wave1 + wave2) / 2;
+        const k = 0.03 + (frequency / 2000) * 0.14;
+        const omega = 2.5 + (frequency / 2000) * 4.5;
+
+        const imgData = ctx.createImageData(width, height);
+        const data = imgData.data;
+
+        for (let y = 0; y < height; y += step) {
+          for (let x = 0; x < width; x += step) {
+            const d1 = Math.hypot(x - source1X, y - sourceY);
+            const d2 = Math.hypot(x - source2X, y - sourceY);
+            const combined = (Math.sin(d1 * k - t * omega) + Math.sin(d2 * k - t * omega)) * 0.5;
             const intensity = Math.abs(combined) * ampScale;
-            const hue = combined > 0 ? 120 : 200;
-            ctx.fillStyle = `hsla(${hue}, 80%, 50%, ${intensity * 0.6})`;
-            ctx.fillRect(x, y, resolution, resolution);
+
+            // Constructive crest (emerald) vs trough (sky blue) blended over dark navy
+            const r = combined > 0 ? Math.round(10 + 24 * intensity) : Math.round(10 + 46 * intensity);
+            const g = combined > 0 ? Math.round(22 + 175 * intensity) : Math.round(22 + 167 * intensity);
+            const b = combined > 0 ? Math.round(40 + 89 * intensity) : Math.round(40 + 208 * intensity);
+
+            for (let dy = 0; dy < step && y + dy < height; dy++) {
+              const rowOffset = ((y + dy) * width + x) * 4;
+              for (let dx = 0; dx < step && x + dx < width; dx++) {
+                const idx = rowOffset + dx * 4;
+                data[idx] = r;
+                data[idx + 1] = g;
+                data[idx + 2] = b;
+                data[idx + 3] = 255;
+              }
+            }
           }
         }
-      }
+        ctx.putImageData(imgData, 0, 0);
 
-      setTime((prev) => prev + 0.016);
-      animationRef.current = requestAnimationFrame(animate);
+        // Draw two coherent sources
+        [
+          { x: source1X, label: 'مصدر 1' },
+          { x: source2X, label: 'مصدر 2' },
+        ].forEach((src) => {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(src.x, sourceY, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(src.label, src.x, sourceY - 16);
+        });
+      }
     };
 
-    animate();
+    const animate = (now: number) => {
+      const delta = Math.min((now - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = now;
+      if (isPlaying) {
+        timeRef.current += delta;
+      }
+      drawFrame(timeRef.current);
+      if (isPlaying) {
+        animationRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    drawFrame(timeRef.current);
+    if (isPlaying) {
+      animationRef.current = requestAnimationFrame(animate);
+    }
+
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-  }, [viewMode, isPlaying, frequency, amplitude, waveType, simulationType, dopplerSpeed, time]);
+  }, [viewMode, isPlaying, frequency, amplitude, waveType, simulationType, dopplerSpeed, wavelength, observedDopplerFreq, recedingDopplerFreq, resetTick]);
 
   const resetSimulation = () => {
     stopSound();
-    setTime(0);
+    timeRef.current = 0;
+    setResetTick((prev) => prev + 1);
     setFrequency(440);
     setAmplitude(50);
     setWaveType('sine');
@@ -358,36 +505,64 @@ const WavesAndSoundSimulation = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setViewMode(viewMode === '3d' ? '2d' : '3d')}
+            disabled={!webglSupported}
+            onClick={() => {
+              if (!webglSupported) return;
+              setViewMode(viewMode === '3d' ? '2d' : '3d');
+            }}
             className="min-h-[40px] text-xs border-border bg-card hover:bg-muted text-foreground"
+            title={!webglSupported ? 'وضع 3D غير متاح لعدم دعم WebGL' : undefined}
           >
             {viewMode === '3d' ? <Eye className="w-4 h-4 ml-1.5 text-primary" /> : <Layers className="w-4 h-4 ml-1.5 text-primary" />}
             {viewMode === '3d' ? 'عرض ثلاثي الأبعاد' : 'عرض ثنائي الأبعاد'}
           </Button>
         </motion.div>
 
+        {webglFallbackReason && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            <AlertTriangle className="w-4 h-4 text-primary shrink-0" />
+            <span>{webglFallbackReason}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-4 min-w-0">
             <Card className="bg-card border-border shadow-sm overflow-hidden">
               <CardContent className="p-3 sm:p-4 space-y-4">
                 <div data-preserve-dark className="bg-slate-950 rounded-xl overflow-hidden relative">
-                  {viewMode === '3d' ? (
-                    <div className="h-[340px] sm:h-[440px] relative">
-                      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 2.5, 7.5], fov: 45 }}>
-                        <ambientLight intensity={0.7} />
-                        <directionalLight position={[10, 15, 10]} intensity={1.2} />
-                        <directionalLight position={[-10, 5, -5]} intensity={0.4} color="#38bdf8" />
-                        <AcousticChamber3D
-                          simulationType={simulationType}
-                          frequency={frequency}
-                          amplitude={amplitude}
-                          waveType={waveType}
-                          dopplerSpeed={dopplerSpeed}
-                          isPlaying={isPlaying}
-                        />
-                        <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={15} />
-                      </Canvas>
-                    </div>
+                  {viewMode === '3d' && webglSupported ? (
+                    <SimQualityGate
+                      fallback={
+                        <canvas ref={canvasRef} width={800} height={450} className="w-full h-auto block rounded-lg" />
+                      }
+                    >
+                      <div className="h-[340px] sm:h-[440px] relative">
+                        <Canvas
+                          dpr={canvasDpr}
+                          camera={{ position: [0, 2.5, 7.5], fov: 45 }}
+                          onCreated={({ gl }) => {
+                            gl.domElement.addEventListener('webglcontextlost', (e) => {
+                              e.preventDefault();
+                              setWebglFallbackReason('تعذّر استمرار سياق WebGL؛ تم التحويل تلقائياً إلى العرض ثنائي الأبعاد 2D.');
+                              setViewMode('2d');
+                            });
+                          }}
+                        >
+                          <ambientLight intensity={0.7} />
+                          <directionalLight position={[10, 15, 10]} intensity={1.2} />
+                          <directionalLight position={[-10, 5, -5]} intensity={0.4} color="#38bdf8" />
+                          <AcousticChamber3D
+                            simulationType={simulationType}
+                            frequency={frequency}
+                            amplitude={amplitude}
+                            waveType={waveType}
+                            dopplerSpeed={dopplerSpeed}
+                            isPlaying={isPlaying}
+                          />
+                          <OrbitControls enablePan={true} enableZoom={true} minDistance={3} maxDistance={15} />
+                        </Canvas>
+                      </div>
+                    </SimQualityGate>
                   ) : (
                     <canvas ref={canvasRef} width={800} height={450} className="w-full h-auto block rounded-lg" />
                   )}
@@ -408,8 +583,8 @@ const WavesAndSoundSimulation = () => {
                       : simulationType === 'doppler'
                       ? [
                           { id: 'f0', label: 'التردد الأصلي', value: frequency, unit: 'Hz', color: 'text-foreground' },
-                          { id: 'fobs', label: 'التردد المرصود', value: observedDopplerFreq, unit: 'Hz', color: 'text-primary' },
-                          { id: 'vs', label: 'سرعة المصدر', value: dopplerSpeed, unit: 'm/s', color: 'text-foreground' },
+                          { id: 'fobs', label: 'التردد عند الاقتراب', value: observedDopplerFreq, unit: 'Hz', color: 'text-primary' },
+                          { id: 'frec', label: 'التردد عند الابتعاد', value: recedingDopplerFreq, unit: 'Hz', color: 'text-foreground' },
                           { id: 'mach', label: 'رقم ماخ', value: Number((dopplerSpeed / speedOfSound).toFixed(2)), unit: 'ماخ', color: 'text-primary' },
                         ]
                       : [

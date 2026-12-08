@@ -41,7 +41,7 @@ export const SimHUD = ({ readings, position = 'top-right', title, children }: Si
           <span className="text-muted-foreground">{r.label}</span>
           <span className={`font-mono font-bold ${toneClass[r.tone ?? 'default']}`}>
             {r.value}
-            {r.unit ? <span className="mr-1 text-[0.65rem] font-normal">{r.unit}</span> : null}
+            {r.unit ? <span className="mr-1 text-xs font-normal">{r.unit}</span> : null}
           </span>
         </div>
       ))}

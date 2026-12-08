@@ -165,6 +165,16 @@ const NuclearApplicationsSimulation = () => {
   const turbineRPM = Math.round(reactorPowerFraction * 1800);
   const steamTempC = Math.round(100 + reactorPowerFraction * 220);
 
+  const medicineMaxHours = selectedOrgan.halfLifeHours > 24 ? 144 : 24;
+  const medicineStepHours = selectedOrgan.halfLifeHours > 24 ? 2 : 1;
+
+  const handleSelectOrgan = (organId: string) => {
+    setSelectedOrganId(organId);
+    const nextOrgan = MEDICINE_ORGANS.find((o) => o.id === organId) ?? MEDICINE_ORGANS[0];
+    const nextMax = nextOrgan.halfLifeHours > 24 ? 144 : 24;
+    setMedicineHours((prev) => Math.min(prev, nextMax));
+  };
+
   const handleReset = () => {
     animTimeRef.current = 0;
     if (activeTab === 'carbon-dating') {
@@ -179,7 +189,7 @@ const NuclearApplicationsSimulation = () => {
   };
 
   const drawCarbonDating = useCallback(
-    (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, w, h);
@@ -205,13 +215,14 @@ const NuclearApplicationsSimulation = () => {
         const x = gridX + col * cellSize + cellSize / 2;
         const y = gridY + row * cellSize + cellSize / 2;
         const isC14 = i < remaining;
+        const pulse = isC14 ? Math.sin(t * 3 + i * 0.45) * 0.9 : 0;
 
         ctx.beginPath();
-        ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+        ctx.arc(x, y, 7.2 + pulse, 0, Math.PI * 2);
         ctx.fillStyle = isC14 ? '#22c55e' : '#64748b';
         if (isC14) {
           ctx.shadowColor = '#22c55e';
-          ctx.shadowBlur = 5;
+          ctx.shadowBlur = 4 + (pulse + 1) * 2;
         }
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -390,7 +401,7 @@ const NuclearApplicationsSimulation = () => {
 
         ctx.fillStyle = isSelected ? '#4ade80' : '#7dd3fc';
         ctx.font = '13px Arial';
-        ctx.fillText(`${organ.isotope} (t½ = ${organ.halfLifeHours} س)`, labelX, sy + 15);
+        ctx.fillText(`${organ.isotope} (t½ = ${organ.halfLifeHours} ساعة)`, labelX, sy + 15);
       });
 
       // Bottom status bar
@@ -584,7 +595,7 @@ const NuclearApplicationsSimulation = () => {
       const cw = canvas.width;
       const ch = canvas.height;
       if (activeTab === 'carbon-dating') {
-        drawCarbonDating(ctx, cw, ch);
+        drawCarbonDating(ctx, cw, ch, animTimeRef.current);
       } else if (activeTab === 'medicine') {
         drawNuclearMedicine(ctx, cw, ch, animTimeRef.current);
       } else {
@@ -622,7 +633,7 @@ const NuclearApplicationsSimulation = () => {
         ? {
             data: [
               { label: 'النظير المستخدم', value: selectedOrgan.isotope, color: 'text-primary' },
-              { label: 'عمر النصف للنظير', value: selectedOrgan.halfLifeHours, unit: 'ساعة', color: 'text-foreground' },
+              { label: 'عمر النصف للنظير', value: String(selectedOrgan.halfLifeHours), unit: 'ساعة', color: 'text-foreground' },
               { label: 'النشاط الإشعاعي المتبقي', value: medicineRemainingPct.toFixed(1), unit: '%', color: 'text-primary' },
             ],
             formulas: [
@@ -638,9 +649,9 @@ const NuclearApplicationsSimulation = () => {
           }
         : {
             data: [
-              { label: 'إدخال قضبان التحكم', value: controlRods, unit: '%', color: 'text-foreground' },
+              { label: 'إدخال قضبان التحكم', value: String(controlRods), unit: '%', color: 'text-foreground' },
               { label: 'القدرة الكهربائية', value: reactorPowerMW.toFixed(0), unit: 'ميغاواط', color: 'text-primary' },
-              { label: 'سرعة دوران التوربين', value: turbineRPM, unit: 'دورة/دقيقة', color: 'text-foreground' },
+              { label: 'سرعة دوران التوربين', value: String(turbineRPM), unit: 'دورة/دقيقة', color: 'text-foreground' },
             ],
             formulas: [
               { name: 'طاقة الانشطار النووي', formula: 'E = Δm · c²', description: 'تحوّل النقص الكتلي أثناء انشطار اليورانيوم-235 إلى طاقة حرارية هائلة' },
@@ -739,7 +750,7 @@ const NuclearApplicationsSimulation = () => {
                           key={organ.id}
                           type="button"
                           variant={selectedOrganId === organ.id ? 'default' : 'outline'}
-                          onClick={() => setSelectedOrganId(organ.id)}
+                          onClick={() => handleSelectOrgan(organ.id)}
                           className="min-h-11 text-xs sm:text-sm"
                         >
                           {organ.label} ({organ.isotope})
@@ -756,8 +767,8 @@ const NuclearApplicationsSimulation = () => {
                       value={[medicineHours]}
                       onValueChange={(v) => setMedicineHours(v[0])}
                       min={0}
-                      max={24}
-                      step={1}
+                      max={medicineMaxHours}
+                      step={medicineStepHours}
                     />
                   </div>
                 </div>

@@ -153,7 +153,7 @@ const QUIZ_QUESTIONS = [
   },
   {
     question: 'ما الجزء المسؤول عن تحويل الإشارات الكهربائية وأوامر المعالج إلى حركة ميكانيكية في الروبوت؟',
-    options: ['المستشعرات (Sensors)', 'البطارية فقط', 'المشغّلات والمحركات (Actuators)', 'ذاكرة التخزين'],
+    options: ['المستشعرات', 'البطارية فقط', 'المشغّلات والمحركات', 'ذاكرة التخزين'],
     correctIndex: 2,
     explanation: 'المشغّلات والمحركات هي الأجزاء التي تنفذ الحركة الفعلية للروبوت مثل تدوير العجلات أو تحريك الأذرع بناءً على أوامر المتحكم.',
   },
@@ -175,7 +175,7 @@ const QUIZ_QUESTIONS = [
     explanation: 'المسافة المقطوعة تساوي عدد الخطوات مضروباً في حجم الخلية: 12 × 5 = 60 سم.',
   },
   {
-    question: 'ما أبرز عيب في خوارزمية متابعة الجدار (Wall Follower) مقارنة بخوارزميات البحث الذكية مثل A*؟',
+    question: 'ما أبرز عيب في خوارزمية متابعة الجدار مقارنة بخوارزميات البحث الذكية مثل A*؟',
     options: [
       'لا تحتاج إلى أي مستشعرات للعمل',
       'قد تسلك مساراً طويلاً غير أمثل أو تدور في حلقة حول عائق منفصل داخل المتاهة',
@@ -193,6 +193,7 @@ const RoboticsSimulation = () => {
   const codeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isRunningCode, setIsRunningCode] = useState(false);
   const [mode, setMode] = useState<'manual' | 'auto' | 'code'>('manual');
   const robotRef = useRef<RobotState>({
     x: START_POS.x,
@@ -202,6 +203,10 @@ const RoboticsSimulation = () => {
     sensors: { left: 0, front: 0, right: 0 },
   });
   const obstaclesRef = useRef<Set<string>>(generateSolvableObstacles());
+  const optimalSteps = React.useMemo(() => {
+    const path = findShortestPath(START_POS, GOAL_POS, obstaclesRef.current);
+    return path ? path.length - 1 : 0;
+  }, []);
 
   const [goalReached, setGoalReached] = useState(false);
   const [commands, setCommands] = useState('تقدم\nتقدم\nيمين\nتقدم');
@@ -221,6 +226,7 @@ const RoboticsSimulation = () => {
       clearInterval(codeIntervalRef.current);
       codeIntervalRef.current = null;
     }
+    setIsRunningCode(false);
   }, []);
 
   const isBlocked = useCallback((x: number, y: number) => {
@@ -286,10 +292,10 @@ const RoboticsSimulation = () => {
           r.x = nx;
           r.y = ny;
           r.trail.push({ x: nx, y: ny });
+          setSteps((s) => s + 1);
         }
       }
       updateSensors();
-      setSteps((s) => s + 1);
       if (r.x === GOAL_POS.x && r.y === GOAL_POS.y) {
         setGoalReached(true);
         setIsPlaying(false);
@@ -503,6 +509,7 @@ const RoboticsSimulation = () => {
     }
 
     let i = 0;
+    setIsRunningCode(true);
     codeIntervalRef.current = setInterval(() => {
       if (i >= parsedActions.length) {
         stopCodeInterval();
@@ -609,7 +616,14 @@ const RoboticsSimulation = () => {
                 {mode === 'auto' && (
                   <Button
                     type="button"
-                    onClick={() => setIsPlaying((p) => !p)}
+                    onClick={() => {
+                      if (goalReached) {
+                        reset();
+                        setIsPlaying(true);
+                      } else {
+                        setIsPlaying((p) => !p);
+                      }
+                    }}
                     className="min-h-11 flex-1 gap-2"
                   >
                     {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -618,9 +632,13 @@ const RoboticsSimulation = () => {
                 )}
 
                 {mode === 'code' && (
-                  <Button type="button" onClick={runCode} className="min-h-11 flex-1 gap-2">
-                    <Play className="h-4 w-4" />
-                    تنفيذ الأوامر
+                  <Button
+                    type="button"
+                    onClick={isRunningCode ? stopCodeInterval : runCode}
+                    className="min-h-11 flex-1 gap-2"
+                  >
+                    {isRunningCode ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                    {isRunningCode ? 'إيقاف التنفيذ' : 'تنفيذ الأوامر'}
                   </Button>
                 )}
 
@@ -641,7 +659,7 @@ const RoboticsSimulation = () => {
                   <label htmlFor="robot-commands" className="block text-xs text-muted-foreground">
                     اكتب أمراً في كل سطر: <span className="font-bold text-foreground">تقدم</span>،{' '}
                     <span className="font-bold text-foreground">يمين</span>،{' '}
-                    <span className="font-bold text-foreground">يسار</span> (أو بالإنجليزية: forward / turn-right / turn-left)
+                    <span className="font-bold text-foreground">يسار</span>
                   </label>
                   <textarea
                     id="robot-commands"
@@ -667,7 +685,15 @@ const RoboticsSimulation = () => {
           <div className="space-y-4">
             <InfoSection
               data={[
-                { label: 'عدد الخطوات', value: `${steps}`, unit: 'خطوة', color: 'text-primary' },
+                { label: 'عدد الخطوات', value: `${steps}`, unit: `خطوة (${steps * CELL_CM} سم)`, color: 'text-primary' },
+                {
+                  label: 'أقصر مسار / الكفاءة',
+                  value: goalReached && steps > 0
+                    ? `${Math.min(100, Math.round((optimalSteps / steps) * 100))}%`
+                    : `${optimalSteps} خطوة`,
+                  unit: goalReached ? `(${optimalSteps * CELL_CM} سم)` : 'للهدف',
+                  color: 'text-primary',
+                },
                 { label: 'الموقع الحالي', value: `(${hudState.x}, ${hudState.y})`, color: 'text-foreground' },
                 { label: 'زاوية الاتجاه', value: `${hudState.angle}°`, color: 'text-primary' },
                 {
@@ -685,13 +711,13 @@ const RoboticsSimulation = () => {
               ]}
               explanation="تعتمد الروبوتات على ثلاثة مستشعرات مسافة (أمامي، أيمن، أيسر) لاستكشاف البيئة وتجنب العوائق، ثم اتخاذ قرارات الحركة يدوياً أو تلقائياً أو عبر أوامر برمجية متسلسلة."
               formulas={[
-                { name: 'المسافة المقطوعة', formula: 'd = عدد الخطوات × 5 سم', description: 'المسافة الإجمالية على الشبكة' },
-                { name: 'مستشعر المسافة', formula: 'd = v × t / 2', description: 'v = سرعة الصوت، t = زمن الارتداد' },
-                { name: 'كفاءة المسار', formula: 'η = أقصر مسار / المسار الفعلي', description: 'مقياس جودة الخوارزمية' },
+                { name: 'المسافة المقطوعة', formula: 'd = عدد الخطوات × 5 سم', description: 'المسافة الإجمالية على الشبكة (طول الخلية = 5 سم)' },
+                { name: 'مستشعر المسافة', formula: 'd = v × t / 2', description: 'v ≈ 343 م/ث (سرعة الصوت في الهواء)، t = زمن الارتداد' },
+                { name: 'كفاءة المسار', formula: 'η = أقصر مسار / المسار الفعلي', description: 'مقياس جودة الخوارزمية (تُقاس بنسبة مئوية)' },
               ]}
               facts={[
-                'أول روبوت صناعي (Unimate) استُخدم عام 1961 في مصنع جنرال موتورز.',
-                'كلمة «روبوت» مشتقة من الكلمة التشيكية robota بمعنى العمل القسري.',
+                'أول روبوت صناعي «يونيميت» استُخدم عام 1961 في مصنع جنرال موتورز.',
+                'كلمة «روبوت» مشتقة من الكلمة التشيكية «روبوتا» بمعنى العمل القسري.',
                 'مركبة كيوريوسيتي على المريخ تستخدم خوارزميات تنقل ذاتية متقدمة.',
                 'تُستخدم خوارزميات البحث على الشبكة لإيجاد أقصر مسار خالٍ من العوائق.',
               ]}

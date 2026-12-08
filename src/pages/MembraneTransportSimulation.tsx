@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   RotateCcw, Maximize2, Minimize2,
-  BookOpen, Layers, Target, CheckCircle2,
+  BookOpen, Layers, Target,
   ArrowRight, X, Activity, Droplets,
   Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import confetti from 'canvas-confetti';
+import QuizSection from '@/components/simulations/QuizSection';
 import { labSound } from '@/utils/labAudio';
 
 interface QuizQuestion {
@@ -18,8 +18,6 @@ interface QuizQuestion {
   correctIndex: number;
   explanation: string;
 }
-
-const QUESTIONS_PER_ROUND = 3;
 
 const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
@@ -168,51 +166,6 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
   }
 ];
 
-function shuffleArray<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
-interface QuizRoundSelection {
-  questions: QuizQuestion[];
-  seenIds: number[];
-  startedNewCycle: boolean;
-}
-
-function selectNextQuizRound(
-  pool: QuizQuestion[],
-  seenIds: number[],
-  previousRoundIds: number[],
-  roundSize: number
-): QuizRoundSelection {
-  const unseen = pool.filter(q => !seenIds.includes(q.id));
-
-  if (unseen.length >= roundSize) {
-    const picked = shuffleArray(unseen).slice(0, roundSize);
-    return {
-      questions: picked,
-      seenIds: [...seenIds, ...picked.map(q => q.id)],
-      startedNewCycle: false
-    };
-  }
-
-  // All questions in the current cycle have been shown (or fewer than roundSize remain):
-  // start a fresh cycle while avoiding repeating questions from the immediately preceding round.
-  const freshCandidates = pool.filter(q => !previousRoundIds.includes(q.id));
-  const source = freshCandidates.length >= roundSize ? freshCandidates : pool;
-  const picked = shuffleArray(source).slice(0, roundSize);
-
-  return {
-    questions: picked,
-    seenIds: picked.map(q => q.id),
-    startedNewCycle: true
-  };
-}
-
 const LAB_MISSIONS = [
   {
     id: 'm1',
@@ -240,40 +193,18 @@ const LAB_MISSIONS = [
 const MembraneTransportSimulation: React.FC = () => {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const drawerContentRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement));
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [activeGuideTab, setActiveGuideTab] = useState<'theory' | 'missions' | 'quiz'>('theory');
   const [iframeStatus, setIframeStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [isSlowLoad, setIsSlowLoad] = useState(false);
-  const [quizState, setQuizState] = useState<{
-    activeQuestions: QuizQuestion[];
-    seenIds: number[];
-    cycleNumber: number;
-  }>(() => {
-    const initial = selectNextQuizRound(QUIZ_QUESTIONS, [], [], QUESTIONS_PER_ROUND);
-    return {
-      activeQuestions: initial.questions,
-      seenIds: initial.seenIds,
-      cycleNumber: 1
-    };
-  });
-  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
-  const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [quizScore, setQuizScore] = useState(0);
   const [iframeKey, setIframeKey] = useState(0);
-
-  const { activeQuestions, seenIds, cycleNumber } = quizState;
-  const totalRoundsPerCycle = Math.ceil(QUIZ_QUESTIONS.length / QUESTIONS_PER_ROUND);
-  const currentRoundInCycle = Math.min(
-    totalRoundsPerCycle,
-    Math.ceil(seenIds.length / QUESTIONS_PER_ROUND)
-  );
 
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
+    handleFullscreenChange();
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
@@ -312,47 +243,6 @@ const MembraneTransportSimulation: React.FC = () => {
     setIframeStatus('loading');
     setIsSlowLoad(false);
     setIframeKey(prev => prev + 1);
-    try { labSound?.click(); } catch (e) {}
-  };
-
-  const handleAnswerQuiz = (qId: number, optionIdx: number) => {
-    if (quizSubmitted) return;
-    setQuizAnswers(prev => ({ ...prev, [qId]: optionIdx }));
-    try { labSound?.click(); } catch (e) {}
-  };
-
-  const handleSubmitQuiz = () => {
-    let score = 0;
-    activeQuestions.forEach(q => {
-      if (quizAnswers[q.id] === q.correctIndex) {
-        score++;
-      }
-    });
-    setQuizScore(score);
-    setQuizSubmitted(true);
-    if (score === activeQuestions.length) {
-      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-    }
-  };
-
-  const handleRestartQuiz = () => {
-    setQuizState(prev => {
-      const next = selectNextQuizRound(
-        QUIZ_QUESTIONS,
-        prev.seenIds,
-        prev.activeQuestions.map(q => q.id),
-        QUESTIONS_PER_ROUND
-      );
-      return {
-        activeQuestions: next.questions,
-        seenIds: next.seenIds,
-        cycleNumber: next.startedNewCycle ? prev.cycleNumber + 1 : prev.cycleNumber
-      };
-    });
-    setQuizAnswers({});
-    setQuizSubmitted(false);
-    setQuizScore(0);
-    drawerContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     try { labSound?.click(); } catch (e) {}
   };
 
@@ -505,6 +395,9 @@ const MembraneTransportSimulation: React.FC = () => {
       <AnimatePresence>
         {isGuideOpen && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lab-guide-drawer-title"
             className="fixed inset-0 z-50 flex justify-start bg-foreground/40 backdrop-blur-sm"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
@@ -526,7 +419,7 @@ const MembraneTransportSimulation: React.FC = () => {
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="font-bold text-sm sm:text-base text-foreground truncate">
+                    <h2 id="lab-guide-drawer-title" className="font-bold text-sm sm:text-base text-foreground truncate">
                       الدليل العلمي والتحديات المعملية
                     </h2>
                     <p className="text-xs text-muted-foreground truncate">
@@ -539,15 +432,18 @@ const MembraneTransportSimulation: React.FC = () => {
                   onClick={() => setIsGuideOpen(false)}
                   className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors shrink-0"
                   aria-label="إغلاق الدليل"
+                  title="إغلاق الدليل"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Navigation Tabs */}
-              <div className="grid grid-cols-3 p-2 bg-muted/30 border-b border-border gap-1.5 shrink-0">
+              <div role="tablist" aria-label="أقسام دليل التجربة" className="grid grid-cols-3 p-2 bg-muted/30 border-b border-border gap-1.5 shrink-0">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeGuideTab === 'theory'}
                   onClick={() => setActiveGuideTab('theory')}
                   className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
                     activeGuideTab === 'theory'
@@ -559,6 +455,8 @@ const MembraneTransportSimulation: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeGuideTab === 'missions'}
                   onClick={() => setActiveGuideTab('missions')}
                   className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
                     activeGuideTab === 'missions'
@@ -570,6 +468,8 @@ const MembraneTransportSimulation: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeGuideTab === 'quiz'}
                   onClick={() => setActiveGuideTab('quiz')}
                   className={`min-h-[40px] py-2 px-2 text-xs sm:text-sm font-bold rounded-xl transition-all ${
                     activeGuideTab === 'quiz'
@@ -582,7 +482,7 @@ const MembraneTransportSimulation: React.FC = () => {
               </div>
 
               {/* Drawer Content Area */}
-              <div ref={drawerContentRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-sm text-foreground">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-sm text-foreground">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-4">
                     <div className="bg-muted/40 border border-border p-4 rounded-xl space-y-2">
@@ -645,100 +545,7 @@ const MembraneTransportSimulation: React.FC = () => {
                 )}
 
                 {activeGuideTab === 'quiz' && (
-                  <div className="space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 border border-border px-3.5 py-3 rounded-xl text-xs">
-                      <div className="space-y-0.5">
-                        <div className="text-primary font-bold">
-                          الجولة {currentRoundInCycle} من {totalRoundsPerCycle} • الدورة {cycleNumber}
-                        </div>
-                        <div className="text-muted-foreground">
-                          بنك الأسئلة: {QUIZ_QUESTIONS.length} سؤالاً (عُرض {seenIds.length} من {QUIZ_QUESTIONS.length})
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={handleRestartQuiz}
-                        className="h-9 px-3 text-xs gap-1.5 rounded-lg border-border bg-card text-foreground hover:bg-muted shrink-0"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        إعادة الأسئلة
-                      </Button>
-                    </div>
-
-                    {activeQuestions.map((q, qIdx) => (
-                      <div key={q.id} className="bg-muted/40 border border-border p-4 rounded-xl space-y-3">
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground leading-relaxed">
-                          {qIdx + 1}. {q.question}
-                        </h3>
-                        <div className="space-y-2">
-                          {q.options.map((opt, oIdx) => {
-                            const isSelected = quizAnswers[q.id] === oIdx;
-                            const isCorrect = q.correctIndex === oIdx;
-                            let btnStyle = 'bg-card border-border text-foreground hover:bg-muted';
-                            if (quizSubmitted) {
-                              if (isCorrect) {
-                                btnStyle = 'bg-primary/15 border-primary text-foreground font-semibold';
-                              } else if (isSelected) {
-                                btnStyle = 'bg-destructive/15 border-destructive text-foreground';
-                              }
-                            } else if (isSelected) {
-                              btnStyle = 'bg-primary/15 border-primary text-foreground font-semibold';
-                            }
-                            return (
-                              <button
-                                key={oIdx}
-                                type="button"
-                                onClick={() => handleAnswerQuiz(q.id, oIdx)}
-                                className={`w-full min-h-[44px] text-right p-3 text-xs sm:text-sm rounded-xl border transition-all flex items-center justify-between gap-2 ${btnStyle}`}
-                              >
-                                <span className="leading-relaxed">{opt}</span>
-                                {quizSubmitted && isCorrect && (
-                                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {quizSubmitted && (
-                          <div className="p-3 bg-card rounded-lg border border-border text-xs text-muted-foreground leading-relaxed">
-                            <span className="text-primary font-bold">التفسير العلمي: </span>{q.explanation}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-
-                    {!quizSubmitted ? (
-                      <Button
-                        type="button"
-                        onClick={handleSubmitQuiz}
-                        disabled={Object.keys(quizAnswers).length < activeQuestions.length}
-                        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm h-11 rounded-xl"
-                      >
-                        تسليم الإجابات وتقييم الفهم
-                      </Button>
-                    ) : (
-                      <div className="p-4 bg-primary/10 border border-primary/30 rounded-xl text-center space-y-3">
-                        <h3 className="font-bold text-base text-foreground">
-                          النتيجة: {quizScore} من {activeQuestions.length}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                          {quizScore === activeQuestions.length
-                            ? 'أداء علمي باهر! لقد أتقنت آليات النقل عبر الأغشية الخلوية بدقة.'
-                            : 'يمكنك مراجعة الأساس العلمي وإعادة الأسئلة لتجربة مجموعة جديدة وتحقيق الدرجة الكاملة.'}
-                        </p>
-                        <Button
-                          type="button"
-                          onClick={handleRestartQuiz}
-                          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm h-11 rounded-xl gap-2"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          إعادة الأسئلة
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  <QuizSection questions={QUIZ_QUESTIONS} title="اختبار الفهم" />
                 )}
               </div>
             </motion.div>

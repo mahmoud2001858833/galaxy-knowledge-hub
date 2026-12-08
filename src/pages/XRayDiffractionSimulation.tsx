@@ -448,7 +448,7 @@ export default function XRayDiffractionSimulation() {
 
   // States
   const [selectedCrystal, setSelectedCrystal] = useState<CrystalSample>(CRYSTALS[0]);
-  const [thetaDeg, setThetaDeg] = useState<number>(15.8);
+  const [thetaDeg, setThetaDeg] = useState<number>(10.0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('simulation');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -531,7 +531,7 @@ export default function XRayDiffractionSimulation() {
         unit: '°',
         status: isConstructive ? ('nominal' as const) : ('idle' as const),
         min: 5,
-        max: 45,
+        max: 55,
       },
       {
         id: 'twotheta',
@@ -540,7 +540,7 @@ export default function XRayDiffractionSimulation() {
         unit: '°',
         status: isConstructive ? ('nominal' as const) : ('idle' as const),
         min: 10,
-        max: 90,
+        max: 110,
       },
       {
         id: 'intensity',
@@ -568,8 +568,8 @@ export default function XRayDiffractionSimulation() {
       {
         id: 'nacl_peak',
         title: 'رصد قمة حيود ملح الطعام NaCl (200)',
-        description: 'اختر بلورة NaCl واضبط زاوية مقياس الزوايا θ إلى 15.8° (2θ = 31.6°) لتحقيق شرط براغ للمستوى (200) والحصول على شدة حيود عظمى.',
-        targetDescription: 'عينة NaCl • شدة الحيود ≥ 87% عند θ ≈ 15.8° لمدة 3 ثوانٍ',
+        description: 'اختر بلورة NaCl واضبط زاوية مقياس الزوايا θ إلى 15.9° (2θ = 31.8°) لتحقيق شرط براغ للمستوى (200) والحصول على شدة حيود عظمى.',
+        targetDescription: 'عينة NaCl • شدة الحيود ≥ 87% عند θ ≈ 15.9° لمدة 3 ثوانٍ',
         durationSeconds: 60,
         requiredHoldSeconds: 3,
         points: 100,
@@ -628,7 +628,7 @@ export default function XRayDiffractionSimulation() {
 
   const xrdData = useMemo(() => {
     const data = [];
-    for (let t = 8; t <= 45; t += 0.5) {
+    for (let t = 5; t <= 55; t += 0.5) {
       const diff1 = t - theoreticalPeakTheta;
       const peak1 = 100 / (1 + Math.pow(diff1 / 0.4, 2));
       let peak2 = 0;
@@ -659,8 +659,11 @@ export default function XRayDiffractionSimulation() {
       controls.object.position.set(0, 1.2, 3.2);
       controls.target.set(0, 0, 0);
     } else if (view === 'detector') {
-      controls.object.position.set(5.5, 2.0, 3.5);
-      controls.target.set(3.6, 0, 0);
+      const detRad = ((2 * thetaDeg) * Math.PI) / 180;
+      const detX = 3.6 * Math.cos(detRad);
+      const detZ = 3.6 * Math.sin(detRad);
+      controls.object.position.set(detX + 2.2, 2.2, detZ + 3.2);
+      controls.target.set(detX, 0, detZ);
     }
     controls.update();
     labSound.playLaserPulse(650);
@@ -680,6 +683,7 @@ export default function XRayDiffractionSimulation() {
     link.href = url;
     link.download = `xrd_diffraction_${selectedCrystal.id}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     labSound.playSuccessChime();
   };
 
@@ -701,7 +705,7 @@ export default function XRayDiffractionSimulation() {
 
   const handleResetExperiment = () => {
     setSelectedCrystal(CRYSTALS[0]);
-    setThetaDeg(15.8);
+    setThetaDeg(10.0);
     setIsPlaying(true);
     setCameraView('default');
     labSound.playLaserPulse(520);
@@ -985,7 +989,7 @@ export default function XRayDiffractionSimulation() {
                           ref={controlsRef}
                           enablePan={true}
                           enableZoom={true}
-                          minDistance={4}
+                          minDistance={2.5}
                           maxDistance={16}
                         />
                       </Canvas>
@@ -1098,7 +1102,7 @@ export default function XRayDiffractionSimulation() {
                       <Slider
                         value={[thetaDeg]}
                         min={5}
-                        max={45}
+                        max={55}
                         step={0.1}
                         onValueChange={(val) => {
                           setThetaDeg(val[0]);
@@ -1179,10 +1183,10 @@ export default function XRayDiffractionSimulation() {
                     <div className="space-y-1 flex-1 min-w-[200px]">
                       <div className="flex items-center gap-2 font-bold text-sm text-foreground">
                         <CheckSquare className={`w-4 h-4 shrink-0 ${mission1Completed ? 'text-primary' : 'text-muted-foreground'}`} />
-                        المهمة 1: رصد قمة حيود ملح الطعام NaCl (200) عند زاوية 15.8°
+                        المهمة 1: رصد قمة حيود ملح الطعام NaCl (200) عند زاوية 15.9°
                       </div>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        حرّك ذراع مقياس الزوايا حتى تصل زاوية السقوط إلى 15.8° (2θ = 31.6°) لملاحظة حدوث التداخل البنّاء وإضاءة الكاشف بالأخضر.
+                        حرّك ذراع مقياس الزوايا حتى تصل زاوية السقوط إلى 15.9° (2θ = 31.8°) لملاحظة حدوث التداخل البنّاء وإضاءة الكاشف بالأخضر.
                       </p>
                     </div>
                     <Badge variant="outline" className={mission1Completed ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground'}>
@@ -1249,8 +1253,8 @@ export default function XRayDiffractionSimulation() {
                     <XAxis
                       dataKey="twoTheta"
                       type="number"
-                      domain={[16, 90]}
-                      tickCount={8}
+                      domain={[10, 110]}
+                      tickCount={11}
                       stroke="hsl(var(--muted-foreground))"
                       tick={{ fontSize: 12 }}
                       label={{
