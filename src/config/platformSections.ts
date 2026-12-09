@@ -182,7 +182,7 @@ export const FUTURE_PROJECTS_PATH = '/future-projects';
 
 /**
  * «منصاتنا»: the four sister platforms. Each is its own site on a subdomain of afaqalilm.com, with the
- * same account (shared .althrow.com session cookie, see src/integrations/supabase/althrowAuth.ts)
+ * same account (shared .afaqalilm.com session cookie, see src/integrations/supabase/althrowAuth.ts)
  * and AI through the platform-ai edge function. Shown as a menu in the Navbar.
  */
 export interface ConnectedPlatform {

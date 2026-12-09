@@ -1,5 +1,5 @@
 // Guard shared by the functions that serve the four connected platforms (future / mudam / khuta /
-// bayan .althrow.com): which browser origins may call, which platform an origin belongs to, who the
+// bayan .afaqalilm.com): which browser origins may call, which platform an origin belongs to, who the
 // signed-in user is, and how many AI calls that user has left today on that platform.
 //
 // The origin check is a browser-level guard only (a script can fake an Origin header); the real
@@ -32,7 +32,7 @@ function envOrigins(name: string): string[] {
 }
 
 /** The platform an origin belongs to, or null when the origin is not one of ours.
- * "main" = althrow.com itself (خطى التطوع is still served from althrow.com/khuta/ until it moves). */
+ * "main" = afaqalilm.com itself (خطى التطوع is still served from afaqalilm.com/khuta/ until it moves). */
 export function appForOrigin(origin: string): PlatformApp | "main" | "local" | null {
   const m = /^https:\/\/(future|mudam|khuta|bayan)\.(afaqalilm|althrow)\.com$/.exec(origin);
   if (m) return m[1] as PlatformApp;

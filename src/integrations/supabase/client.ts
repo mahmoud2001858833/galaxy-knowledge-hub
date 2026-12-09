@@ -9,8 +9,8 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJh
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-// On althrow.com the session lives in a .althrow.com cookie, shared with the connected platforms
-// (future / mudam / khuta / bayan .althrow.com): one sign-in for all of them. See althrowAuth.ts.
+// On afaqalilm.com the session lives in a .afaqalilm.com cookie, shared with the connected platforms
+// (future / mudam / khuta / bayan .afaqalilm.com): one sign-in for all of them. See althrowAuth.ts.
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { storage: althrowCookieStorage(), persistSession: true, autoRefreshToken: true },
 });

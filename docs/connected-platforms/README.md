@@ -2,17 +2,17 @@
 
 | المنصة | النطاق | المستودع | الفرع |
 |---|---|---|---|
-| مستقبل الطلاب | future.althrow.com | omaralrabbaa515/students-future | `feat/althrow-sso-platform-ai` (غير مدفوع) |
-| مُدام | mudam.althrow.com | mahmoud2001858833/smart-upcycling-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
-| خطى التطوع | khuta.althrow.com (اليوم althrow.com/khuta/) | محلي فقط `~/zarwa-projects/khuta-alhussein` | patch جاهز، لم يُطبّق |
-| بيان | bayan.althrow.com | mahmoud2001858833/bayan-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| مستقبل الطلاب | future.afaqalilm.com | omaralrabbaa515/students-future | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| مُدام | mudam.afaqalilm.com | mahmoud2001858833/smart-upcycling-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| خطى التطوع | khuta.afaqalilm.com (اليوم www.afaqalilm.com/khuta/) | محلي فقط `~/zarwa-projects/khuta-alhussein` | patch جاهز، لم يُطبّق |
+| بيان | bayan.afaqalilm.com | mahmoud2001858833/bayan-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
 
 ## كيف يعمل الدخول الموحّد
 
 1. كل المنصات تستعمل مشروع Supabase الرئيسي نفسه (`esifpjjehdnpkhyilctv`) فالحساب واحد.
-2. الجلسة تُحفظ في كوكي على `.althrow.com` (`src/integrations/supabase/althrowAuth.ts`، ونسخة منه في كل منصة). من سجّل الدخول في althrow.com يكون داخلاً في كل نطاق فرعي مباشرة.
-3. على نطاق ليس تحت althrow.com (معاينة Vercel، localhost): زر الدخول يفتح `https://althrow.com/sso?to=<رابط المنصة>`، فيُطلب الدخول إن لزم، ثم تُصدر الدالة `platform-sso` رمزاً لمرة واحدة ويعود المستخدم إلى `<to>#sso_token=…`، فتأخذ المنصة جلستها الخاصة عبر `consumeSsoToken`. لا يُنقل أي refresh token في الرابط.
-4. `platform-ai/sso` لا تعيد التوجيه إلا إلى: النطاقات الأربعة، althrow.com/khuta، localhost، وما في السر `PLATFORM_ORIGINS`.
+2. الجلسة تُحفظ في كوكي على `.afaqalilm.com` (`src/integrations/supabase/althrowAuth.ts`، ونسخة منه في كل منصة). من سجّل الدخول في www.afaqalilm.com يكون داخلاً في كل نطاق فرعي مباشرة. (الاسم «althrow» بقي في أسماء الملفات والدوال فقط؛ النطاق القديم althrow.com توقّف في 12/2026.)
+3. على نطاق ليس تحت afaqalilm.com (معاينة Vercel، localhost): زر الدخول يفتح `https://www.afaqalilm.com/sso?to=<رابط المنصة>`، فيُطلب الدخول إن لزم، ثم تُصدر الدالة `platform-sso` رمزاً لمرة واحدة ويعود المستخدم إلى `<to>#sso_token=…`، فتأخذ المنصة جلستها الخاصة عبر `consumeSsoToken`. لا يُنقل أي refresh token في الرابط.
+4. `platform-ai/sso` لا تعيد التوجيه إلا إلى: النطاقات الأربعة، www.afaqalilm.com/khuta، localhost، وما في السر `PLATFORM_ORIGINS`.
 
 ## الذكاء الاصطناعي
 
@@ -24,7 +24,7 @@
 
 ### gemini-proxy
 
-صار مقفلاً جزئياً: أصول ذروة العلم فقط (لا `*`)، وطلب بلا Origin وبلا مستخدم يُرفض، وحدّ يومي 200 للمستخدم المسجّل (`PLATFORM_AI_LIMIT_GEMINI_PROXY`)، وكل نداء يُسجَّل. الزوار غير المسجّلين على althrow.com ما زالوا يعملون لأن مساعدات مثل دليل المنصة مفتوحة للزوار؛ إقفاله بالكامل يحتاج تسجيل الدخول لتلك المساعدات — قرار للمالك.
+صار مقفلاً جزئياً: أصول ذروة العلم فقط (لا `*`)، وطلب بلا Origin وبلا مستخدم يُرفض، وحدّ يومي 200 للمستخدم المسجّل (`PLATFORM_AI_LIMIT_GEMINI_PROXY`)، وكل نداء يُسجَّل. الزوار غير المسجّلين على afaqalilm.com ما زالوا يعملون لأن مساعدات مثل دليل المنصة مفتوحة للزوار؛ إقفاله بالكامل يحتاج تسجيل الدخول لتلك المساعدات — قرار للمالك.
 
 ## أسرار Supabase (Edge Functions) المطلوبة
 
@@ -39,12 +39,15 @@
 ## روابط Supabase Auth (Authentication → URL Configuration → Redirect URLs)
 
 ```
-https://althrow.com/**
-https://future.althrow.com/**
-https://mudam.althrow.com/**
-https://khuta.althrow.com/**
-https://bayan.althrow.com/**
+https://www.afaqalilm.com/**
+https://afaqalilm.com/**
+https://future.afaqalilm.com/**
+https://mudam.afaqalilm.com/**
+https://khuta.afaqalilm.com/**
+https://bayan.afaqalilm.com/**
 ```
+
+و**Site URL** = `https://www.afaqalilm.com`. احذف روابط althrow.com القديمة.
 
 الدخول الموحّد نفسه لا يحتاجها (الرمز يُمرَّر دون redirect من Supabase)، لكنها لازمة لأي رسالة بريد (استعادة كلمة المرور) أو دخول Google يبدأ من منصة. لا تُضف روابط المعاينة إلا مؤقتاً.
 
@@ -75,5 +78,6 @@ https://bayan.althrow.com/**
 - مستقبل الطلاب يُبنى لـ Cloudflare (nitro)؛ على Vercel يحتاج preset ‏`vercel` لـ nitro.
 - مُدام ما زال ينادي `recycling-project-advisor` و`generate-project-image` في المشروع الرئيسي، وهما مفتوحتان بـ CORS `*` — تستحقان القفل نفسه.
 - بيان: تخزين `bayan_*` في Supabase و`learning_events` لم يُنقلا (التطبيق يعمل محلياً بدونهما).
-- خطى التطوع: المجلد المحلي فيه عمل غير محفوظ في git يُعدَّل الآن، فلم يُلمس؛ الـ patch في المسودة يُطبَّق بعد حفظ ذلك العمل.
+- خطى التطوع: الـ patch ‏`khuta-althrow-sso.patch` جاهز (محدّث لـ afaqalilm.com) ولم يُطبَّق بعد على المجلد المحلي.
+- فروع `feat/althrow-sso-platform-ai` في المستودعات الثلاثة كُتبت على althrow.com: نسخة `althrowAuth` فيها يجب أن تُستبدل بالنسخة المرجعية من هذا المستودع قبل الدمج.
 - إصلاحات أمنية داخل الفروع: إلغاء الدخول المحلي الوهمي في مستقبل الطلاب (أي بريد وكلمة مرور خاطئة كانت «تدخل»)، منع عرض كل مستخدمي المشروع في لوحة الإشراف، وإزالة نتائج OCR المختلقة في بيان ومستقبل الطلاب.

@@ -309,7 +309,7 @@ verify_jwt = false
 [functions.reference-books]
 verify_jwt = true
 
-# Connected platforms (future/mudam/khuta/bayan.althrow.com): one function, routes /, /sso, /mudam;
+# Connected platforms (future/mudam/khuta/bayan.afaqalilm.com): one function, routes /, /sso, /mudam;
 # each route checks the user JWT itself
 [functions.platform-ai]
 verify_jwt = false

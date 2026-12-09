@@ -1,10 +1,10 @@
-// POST /platform-ai/mudam — مُدام (mudam.althrow.com): its AI backend, moved from مُدام's own Supabase project onto the main
+// POST /platform-ai/mudam — مُدام (mudam.afaqalilm.com): its AI backend, moved from مُدام's own Supabase project onto the main
 // one so it runs on ذروة العلم's keys and accounts. The logic in ./lib is مُدام's own gateway
 // (ideate / develop / image / chat / impact / admin stats, with its capacity and daily caps),
 // copied unchanged except its tables are now mudam_usage_events and mudam_generated_projects.
 //
 // What this wrapper adds:
-//  - only our own sites may call it from a browser (platform-guard: mudam.althrow.com, althrow.com,
+//  - only our own sites may call it from a browser (platform-guard: mudam.afaqalilm.com, afaqalilm.com,
 //    localhost, PLATFORM_ORIGINS), instead of "*";
 //  - keys come from the main project: GOOGLE_API_KEY is used as مُدام's Gemini key, and any
 //    مُدام-specific secret can be set with a MUDAM_ prefix (MUDAM_OPENROUTER_API_KEY,

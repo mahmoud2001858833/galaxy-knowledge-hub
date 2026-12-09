@@ -2,10 +2,10 @@
 // The request body is a normal Gemini `generateContent` payload; the response
 // (JSON or SSE stream) is passed back unchanged so existing client parsing keeps working.
 //
-// Locked down (it used to answer any site): only our own origins (althrow.com, the connected
+// Locked down (it used to answer any site): only our own origins (afaqalilm.com, the connected
 // platforms, localhost, PLATFORM_ORIGINS) may call it from a browser; a call with no Origin header
 // must carry a signed-in user's token; and a signed-in user has a daily limit. Anonymous visitors on
-// althrow.com still work, because several assistants are open to visitors before they sign in.
+// afaqalilm.com still work, because several assistants are open to visitors before they sign in.
 import { corsFor, dailyLimit, originRefused, service, usedToday, userFromRequest } from "../_shared/platform-guard.ts";
 import { logAiUsage } from "../_shared/ai-gateway.ts";
 

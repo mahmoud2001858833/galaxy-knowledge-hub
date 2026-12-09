@@ -14,8 +14,9 @@ const PLATFORM_NAMES: Record<string, string> = {
 
 function platformName(to: string): string {
   try {
-    const host = new URL(to).hostname;
-    return PLATFORM_NAMES[host.split('.')[0]] ?? host;
+    const u = new URL(to);
+    if (u.pathname.startsWith('/khuta')) return PLATFORM_NAMES.khuta; // www.afaqalilm.com/khuta/
+    return PLATFORM_NAMES[u.hostname.split('.')[0]] ?? u.hostname;
   } catch {
     return '';
   }

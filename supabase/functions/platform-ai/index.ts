@@ -1,4 +1,4 @@
-// One Edge Function for the four connected platforms (future / mudam / khuta / bayan .althrow.com).
+// One Edge Function for the four connected platforms (future / mudam / khuta / bayan .afaqalilm.com).
 // They share this single function because the project is at its plan's function limit; each route
 // keeps its own file and its own rules:
 //

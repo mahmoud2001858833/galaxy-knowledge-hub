@@ -1,4 +1,4 @@
-// AI for the four connected platforms (future / mudam / khuta / bayan .althrow.com), paid with the
+// AI for the four connected platforms (future / mudam / khuta / bayan .afaqalilm.com), paid with the
 // main platform's keys and never exposing them: the browser (or the platform's own server route,
 // forwarding the user's token) sends messages here; this function checks who the user is, which
 // platform is calling, and the user's daily limit on that platform, then answers through the shared

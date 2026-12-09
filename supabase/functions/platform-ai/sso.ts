@@ -1,13 +1,13 @@
-// One login for the connected platforms. The main site (althrow.com/sso) calls this with the signed-in
+// One login for the connected platforms. The main site (afaqalilm.com/sso) calls this with the signed-in
 // user's token and the platform URL to return to; this answers with that URL plus a one-time login
 // token (#sso_token=…) that the platform exchanges with supabase.auth.verifyOtp for its OWN session.
 // The platform never receives the main site's refresh token, and a token is only ever issued for a
 // return URL on our own domains (a phishing page cannot ask for one).
 //
-// On *.althrow.com the platforms also share the session cookie (.althrow.com), so a user who is
+// On *.afaqalilm.com the platforms also share the session cookie (.afaqalilm.com), so a user who is
 // already signed in never needs this round trip there; it is what makes previews and localhost work.
 //
-// POST /platform-ai/sso { to: "https://bayan.althrow.com/…" }  →  { url }
+// POST /platform-ai/sso { to: "https://bayan.afaqalilm.com/…" }  →  { url }
 import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "../_shared/platform-guard.ts";
 
 /** Strict: a login token may only go to one of our platforms (or a dev machine / an origin the owner
