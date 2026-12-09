@@ -1,13 +1,12 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Float, Sphere, Cylinder, Box, Html } from '@react-three/drei';
+import { OrbitControls, Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import SimulationLayout from '@/components/simulations/SimulationLayout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
-import { Play, Pause, RotateCcw, Zap, Plus, Minus, Eye, Sparkles, Activity } from 'lucide-react';
+import { Play, Pause, RotateCcw } from 'lucide-react';
 import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
 
@@ -18,6 +17,21 @@ import CinematicCameraController, { CameraPreset } from '@/components/simulation
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
 
 type ElectrostaticMode = 'coulomb' | 'electroscope' | 'vandegraaff';
+
+const MODE_LABELS: Record<ElectrostaticMode, string> = {
+  coulomb: 'قانون كولوم والشحنات النقطية',
+  electroscope: 'الكشاف الكهربائي',
+  vandegraaff: 'مولد فان دي غراف',
+};
+
+const getChargeColor = (q: number) => (q > 0 ? '#ef4444' : q < 0 ? '#3b82f6' : '#94a3b8');
+
+const getChargeBadgeClass = (q: number) =>
+  q > 0
+    ? 'bg-red-950 text-red-300 border-red-500'
+    : q < 0
+      ? 'bg-blue-950 text-blue-300 border-blue-500'
+      : 'bg-slate-900 text-slate-300 border-slate-500';
 
 // 3D Electrostatic Engine
 const ElectrostaticEngine3D: React.FC<{
@@ -32,19 +46,23 @@ const ElectrostaticEngine3D: React.FC<{
   const beltChargesRef = useRef<THREE.Group>(null);
 
   // Animate Van de Graaff belt charges & spark jitter
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (beltChargesRef.current && isPlaying) {
       beltChargesRef.current.children.forEach((child, i) => {
         child.position.y = -1.2 + ((state.clock.elapsedTime * 2 + i * 0.4) % 2.4);
       });
     }
+    if (sparkRef.current && isPlaying) {
+      const t = state.clock.elapsedTime;
+      sparkRef.current.rotation.y = Math.sin(t * 18) * 0.35;
+      sparkRef.current.rotation.z = Math.cos(t * 23) * 0.12;
+    }
   });
 
-  // Coulomb force calculation: F = k * |q1 * q2| / r^2 (k = 8.99e9)
-  // Distance in meters: r = distance / 100
-  const rMeters = Math.max(0.02, distance / 100);
-  const coulombForceN = (8.99e9 * Math.abs(chargeQ1 * 1e-6 * chargeQ2 * 1e-6)) / (rMeters * rMeters);
-  const isRepulsive = (chargeQ1 * chargeQ2) > 0;
+  const hasElectrostaticForce = chargeQ1 !== 0 && chargeQ2 !== 0;
+  const isRepulsive = chargeQ1 * chargeQ2 > 0;
+  const q1Color = getChargeColor(chargeQ1);
+  const q2Color = getChargeColor(chargeQ2);
 
   // Electroscope deflection angle in radians
   const electroscopeAngle = Math.min(Math.PI / 3, (chargeStrength / 10) * (Math.PI / 4));
@@ -65,23 +83,25 @@ const ElectrostaticEngine3D: React.FC<{
             <mesh>
               <sphereGeometry args={[0.45, 32, 32]} />
               <meshStandardMaterial
-                color={chargeQ1 > 0 ? '#ef4444' : '#3b82f6'}
-                emissive={chargeQ1 > 0 ? '#ef4444' : '#3b82f6'}
-                emissiveIntensity={0.6}
+                color={q1Color}
+                emissive={q1Color}
+                emissiveIntensity={chargeQ1 === 0 ? 0.15 : 0.6}
                 roughness={0.2}
               />
             </mesh>
-            <pointLight position={[0, 0, 0]} color={chargeQ1 > 0 ? '#ef4444' : '#3b82f6'} intensity={1.5} distance={3} />
+            <pointLight position={[0, 0, 0]} color={q1Color} intensity={chargeQ1 === 0 ? 0.4 : 1.5} distance={3} />
             <Html position={[0, 0.8, 0]} center distanceFactor={10}>
-              <div className={`font-mono text-xs px-2 py-0.5 rounded border font-bold ${chargeQ1 > 0 ? 'bg-red-950 text-red-300 border-red-500' : 'bg-blue-950 text-blue-300 border-blue-500'}`}>
+              <div className={`font-mono text-xs px-2 py-0.5 rounded border font-bold ${getChargeBadgeClass(chargeQ1)}`}>
                 Q₁ = {chargeQ1 > 0 ? `+${chargeQ1}` : chargeQ1} μC
               </div>
             </Html>
             {/* Force Vector Arrow */}
-            <mesh position={[(isRepulsive ? -0.7 : 0.7), 0, 0]} rotation={[0, 0, isRepulsive ? Math.PI / 2 : -Math.PI / 2]}>
-              <coneGeometry args={[0.12, 0.4, 16]} />
-              <meshStandardMaterial color="#f59e0b" />
-            </mesh>
+            {hasElectrostaticForce && (
+              <mesh position={[isRepulsive ? -0.7 : 0.7, 0, 0]} rotation={[0, 0, isRepulsive ? Math.PI / 2 : -Math.PI / 2]}>
+                <coneGeometry args={[0.12, 0.4, 16]} />
+                <meshStandardMaterial color="#f59e0b" />
+              </mesh>
+            )}
           </group>
 
           {/* Charge Q2 (Right) */}
@@ -89,23 +109,25 @@ const ElectrostaticEngine3D: React.FC<{
             <mesh>
               <sphereGeometry args={[0.45, 32, 32]} />
               <meshStandardMaterial
-                color={chargeQ2 > 0 ? '#ef4444' : '#3b82f6'}
-                emissive={chargeQ2 > 0 ? '#ef4444' : '#3b82f6'}
-                emissiveIntensity={0.6}
+                color={q2Color}
+                emissive={q2Color}
+                emissiveIntensity={chargeQ2 === 0 ? 0.15 : 0.6}
                 roughness={0.2}
               />
             </mesh>
-            <pointLight position={[0, 0, 0]} color={chargeQ2 > 0 ? '#ef4444' : '#3b82f6'} intensity={1.5} distance={3} />
+            <pointLight position={[0, 0, 0]} color={q2Color} intensity={chargeQ2 === 0 ? 0.4 : 1.5} distance={3} />
             <Html position={[0, 0.8, 0]} center distanceFactor={10}>
-              <div className={`font-mono text-xs px-2 py-0.5 rounded border font-bold ${chargeQ2 > 0 ? 'bg-red-950 text-red-300 border-red-500' : 'bg-blue-950 text-blue-300 border-blue-500'}`}>
+              <div className={`font-mono text-xs px-2 py-0.5 rounded border font-bold ${getChargeBadgeClass(chargeQ2)}`}>
                 Q₂ = {chargeQ2 > 0 ? `+${chargeQ2}` : chargeQ2} μC
               </div>
             </Html>
             {/* Force Vector Arrow */}
-            <mesh position={[(isRepulsive ? 0.7 : -0.7), 0, 0]} rotation={[0, 0, isRepulsive ? -Math.PI / 2 : Math.PI / 2]}>
-              <coneGeometry args={[0.12, 0.4, 16]} />
-              <meshStandardMaterial color="#f59e0b" />
-            </mesh>
+            {hasElectrostaticForce && (
+              <mesh position={[isRepulsive ? 0.7 : -0.7, 0, 0]} rotation={[0, 0, isRepulsive ? -Math.PI / 2 : Math.PI / 2]}>
+                <coneGeometry args={[0.12, 0.4, 16]} />
+                <meshStandardMaterial color="#f59e0b" />
+              </mesh>
+            )}
           </group>
 
           {/* Electric Flux Connection Lines between Q1 and Q2 */}
@@ -265,6 +287,40 @@ export const StaticElectricitySimulation: React.FC = () => {
     return (8.99e9 * Math.abs(chargeQ1 * 1e-6 * chargeQ2 * 1e-6)) / (rMeters * rMeters);
   }, [chargeQ1, chargeQ2, rMeters]);
 
+  const electricFieldKNPerC = useMemo(() => {
+    // Electric field produced by Q1 at distance r: E = k * |q1| / r^2 (in kN/C)
+    return ((8.99e9 * Math.abs(chargeQ1 * 1e-6)) / (rMeters * rMeters)) / 1000;
+  }, [chargeQ1, rMeters]);
+
+  const electroscopeAngleDeg = useMemo(() => {
+    return (Math.min(Math.PI / 3, (chargeStrength / 10) * (Math.PI / 4)) * 180) / Math.PI;
+  }, [chargeStrength]);
+
+  const domeVoltageKV = chargeStrength * 45;
+
+  const interactionLabel =
+    chargeQ1 === 0 || chargeQ2 === 0
+      ? 'لا توجد قوة (شحنة متعادلة)'
+      : chargeQ1 * chargeQ2 > 0
+        ? 'تنافر (Repulsion)'
+        : 'تجاذب (Attraction)';
+
+  // Keep latest simulation metrics in a ref so challenge checkSuccess callbacks stay fresh without resetting timers
+  const challengeStateRef = useRef({
+    activeMode,
+    forceNewtons,
+    electroscopeAngleDeg,
+    domeVoltageKV,
+    isPlaying,
+  });
+  challengeStateRef.current = {
+    activeMode,
+    forceNewtons,
+    electroscopeAngleDeg,
+    domeVoltageKV,
+    isPlaying,
+  };
+
   // CyberLab HUD Metrics
   const hudMetrics = useMemo(() => {
     return [
@@ -289,68 +345,76 @@ export const StaticElectricitySimulation: React.FC = () => {
       {
         id: 'dome_voltage',
         label: activeMode === 'vandegraaff' ? 'جهد القبة العالي' : 'ثابت كولوم (k)',
-        value: activeMode === 'vandegraaff' ? chargeStrength * 45 : 8.99,
+        value: activeMode === 'vandegraaff' ? domeVoltageKV : 8.99,
         unit: activeMode === 'vandegraaff' ? 'kV' : 'GN·m²/C²',
-        status: 'normal' as const,
+        status: activeMode === 'vandegraaff' && domeVoltageKV >= 350 ? ('warning' as const) : ('normal' as const),
         min: 0,
-        max: 500,
+        max: activeMode === 'vandegraaff' ? 500 : 10,
       },
       {
         id: 'leaf_angle',
         label: activeMode === 'electroscope' ? 'زاوية انفراج الورقتين' : 'شدة المجال الكهربائي E',
-        value: activeMode === 'electroscope' ? Number(((chargeStrength / 10) * 45).toFixed(1)) : Number((forceNewtons / (Math.abs(chargeQ2) * 1e-6 || 1)).toFixed(0)),
-        unit: activeMode === 'electroscope' ? '°' : 'N/C',
+        value: activeMode === 'electroscope' ? Number(electroscopeAngleDeg.toFixed(1)) : Number(electricFieldKNPerC.toFixed(1)),
+        unit: activeMode === 'electroscope' ? '°' : 'kN/C',
         status: 'normal' as const,
         min: 0,
-        max: 90,
+        max: activeMode === 'electroscope' ? 60 : 2000,
       },
     ];
-  }, [forceNewtons, distance, activeMode, chargeStrength, chargeQ2]);
+  }, [forceNewtons, distance, activeMode, domeVoltageKV, electroscopeAngleDeg, electricFieldKNPerC]);
 
-  // Gamified Challenges
+  // Gamified Challenges (aligned with LabChallengeEngine's Challenge interface)
   const challenges: Challenge[] = useMemo(() => {
     return [
       {
         id: 'coulomb_attraction',
         title: 'قوة التجاذب والتنافر بين الشحنات',
-        description: 'في وضع قانون كولوم، قلل المسافة بين الشحنتين حتى تتجاوز قوة كولوم الكهروستاتيكية 4.0 N.',
+        description: 'في وضع قانون كولوم، قلل المسافة بين الشحنتين أو زد مقدار الشحنتين حتى تتجاوز قوة كولوم الكهروستاتيكية 4.0 N.',
+        targetDescription: 'وضع قانون كولوم + تحقيق قوة كولوم F ≥ 4.0 N لمدة 3 ثوانٍ متواصلة (مثلاً بتقليل المسافة إلى أقل من 18 cm عند ±4 μC).',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 500,
         targetMetric: 'قوة كولوم الكهروستاتيكية (F)',
-        targetValue: 4.5,
-        unit: 'N',
-        currentValue: activeMode === 'coulomb' ? forceNewtons : 0,
-        holdTimeRequired: 3,
-        tolerance: 1.0,
-        isCompleted: false,
-        hint: 'قلل المسافة بين الشحنتين إلى أقل من 15 cm مع إبقاء الشحنتين عند ±4 μC.',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return s.activeMode === 'coulomb' && s.forceNewtons >= 4.0;
+        },
       },
       {
         id: 'electroscope_divergence',
         title: 'انفراج أقصى لورقتي الكشاف الذهبيتين',
         description: 'انتقل لوضع الكشاف الكهربائي وارفع شحنة التأثير حتى تتجاوز زاوية انفراج الورقتين 35°.',
+        targetDescription: 'وضع الكشاف الكهربائي + رفع شدة الشحن حتى تصبح زاوية الانفراج θ ≥ 35° (شدة الشحن ≥ 8) لمدة ثانيتين متواصلتين.',
+        durationSeconds: 40,
+        requiredHoldSeconds: 2,
+        points: 500,
         targetMetric: 'زاوية انفراج الورقتين',
-        targetValue: 36,
-        unit: '°',
-        currentValue: activeMode === 'electroscope' ? (chargeStrength / 10) * 45 : 0,
-        holdTimeRequired: 2,
-        tolerance: 4,
-        isCompleted: false,
-        hint: 'اختر الكشاف الكهربائي وارفع شريط شدة الشحنة لأكثر من 8.',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return s.activeMode === 'electroscope' && s.electroscopeAngleDeg >= 35;
+        },
       },
       {
         id: 'vandegraaff_breakdown',
         title: 'تفريغ صاعقة فان دي غراف الفائقة',
         description: 'ارفع جهد مولد فان دي غراف إلى أكثر من 350 kV لكسر عازلية الهواء وتوليد شرارات برق حية.',
+        targetDescription: 'وضع مولد فان دي غراف (قيد التشغيل) + رفع جهد القبة إلى ≥ 350 kV (شدة الشحن ≥ 8) لمدة ثانيتين متواصلتين.',
+        durationSeconds: 40,
+        requiredHoldSeconds: 2,
+        points: 600,
         targetMetric: 'جهد القبة العالي',
-        targetValue: 360,
-        unit: 'kV',
-        currentValue: activeMode === 'vandegraaff' ? chargeStrength * 45 : 0,
-        holdTimeRequired: 2,
-        tolerance: 50,
-        isCompleted: false,
-        hint: 'اختر مولد فان دي غراف وارفع شدة الشحن إلى أقصاها.',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return s.activeMode === 'vandegraaff' && s.isPlaying && s.domeVoltageKV >= 350;
+        },
       },
     ];
-  }, [activeMode, forceNewtons, chargeStrength]);
+  }, []);
+
+  const [completedChallengeIds, setCompletedChallengeIds] = useState<string[]>([]);
+  const handleCompleteChallenge = useCallback((challengeId: string) => {
+    setCompletedChallengeIds((prev) => (prev.includes(challengeId) ? prev : [...prev, challengeId]));
+  }, []);
 
   const quizQuestions = [
     {
@@ -647,9 +711,7 @@ export const StaticElectricitySimulation: React.FC = () => {
           {/* Gamified Laboratory Challenges */}
           <LabChallengeEngine
             challenges={challenges}
-            onChallengeComplete={(c) => {
-              console.log('Challenge completed:', c.title);
-            }}
+            onCompleteChallenge={handleCompleteChallenge}
           />
         </div>
 
@@ -659,18 +721,19 @@ export const StaticElectricitySimulation: React.FC = () => {
           <LiveAILabCoPilot
             experimentContext={{
               title: 'الكهرباء الساكنة ومولد فان دي غراف',
-              currentStep: `المنظومة الكهروستاتيكية: ${activeMode}`,
+              currentStep: `المنظومة الكهروستاتيكية: ${MODE_LABELS[activeMode]}`,
               userAction:
                 activeMode === 'coulomb'
                   ? `حساب القوة المتبادلة F = ${forceNewtons.toFixed(3)} N عند المسافة ${distance} cm`
                   : activeMode === 'electroscope'
-                  ? `مراقبة زاوية الانفراج ${((Math.min(Math.PI / 3, (chargeStrength / 10) * (Math.PI / 4)) * 180) / Math.PI).toFixed(1)}° للورقتين`
-                  : `توليد جهد القبة ${(chargeStrength * 45).toFixed(0)} kV وحدوث الانهيار العازل`,
+                  ? `مراقبة زاوية الانفراج ${electroscopeAngleDeg.toFixed(1)}° للورقتين`
+                  : `توليد جهد القبة ${domeVoltageKV.toFixed(0)} kV وحدوث الانهيار العازل`,
               activeMetrics: {
-                mode: activeMode,
+                mode: MODE_LABELS[activeMode],
                 force: `${forceNewtons.toFixed(3)} N`,
                 distance: `${distance} cm`,
                 chargeStrength: `${chargeStrength} / 10`,
+                completedChallenges: `${completedChallengeIds.length} / ${challenges.length}`,
               }
             }}
             suggestions={[
@@ -684,10 +747,13 @@ export const StaticElectricitySimulation: React.FC = () => {
           {/* Educational Information Section */}
           <InfoSection
             data={[
-              { label: 'المنظومة النشطة', value: activeMode, color: 'text-amber-300' },
+              { label: 'المنظومة النشطة', value: MODE_LABELS[activeMode], color: 'text-amber-300' },
               { label: 'القوة الكهروستاتيكية', value: `${forceNewtons.toFixed(3)} N`, color: 'text-yellow-300' },
               { label: 'المسافة الفاصلة', value: `${distance} cm`, color: 'text-teal-300' },
-              { label: 'نوع التأثير', value: (chargeQ1 * chargeQ2) > 0 ? 'تنافر (Repulsion)' : 'تجاذب (Attraction)', color: 'text-rose-300' },
+              { label: 'نوع التأثير', value: interactionLabel, color: 'text-rose-300' },
+              ...(completedChallengeIds.length > 0
+                ? [{ label: 'التحديات المنجزة', value: `${completedChallengeIds.length} / ${challenges.length}`, color: 'text-emerald-300' }]
+                : []),
             ]}
             formulas={[
               { name: 'قانون كولوم', formula: 'F = k × |q₁ × q₂| / r²', description: 'القوة المتبادلة بين شحنتين نقطيتين تتناسب عكسياً مع مربع البعد' },
