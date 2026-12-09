@@ -132,7 +132,7 @@ class AgentBridgeService {
       } else {
         sectionName = commandText.replace(/(ابني|اعمل|سوي|قسم|جديد|بالمنصة|انشئ)/g, '').trim() || 'قسم المنصة التفاعلي الجديد';
         targetRoute = '/' + encodeURIComponent(sectionName.replace(/\s+/g, '-'));
-        title = `بناء ${sectionName} في منصة ذروة العلم`;
+        title = `بناء ${sectionName} في منصة آفاق العلم`;
       }
 
       targetFiles = [

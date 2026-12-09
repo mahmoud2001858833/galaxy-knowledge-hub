@@ -21,7 +21,7 @@ const TeacherAchievements: React.FC = () => {
   const navigate = useNavigate();
   return (
     <div dir="rtl" className="min-h-screen flex flex-col bg-gradient-to-b from-blue-950 via-blue-900 to-blue-950 text-white">
-      <SEO title="إنجازات المعلمين للمنصة - ذروة العلم" description="إنجازات المعلمين المضافة لمنصة ذروة العلم" />
+      <SEO title="إنجازات المعلمين للمنصة - آفاق العلم" description="إنجازات المعلمين المضافة لمنصة آفاق العلم" />
       <StarField />
       <Navbar />
       <main className="flex-1 container mx-auto px-4 py-12 relative z-10">
@@ -39,7 +39,7 @@ const TeacherAchievements: React.FC = () => {
             إنجازات المعلمين للمنصة
           </h1>
           <p className="text-white/70 max-w-2xl mx-auto">
-            صفحة تكريمية لمعلمي مدرسة عنبه الثانية الشاملة للبنين الذين أثروا منصة ذروة العلم بإسهاماتهم.
+            صفحة تكريمية لمعلمي مدرسة عنبه الثانية الشاملة للبنين الذين أثروا منصة آفاق العلم بإسهاماتهم.
           </p>
         </motion.div>
 

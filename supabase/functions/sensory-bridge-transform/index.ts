@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const fileBase64: string | undefined = body.fileBase64;
     const mimeType: string | undefined = body.mimeType;
 
-    const sys = `أنت "الجسر الحسّي العكسي" في منصة ذروة العلم. حوّل المحتوى التعليمي بسرعة ودقّة إلى صيغة متعددة الحواس.
+    const sys = `أنت "الجسر الحسّي العكسي" في منصة آفاق العلم. حوّل المحتوى التعليمي بسرعة ودقّة إلى صيغة متعددة الحواس.
 
 الملف الحسّي:
 ${PROFILE_INSTRUCTIONS(profile)}

@@ -32,7 +32,7 @@ const ToolCards: React.FC<{ tools: SubjectTool[] }> = ({ tools }) => (
 /** /subjects — كل المواد مجمّعة. */
 const SubjectsIndex: React.FC = () => (
   <PageShell>
-    <SEO title="المواد الدراسية | ذروة العلم" description="كل مواد المنهاج الأردني بنفس الشكل: اختر مادتك وصفك وشوف وحداتها وتجاربها وأدواتها." />
+    <SEO title="المواد الدراسية | آفاق العلم" description="كل مواد المنهاج الأردني بنفس الشكل: اختر مادتك وصفك وشوف وحداتها وتجاربها وأدواتها." />
     <PageHeader
       title="المواد الدراسية"
       description="اختر مادتك، بعدين صفك، وبتلاقي وحدات كتابك وتجاربها وأدواتها بمكان واحد."
@@ -75,7 +75,7 @@ const SubjectPage: React.FC<{ subject: SubjectConfig }> = ({ subject }) => {
   if (subject.grades.includes(remembered)) return <Navigate to={`/subjects/${subject.key}/${remembered}`} replace />;
   return (
     <PageShell>
-      <SEO title={`${subject.title} | ذروة العلم`} description={subject.tagline} />
+      <SEO title={`${subject.title} | آفاق العلم`} description={subject.tagline} />
       <PageHeader
         title={subject.title}
         description={`${subject.tagline}. اختر صفك.`}
@@ -186,7 +186,7 @@ const SubjectGradePage: React.FC<{ subject: SubjectConfig; grade: number }> = ({
 
   return (
     <PageShell>
-      <SEO title={`${subject.title} · ${gradeLabel(grade)} | ذروة العلم`} description={`${subject.title} ${gradeLabel(grade).replace('الصف', 'للصف')}: وحدات الكتاب وتجاربها والمختبر والأدوات.`} />
+      <SEO title={`${subject.title} · ${gradeLabel(grade)} | آفاق العلم`} description={`${subject.title} ${gradeLabel(grade).replace('الصف', 'للصف')}: وحدات الكتاب وتجاربها والمختبر والأدوات.`} />
       <PageHeader
         title={`${subject.title} · ${gradeLabel(grade)}`}
         description={subject.tagline}

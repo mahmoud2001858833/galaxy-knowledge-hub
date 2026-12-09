@@ -1058,7 +1058,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '15 دقيقة',
       concept: 'حفظ الطاقة الميكانيكية وتحولاتها',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'circuit-construction-kit-dc', 
@@ -1074,7 +1074,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '20 دقيقة',
       concept: 'الدوائر الكهربائية وقوانين كيرشوف',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'membrane-transport', 
@@ -1090,7 +1090,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'النقل النشط والانتشار الخلوي',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'models-of-the-hydrogen-atom', 
@@ -1106,7 +1106,7 @@ const ExperimentsSection = () => {
       difficulty: 'متقدم',
       duration: '20 دقيقة',
       concept: 'نموذج بور ومستويات طاقة الهيدروجين',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'build-a-nucleus', 
@@ -1122,7 +1122,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'الاستقرار النووي وقوى التماسك',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'bending-light', 
@@ -1138,7 +1138,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '15 دقيقة',
       concept: 'انكسار الضوء والألياف الضوئية',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'faradays-electromagnetic-lab', 
@@ -1154,7 +1154,7 @@ const ExperimentsSection = () => {
       difficulty: 'متقدم',
       duration: '20 دقيقة',
       concept: 'الحث الكهرومغناطيسي وقانون لينز',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'geometric-optics-basics', 
@@ -1170,7 +1170,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '15 دقيقة',
       concept: 'تكوين الصور في العدسات والمرايا',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'pendulum-lab', 
@@ -1186,7 +1186,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '15 دقيقة',
       concept: 'الحركة التوافقية البسيطة والزمن الدوري',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'wave-interference', 
@@ -1202,7 +1202,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'تراكب وتداخل الموجات في الأوساط',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'natural-selection', 
@@ -1218,7 +1218,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'التكيف الوراثي والانتخاب الطبيعي',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'my-solar-system', 
@@ -1234,7 +1234,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'قانون الجذب العام والمدارات الفضائية',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'ph-scale', 
@@ -1250,7 +1250,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '10 دقائق',
       concept: 'الحمضية والقاعدية ومقياس pH',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'neuron', 
@@ -1266,7 +1266,7 @@ const ExperimentsSection = () => {
       difficulty: 'متقدم',
       duration: '20 دقيقة',
       concept: 'السيال العصبي وإزالة الاستقطاب',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'quadrilateral', 
@@ -1282,7 +1282,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '10 دقائق',
       concept: 'خواص الأشكال الرباعية والمساحات',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'hookes-law', 
@@ -1298,7 +1298,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '15 دقيقة',
       concept: 'القوة المرنة وثابت الزنبرك k',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'quantum-measurement', 
@@ -1314,7 +1314,7 @@ const ExperimentsSection = () => {
       difficulty: 'متقدم',
       duration: '20 دقيقة',
       concept: 'القياس في ميكانيكا الكم واللف المغزلي',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'balloons-and-static-electricity', 
@@ -1330,7 +1330,7 @@ const ExperimentsSection = () => {
       difficulty: 'سهل',
       duration: '10 دقائق',
       concept: 'انتقال الشحنات والاستقطاب الكهربائي',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'projectile-sampling-distributions', 
@@ -1346,7 +1346,7 @@ const ExperimentsSection = () => {
       difficulty: 'متوسط',
       duration: '15 دقيقة',
       concept: 'الاحتمالات ومبرهنة النهاية المركزية',
-      badge: 'ذروة العلم المطورة'
+      badge: 'آفاق العلم المطورة'
     },
     { 
       id: 'laser-physics', 
@@ -1489,7 +1489,7 @@ const ExperimentsSection = () => {
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold">
                 <Sparkle size={13} />
-                <span>مختبر ذروة العلم التفاعلي المعرب</span>
+                <span>مختبر آفاق العلم التفاعلي المعرب</span>
               </div>
               <button
                 onClick={() => navigate('/')}
@@ -1756,7 +1756,7 @@ const ExperimentsSection = () => {
               </span>
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-primary" />
-                تعريب وتطوير ذروة العلم
+                تعريب وتطوير آفاق العلم
               </span>
             </div>
           </div>

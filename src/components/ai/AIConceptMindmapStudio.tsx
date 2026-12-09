@@ -369,7 +369,7 @@ export const AIConceptMindmapStudio: React.FC = () => {
     ctx.fillStyle = '#475569';
     ctx.font = 'bold 22px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`منصة ذروة العلم 2.0 • مدرسة عنبه الثانوية للبنين • ${mindmap.discipline} • ${mindmap.grade}`, width / 2, 60);
+    ctx.fillText(`منصة آفاق العلم 2.0 • مدرسة عنبه الثانوية للبنين • ${mindmap.discipline} • ${mindmap.grade}`, width / 2, 60);
 
     // Central Root Node Card (Vibrant Royal Gradient with Crisp White Text)
     const rootX = width / 2;
@@ -529,7 +529,7 @@ export const AIConceptMindmapStudio: React.FC = () => {
     ctx.fillStyle = '#64748b';
     ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('منصة ذروة العلم 2.0 • مدرسة عنبه الثانوية الشاملة للبنين • استوديو الخرائط المفاهيمية الذكي', width / 2, height - 30);
+    ctx.fillText('منصة آفاق العلم 2.0 • مدرسة عنبه الثانوية الشاملة للبنين • استوديو الخرائط المفاهيمية الذكي', width / 2, height - 30);
 
     return canvas;
   };

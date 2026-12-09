@@ -284,8 +284,8 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
 
   const testVoice = useCallback(() => {
     speakText(settings.preferredVoice.endsWith('-ar')
-      ? 'مرحباً، هذا هو الصوت الذي سيقرأ لك النصوص في ذروة العلم.'
-      : 'Hello, this is the voice that will read texts to you on Thurwat Al-Ilm.');
+      ? 'مرحباً، هذا هو الصوت الذي سيقرأ لك النصوص في آفاق العلم.'
+      : 'Hello, this is the voice that will read texts to you on Afaq Al-Ilm.');
   }, [speakText, settings.preferredVoice]);
 
   const stopSpeaking = useCallback(() => {

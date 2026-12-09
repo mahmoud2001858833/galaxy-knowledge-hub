@@ -47,7 +47,7 @@ export const MASTER_SUPER_ADMIN: PlatformUserRecord = {
   name: 'محمود (المشرف العام الأعلى والمالك)',
   email: 'jowmahmoud6@gmail.com',
   role: 'super_admin',
-  school: 'الإدارة المركزية لمنظومة ذروة العلم',
+  school: 'الإدارة المركزية لمنظومة آفاق العلم',
   grade: 'المشرف العام والمدير التنفيذي',
   governorate: 'العاصمة عمان',
   joinedDate: '2024-01-01',
@@ -168,7 +168,7 @@ export const UsersPermissionsManager: React.FC = () => {
                 action: 'تسجيل حساب في المنصة',
                 category: 'auth',
                 timestamp: p.created_at ? p.created_at.slice(0, 10) : 'حديثاً',
-                details: 'حساب موثق في قاعدة بيانات ذروة العلم (Supabase)'
+                details: 'حساب موثق في قاعدة بيانات آفاق العلم (Supabase)'
               }
             ]
           });

@@ -146,7 +146,7 @@ const Auth = () => {
               </Badge>
 
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                {isGJUMode ? 'مستقبل التكنولوجيا' : 'منصة ذروة العلم 2.0'}
+                {isGJUMode ? 'مستقبل التكنولوجيا' : 'منصة آفاق العلم 2.0'}
               </h1>
 
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">

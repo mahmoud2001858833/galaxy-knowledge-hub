@@ -165,7 +165,7 @@ const StudentProjects: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title="مشاريع الطلاب البيئية | ذروة العلم"
+        title="مشاريع الطلاب البيئية | آفاق العلم"
         description="شارك مشاريعك البيئية وتعرّف على مبادرات وإبداعات زملائك في المدارس."
       />
 
@@ -376,7 +376,7 @@ const StudentProjects: React.FC = () => {
 
                 <div className="px-6 pb-5 pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
                   <span>مشروع طلابي معتمد</span>
-                  <span className="text-primary font-semibold">ذروة العلم</span>
+                  <span className="text-primary font-semibold">آفاق العلم</span>
                 </div>
               </Card>
             </motion.div>

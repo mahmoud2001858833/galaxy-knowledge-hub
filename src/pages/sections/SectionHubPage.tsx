@@ -11,7 +11,7 @@ const SectionHubPage: React.FC<{ sectionId: string }> = ({ sectionId }) => {
 
   return (
     <PageShell>
-      <SEO title={`${section.title} | ذروة العلم`} description={section.tagline} />
+      <SEO title={`${section.title} | آفاق العلم`} description={section.tagline} />
       <PageHeader
         title={section.title}
         description={section.tagline}

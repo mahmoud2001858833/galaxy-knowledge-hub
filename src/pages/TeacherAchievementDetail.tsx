@@ -59,7 +59,7 @@ const TeacherAchievementDetail: React.FC = () => {
 
   return (
     <div dir="rtl" className="min-h-screen flex flex-col bg-gradient-to-b from-blue-950 via-blue-900 to-blue-950 text-white">
-      <SEO title={`${teacher.name} - إنجازات المعلمين`} description={`إنجازات ${teacher.name} في منصة ذروة العلم`} />
+      <SEO title={`${teacher.name} - إنجازات المعلمين`} description={`إنجازات ${teacher.name} في منصة آفاق العلم`} />
       <StarField />
       <Navbar />
       <main className="flex-1 container mx-auto px-4 py-12 relative z-10">

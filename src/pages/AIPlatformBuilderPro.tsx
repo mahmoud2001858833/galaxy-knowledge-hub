@@ -355,7 +355,7 @@ export default function AIPlatformBuilderPro() {
   return (
     <div className="min-h-screen bg-[#070716] text-white relative overflow-hidden" dir="rtl">
       <Helmet>
-        <title>باني المنصات الذكي بالـ AI | ذروة العلم</title>
+        <title>باني المنصات الذكي بالـ AI | آفاق العلم</title>
         <meta name="description" content="أنشئ منصات ويب كاملة بقاعدة بيانات احترافية وتسجيل دخول ومساعد ذكي بمراحل واضحة." />
       </Helmet>
 

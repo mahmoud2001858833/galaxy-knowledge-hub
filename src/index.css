@@ -33,83 +33,91 @@ body {
 
 :root,
 .light {
-  /* ذروة العلم design tokens — light (canvas #F8FAFC, surfaces white, brand cyan→blue) */
-  --background: 210 40% 98%;
-  --foreground: 222 47% 11%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --primary: 221 83% 53%;
+  /* آفاق العلم design tokens — light. Drawn from the logo: beige paper canvas, deep olive-green,
+     ink blue and a touch of gold. Brand gradient = green → blue (the tree and the book). */
+  --background: 40 38% 95%;
+  --foreground: 200 32% 13%;
+  --card: 40 60% 99%;
+  --card-foreground: 200 32% 13%;
+  --popover: 40 60% 99%;
+  --popover-foreground: 200 32% 13%;
+  --primary: 204 48% 32%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222 47% 11%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 199 89% 94%;
-  --accent-foreground: 221 83% 35%;
-  --destructive: 0 84% 60%;
+  --secondary: 40 30% 90%;
+  --secondary-foreground: 200 32% 16%;
+  --muted: 40 28% 91%;
+  --muted-foreground: 200 12% 36%;
+  --accent: 42 58% 90%;
+  --accent-foreground: 34 55% 24%;
+  --destructive: 0 72% 48%;
   --destructive-foreground: 0 0% 100%;
-  --success: 160 84% 39%;
-  --warning: 38 92% 50%;
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 199 89% 48%;
+  --success: 152 55% 30%;
+  --warning: 36 85% 42%;
+  --border: 38 24% 84%;
+  --input: 38 24% 84%;
+  --ring: 204 48% 40%;
   --radius: 1rem;
-  /* Brand gradient endpoints (cyan-600 → blue-600) */
-  --brand-from: 192 91% 36%;
-  --brand-to: 221 83% 53%;
-  --chart-1: 221 83% 53%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+  /* Brand gradient endpoints (logo green → logo blue) and the logo's gold */
+  --brand-from: 158 44% 27%;
+  --brand-to: 204 52% 35%;
+  --gold: 42 58% 50%;
+  --gold-foreground: 34 60% 14%;
+  /* beige paper tone for hero/feature bands */
+  --paper: 40 45% 92%;
+  --chart-1: 204 52% 35%;
+  --chart-2: 158 44% 32%;
+  --chart-3: 42 58% 50%;
+  --chart-4: 280 40% 50%;
+  --chart-5: 12 65% 50%;
 }
 
 .dark {
-  /* dark (canvas #060818, surfaces slate-900, brand cyan→blue) */
-  --background: 233 60% 6%;
-  --foreground: 210 40% 98%;
-  --card: 222 47% 11%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222 47% 11%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 199 89% 48%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 217 33% 17%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
-  --accent: 199 89% 14%;
-  --accent-foreground: 199 89% 80%;
-  --destructive: 0 72% 51%;
+  /* dark: deep green-ink night, same green → blue brand and gold */
+  --background: 195 38% 6%;
+  --foreground: 40 30% 94%;
+  --card: 195 30% 10%;
+  --card-foreground: 40 30% 94%;
+  --popover: 195 30% 10%;
+  --popover-foreground: 40 30% 94%;
+  --primary: 200 62% 58%;
+  --primary-foreground: 200 40% 8%;
+  --secondary: 195 22% 16%;
+  --secondary-foreground: 40 30% 94%;
+  --muted: 195 22% 15%;
+  --muted-foreground: 40 10% 68%;
+  --accent: 42 35% 17%;
+  --accent-foreground: 42 75% 74%;
+  --destructive: 0 68% 52%;
   --destructive-foreground: 0 0% 100%;
-  --success: 160 84% 45%;
-  --warning: 38 92% 55%;
-  --border: 217 33% 20%;
-  --input: 217 33% 20%;
-  --ring: 199 89% 48%;
-  --brand-from: 188 86% 53%;
-  --brand-to: 217 91% 60%;
-  --chart-1: 199 89% 48%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+  --success: 152 50% 48%;
+  --warning: 38 85% 56%;
+  --border: 195 20% 19%;
+  --input: 195 20% 19%;
+  --ring: 200 62% 58%;
+  --brand-from: 156 46% 46%;
+  --brand-to: 202 64% 60%;
+  --gold: 42 70% 60%;
+  --gold-foreground: 34 60% 12%;
+  --paper: 195 26% 12%;
+  --chart-1: 202 64% 60%;
+  --chart-2: 156 46% 46%;
+  --chart-3: 42 70% 60%;
+  --chart-4: 280 50% 65%;
+  --chart-5: 12 70% 60%;
 }
 
 body.light,
 html.light,
 html.light body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 body.dark,
 html.dark,
 html.dark body {
-  background-color: #060818;
-  color: #f8fafc;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 /* Smooth background transition */
@@ -133,8 +141,8 @@ body, html, main {
 /* Top-level page wrappers remapping to refined base canvas */
 .light .min-h-screen:not([data-preserve-dark]),
 .light [class*="min-h-screen"]:not([data-preserve-dark]) {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 /* Hardcoded dark space and slate backgrounds across subpages */
@@ -152,8 +160,8 @@ body, html, main {
 .light .bg-\[\#0a0f1d\],
 .light .bg-\[\#1a1f2c\],
 .light .bg-black:not([data-preserve-dark]):not(canvas) {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 /* Translucent cards and panels elevated to crisp pure white */
@@ -177,8 +185,8 @@ body, html, main {
 .light .bg-black\/60,
 .light .bg-black\/50,
 .light .bg-black\/40 {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.04) !important;
 }
 
@@ -188,42 +196,42 @@ body, html, main {
 .light .bg-gradient-to-b.from-slate-950,
 .light .bg-gradient-to-br.from-slate-950,
 .light .bg-gradient-to-b.from-slate-900 {
-  background: #f8fafc !important;
+  background: hsl(var(--background)) !important;
 }
 
 /* High contrast typography in light mode */
 .light h1, .light h2, .light h3, .light h4, .light h5, .light h6 {
-  color: #0f172a;
+  color: hsl(var(--foreground));
 }
 
 .light .text-white,
 .light .text-slate-100,
 .light .text-slate-200 {
-  color: #0f172a !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 .light .text-slate-300,
 .light .text-slate-400 {
-  color: #334155 !important;
+  color: hsl(var(--foreground) / 0.82) !important;
 }
 
 .light .text-slate-500 {
-  color: #64748b !important;
+  color: hsl(var(--muted-foreground)) !important;
 }
 
 .light .text-white\/90,
 .light .text-white\/80 {
-  color: #0f172a !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 .light .text-white\/70,
 .light .text-white\/60 {
-  color: #334155 !important;
+  color: hsl(var(--foreground) / 0.82) !important;
 }
 
 .light .text-white\/50,
 .light .text-white\/40 {
-  color: #64748b !important;
+  color: hsl(var(--muted-foreground)) !important;
 }
 
 /* Crisp subtle borders in light mode */
@@ -239,7 +247,7 @@ body, html, main {
 .light .border-white\/\[0\.08\],
 .light .border-white\/\[0\.06\],
 .light [class*="border-white\/"] {
-  border-color: #e2e8f0 !important;
+  border-color: hsl(var(--border)) !important;
 }
 
 /* Dialogs, Popovers, Dropdowns, Sheets in Light Mode */
@@ -248,9 +256,9 @@ body, html, main {
 .light .DialogContent,
 .light [data-state="open"] > .bg-slate-900,
 .light [data-state="open"] > .bg-slate-950 {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #e2e8f0 !important;
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
 }
 
@@ -259,9 +267,9 @@ body, html, main {
 .light textarea,
 .light select,
 .light [data-radix-select-trigger] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
 }
 
 .light input::placeholder,
@@ -272,18 +280,18 @@ body, html, main {
 /* Tabs list styling in Light Mode */
 .light .TabsList,
 .light [role="tablist"] {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
+  background-color: hsl(var(--muted)) !important;
+  border-color: hsl(var(--border)) !important;
 }
 
 .light [role="tab"][data-state="active"] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
 }
 
 .light [role="tab"][data-state="inactive"] {
-  color: #64748b !important;
+  color: hsl(var(--muted-foreground)) !important;
 }
 
 /* Preserve bright action buttons, badges & colored gradients */
@@ -921,4 +929,98 @@ body {
 :root { --bottom-nav: 0px; }
 @media (max-width: 1023.98px) {
   html.has-bottom-nav { --bottom-nav: calc(4rem + env(safe-area-inset-bottom)); }
+}
+
+/* ========================================================
+   آفاق العلم: brand type, reveal-on-scroll and the home page motion.
+   Everything here is transform/opacity only (GPU-cheap) and switches off
+   for prefers-reduced-motion and the light performance tier ([data-perf-tier="light"]).
+   ======================================================== */
+.font-brand {
+  font-family: 'Reem Kufi', 'Cairo', system-ui, sans-serif;
+  font-feature-settings: 'kern';
+}
+
+.afaq-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.afaq-reveal[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* the thread: drawn top → bottom when it scrolls into view */
+.afaq-thread-line {
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 1.8s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+[data-shown='true'] > .afaq-thread-line,
+.afaq-thread-line[data-shown='true'] {
+  transform: scaleY(1);
+}
+.afaq-thread-spark {
+  animation: afaq-spark 5s ease-in-out infinite;
+}
+@keyframes afaq-spark {
+  0% { top: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* 3D logo */
+.afaq-sway {
+  animation: afaq-sway 11s ease-in-out infinite alternate;
+  transform-style: preserve-3d;
+}
+@keyframes afaq-sway {
+  0% { transform: rotateY(-9deg) rotateX(3deg); }
+  100% { transform: rotateY(9deg) rotateX(-2deg); }
+}
+.afaq-tile-float {
+  animation: afaq-tile 7s ease-in-out infinite alternate;
+}
+@keyframes afaq-tile {
+  0% { translate: 0 0; }
+  100% { translate: 0 -10px; }
+}
+
+/* section panel swap */
+.afaq-panel-in {
+  animation: afaq-panel 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes afaq-panel {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* mosaic paper texture used behind brand bands */
+.afaq-mosaic {
+  /* small diamond tiles, like the logo's canopy; tinted by tokens through a mask */
+  background: linear-gradient(135deg, hsl(var(--brand-from) / 0.09), hsl(var(--gold) / 0.12) 50%, hsl(var(--brand-to) / 0.09));
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect x='9' y='9' width='8' height='8' rx='1' transform='rotate(45 13 13)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect x='9' y='9' width='8' height='8' rx='1' transform='rotate(45 13 13)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 26px 26px;
+  mask-size: 26px 26px;
+}
+.afaq-mosaic-light {
+  background: hsl(0 0% 100% / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .afaq-reveal { opacity: 1; transform: none; transition: none; }
+  .afaq-thread-line { transform: none; transition: none; }
+  .afaq-thread-spark, .afaq-sway, .afaq-tile-float, .afaq-panel-in { animation: none; }
+}
+html[data-perf-tier='light'] .afaq-reveal { opacity: 1; transform: none; transition: none; }
+html[data-perf-tier='light'] .afaq-thread-line { transform: none; transition: none; }
+html[data-perf-tier='light'] .afaq-thread-spark,
+html[data-perf-tier='light'] .afaq-sway,
+html[data-perf-tier='light'] .afaq-tile-float,
+html[data-perf-tier='light'] .afaq-panel-in { animation: none; }
+.afaq-logo-stage[data-active='true'] .afaq-sway {
+  animation-play-state: paused;
 }

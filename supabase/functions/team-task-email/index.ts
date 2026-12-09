@@ -8,7 +8,7 @@
 //   them. Safe to call by anyone: it only ever sends a due task once.
 // Recipients: the assigned member, or every member holding the task's role when it is open to anyone in that role.
 //
-// Sender: TEAM_EMAIL_FROM (e.g. "ذروة العلم <tasks@althrow.com>", on a domain verified in Resend).
+// Sender: TEAM_EMAIL_FROM (e.g. "آفاق العلم <tasks@althrow.com>", on a domain verified in Resend).
 // Without a verified domain Resend only delivers to the Resend account's own address; such failures
 // come back as reason "domain_unverified" so the page can say so.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
@@ -45,7 +45,7 @@ function html(t: { title: string; details: string | null; role: string; due_at: 
 <body style="margin:0;background:#f1f5f9;padding:24px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0">
     <div style="background:linear-gradient(135deg,#2563eb,#0ea5e9);padding:22px 24px;color:#fff">
-      <div style="font-size:13px;opacity:.9">ذروة العلم · مهمة جديدة لـ ${esc(to)}</div>
+      <div style="font-size:13px;opacity:.9">آفاق العلم · مهمة جديدة لـ ${esc(to)}</div>
       <h1 style="margin:6px 0 0;font-size:21px;line-height:1.5">${esc(t.title)}</h1>
     </div>
     <div style="padding:24px">
@@ -60,7 +60,7 @@ function html(t: { title: string; details: string | null; role: string; due_at: 
         <a href="${site}/team" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:12px 28px;border-radius:12px">فتح لوحة الموظفين</a>
       </div>
     </div>
-    <div style="padding:14px 24px;background:#f8fafc;color:#94a3b8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأنك عضو في فريق ذروة العلم.</div>
+    <div style="padding:14px 24px;background:#f8fafc;color:#94a3b8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأنك عضو في فريق آفاق العلم.</div>
   </div>
 </body></html>`;
 }
@@ -94,7 +94,7 @@ async function sendTask(service: Service, task: Task, fromLabel: string) {
 
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return { sent, failed, error: 'RESEND_API_KEY is not set' };
-  const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'ذروة العلم <onboarding@resend.dev>';
+  const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'آفاق العلم <onboarding@resend.dev>';
   const site = (Deno.env.get('SITE_URL') ?? 'https://www.afaqalilm.com').replace(/\/$/, '');
 
   for (const r of recipients) {

@@ -151,7 +151,7 @@ const EnglishLanguage = () => {
     <div className={`min-h-screen flex flex-col ${textAlign} bg-[#F8FAFC] dark:bg-[#050714] text-slate-900 dark:text-white transition-colors duration-300`} dir={dir}>
       <SEO 
         title="منصة اللغة الإنجليزية - Learn English"
-        description="تعلم الإنجليزية مع منصة ذروة العلم - مساعد ذكي، مترجم ذكي، تدريب النطق، وموسوعة علماء اللغة الإنجليزية"
+        description="تعلم الإنجليزية مع منصة آفاق العلم - مساعد ذكي، مترجم ذكي، تدريب النطق، وموسوعة علماء اللغة الإنجليزية"
         keywords="تعلم الإنجليزية, اللغة الإنجليزية, قواعد الإنجليزية, مترجم عربي انجليزي, تحسين النطق, محادثة إنجليزية, English learning, grammar, translation, speaking"
       />
       <StarField />

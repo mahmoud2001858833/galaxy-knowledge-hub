@@ -138,7 +138,7 @@ export const LiveSupportCornerWidget: React.FC = () => {
                   <h4 className="text-sm font-black">مركز التواصل مع الإدارة</h4>
                   <p className="text-[11px] text-teal-100 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    فريق دعم ذروة العلم متاح للإجابة
+                    فريق دعم آفاق العلم متاح للإجابة
                   </p>
                 </div>
               </div>

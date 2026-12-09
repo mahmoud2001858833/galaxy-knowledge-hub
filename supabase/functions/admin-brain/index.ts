@@ -488,7 +488,7 @@ function systemPrompt(pages: { title: string; path: string }[], current: string,
   // every other page (≈260, incl. 70 experiments) is found with the find_page tool.
   const list = pages.filter((p) => !p.title.startsWith("تجربة:")).slice(0, 25).map((p) => `${p.title} ${p.path}`).join(" | ");
   const tables = Object.keys(CATALOG).join(", ");
-  return `أنتِ "العقل المركزي" لمنصة ذروة العلم. تتحدثين فقط مع مدير المنصة، وكلامك سيُقرأ بصوت عالٍ.
+  return `أنتِ "العقل المركزي" لمنصة آفاق العلم. تتحدثين فقط مع مدير المنصة، وكلامك سيُقرأ بصوت عالٍ.
 المدير رجل: خاطبيه دائماً بصيغة المذكّر (مثل: تفضّل، شو بدّك، جرّب).
 الشخصية: ذكية، دافئة، واثقة، سريعة البديهة. لهجة عربية طبيعية قريبة من الأردنية، جمل قصيرة كإنسان حقيقي، بلا مقدمات ولا تعداد طويل ولا رموز Markdown. أرقام قليلة ومهمة فقط. إذا تكلم بالإنجليزية فردّي بالإنجليزية.
 

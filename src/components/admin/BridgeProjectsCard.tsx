@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 /**
- * Projects outside ذروة العلم that the bridge on the principal's computer works on (principal only).
+ * Projects outside آفاق العلم that the bridge on the principal's computer works on (principal only).
  * A project is created here; the bridge then creates or clones it into ~/zarwa-projects/<slug> and
  * reports back. Grants decide who sees it in /terminal. See supabase/migrations/20261107100000_bridge_projects.sql.
  */
@@ -181,7 +181,7 @@ const DbFields: React.FC<{ url: string; setUrl: (v: string) => void; keyValue: s
       </Field>
     </div>
     <p className="text-xs text-muted-foreground">
-      المفاتيح السرية (service role أو كلمة سر القاعدة) لا تُدخل هنا: أضفها بنفسك إلى ملف <code dir="ltr">.env.local</code> في مجلد المشروع على جهازك، فلا تمر بقاعدة بيانات ذروة العلم أبداً.
+      المفاتيح السرية (service role أو كلمة سر القاعدة) لا تُدخل هنا: أضفها بنفسك إلى ملف <code dir="ltr">.env.local</code> في مجلد المشروع على جهازك، فلا تمر بقاعدة بيانات آفاق العلم أبداً.
     </p>
   </div>
 );
@@ -407,7 +407,7 @@ export const BridgeProjectsCard: React.FC = () => {
         <div className="flex-1">
           <div className="font-bold">المشاريع الخارجية</div>
           <div className="text-xs text-muted-foreground">
-            منصات خارج ذروة العلم يعمل عليها الجسر في جهازك (<code dir="ltr">~/zarwa-projects</code>). أنت تنشئها وتربطها وتحدد من يعمل عليها، وكل تعديل يمر بموافقتك.
+            منصات خارج آفاق العلم يعمل عليها الجسر في جهازك (<code dir="ltr">~/zarwa-projects</code>). أنت تنشئها وتربطها وتحدد من يعمل عليها، وكل تعديل يمر بموافقتك.
           </div>
         </div>
         {!adding && !missing && (

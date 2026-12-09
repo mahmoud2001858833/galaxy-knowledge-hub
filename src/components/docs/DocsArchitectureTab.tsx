@@ -60,7 +60,7 @@ export const DocsArchitectureTab: React.FC = () => {
         </div>
 
         <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-          البنية الهندسية لمنظومة "ذروة العلم": منظومة تعليمية رقمية فائقة الذكاء
+          البنية الهندسية لمنظومة "آفاق العلم": منظومة تعليمية رقمية فائقة الذكاء
         </h3>
 
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-4xl">

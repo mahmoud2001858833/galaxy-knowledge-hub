@@ -17,7 +17,7 @@ export const Contact: React.FC = () => {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   useEffect(() => {
-    document.title = 'تواصل معنا - منصة ذروة العلم';
+    document.title = 'تواصل معنا - منصة آفاق العلم';
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user?.email?.toLowerCase() === 'jowmahmoud6@gmail.com') {
         setIsSuperAdmin(true);
@@ -27,7 +27,7 @@ export const Contact: React.FC = () => {
 
   const faqs = [
     {
-      q: 'هل استخدام منصة ذروة العلم والمختبرات الافتراضية مجاني لطلبة المدارس؟',
+      q: 'هل استخدام منصة آفاق العلم والمختبرات الافتراضية مجاني لطلبة المدارس؟',
       a: 'نعم، المنظومة متاحة لكافة طلبة ومعلمي المملكة للاستخدام الأكاديمي، بما يشمل كافة المختبرات ثلاثية الأبعاد (49 مختبراً)، دوري الألغاز، والمرشد الذكي.'
     },
     {
@@ -47,7 +47,7 @@ export const Contact: React.FC = () => {
   return (
     <PageShell>
       <PageHeader
-        title="تواصل مع فريق ذروة العلم"
+        title="تواصل مع فريق آفاق العلم"
         description="نسعد بتلقي استفسارات الطلبة، والكوادر التعليمية، ومسؤولي المدارس والجامعات. تواصل معنا عبر القنوات المعتمدة وسنكون سعداء بخدمتك."
         icon={MessageSquare}
         crumbs={[

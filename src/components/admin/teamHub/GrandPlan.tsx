@@ -209,7 +209,7 @@ export default function GrandPlan() {
       <header className="overflow-hidden rounded-3xl bg-gradient-to-l from-brand-from to-brand-to p-6 text-primary-foreground shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold opacity-90">منصة ذروة العلم · فريق العمل</p>
+            <p className="text-sm font-semibold opacity-90">منصة آفاق العلم · فريق العمل</p>
             <h1 className="mt-1 text-3xl font-black sm:text-4xl">المهام الكبرى</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed opacity-90">
               خطة الفريق كاملة من {weekday(dayDate(plan, 0))} {dm(dayDate(plan, 0))} إلى {weekday(dayDate(plan, plan.days - 1))} {dm(dayDate(plan, plan.days - 1))}:

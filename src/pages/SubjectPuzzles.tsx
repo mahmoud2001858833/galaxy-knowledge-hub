@@ -1,218 +1,169 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Brain, Trophy, Settings, Star, Target, Sparkles, CheckCircle2, Zap } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import React, { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Puzzle as PuzzleIcon, Settings, Star, Target, Trophy, Zap } from 'lucide-react';
+import { SEO } from '@/components/SEO';
+import { PageShell } from '@/components/layout/PageShell';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import AllPuzzlesGrid from '@/components/puzzles/AllPuzzlesGrid';
 import LeaderboardPanel from '@/components/puzzles/LeaderboardPanel';
+import { DifficultyMark } from '@/components/puzzles/PuzzleCard';
+import { PUZZLE_SUBJECTS, pickNextPuzzle, subjectOf, usePuzzleData } from '@/components/puzzles/puzzleData';
 import { AdminPuzzlesManagementHub } from '@/components/admin/AdminPuzzlesManagementHub';
+import { useIsPlatformAdmin } from '@/hooks/useIsPlatformAdmin';
 
-const ADMIN_EMAILS = ['jowmahmoud6@gmail.com', 'jali53207@gmail.com', 'jo789wmahmoud6@gmail.com'];
-const GUEST_SOLVED_KEY = 'galaxy_guest_solved_puzzles';
-const GUEST_SCORE_KEY = 'galaxy_guest_score';
+/**
+ * /subject-puzzles: your numbers, the one puzzle worth doing next, then the catalogue
+ * (subjects with progress, filters, cards), the leaderboard, and the admin studio for platform admins.
+ */
 
-const SubjectPuzzles = () => {
-  const [userId, setUserId] = useState<string | undefined>();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [userScore, setUserScore] = useState(0);
-  const [solvedCount, setSolvedCount] = useState(0);
-  const [successRate, setSuccessRate] = useState(100);
-  const [activeTab, setActiveTab] = useState('puzzles');
-  const [refreshKey, setRefreshKey] = useState(0);
+const Stat: React.FC<{ icon: React.ElementType; label: string; value: string; tone: string }> = ({ icon: Icon, label, value, tone }) => (
+  <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/80 px-4 py-3 backdrop-blur">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `hsl(var(${tone}) / 0.14)`, color: `hsl(var(${tone}))` }}>
+      <Icon className="h-5 w-5" aria-hidden />
+    </span>
+    <span>
+      <span className="block text-[11px] font-semibold text-muted-foreground">{label}</span>
+      <span className="block text-xl font-black leading-tight">{value}</span>
+    </span>
+  </div>
+);
 
-  useEffect(() => {
-    checkUser();
-  }, [refreshKey]);
-
-  const checkUser = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUserId(user.id);
-        setIsAdmin(ADMIN_EMAILS.includes(user.email || ''));
-        
-        // Fetch profile score
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('score')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (profile) {
-          setUserScore(profile.score || 0);
-        }
-
-        // Fetch solved stats
-        const { data: solved } = await supabase
-          .from('user_solved_puzzles')
-          .select('is_correct')
-          .eq('user_id', user.id);
-
-        if (solved && solved.length > 0) {
-          setSolvedCount(solved.length);
-          const correct = solved.filter(s => s.is_correct).length;
-          setSuccessRate(Math.round((correct / solved.length) * 100));
-        }
-      } else {
-        // Guest mode fallback
-        try {
-          const guestScore = parseInt(localStorage.getItem(GUEST_SCORE_KEY) || '0', 10);
-          setUserScore(guestScore);
-          const guestAttempts = JSON.parse(localStorage.getItem(GUEST_SOLVED_KEY) || '{}');
-          const attemptList = Object.values(guestAttempts) as Array<{ is_correct: boolean }>;
-          if (attemptList.length > 0) {
-            setSolvedCount(attemptList.length);
-            const correct = attemptList.filter(s => s.is_correct).length;
-            setSuccessRate(Math.round((correct / attemptList.length) * 100));
-          }
-        } catch {
-          // ignore
-        }
-      }
-    } catch (e) {
-      console.error('Error fetching user puzzle statistics:', e);
-    }
-  };
+const SubjectPuzzles: React.FC = () => {
+  const [params] = useSearchParams();
+  const [subject, setSubject] = useState(() => {
+    const s = params.get('subject');
+    return s && PUZZLE_SUBJECTS.some((x) => x.id === s) ? s : 'all';
+  });
+  const { userId, puzzles, attempts, stats, loading } = usePuzzleData();
+  const { isAdmin } = useIsPlatformAdmin();
+  const next = loading ? undefined : pickNextPuzzle(puzzles, attempts, stats.accuracy);
+  const remaining = Math.max(puzzles.length - stats.attempted, 0);
+  const nextSubject = next ? subjectOf(next) : undefined;
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden pb-16" dir="rtl">
-      {/* Animated Background Ambience */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-accent/5" />
-        {[...Array(12)].map((_, i) => (
-          <motion.div 
-            key={i} 
-            className="absolute w-2 h-2 rounded-full bg-primary/20"
-            style={{ left: `${(i * 8.3 + 5)}%`, top: `${(i * 11 + 7) % 90}%` }}
-            animate={{ y: [0, -25, 0], opacity: [0.2, 0.5, 0.2] }}
-            transition={{ duration: 4 + (i % 3), repeat: Infinity, delay: (i * 0.4) }}
-          />
-        ))}
-        <motion.div 
-          className="absolute top-16 right-16 w-96 h-96 bg-primary/10 rounded-full blur-3xl"
-          animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 8, repeat: Infinity }}
-        />
-        <motion.div 
-          className="absolute bottom-16 left-16 w-96 h-96 bg-accent/10 rounded-full blur-3xl"
-          animate={{ scale: [1.2, 1, 1.2], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 8, repeat: Infinity, delay: 4 }}
-        />
-      </div>
+    <PageShell className="flex flex-col gap-8">
+      <SEO title="الألغاز التعليمية | آفاق العلم" description="ألغاز في الفيزياء والكيمياء والأحياء والرياضيات بنقاط ولوحة صدارة." />
 
-      {/* Main Container */}
-      <div className="relative z-10 container mx-auto px-4 py-8">
-        {/* Hero Header */}
-        <motion.div 
-          className="text-center mb-8 max-w-3xl mx-auto" 
-          initial={{ opacity: 0, y: -25 }} 
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold mb-4 shadow-inner">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>حلبة التحديات الأكاديمية والذكاء العلمي</span>
+      {/* header band */}
+      <section className="relative overflow-hidden rounded-[2rem] border border-border bg-paper p-6 sm:p-10">
+        <div aria-hidden className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_65%)]">
+          <div className="afaq-mosaic h-full w-full" />
+        </div>
+        <div className="relative grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+          <div className="flex flex-col gap-4">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-bold text-muted-foreground">
+              <PuzzleIcon className="h-3.5 w-3.5 text-primary" aria-hidden />
+              الألغاز التعليمية
+            </span>
+            <h1 className="text-4xl font-black leading-tight sm:text-5xl">
+              فكّر، حلّ،{' '}
+              <span className="bg-gradient-to-l from-brand-from to-brand-to bg-clip-text text-transparent">واجمع نقاطك</span>
+            </h1>
+            <p className="max-w-xl leading-relaxed text-muted-foreground">
+              ألغاز قصيرة في كل مادة. لكل لغز محاولة وحدة، وبعدها تشوف الحل والشرح. ابدأ باللغز المقترح أو اختر مادتك من تحت.
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat icon={Star} label="نقاطك" value={`${stats.score}`} tone="--gold" />
+              <Stat icon={CheckCircle2} label="حللت" value={`${stats.solved}`} tone="--success" />
+              <Stat icon={Zap} label="دقتك" value={stats.attempted ? `${stats.accuracy}%` : '—'} tone="--brand-to" />
+              <Stat icon={Target} label="بانتظارك" value={`${remaining}`} tone="--brand-from" />
+            </div>
           </div>
 
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-3 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-            الألغاز التعليمية التنافسية
-          </h1>
-
-          <p className="text-muted-foreground text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
-            ارتقِ بمرتبتك الأكاديمية عبر حل الألغاز الدقيقة في الفيزياء، الكيمياء، الأحياء، والرياضيات. فرصة واحدة لكل لغز مع نقاط سرعة إضافية!
-          </p>
-
-          {/* Gamified Stat Badges */}
-          <motion.div 
-            className="flex flex-wrap items-center justify-center gap-3 mt-6"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            {/* Score */}
-            <div className="flex items-center gap-2 bg-gradient-to-r from-amber-500/15 to-primary/15 border border-amber-500/30 px-4 py-2 rounded-2xl shadow-sm">
-              <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
-              <div className="text-right">
-                <span className="text-[10px] text-muted-foreground block">مجموع نقاطك</span>
-                <span className="font-extrabold text-amber-400 text-base">{userScore}</span>
-              </div>
-            </div>
-
-            {/* Solved Count */}
-            <div className="flex items-center gap-2 bg-card/60 border border-border/60 px-4 py-2 rounded-2xl shadow-sm">
-              <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-              <div className="text-right">
-                <span className="text-[10px] text-muted-foreground block">الألغاز المكتملة</span>
-                <span className="font-extrabold text-foreground text-base">{solvedCount}</span>
-              </div>
-            </div>
-
-            {/* Accuracy Rate */}
-            {solvedCount > 0 && (
-              <div className="flex items-center gap-2 bg-card/60 border border-border/60 px-4 py-2 rounded-2xl shadow-sm">
-                <Zap className="h-5 w-5 text-blue-400 fill-blue-400" />
-                <div className="text-right">
-                  <span className="text-[10px] text-muted-foreground block">نسبة الدقة</span>
-                  <span className="font-extrabold text-blue-400 text-base">{successRate}%</span>
+          {/* the next puzzle */}
+          <div className="rounded-[1.75rem] border border-border bg-card p-6 shadow-lg">
+            {loading ? (
+              <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+            ) : next && nextSubject ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-muted-foreground">لغزك التالي</span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
+                    style={{ background: `hsl(var(${nextSubject.color}) / 0.12)`, color: `hsl(var(${nextSubject.color}))` }}
+                  >
+                    <nextSubject.icon className="h-3.5 w-3.5" aria-hidden />
+                    {next.subject}
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-black">{next.title}</h2>
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{next.question}</p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {stats.attempted === 0
+                    ? 'اخترناه لك لتبدأ فيه.'
+                    : stats.accuracy < 60
+                      ? 'لغز أسهل من المادة اللي حلّيت فيها أقل، لترفع دقتك.'
+                      : 'من المادة اللي حلّيت فيها أقل.'}
+                </p>
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                  <span className="flex items-center gap-3">
+                    <DifficultyMark difficulty={next.difficulty} />
+                    <span className="inline-flex items-center gap-1 text-xs font-black text-accent-foreground">
+                      <Star className="h-3.5 w-3.5 fill-gold text-gold" aria-hidden />+{next.points}
+                    </span>
+                  </span>
+                  <Link
+                    to={`/puzzle/${next.id}`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-brand-from to-brand-to px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:opacity-95"
+                  >
+                    ابدأ اللغز
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
+                  </Link>
                 </div>
               </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-6 text-center">
+                <Trophy className="h-10 w-10 text-gold" aria-hidden />
+                <h2 className="text-lg font-black">حلّيت كل الألغاز المتاحة!</h2>
+                <p className="text-sm text-muted-foreground">جرّب تحدّي الأسبوع لحد ما تنضاف ألغاز جديدة.</p>
+                <Link to="/challenges" className="text-sm font-bold text-primary hover:underline">
+                  روح للتحديات
+                </Link>
+              </div>
             )}
-          </motion.div>
-        </motion.div>
-
-        {/* Navigation Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <div className="flex justify-center">
-            <TabsList className={`grid w-full max-w-md ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'} bg-card/60 backdrop-blur-md p-1.5 rounded-2xl border border-border/50 h-auto`}>
-              <TabsTrigger 
-                value="puzzles" 
-                className="gap-2 py-2.5 rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-sm transition-all"
-              >
-                <Target className="h-4 w-4" />
-                تحديات الألغاز
-              </TabsTrigger>
-              <TabsTrigger 
-                value="leaderboard" 
-                className="gap-2 py-2.5 rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-sm transition-all"
-              >
-                <Trophy className="h-4 w-4 text-amber-400" />
-                لوحة المتصدرين
-              </TabsTrigger>
-              {isAdmin && (
-                <TabsTrigger 
-                  value="admin" 
-                  className="gap-2 py-2.5 rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-sm transition-all"
-                >
-                  <Settings className="h-4 w-4" />
-                  استوديو الإدارة (AI)
-                </TabsTrigger>
-              )}
-            </TabsList>
           </div>
+        </div>
+      </section>
 
-          {/* Puzzles Catalog Tab */}
-          <TabsContent value="puzzles" className="mt-6 outline-none">
-            <AllPuzzlesGrid key={refreshKey} userId={userId} />
-          </TabsContent>
+      <Tabs defaultValue="puzzles" className="space-y-6">
+        <TabsList className="mx-auto flex h-auto w-full max-w-md gap-1 rounded-2xl border border-border bg-card p-1.5">
+          <TabsTrigger value="puzzles" className="flex-1 gap-2 rounded-xl py-2.5 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <PuzzleIcon className="h-4 w-4" aria-hidden />
+            الألغاز
+          </TabsTrigger>
+          <TabsTrigger value="leaderboard" className="flex-1 gap-2 rounded-xl py-2.5 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Trophy className="h-4 w-4" aria-hidden />
+            لوحة الصدارة
+          </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="admin" className="flex-1 gap-2 rounded-xl py-2.5 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Settings className="h-4 w-4" aria-hidden />
+              الإدارة
+            </TabsTrigger>
+          )}
+        </TabsList>
 
-          {/* Leaderboard Tab */}
-          <TabsContent value="leaderboard" className="mt-6 outline-none">
-            <div className="max-w-4xl mx-auto">
-              <LeaderboardPanel currentUserId={userId} />
+        <TabsContent value="puzzles" className="outline-none">
+          <AllPuzzlesGrid puzzles={puzzles} attempts={attempts} loading={loading} subject={subject} onSubjectChange={setSubject} />
+        </TabsContent>
+
+        <TabsContent value="leaderboard" className="outline-none">
+          <div className="mx-auto max-w-4xl">
+            <LeaderboardPanel currentUserId={userId} />
+          </div>
+        </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="admin" className="outline-none">
+            <div className="mx-auto max-w-6xl">
+              <AdminPuzzlesManagementHub />
             </div>
           </TabsContent>
-
-          {/* Admin Studio Tab */}
-          {isAdmin && (
-            <TabsContent value="admin" className="mt-6 outline-none">
-              <div className="max-w-6xl mx-auto">
-                <AdminPuzzlesManagementHub />
-              </div>
-            </TabsContent>
-          )}
-        </Tabs>
-      </div>
-    </div>
+        )}
+      </Tabs>
+    </PageShell>
   );
 };
 

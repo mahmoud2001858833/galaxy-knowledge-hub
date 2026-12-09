@@ -260,7 +260,7 @@ function buildPages(blocks: Block[], root: HTMLElement, pageTitle: string): HTML
     page.innerHTML = `
       <div style="position:absolute;top:0;left:0;right:0;height:8px;background:linear-gradient(90deg,${NAVY},${ACCENT})"></div>
       <div style="position:absolute;bottom:22px;left:${PAD_X}px;right:${PAD_X}px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid ${LINE};padding-top:8px;font-size:11px;color:${MUTED}">
-        <span>${esc(pageTitle)}</span><span data-pageno></span><span>منصة ذروة العلم</span></div>`;
+        <span>${esc(pageTitle)}</span><span data-pageno></span><span>منصة آفاق العلم</span></div>`;
     const content = document.createElement("div");
     content.style.cssText = `position:absolute;top:${PAD_TOP}px;right:${PAD_X}px;width:${CONTENT_W}px;height:${CONTENT_H}px;overflow:hidden`;
     page.appendChild(content);
@@ -344,7 +344,7 @@ export async function downloadExamPdf(
     for (const s of sets) pageEls.push(...buildPages(s.blocks, root, s.title));
 
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-    pdf.setProperties({ title: exam.title, creator: "منصة ذروة العلم" });
+    pdf.setProperties({ title: exam.title, creator: "منصة آفاق العلم" });
 
     for (let i = 0; i < pageEls.length; i++) {
       await Promise.all(Array.from(pageEls[i].querySelectorAll("img")).map(async (img) => {

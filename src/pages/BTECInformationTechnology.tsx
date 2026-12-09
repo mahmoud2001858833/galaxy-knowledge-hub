@@ -84,7 +84,7 @@ const BTECInformationTechnology = () => {
             className="flex items-center gap-2 text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white font-medium transition-colors mb-8"
           >
             <ArrowRight size={20} />
-            {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة لذروة العلم'}
+            {sessionStorage.getItem('gju_mode') === 'true' ? 'العودة لمستقبل التكنولوجيا' : 'العودة لآفاق العلم'}
           </button>
 
           {/* Header */}

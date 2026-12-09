@@ -1,195 +1,121 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { 
-  Brain, 
-  Filter, 
-  Loader2, 
-  Search, 
-  Sparkles, 
-  CheckCircle2, 
-  Lock, 
-  SlidersHorizontal, 
-  ArrowUpDown,
-  X,
-  Target
-} from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Brain, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import PuzzleCard from './PuzzleCard';
-import { labSound } from '@/utils/labAudio';
+import { PUZZLE_SUBJECTS, subjectOf, type Puzzle, type PuzzleAttempt } from './puzzleData';
 
-export interface Puzzle {
-  id: string;
-  title: string;
-  question: string;
-  difficulty: string;
-  points: number;
-  subject: string;
-  image: string | null;
-  hint?: string;
-  explanation?: string;
-}
+/**
+ * The puzzle catalogue: subject chips that show how much of each subject you have solved,
+ * difficulty and status as segmented controls, search and sort, then the cards.
+ */
 
-interface AttemptedPuzzle {
-  puzzle_id: string;
-  is_correct: boolean;
-}
+type Status = 'all' | 'new' | 'solved' | 'missed';
+type Sort = 'newest' | 'points-desc' | 'points-asc';
+
+const STATUSES: { value: Status; label: string }[] = [
+  { value: 'all', label: 'الكل' },
+  { value: 'new', label: 'جديدة' },
+  { value: 'solved', label: 'محلولة' },
+  { value: 'missed', label: 'لم تُوفَّق' },
+];
+
+const DIFFICULTIES = ['all', 'سهل', 'متوسط', 'صعب'] as const;
+
+const Segmented = <T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+  label: string;
+}) => (
+  <div role="radiogroup" aria-label={label} className="flex items-center gap-1 rounded-xl border border-border bg-muted/60 p-1">
+    {options.map((o) => (
+      <button
+        key={o.value}
+        type="button"
+        role="radio"
+        aria-checked={value === o.value}
+        onClick={() => onChange(o.value)}
+        className={cn(
+          'rounded-lg px-3 py-1.5 text-xs font-bold transition',
+          value === o.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        {o.label}
+      </button>
+    ))}
+  </div>
+);
 
 interface AllPuzzlesGridProps {
-  userId?: string;
+  puzzles: Puzzle[];
+  attempts: PuzzleAttempt[];
+  loading: boolean;
+  subject: string;
+  onSubjectChange: (id: string) => void;
 }
 
-const LOCAL_STORAGE_OVERRIDE_KEY = 'galaxy_active_puzzles_override_v2';
-
-const SUBJECT_TABS = [
-  { id: 'all', label: 'كافة المواد', icon: '🎯' },
-  { id: 'الفيزياء', label: 'الفيزياء', icon: '⚛️' },
-  { id: 'الكيمياء', label: 'الكيمياء', icon: '🧪' },
-  { id: 'الأحياء', label: 'الأحياء', icon: '🧬' },
-  { id: 'الرياضيات', label: 'الرياضيات', icon: '📐' },
-  { id: 'الفلك والفضاء', label: 'الفلك والفضاء', icon: '🌌' },
-  { id: 'ذكاء ومنطق', label: 'ذكاء ومنطق', icon: '💡' },
-];
-
-const DIFFICULTIES = [
-  { value: 'all', label: 'الكل', color: 'bg-primary/20 text-primary' },
-  { value: 'سهل', label: 'سهل 🟢', color: 'bg-emerald-500/20 text-emerald-400' },
-  { value: 'متوسط', label: 'متوسط 🟡', color: 'bg-amber-500/20 text-amber-400' },
-  { value: 'صعب', label: 'صعب 🔴', color: 'bg-rose-500/20 text-rose-400' },
-];
-
-export const AllPuzzlesGrid: React.FC<AllPuzzlesGridProps> = ({ userId }) => {
+export const AllPuzzlesGrid: React.FC<AllPuzzlesGridProps> = ({ puzzles, attempts, loading, subject, onSubjectChange }) => {
   const navigate = useNavigate();
-  const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
-  const [attemptedPuzzles, setAttemptedPuzzles] = useState<AttemptedPuzzle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('all');
+  const [status, setStatus] = useState<Status>('all');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>('newest');
 
-  // Filters
-  const [searchParams] = useSearchParams();
-  // Deep links such as /subject-puzzles?subject=الرياضيات open on that subject's tab
-  const [selectedSubject, setSelectedSubject] = useState(() => {
-    const fromUrl = searchParams.get('subject');
-    return fromUrl && SUBJECT_TABS.some((t) => t.id === fromUrl) ? fromUrl : 'all';
-  });
-  const [selectedDifficulty, setSelectedDifficulty] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'unsolved' | 'solved' | 'failed'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'newest' | 'points-desc' | 'points-asc'>('newest');
+  const attemptOf = useMemo(() => new Map(attempts.map((a) => [a.puzzle_id, a.is_correct])), [attempts]);
 
-  useEffect(() => {
-    fetchData();
-  }, [userId]);
+  const subjectProgress = useMemo(
+    () =>
+      PUZZLE_SUBJECTS.map((s) => {
+        const all = puzzles.filter((p) => subjectOf(p).id === s.id);
+        return { ...s, total: all.length, solved: all.filter((p) => attemptOf.get(p.id) === true).length };
+      }).filter((s) => s.total > 0),
+    [puzzles, attemptOf],
+  );
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-
-      // 1. Fetch from Supabase
-      const { data: puzzlesData, error: puzzlesError } = await supabase
-        .from('subject_puzzles')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      let loadedPuzzles: Puzzle[] = puzzlesData || [];
-
-      // 2. Merge with locally saved AI / admin overrides
-      const localStr = localStorage.getItem(LOCAL_STORAGE_OVERRIDE_KEY);
-      if (localStr) {
-        try {
-          const localItems: Puzzle[] = JSON.parse(localStr);
-          localItems.forEach(item => {
-            if (!loadedPuzzles.some(p => p.id === item.id)) {
-              loadedPuzzles.unshift(item);
-            }
-          });
-        } catch(e) {}
-      }
-
-      setPuzzles(loadedPuzzles);
-
-      // 3. Fetch user attempts
-      if (userId) {
-        const { data: attemptedData, error: attemptedError } = await supabase
-          .from('user_solved_puzzles')
-          .select('puzzle_id, is_correct')
-          .eq('user_id', userId);
-
-        if (!attemptedError && attemptedData) {
-          setAttemptedPuzzles(attemptedData);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching puzzles:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getAttemptStatus = (puzzleId: string) => {
-    const attempt = attemptedPuzzles.find(a => a.puzzle_id === puzzleId);
-    return {
-      isAttempted: !!attempt,
-      isCorrect: attempt?.is_correct ?? false
-    };
-  };
-
-  // Filter & Sort logic
-  const filteredAndSortedPuzzles = useMemo(() => {
-    let result = puzzles.filter(puzzle => {
-      // Subject filter
-      const matchSubject = selectedSubject === 'all' || 
-        puzzle.subject.toLowerCase().includes(selectedSubject.toLowerCase());
-
-      // Difficulty filter
-      const matchDiff = selectedDifficulty === 'all' || puzzle.difficulty === selectedDifficulty;
-
-      // Status filter
-      const status = getAttemptStatus(puzzle.id);
-      let matchStatus = true;
-      if (selectedStatus === 'unsolved') matchStatus = !status.isAttempted;
-      if (selectedStatus === 'solved') matchStatus = status.isAttempted && status.isCorrect;
-      if (selectedStatus === 'failed') matchStatus = status.isAttempted && !status.isCorrect;
-
-      // Search query
-      const q = searchQuery.trim().toLowerCase();
-      const matchSearch = !q || 
-        puzzle.title.toLowerCase().includes(q) || 
-        puzzle.question.toLowerCase().includes(q) ||
-        puzzle.subject.toLowerCase().includes(q);
-
-      return matchSubject && matchDiff && matchStatus && matchSearch;
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = puzzles.filter((p) => {
+      if (subject !== 'all' && subjectOf(p).id !== subject) return false;
+      if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
+      const a = attemptOf.get(p.id);
+      if (status === 'new' && a !== undefined) return false;
+      if (status === 'solved' && a !== true) return false;
+      if (status === 'missed' && a !== false) return false;
+      if (q && !`${p.title} ${p.question} ${p.subject}`.toLowerCase().includes(q)) return false;
+      return true;
     });
+    if (sort === 'points-desc') list.sort((a, b) => (b.points || 0) - (a.points || 0));
+    if (sort === 'points-asc') list.sort((a, b) => (a.points || 0) - (b.points || 0));
+    return list;
+  }, [puzzles, subject, difficulty, status, query, sort, attemptOf]);
 
-    // Sort
-    result.sort((a, b) => {
-      if (sortBy === 'points-desc') return (b.points || 0) - (a.points || 0);
-      if (sortBy === 'points-asc') return (a.points || 0) - (b.points || 0);
-      return 0; // default newest
-    });
-
-    return result;
-  }, [puzzles, attemptedPuzzles, selectedSubject, selectedDifficulty, selectedStatus, searchQuery, sortBy]);
-
-  const handlePuzzleClick = (puzzleId: string) => {
-    try { labSound?.click(); } catch(e) {}
-    navigate(`/puzzle/${puzzleId}`);
+  const filtered = subject !== 'all' || difficulty !== 'all' || status !== 'all' || query !== '';
+  const reset = () => {
+    onSubjectChange('all');
+    setDifficulty('all');
+    setStatus('all');
+    setQuery('');
   };
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="flex gap-2 justify-center flex-wrap">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-10 w-24 rounded-2xl" />
+      <div className="space-y-5">
+        <div className="flex gap-2 overflow-hidden">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-16 w-36 shrink-0 rounded-2xl" />
           ))}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {[...Array(8)].map((_, i) => (
-            <Skeleton key={i} className="h-56 rounded-3xl" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-60 rounded-[1.5rem]" />
           ))}
         </div>
       </div>
@@ -197,166 +123,126 @@ export const AllPuzzlesGrid: React.FC<AllPuzzlesGridProps> = ({ userId }) => {
   }
 
   return (
-    <div className="space-y-6 select-none" dir="rtl">
-      
-      {/* Subject Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {SUBJECT_TABS.map(tab => {
-          const isActive = selectedSubject === tab.id;
-          const count = tab.id === 'all' 
-            ? puzzles.length 
-            : puzzles.filter(p => p.subject.includes(tab.id)).length;
-
+    <div className="space-y-5">
+      {/* subjects with progress */}
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <button
+          type="button"
+          onClick={() => onSubjectChange('all')}
+          aria-pressed={subject === 'all'}
+          className={cn(
+            'flex shrink-0 flex-col justify-center gap-1 rounded-2xl border px-4 py-3 text-right transition',
+            subject === 'all' ? 'border-transparent bg-gradient-to-br from-brand-from to-brand-to text-white shadow-md' : 'border-border bg-card hover:border-primary/40',
+          )}
+        >
+          <span className="text-sm font-black">كل المواد</span>
+          <span className={cn('text-xs', subject === 'all' ? 'text-white/80' : 'text-muted-foreground')}>{puzzles.length} لغزاً</span>
+        </button>
+        {subjectProgress.map((s) => {
+          const on = subject === s.id;
+          const pct = Math.round((s.solved / s.total) * 100);
+          const color = `hsl(var(${s.color}))`;
           return (
             <button
-              key={tab.id}
-              onClick={() => { setSelectedSubject(tab.id); try { labSound?.click(); } catch(e){} }}
-              className={`px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shrink-0 border ${
-                isActive
-                  ? 'bg-gradient-to-r from-primary to-indigo-600 text-white border-primary shadow-md shadow-primary/20 scale-102'
-                  : 'bg-card/70 hover:bg-card text-muted-foreground hover:text-foreground border-border/50'
-              }`}
+              key={s.id}
+              type="button"
+              onClick={() => onSubjectChange(on ? 'all' : s.id)}
+              aria-pressed={on}
+              className={cn(
+                'flex w-40 shrink-0 flex-col gap-2 rounded-2xl border bg-card px-4 py-3 text-right transition',
+                on ? 'shadow-md' : 'border-border hover:border-primary/40',
+              )}
+              style={on ? { borderColor: color } : undefined}
             >
-              <span>{tab.icon}</span>
-              <span>{tab.label}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                isActive ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
-              }`}>
-                {count}
+              <span className="flex items-center gap-2 text-sm font-black">
+                <s.icon className="h-4 w-4" style={{ color }} aria-hidden />
+                {s.label}
+              </span>
+              <span className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+                <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%`, background: color }} />
+              </span>
+              <span className="text-[11px] font-semibold text-muted-foreground">
+                حللت {s.solved} من {s.total}
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Control Toolbar: Search, Difficulty, Status, Sorting */}
-      <div className="p-4 rounded-3xl bg-card/80 backdrop-blur-xl border border-border/60 shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          
-          {/* Search bar */}
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث في الأسئلة والمفاهيم..."
-              className="pr-9 pl-8 h-9 text-xs rounded-xl bg-background border-border/60"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute left-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Quick Filters */}
-          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-            {/* Difficulty Chips */}
-            <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/40">
-              {DIFFICULTIES.map(d => (
-                <button
-                  key={d.value}
-                  onClick={() => setSelectedDifficulty(d.value)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                    selectedDifficulty === d.value
-                      ? 'bg-background text-foreground shadow-xs font-bold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Status Dropdown / Chips */}
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as any)}
-              className="text-xs h-9 px-3 rounded-xl bg-background border border-border/60 text-foreground"
-            >
-              <option value="all">كافة الحالات</option>
-              <option value="unsolved">⚡ غير محلولة (جديدة)</option>
-              <option value="solved">✅ تم حلها بنجاح</option>
-              <option value="failed">❌ محاولة غير موفقة</option>
-            </select>
-
-            {/* Sort Dropdown */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="text-xs h-9 px-3 rounded-xl bg-background border border-border/60 text-foreground"
-            >
-              <option value="newest">الأحدث إضافة</option>
-              <option value="points-desc">الأعلى نقاطاً 🌟</option>
-              <option value="points-asc">الأقل نقاطاً</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Counter status */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
-          <span>يتم عرض {filteredAndSortedPuzzles.length} لغز من أصل {puzzles.length}</span>
-          {(selectedSubject !== 'all' || selectedDifficulty !== 'all' || selectedStatus !== 'all' || searchQuery) && (
-            <button
-              onClick={() => {
-                setSelectedSubject('all');
-                setSelectedDifficulty('all');
-                setSelectedStatus('all');
-                setSearchQuery('');
-              }}
-              className="text-primary hover:underline font-bold"
-            >
-              إلغاء عوامل التصفية
+      {/* filters */}
+      <div className="flex flex-col gap-3 rounded-[1.5rem] border border-border bg-card p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:w-72">
+          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ابحث في الألغاز…"
+            aria-label="ابحث في الألغاز"
+            className="h-10 rounded-xl border-border bg-background pl-9 pr-9 text-sm"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery('')} aria-label="امسح البحث" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="الصعوبة"
+            value={difficulty}
+            onChange={(v) => setDifficulty(v as (typeof DIFFICULTIES)[number])}
+            options={DIFFICULTIES.map((d) => ({ value: d, label: d === 'all' ? 'كل المستويات' : d }))}
+          />
+          <Segmented label="الحالة" value={status} onChange={(v) => setStatus(v as Status)} options={STATUSES} />
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="الترتيب"
+            className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground"
+          >
+            <option value="newest">الأحدث</option>
+            <option value="points-desc">الأعلى نقاطاً</option>
+            <option value="points-asc">الأقل نقاطاً</option>
+          </select>
+        </div>
       </div>
 
-      {/* Grid of Puzzles */}
-      {filteredAndSortedPuzzles.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-card/50 border border-dashed border-border/60 space-y-3">
-          <Brain className="w-12 h-12 mx-auto text-muted-foreground/40" />
-          <h4 className="text-base font-bold text-foreground">لا توجد ألغاز مطابقة لمعايير البحث</h4>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            جرّب تغيير مادة البحث أو مستوى الصعوبة لاستكشاف المزيد من التحديات الشيقة.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setSelectedSubject('all');
-              setSelectedDifficulty('all');
-              setSelectedStatus('all');
-              setSearchQuery('');
-            }}
-            className="rounded-xl text-xs"
-          >
-            عرض كافة الألغاز
-          </Button>
+      <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+        <span>
+          {shown.length} من {puzzles.length} لغزاً
+        </span>
+        {filtered && (
+          <button type="button" onClick={reset} className="font-bold text-primary hover:underline">
+            إلغاء التصفية
+          </button>
+        )}
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-dashed border-border bg-card p-12 text-center">
+          <Brain className="h-10 w-10 text-muted-foreground/50" aria-hidden />
+          <h4 className="font-black">ما في ألغاز بهالتصفية</h4>
+          <p className="max-w-sm text-sm text-muted-foreground">غيّر المادة أو المستوى أو الحالة لتشوف ألغازاً أكثر.</p>
+          <button type="button" onClick={reset} className="rounded-xl border border-border px-4 py-2 text-sm font-bold hover:bg-accent">
+            اعرض كل الألغاز
+          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          <AnimatePresence>
-            {filteredAndSortedPuzzles.map((puzzle, index) => {
-              const status = getAttemptStatus(puzzle.id);
-              return (
-                <PuzzleCard
-                  key={puzzle.id}
-                  puzzle={puzzle}
-                  isAttempted={status.isAttempted}
-                  isCorrect={status.isCorrect}
-                  onClick={() => handlePuzzleClick(puzzle.id)}
-                  index={index}
-                />
-              );
-            })}
-          </AnimatePresence>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {shown.map((p) => {
+            const a = attemptOf.get(p.id);
+            return (
+              <PuzzleCard
+                key={p.id}
+                puzzle={p}
+                isAttempted={a !== undefined}
+                isCorrect={a === true}
+                onClick={() => navigate(`/puzzle/${p.id}`)}
+              />
+            );
+          })}
         </div>
       )}
-
     </div>
   );
 };

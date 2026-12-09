@@ -153,7 +153,7 @@ export const DocsSourcesExplorer: React.FC = () => {
               أكثر من {TOTAL_SOURCES_COUNT} مصدر ومرجع علمي معتمد بُنيت عليها المنصة
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              كل محاكاة، معادلة، أداة ذكاء اصطناعي، أو وحدة تعليمية في منصة ذروة العلم مستندة إلى أوراق بحثية محكمة دولياً، كتب مرجعية جامعية عالمية، معايير دولية (IUPAC, IEEE, DSM-5)، ومناهج وزارة التربية والتعليم الأردنية المعتمدة.
+              كل محاكاة، معادلة، أداة ذكاء اصطناعي، أو وحدة تعليمية في منصة آفاق العلم مستندة إلى أوراق بحثية محكمة دولياً، كتب مرجعية جامعية عالمية، معايير دولية (IUPAC, IEEE, DSM-5)، ومناهج وزارة التربية والتعليم الأردنية المعتمدة.
             </p>
           </div>
 
@@ -578,7 +578,7 @@ export const DocsSourcesExplorer: React.FC = () => {
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  موقع وكيفية الاستخدام في منصة ذروة العلم:
+                  موقع وكيفية الاستخدام في منصة آفاق العلم:
                 </h4>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-emerald-50/70 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-500/20">
                   {activeModalSource.platformUsage}

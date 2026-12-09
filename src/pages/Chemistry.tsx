@@ -82,7 +82,7 @@ const Chemistry = () => {
     <div className="min-h-screen flex flex-col text-right bg-[#F8FAFC] dark:bg-[#050714] text-slate-900 dark:text-white transition-colors duration-300" dir="rtl">
       <SEO 
         title="منصة الكيمياء"
-        description="اكتشف عالم الكيمياء مع منصة ذروة العلم - الجدول الدوري التفاعلي، حسابات كيميائية، علماء الكيمياء، والمساعد الذكي للمنهاج الأردني"
+        description="اكتشف عالم الكيمياء مع منصة آفاق العلم - الجدول الدوري التفاعلي، حسابات كيميائية، علماء الكيمياء، والمساعد الذكي للمنهاج الأردني"
         keywords="الكيمياء, تعلم الكيمياء, الجدول الدوري, التفاعلات الكيميائية, العناصر الكيميائية, المركبات, الأحماض والقواعد, الكيمياء العضوية, علماء الكيمياء, المنهاج الأردني"
       />
       {/* Limited number of stars for better performance */}

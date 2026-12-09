@@ -91,7 +91,7 @@ const EnvironmentalSustainability: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title="الاستدامة البيئية | ذروة العلم" 
+        title="الاستدامة البيئية | آفاق العلم" 
         description="حاسبة البصمة الكربونية، خبير إعادة التدوير، مؤشر الاستدامة الشخصي ومشاريع المدارس والمنازل الخضراء." 
       />
 
@@ -112,7 +112,7 @@ const EnvironmentalSustainability: React.FC = () => {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              مبادرة الاستدامة في ذروة العلم
+              مبادرة الاستدامة في آفاق العلم
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-card-foreground">
               نحو بيئة مدرسية ومجتمعية مستدامة وخالية من الهدر

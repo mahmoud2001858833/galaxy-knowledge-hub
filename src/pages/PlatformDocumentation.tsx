@@ -59,7 +59,7 @@ export const PlatformDocumentation: React.FC = () => {
       navigator.clipboard.writeText(window.location.href);
       toast({
         title: '🔗 تم نسخ رابط التوثيق',
-        description: 'يمكنك الآن مشاركة التوثيق الشامل لمنصة ذروة العلم.'
+        description: 'يمكنك الآن مشاركة التوثيق الشامل لمنصة آفاق العلم.'
       });
     }
   };
@@ -67,9 +67,9 @@ export const PlatformDocumentation: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#060919] text-slate-900 dark:text-white flex flex-col font-sans transition-colors duration-300" dir="rtl">
       <SEO
-        title="التوثيق الرسمي والمصادر والمراجع العلمية | ذروة العلم"
-        description="التوثيق المعماري الشامل لمنصة ذروة العلم، مع قاعدة بيانات تضم أكثر من 1,100 مصدر ومرجع علمي محكم معتمد في الفيزياء، الكيمياء، الروبوتات، والذكاء الاصطناعي."
-        keywords="توثيق المنصة, مصادر ومراجع, فيزياء, كيمياء, روبوتات, ذكاء اصطناعي, ROS2, المناهج الأردنية, BTEC, ذروة العلم"
+        title="التوثيق الرسمي والمصادر والمراجع العلمية | آفاق العلم"
+        description="التوثيق المعماري الشامل لمنصة آفاق العلم، مع قاعدة بيانات تضم أكثر من 1,100 مصدر ومرجع علمي محكم معتمد في الفيزياء، الكيمياء، الروبوتات، والذكاء الاصطناعي."
+        keywords="توثيق المنصة, مصادر ومراجع, فيزياء, كيمياء, روبوتات, ذكاء اصطناعي, ROS2, المناهج الأردنية, BTEC, آفاق العلم"
       />
       <Navbar />
 
@@ -128,7 +128,7 @@ export const PlatformDocumentation: React.FC = () => {
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-snug">
-                التوثيق الشامل لمنظومة ذروة العلم والمصادر الأكاديمية
+                التوثيق الشامل لمنظومة آفاق العلم والمصادر الأكاديمية
               </h1>
               <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
                 الدليل المرجعي الكامل للمعمارية الهندسية، محركات الذكاء الاصطناعي الـ 25، موسوعة المختبرات والمحاكيات الـ 45، ومكتبة المصادر والمراجع العلمية المعيارية المكونة من أكثر من 1,100 مرجع موثق مع بيان مجالات وأماكن تطبيقها في المنصة.

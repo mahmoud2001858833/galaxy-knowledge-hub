@@ -13,7 +13,7 @@ export const AIConceptMindmapStudioPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#070919] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300" dir="rtl">
       <SEO 
-        title="استوديو الخرائط الذهنية والدروس التفاعلية | منصة ذروة العلم 2.0"
+        title="استوديو الخرائط الذهنية والدروس التفاعلية | منصة آفاق العلم 2.0"
         description="توليد الخرائط المفاهيمية الذكية والشجرية وعروض الدروس التفاعلية مع تضمين المحاكيات ثلاثية الأبعاد وتذاكر الخروج التقييمية لمدارس التوجيهي ومسارات BTEC."
       />
 

@@ -42,7 +42,7 @@ export interface PlatformSettings {
 }
 
 const DEFAULT_SETTINGS: PlatformSettings = {
-  siteName: 'منصة ذروة العلم',
+  siteName: 'منصة آفاق العلم',
   tagline: 'منصة تعليمية أردنية ذكية للطالب والمعلم والمدرسة',
   schoolAttribution: 'تم تطوير المنصه عن طريق فريق المستقبل',
   developedBy: 'إشراف وتطوير نخبة من الأكاديميين والمبرمجين',

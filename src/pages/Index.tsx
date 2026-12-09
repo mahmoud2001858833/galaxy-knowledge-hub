@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Footprints, Handshake, Sparkles } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { PageShell } from '@/components/layout/PageShell';
 import { HomeHero } from '@/components/home/HomeHero';
-import { SectionsShowcase } from '@/components/home/SectionsShowcase';
-import { PlatformTour } from '@/components/home/PlatformTour';
-import { AudienceSwitcher } from '@/components/home/AudienceSwitcher';
-import { FUTURE_PROJECTS, FUTURE_PROJECTS_PATH } from '@/config/platformSections';
+import { PlatformsThread } from '@/components/home/PlatformsThread';
+import { QuickTour } from '@/components/home/QuickTour';
+import { MainSections } from '@/components/home/MainSections';
+import { PlatformTools } from '@/components/home/PlatformTools';
 
 /**
  * Home page. Built only from design tokens and src/config/platformSections.ts,
@@ -43,68 +43,18 @@ const ClosingBand: React.FC = () => (
   </section>
 );
 
-/** The «خطى التطوع» volunteering platform: a separate app served as static files from /khuta/ (built from
- * zarwa-projects/khuta-alhussein), so it is a full page load, not a router link. */
-const KHUTA_PATH = '/khuta/';
-
-const MoreLinks: React.FC = () => (
-  <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-    <a
-      href={KHUTA_PATH}
-      className="group flex items-center gap-4 rounded-[2rem] border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
-    >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-success/10 text-success">
-        <Footprints className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="flex-1">
-        <span className="block text-lg font-black">خطى التطوع</span>
-        <span className="text-sm text-muted-foreground">اكتشف مجالك، وابحث عن فرص تطوع في محافظتك، وسجّل ساعاتك.</span>
-      </span>
-      <ArrowLeft className="h-5 w-5 text-primary transition-transform group-hover:-translate-x-1" aria-hidden />
-    </a>
-    <Link
-      to="/institutional-partnerships"
-      className="group flex items-center gap-4 rounded-[2rem] border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
-    >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-        <Handshake className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="flex-1">
-        <span className="block text-lg font-black">الشراكات المؤسسية</span>
-        <span className="text-sm text-muted-foreground">مدرسة أو جامعة؟ استخدم المنصة مع طلبتك ومعلميك.</span>
-      </span>
-      <ArrowLeft className="h-5 w-5 text-primary transition-transform group-hover:-translate-x-1" aria-hidden />
-    </Link>
-    <Link
-      to={FUTURE_PROJECTS_PATH}
-      className="group flex items-center gap-4 rounded-[2rem] border border-dashed border-border bg-background p-6 transition hover:-translate-y-0.5 hover:border-primary/40"
-    >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-        <Sparkles className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="flex-1">
-        <span className="block text-lg font-black">ذكاء المنصة</span>
-        <span className="text-sm text-muted-foreground">
-          {FUTURE_PROJECTS.length} مشاريع ذكية ونماذج تجريبية: الروبوتات، الذكاء الاصطناعي، التوأم الرقمي، والكشف الطبي.
-        </span>
-      </span>
-      <ArrowLeft className="h-5 w-5 text-primary transition-transform group-hover:-translate-x-1" aria-hidden />
-    </Link>
-  </div>
-);
-
 const Index: React.FC = () => (
-  <PageShell className="flex flex-col gap-20 sm:gap-24">
+  <PageShell className="flex flex-col gap-16 sm:gap-24">
     <SEO
-      title="منصة ذروة العلم | منصة تعليمية أردنية للطالب والمعلم والمدرسة"
-      description="ذروة العلم منصة تعليمية أردنية: المنهاج الأردني مع مساعد ذكي، إنشاء امتحانات بنمط الوزارة من ملف المعلم، ومختبرات علمية تفاعلية."
-      keywords="ذروة العلم, منصة تعليمية أردنية, المنهاج الأردني, التوجيهي, منشئ الامتحانات, محاكاة علمية, فيزياء, كيمياء, أحياء, رياضيات"
+      title="منصة آفاق العلم | منصة تعليمية أردنية للطالب والمعلم والمدرسة"
+      description="آفاق العلم منصة تعليمية أردنية: المنهاج الأردني مع مساعد ذكي، إنشاء امتحانات بنمط الوزارة من ملف المعلم، ومختبرات علمية تفاعلية."
+      keywords="آفاق العلم, منصة تعليمية أردنية, المنهاج الأردني, التوجيهي, منشئ الامتحانات, محاكاة علمية, فيزياء, كيمياء, أحياء, رياضيات"
     />
     <HomeHero />
-    <SectionsShowcase />
-    <PlatformTour />
-    <AudienceSwitcher />
-    <MoreLinks />
+    <PlatformsThread />
+    <QuickTour />
+    <MainSections />
+    <PlatformTools />
     <ClosingBand />
   </PageShell>
 );

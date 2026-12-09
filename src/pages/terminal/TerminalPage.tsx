@@ -39,7 +39,7 @@ const readProject = () => {
 };
 
 /**
- * Projects this user may work on besides ذروة العلم: all ready ones for the principal, the granted
+ * Projects this user may work on besides آفاق العلم: all ready ones for the principal, the granted
  * ready ones for everyone else (RLS decides). Live, so a new grant shows up without a reload.
  */
 interface TerminalProject {
@@ -236,7 +236,7 @@ export const TerminalWorkspace: React.FC = () => {
   const started = useRef(false);
   const projects = useTerminalProjects(state.kind === 'ready');
   const [projectPick, setProjectPick] = useState(readProject);
-  // a project that was removed or whose grant was withdrawn falls back to ذروة العلم
+  // a project that was removed or whose grant was withdrawn falls back to آفاق العلم
   const project = projectPick !== 'main' && projects.some((p) => p.slug === projectPick) ? projectPick : 'main';
   const pickProject = (slug: string) => {
     setProjectPick(slug);
@@ -498,7 +498,7 @@ export const TerminalWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-4 py-2 text-xs">
                 <FolderGit2 className="h-4 w-4 text-primary" aria-hidden />
                 <span className="font-semibold">المشروع:</span>
-                {[{ slug: 'main', name: 'ذروة العلم' }, ...projects].map((p) => (
+                {[{ slug: 'main', name: 'آفاق العلم' }, ...projects].map((p) => (
                   <button
                     key={p.slug}
                     type="button"
@@ -570,7 +570,7 @@ export const TerminalWorkspace: React.FC = () => {
 
 const TerminalPage: React.FC = () => (
   <PageShell>
-    <SEO title="الطرفية | ذروة العلم" description="طرفية سحابية تعمل داخل المتصفح لإدارة وفحص المنصة" />
+    <SEO title="الطرفية | آفاق العلم" description="طرفية سحابية تعمل داخل المتصفح لإدارة وفحص المنصة" />
     <PageHeader
       title="الطرفية"
       description="طرفية سحابية تعمل بالكامل داخل المتصفح. الأوامر تُنفَّذ على خوادم المنصة بعد التحقق من صلاحيتك وحصتك."

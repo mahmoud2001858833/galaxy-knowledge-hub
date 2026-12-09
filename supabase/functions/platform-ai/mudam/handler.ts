@@ -1,5 +1,5 @@
 // POST /platform-ai/mudam — مُدام (mudam.afaqalilm.com): its AI backend, moved from مُدام's own Supabase project onto the main
-// one so it runs on ذروة العلم's keys and accounts. The logic in ./lib is مُدام's own gateway
+// one so it runs on آفاق العلم's keys and accounts. The logic in ./lib is مُدام's own gateway
 // (ideate / develop / image / chat / impact / admin stats, with its capacity and daily caps),
 // copied unchanged except its tables are now mudam_usage_events and mudam_generated_projects.
 //

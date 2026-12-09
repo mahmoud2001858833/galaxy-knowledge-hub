@@ -410,7 +410,7 @@ export const AIImageGenerator: React.FC = () => {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 48px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('منظومة ذروة العلم التعليمية 3D · AI Visual Science', 1840, 100);
+    ctx.fillText('منظومة آفاق العلم التعليمية 3D · AI Visual Science', 1840, 100);
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '500 24px sans-serif';
@@ -982,7 +982,7 @@ export const AIImageGenerator: React.FC = () => {
         <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
           <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
-            <span>معايير ذروة العلم للمخططات العلمية والرسوم المعتمدة:</span>
+            <span>معايير آفاق العلم للمخططات العلمية والرسوم المعتمدة:</span>
           </h3>
 
           <div className="grid md:grid-cols-3 gap-4 text-xs">

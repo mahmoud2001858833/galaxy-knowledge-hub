@@ -75,7 +75,7 @@ const DamijAuth: React.FC = () => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
-      // Auto-heal for ANY authenticated user (including existing ذروة العلم users):
+      // Auto-heal for ANY authenticated user (including existing آفاق العلم users):
       // create a Damij profile if one doesn't exist yet, using metadata if available.
       const meta = (session.user.user_metadata ?? {}) as any;
       await ensureDamijProfile(session.user.id, {
@@ -128,7 +128,7 @@ const DamijAuth: React.FC = () => {
         if (error) throw error;
 
         const meta = (data.user?.user_metadata ?? {}) as any;
-        // Always ensure a Damij profile exists — covers existing ذروة العلم users
+        // Always ensure a Damij profile exists — covers existing آفاق العلم users
         await ensureDamijProfile(data.user!.id, {
           name: meta?.damij_name || meta?.full_name || meta?.name || (data.user!.email?.split('@')[0]),
           role: meta?.damij_role || 'other',
@@ -483,11 +483,11 @@ const DamijAuth: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* ذروة العلم users notice */}
+                    {/* آفاق العلم users notice */}
                     <div className="rounded-xl bg-gradient-to-l from-emerald-50 to-sky-50 border-2 border-emerald-200/70 px-4 py-3 text-[12px] text-slate-700 font-semibold leading-relaxed flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong className="text-emerald-700">مستخدمو منصة «ذروة العلم»:</strong>{' '}
+                        <strong className="text-emerald-700">مستخدمو منصة «آفاق العلم»:</strong>{' '}
                         نفس بريدك وكلمة مرورك تعمل هنا — فقط اضغط <span className="text-[hsl(var(--damij-primary))] font-extrabold">«دخول»</span> وسننشئ لك ملف دامج تلقائياً.
                       </span>
                     </div>

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBridgeStatus } from '@/components/terminal/useBridgeStatus';
 
-// project names for the badge (ذروة العلم is "main"); loaded once per page
+// project names for the badge (آفاق العلم is "main"); loaded once per page
 let projectNames: Promise<Record<string, string>> | null = null;
 const loadProjectNames = () =>
   (projectNames ??= Promise.resolve(supabase.from('bridge_projects').select('slug, name')).then(({ data }) =>
@@ -18,7 +18,7 @@ const ProjectBadge: React.FC<{ project?: string | null }> = ({ project }) => {
   useEffect(() => {
     if (project && project !== 'main') loadProjectNames().then(setNames);
   }, [project]);
-  const label = !project || project === 'main' ? 'ذروة العلم' : names[project] ?? project;
+  const label = !project || project === 'main' ? 'آفاق العلم' : names[project] ?? project;
   return <span className="rounded-full border border-border px-2 py-0.5 font-semibold text-foreground">{label}</span>;
 };
 

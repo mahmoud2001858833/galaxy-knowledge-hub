@@ -15,15 +15,15 @@ interface SEOProps {
 export const SEO = ({ 
   title, 
   description, 
-  keywords = "ذروة العلم, تعليم, منصة تعليمية",
+  keywords = "آفاق العلم, تعليم, منصة تعليمية",
   canonicalUrl,
-  ogImage = "/logo.png",
-  author = "منصة ذروة العلم",
+  ogImage = "/brand/afaq/og-image.jpg",
+  author = "منصة آفاق العلم",
   type = "website",
   locale = "ar_SA",
-  siteName = "ذروة العلم - منصة تعليمية تفاعلية"
+  siteName = "آفاق العلم - منصة تعليمية تفاعلية"
 }: SEOProps) => {
-  const fullTitle = title.includes("ذروة العلم") ? title : `${title} | منصة ذروة العلم`;
+  const fullTitle = title.includes("آفاق العلم") ? title : `${title} | منصة آفاق العلم`;
   const currentUrl = canonicalUrl || window.location.href;
   const siteUrl = window.location.origin;
   
@@ -58,8 +58,8 @@ export const SEO = ({
       
       {/* Additional SEO */}
       <meta name="theme-color" content="#1e40af" />
-      <meta name="application-name" content="ذروة العلم" />
-      <meta name="apple-mobile-web-app-title" content="ذروة العلم" />
+      <meta name="application-name" content="آفاق العلم" />
+      <meta name="apple-mobile-web-app-title" content="آفاق العلم" />
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <meta name="mobile-web-app-capable" content="yes" />
       
@@ -68,7 +68,7 @@ export const SEO = ({
         {JSON.stringify({
           "@context": "https://schema.org",
           "@type": "EducationalOrganization",
-          "name": "ذروة العلم",
+          "name": "آفاق العلم",
           "alternateName": "Peak Science Platform",
           "url": siteUrl,
           "logo": ogImage,
@@ -87,7 +87,7 @@ export const SEO = ({
         {JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          "name": "ذروة العلم",
+          "name": "آفاق العلم",
           "url": siteUrl
         })}
       </script>

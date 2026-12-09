@@ -362,7 +362,7 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
                   تداخل الموجات الكمية وازدواجية المادة
                 </h1>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
-                  مختبر ذروة العلم 2.0
+                  مختبر آفاق العلم 2.0
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground hidden lg:block truncate">
@@ -418,7 +418,7 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
           key={iframeKey}
           ref={iframeRef}
           src="/simulations/quantum-wave-interference.html?locale=ar&initialScreen=1"
-          title="تداخل الموجات الكمية وازدواجية المادة | منصة ذروة العلم 2.0"
+          title="تداخل الموجات الكمية وازدواجية المادة | منصة آفاق العلم 2.0"
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"

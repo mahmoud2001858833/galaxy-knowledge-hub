@@ -60,7 +60,7 @@ export const VisualLibrary: React.FC = () => {
           const formatted: VisualAsset[] = data.map((item: any) => ({
             id: item.id,
             title: item.title,
-            description: item.description || 'مخطط تعليمي عالي الدقة منشور في منصة ذروة العلم.',
+            description: item.description || 'مخطط تعليمي عالي الدقة منشور في منصة آفاق العلم.',
             subject: (item.subject || 'physics') as AssetSubject,
             subjectLabel: item.subject === 'physics' ? 'الفيزياء' : item.subject === 'chemistry' ? 'الكيمياء' : item.subject === 'biology' ? 'الأحياء' : item.subject === 'mathematics' ? 'الرياضيات' : 'العلوم',
             category: 'مخططات ورسوم تعليمية',
@@ -173,7 +173,7 @@ export const VisualLibrary: React.FC = () => {
       <SEO 
         title="المكتبة البصرية والمخططات العلمية المعتمدة - Visual Science Atlas" 
         description="استكشف مئات المخططات العلمية المعتمدة عالية الدقة 4K، الرسوم البيانية، ونماذج المحاكاة ثلاثية الأبعاد في الفيزياء، الكيمياء، الأحياء، والفلك" 
-        keywords="المكتبة البصرية, مخططات علمية, رسوم بيانية, فيزياء, كيمياء, ذروة العلم, مخططات 4K, نماذج 3D" 
+        keywords="المكتبة البصرية, مخططات علمية, رسوم بيانية, فيزياء, كيمياء, آفاق العلم, مخططات 4K, نماذج 3D" 
       />
 
       <PageHeader

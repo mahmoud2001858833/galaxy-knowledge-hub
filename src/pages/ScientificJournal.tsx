@@ -78,8 +78,8 @@ export const ScientificJournal: React.FC = () => {
           const formatted: ResearchPaper[] = data.map((item: any) => ({
             id: item.id,
             title: item.title,
-            abstract: item.description || 'بحث علمي محكم منشور في منصة ذروة العلم المعرفية.',
-            author: item.author || 'باحث في ذروة العلم',
+            abstract: item.description || 'بحث علمي محكم منشور في منصة آفاق العلم المعرفية.',
+            author: item.author || 'باحث في آفاق العلم',
             authorRole: 'باحث أكاديمي معتمد',
             institution: 'مدرسة عنبه الثانوية للبنين بالتعاون مع المنظومة العلمية',
             subject: (item.subject || 'physics') as ResearchSubject,
@@ -96,8 +96,8 @@ export const ScientificJournal: React.FC = () => {
             isPeerReviewed: true,
             publicationType: 'research-paper' as PublicationType,
             publicationTypeLabel: 'ورقة بحثية محكمة',
-            citationAPA: `${item.author || 'باحث'}. (2026). ${item.title}. مجلة ذروة العلم، 12(1).`,
-            citationMLA: `${item.author || 'باحث'}. "${item.title}." مجلة ذروة العلم، 2026.`,
+            citationAPA: `${item.author || 'باحث'}. (2026). ${item.title}. مجلة آفاق العلم، 12(1).`,
+            citationMLA: `${item.author || 'باحث'}. "${item.title}." مجلة آفاق العلم، 2026.`,
             keyFindings: [
               'تحليل منهجي وتجريبي متوافق مع معايير المنهاج',
               'توصيات تطبيقية لربط المادة النظرية بالمختبرات الرقمية'
@@ -197,7 +197,7 @@ export const ScientificJournal: React.FC = () => {
       <SEO 
         title="المجلة العلمية والأبحاث المحكمة - Scientific Journals & Research Hub" 
         description="المنصة العلمية الرائدة للأبحاث المحكمة ومقالات المجلة العلمية في فيزياء الكم، الكيمياء، كريسبر، الفضاء، والروبوتات المربوطة بالمحاكاة 3D" 
-        keywords="المجلة العلمية, أبحاث علمية, أوراق بحثية, فيزياء الكم, كريسبر, روبوتات, ذروة العلم, أبحاث محكمة, ISSN, DOI" 
+        keywords="المجلة العلمية, أبحاث علمية, أوراق بحثية, فيزياء الكم, كريسبر, روبوتات, آفاق العلم, أبحاث محكمة, ISSN, DOI" 
       />
 
       <PageHeader

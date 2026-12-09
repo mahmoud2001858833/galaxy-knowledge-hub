@@ -74,7 +74,7 @@ const SEED_SESSIONS: SupportSession[] = [
       {
         id: 'msg-3',
         sender: 'admin',
-        senderName: 'إدارة ذروة العلم',
+        senderName: 'إدارة آفاق العلم',
         text: 'أهلاً بكِ أستاذة رانية. يمكنكِ ذلك مباشرة من خلال زر "تصدير القياسات" أعلى واجهة المحاكاة بصيغة CSV وExcel.',
         timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString()
       }
@@ -103,7 +103,7 @@ const SEED_SESSIONS: SupportSession[] = [
       {
         id: 'msg-5',
         sender: 'admin',
-        senderName: 'إدارة ذروة العلم',
+        senderName: 'إدارة آفاق العلم',
         text: 'تم تفعيل بنك الأسئلة المتقدم 2.0 وتحديثه بالكامل ليدعم BTEC والرياضيات التطبيقية.',
         timestamp: new Date(Date.now() - 1000 * 60 * 60).toISOString()
       }

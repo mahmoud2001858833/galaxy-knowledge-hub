@@ -769,7 +769,7 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
           key={iframeKey}
           ref={iframeRef}
           src={`/simulations/${sim.file}?initialScreen=1`}
-          title={`${sim.title} | منصة ذروة العلم`}
+          title={`${sim.title} | منصة آفاق العلم`}
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"

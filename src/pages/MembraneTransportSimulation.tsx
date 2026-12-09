@@ -278,7 +278,7 @@ const MembraneTransportSimulation: React.FC = () => {
                   النقل عبر الغشاء الخلوي
                 </h1>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold border border-primary/20 hidden md:inline-block shrink-0">
-                  مختبر ذروة العلم 2.0
+                  مختبر آفاق العلم 2.0
                 </span>
               </div>
               <p className="text-xs text-muted-foreground hidden lg:block truncate">
@@ -382,7 +382,7 @@ const MembraneTransportSimulation: React.FC = () => {
           key={iframeKey}
           ref={iframeRef}
           src="/simulations/membrane-transport.html?initialScreen=1"
-          title="النقل عبر الغشاء الخلوي | منصة ذروة العلم 2.0"
+          title="النقل عبر الغشاء الخلوي | منصة آفاق العلم 2.0"
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"

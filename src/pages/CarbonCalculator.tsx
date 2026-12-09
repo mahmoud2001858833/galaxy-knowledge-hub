@@ -104,7 +104,7 @@ const CarbonCalculator: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title={`${t.carbonCalculator.title} | ذروة العلم`}
+        title={`${t.carbonCalculator.title} | آفاق العلم`}
         description={t.carbonCalculator.subtitle}
       />
 

@@ -99,7 +99,7 @@ export async function handleAi(req: Request): Promise<Response> {
   }
 
   const user = await userFromRequest(req);
-  if (!user) return jsonResponse(req, 401, { error: "سجّل الدخول بحساب ذروة العلم لتستخدم المساعد", code: "auth_required" });
+  if (!user) return jsonResponse(req, 401, { error: "سجّل الدخول بحساب آفاق العلم لتستخدم المساعد", code: "auth_required" });
 
   const cleaned = cleanMessages(body?.messages, body?.system);
   if (typeof cleaned === "string") return jsonResponse(req, 400, { error: cleaned });

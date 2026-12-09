@@ -51,7 +51,7 @@ interface Props {
   primary?: boolean;
   /** The tab is visible: refit and focus. */
   active?: boolean;
-  /** Project on the principal's computer: 'main' (ذروة العلم) or a bridge_projects slug. */
+  /** Project on the principal's computer: 'main' (آفاق العلم) or a bridge_projects slug. */
   project?: string;
   /**
    * An agent job of this user that is still running from an earlier visit (any session): this terminal

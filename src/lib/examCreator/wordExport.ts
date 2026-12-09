@@ -197,14 +197,14 @@ function specTable(exam: GeneratedExam): (Paragraph | Table)[] {
 
 export async function buildExamDocx(exam: GeneratedExam, mode: WordMode): Promise<Blob> {
   const footer = new Footer({
-    children: [para([run(`${exam.title}  ·  صفحة `, { size: 18, color: MUTED }), new TextRun({ children: [PageNumber.CURRENT], size: 18, color: MUTED }), run('  ·  منصة ذروة العلم', { size: 18, color: MUTED })], { alignment: AlignmentType.CENTER })],
+    children: [para([run(`${exam.title}  ·  صفحة `, { size: 18, color: MUTED }), new TextRun({ children: [PageNumber.CURRENT], size: 18, color: MUTED }), run('  ·  منصة آفاق العلم', { size: 18, color: MUTED })], { alignment: AlignmentType.CENTER })],
   });
   const page = { margin: { top: 900, bottom: 900, left: 900, right: 900 } };
   const sections = [];
   if (mode !== 'key') sections.push({ properties: { page }, footers: { default: footer }, children: await studentBody(exam) });
   if (mode !== 'student') sections.push({ properties: { page }, footers: { default: footer }, children: keyBody(exam) });
   const doc = new Document({
-    creator: 'منصة ذروة العلم', title: exam.title,
+    creator: 'منصة آفاق العلم', title: exam.title,
     styles: { default: { document: { run: { font: FONT, size: 24, rightToLeft: true } as never, paragraph: { bidirectional: true } as never } } },
     sections,
   });

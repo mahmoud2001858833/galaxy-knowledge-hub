@@ -206,13 +206,13 @@ export async function downloadComprehensivePlatformDossierPDF(
     <div style="${pageCommonStyle}">
       <div>
         <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 20px; font-size: 10px; color: #64748b;">
-          <span>منظومة ذروة العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
+          <span>منظومة آفاق العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
           <span>صفحة 2</span>
         </div>
 
         <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin-bottom: 8px;">جدول المحتويات والملخص التنفيذي للمنصة</h2>
         <p style="font-size: 11px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-          تُعد منظومة ذروة العلم صرحاً تعليمياً وتقنياً متقدماً يدمج بين الويب ثلاثي الأبعاد، خوارزميات الذكاء الاصطناعي التوليدي، ومختبرات الروبوتات والتحكم الآلي مع المناهج الوطنية الأردنية واعتمادات بيرسون BTEC الدولية.
+          تُعد منظومة آفاق العلم صرحاً تعليمياً وتقنياً متقدماً يدمج بين الويب ثلاثي الأبعاد، خوارزميات الذكاء الاصطناعي التوليدي، ومختبرات الروبوتات والتحكم الآلي مع المناهج الوطنية الأردنية واعتمادات بيرسون BTEC الدولية.
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 25px;">
@@ -269,7 +269,7 @@ export async function downloadComprehensivePlatformDossierPDF(
     <div style="${pageCommonStyle}">
       <div>
         <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 20px; font-size: 10px; color: #64748b;">
-          <span>منظومة ذروة العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
+          <span>منظومة آفاق العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
           <span>صفحة 3</span>
         </div>
 
@@ -326,7 +326,7 @@ export async function downloadComprehensivePlatformDossierPDF(
     <div style="${pageCommonStyle}">
       <div>
         <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 20px; font-size: 10px; color: #64748b;">
-          <span>منظومة ذروة العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
+          <span>منظومة آفاق العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
           <span>صفحة 4</span>
         </div>
 
@@ -416,7 +416,7 @@ export async function downloadComprehensivePlatformDossierPDF(
       <div style="${pageCommonStyle}">
         <div>
           <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 16px; font-size: 10px; color: #64748b;">
-            <span>منظومة ذروة العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
+            <span>منظومة آفاق العلم 2.0 • الوثيقة الفنية والمصادر المعتمدة</span>
             <span>صفحة ${pageIndex}</span>
           </div>
 
@@ -531,7 +531,7 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>الموسوعة الشاملة والملف التوثيقي المعتمد (500+ صفحة) | منصة ذروة العلم 2.0</title>
+  <title>الموسوعة الشاملة والملف التوثيقي المعتمد (500+ صفحة) | منصة آفاق العلم 2.0</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Fira+Code:wght@400;600&display=swap');
     
@@ -809,7 +809,7 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
   <div class="header-bar">
     <div>
       <h2 style="font-size: 14pt; font-weight: 900;">المملكة الأردنية الهاشمية - وزارة التربية والتعليم</h2>
-      <p style="font-size: 9pt; color: #64748b;">منظومة ذروة العلم الوطنية للتعليم التفاعلي والمختبرات ثلاثية الأبعاد 2.0</p>
+      <p style="font-size: 9pt; color: #64748b;">منظومة آفاق العلم الوطنية للتعليم التفاعلي والمختبرات ثلاثية الأبعاد 2.0</p>
     </div>
     <div style="text-align: left; font-size: 8.5pt; color: #64748b;">
       <div>تاريخ التوليد الحي: ${snapshot.timestamp}</div>
@@ -891,7 +891,7 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
       <span style="font-size: 9.5pt; font-weight: normal; color: #64748b;">Chapter 1</span>
     </div>
     <p style="margin-bottom: 12px; line-height: 1.7;">
-      تعتمد منظومة <strong>ذروة العلم 2.0</strong> على أحدث المعماريات الهندسية الموزعة لتقديم أداء فائق في الرندرة ثلاثية الأبعاد بزمن استجابة أقل من 24 ملي ثانية ودعم كامل للمعايير الدولية للوصول الشامل WCAG 2.1 AAA.
+      تعتمد منظومة <strong>آفاق العلم 2.0</strong> على أحدث المعماريات الهندسية الموزعة لتقديم أداء فائق في الرندرة ثلاثية الأبعاد بزمن استجابة أقل من 24 ملي ثانية ودعم كامل للمعايير الدولية للوصول الشامل WCAG 2.1 AAA.
     </p>
 
     <table>
@@ -937,7 +937,7 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
   <!-- CHAPTER 2: ALL 59 SIMULATIONS IN GRANULAR DETAIL -->
   <div class="chapter-block" id="chapter-2">
     <div class="chapter-title">
-      <span>الباب الثاني: الموسوعة الشاملة لمختبرات وتجارب ذروة العلم العلمية (59 مختبراً تفاعلياً)</span>
+      <span>الباب الثاني: الموسوعة الشاملة لمختبرات وتجارب آفاق العلم العلمية (59 مختبراً تفاعلياً)</span>
       <span style="font-size: 9.5pt; font-weight: normal; color: #64748b;">Chapter 2 • 59 Laboratories</span>
     </div>
     <p style="margin-bottom: 20px; line-height: 1.7; color: #475569;">
@@ -1284,7 +1284,7 @@ export function generateComprehensivePlatformDossierHtml(snapshot: PlatformLiveS
 
   <!-- Footer Notice -->
   <div style="margin-top: 40px; text-align: center; border-top: 2px solid #0284c7; padding-top: 20px; font-size: 9pt; color: #64748b;">
-    <div><strong>منظومة ذروة العلم 2.0 • المملكة الأردنية الهاشمية</strong></div>
+    <div><strong>منظومة آفاق العلم 2.0 • المملكة الأردنية الهاشمية</strong></div>
     <div>وثيقة توثيقية معيارية صادرة رسمياً ومحدثة لحظياً مع قاعدة البيانات السحابية لكافة المختبرات والمناهج.</div>
   </div>
 

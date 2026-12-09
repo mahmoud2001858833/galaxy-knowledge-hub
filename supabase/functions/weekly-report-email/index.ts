@@ -51,7 +51,7 @@ function html(w: Week, parent: string, link: string): string {
 <body style="margin:0;background:#f1f5f9;padding:24px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0">
     <div style="background:linear-gradient(135deg,#2563eb,#0ea5e9);padding:22px 24px;color:#fff">
-      <div style="font-size:13px;opacity:.9">ذروة العلم · إلى ${esc(parent)}</div>
+      <div style="font-size:13px;opacity:.9">آفاق العلم · إلى ${esc(parent)}</div>
       <h1 style="margin:6px 0 0;font-size:21px;line-height:1.5">أسبوع ${esc(w.name)}</h1>
       <div style="font-size:13px;opacity:.9;margin-top:2px">${esc(day(w.from))} – ${esc(day(w.to))}</div>
     </div>
@@ -80,7 +80,7 @@ serve(async (req) => {
 
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return json({ error: 'RESEND_API_KEY is not set' }, 500);
-  const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'ذروة العلم <onboarding@resend.dev>';
+  const from = Deno.env.get('TEAM_EMAIL_FROM') ?? 'آفاق العلم <onboarding@resend.dev>';
   const site = (Deno.env.get('SITE_URL') ?? 'https://www.afaqalilm.com').replace(/\/$/, '');
   const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 

@@ -47,7 +47,7 @@ const Complaints = () => {
   return (
     <PageShell className="max-w-4xl">
       <Helmet>
-        <title>الشكاوى والاقتراحات | منصة ذروة العلم 2.0</title>
+        <title>الشكاوى والاقتراحات | منصة آفاق العلم 2.0</title>
         <meta name="description" content="أرسل شكواك أو اقتراحك وسيتم النظر فيه من قِبَل فريق الإدارة بمدرسة عنبه الثانوية الشاملة للبنين" />
       </Helmet>
 

@@ -41,9 +41,9 @@ export const PLATFORM_VIDEOS: PlatformVideo[] = [
     id: 'official-film-3',
     order: 1,
     orderLabel: 'الفيلم الأول',
-    title: 'الفيلم الرسمي لمنصة ذروة العلم 3.0',
+    title: 'الفيلم الرسمي لمنصة آفاق العلم 3.0',
     subtitle: 'العرض التعريفي المؤسسي الشامل للإصدار الثالث',
-    description: 'العرض الرسمي والاستعراضي الشامل لمنصة ذروة العلم الإصدار 3.0: استعراض شامل للمختبرات الافتراضية، ومحركات الذكاء الاصطناعي، ومبادرات الاستدامة، وحلول الفصول الذكية المعتمدة.',
+    description: 'العرض الرسمي والاستعراضي الشامل لمنصة آفاق العلم الإصدار 3.0: استعراض شامل للمختبرات الافتراضية، ومحركات الذكاء الاصطناعي، ومبادرات الاستدامة، وحلول الفصول الذكية المعتمدة.',
     badge: 'الفيلم الأول • رسمي',
     tagColor: 'from-blue-600 to-indigo-600',
     src: '/videos/Zarwat_AlIlm_3.0_Official_Film.mp4',
@@ -188,13 +188,13 @@ export const PlatformVideosModal: React.FC<PlatformVideosModalProps> = ({
                 </div>
                 <div>
                   <DialogTitle className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                    <span>صالة عرض أفلام ذروة العلم</span>
+                    <span>صالة عرض أفلام آفاق العلم</span>
                     <Badge className="bg-blue-500/20 text-cyan-300 border border-blue-400/30 font-bold text-[10px]">
                       FHD 1080p
                     </Badge>
                   </DialogTitle>
                   <DialogDescription className="text-xs text-slate-400">
-                    أفلام وثائقية رسمية وتوثيق ميداني حصري عالي الدقة لمنصة ذروة العلم
+                    أفلام وثائقية رسمية وتوثيق ميداني حصري عالي الدقة لمنصة آفاق العلم
                   </DialogDescription>
                 </div>
               </div>

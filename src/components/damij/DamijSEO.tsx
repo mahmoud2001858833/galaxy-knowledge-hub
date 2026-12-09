@@ -10,10 +10,10 @@ interface DamijSEOProps {
 
 const BASE = 'https://yoursite.lovable.app';
 const DEFAULT_KEYWORDS =
-  'منصة دامج, دامج, Damij, منصة دامج التعليمية, دامج للدمج التعليمي, منصة دمج ذوي الإعاقة, تعليم دامج, منصة الدمج الشامل, دامج ذروة العلم, لغة الإشارة, بريل, عين الأعمى, التوحد, ADHD, فرط الحركة, الجسر الحسي, تجارب سريرية, منصة تعليمية لذوي الاحتياجات الخاصة, تعليم شامل, إعاقة بصرية, إعاقة سمعية';
+  'منصة دامج, دامج, Damij, منصة دامج التعليمية, دامج للدمج التعليمي, منصة دمج ذوي الإعاقة, تعليم دامج, منصة الدمج الشامل, دامج آفاق العلم, لغة الإشارة, بريل, عين الأعمى, التوحد, ADHD, فرط الحركة, الجسر الحسي, تجارب سريرية, منصة تعليمية لذوي الاحتياجات الخاصة, تعليم شامل, إعاقة بصرية, إعاقة سمعية';
 
 export const DamijSEO = ({ title, description, path, keywords, jsonLd }: DamijSEOProps) => {
-  const fullTitle = `${title} | منصة دامج — ذروة العلم`;
+  const fullTitle = `${title} | منصة دامج — آفاق العلم`;
   const url = `${BASE}${path}`;
   return (
     <Helmet>
@@ -28,7 +28,7 @@ export const DamijSEO = ({ title, description, path, keywords, jsonLd }: DamijSE
       <meta property="og:url" content={url} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
-      <meta property="og:site_name" content="منصة دامج — ذروة العلم" />
+      <meta property="og:site_name" content="منصة دامج — آفاق العلم" />
       <meta property="og:locale" content="ar_AR" />
 
       <meta name="twitter:card" content="summary_large_image" />

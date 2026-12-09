@@ -196,20 +196,20 @@ const Navbar = () => {
   const competitionClass = 'bg-gradient-to-l from-warning to-[hsl(var(--chart-5))] text-white shadow-md shadow-warning/40 ring-2 ring-warning/30';
 
   return (
-    <nav className="sticky top-0 z-50 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/70 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-all w-full max-w-full">
+    <nav className="sticky top-0 z-50 backdrop-blur-md bg-background/85 border-b border-border shadow-[0_1px_3px_hsl(var(--foreground)/0.04)] transition-all w-full max-w-full">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex justify-between items-center h-16 sm:h-18">
         
         {/* Logo & Brand */}
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 p-1 flex items-center justify-center bg-white dark:bg-slate-900 shadow-sm group-hover:scale-105 transition-transform duration-300">
-              <img src="/logo-64.webp" srcSet="/logo-64.webp 2x, /logo-192.webp 3x" width={32} height={32} decoding="async" alt="ذروة العلم" className="h-full w-full object-contain" />
+            <div className="relative h-11 w-10 overflow-hidden rounded-xl border border-border p-0.5 flex items-center justify-center bg-paper shadow-sm group-hover:scale-105 transition-transform duration-300">
+              <img src="/brand/afaq/logo-nav.webp" srcSet="/brand/afaq/logo-nav.webp 2x, /brand/afaq/logo-nav@2x.webp 3x" width={36} height={45} decoding="async" alt="آفاق العلم" className="h-full w-full object-contain" />
             </div>
             <div className="hidden min-[400px]:flex flex-col">
-              <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-300 transition-colors tracking-tight">
-                ذروة العلم
+              <span className="font-brand whitespace-nowrap text-lg sm:text-xl font-bold leading-tight bg-gradient-to-l from-brand-from to-brand-to bg-clip-text text-transparent">
+                آفاق العلم
               </span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold hidden sm:inline -mt-1">
+              <span className="text-[10px] text-muted-foreground font-semibold hidden sm:inline -mt-0.5">
                 منصة تعليمية أردنية
               </span>
             </div>

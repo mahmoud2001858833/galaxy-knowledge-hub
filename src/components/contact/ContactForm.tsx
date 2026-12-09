@@ -138,7 +138,7 @@ ${message.trim()}
 
             <div className="space-y-1">
               <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                تم إرسال استفسارك بنجاح إلى إدارة ذروة العلم
+                تم إرسال استفسارك بنجاح إلى إدارة آفاق العلم
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 شكراً لتواصلك معنا. تم تحويل تذكرتك مباشرة إلى المشرف العام وفريق الدعم المختص للرد عليك في أقرب وقت.

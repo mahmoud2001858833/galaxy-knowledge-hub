@@ -380,7 +380,7 @@ echo $response;
     <PageShell className="space-y-8">
       <PageHeader
         title="واجهة المطورين وإدارة المفاتيح (Developer API Hub)"
-        description="محرك الـ REST API الرسمي لمنظومة ذروة العلم: توليد الأسئلة، التصحيح الذكي، بنوك الأسئلة، ومخططات SVG العلمية"
+        description="محرك الـ REST API الرسمي لمنظومة آفاق العلم: توليد الأسئلة، التصحيح الذكي، بنوك الأسئلة، ومخططات SVG العلمية"
         icon={Terminal}
         crumbs={[
           { label: 'الرئيسية', to: '/' },

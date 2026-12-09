@@ -152,7 +152,7 @@ async function gemini(prompt: string, system: string, models = MODELS): Promise<
   throw new Error(`no Gemini model available (${last})`);
 }
 
-const SYSTEM = `أنت مدير مشاريع تقني خبير ودقيق جداً لمنصة "ذروة العلم" التعليمية الأردنية.
+const SYSTEM = `أنت مدير مشاريع تقني خبير ودقيق جداً لمنصة "آفاق العلم" التعليمية الأردنية.
 تستلم مهمة جماعية فيها "التصور النهائي" وقد يكون مواصفات مشروع كاملة (أقسام، مكونات، نصوص، ألوان، سلوك تفاعلي).
 مهمتك تحويلها إلى خطة تنفيذ يومية دقيقة لا يضيع فيها أي بند.
 
@@ -354,7 +354,7 @@ function mailHtml(t: Task, to: string, heading: string, body: string, site: stri
 <body style="margin:0;background:#f1f5f9;padding:24px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a">
   <div style="max-width:640px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0">
     <div style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:22px 24px;color:#fff">
-      <div style="font-size:13px;opacity:.9">ذروة العلم · مهمة جماعية · ${esc(to)}</div>
+      <div style="font-size:13px;opacity:.9">آفاق العلم · مهمة جماعية · ${esc(to)}</div>
       <h1 style="margin:6px 0 0;font-size:21px;line-height:1.5">${esc(t.title)}</h1>
       <div style="font-size:14px;margin-top:6px">${esc(heading)}</div>
     </div>
@@ -370,7 +370,7 @@ function mailHtml(t: Task, to: string, heading: string, body: string, site: stri
 async function sendEmail(to: string, subject: string, html: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return { ok: false, reason: "no_resend_key" };
-  const from = Deno.env.get("TEAM_EMAIL_FROM") ?? "ذروة العلم <onboarding@resend.dev>";
+  const from = Deno.env.get("TEAM_EMAIL_FROM") ?? "آفاق العلم <onboarding@resend.dev>";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -657,7 +657,7 @@ const ASSIST_SCHEMA = {
 async function assist(body: any) {
   const people = await teamPeople();
   const draft = body?.draft && typeof body.draft === "object" ? body.draft : {};
-  const system = `أنت مساعد الأدمن في منصة "ذروة العلم" لإنشاء "مهمة جماعية" (عمل كبير لفريق كامل).
+  const system = `أنت مساعد الأدمن في منصة "آفاق العلم" لإنشاء "مهمة جماعية" (عمل كبير لفريق كامل).
 يصف الأدمن المهمة بكلامه (قد يكون كلاماً منطوقاً بالعامية الأردنية). مهمتك تعبئة الحقول بدقة:
 - title: عنوان قصير واضح.
 - goals: الأهداف، هدف في كل سطر، قابلة للقياس.
@@ -816,7 +816,7 @@ async function commandTool(name: string, a: any, pending: any[]): Promise<unknow
 
 async function command(body: any) {
   const people = await teamPeople();
-  const system = `أنت "الذكاء الاصطناعي المركزي للمهام" في منصة "ذروة العلم". تتحدث مع الأدمن فقط.
+  const system = `أنت "الذكاء الاصطناعي المركزي للمهام" في منصة "آفاق العلم". تتحدث مع الأدمن فقط.
 تدير "المهام الجماعية" (عمل كبير لفريق كامل بخطة يومية) وتتابع مهام الفريق اليومية.
 - استعمل الأدوات للحصول على بيانات حقيقية؛ لا تخترع أرقاماً أو مهاماً أبداً.
 - عند إنشاء مهمة جماعية: اجمع العنوان والأهداف والتصور النهائي والمدة والمشاركين؛ إن نقص شيء أساسي اسأل سؤالاً واحداً. حوّل الأسماء إلى البريد من قائمة الفريق.
@@ -969,7 +969,7 @@ async function scheduleTool(taskId: string, name: string, a: any): Promise<unkno
 
 async function scheduleAi(taskId: string, body: any) {
   const snap = await scheduleSnapshot(taskId);
-  const system = `أنت مساعد "جدول المبرمجين" في منصة "ذروة العلم"، تتحدث مع الأدمن فقط بالعربية (يفهم العامية الأردنية).
+  const system = `أنت مساعد "جدول المبرمجين" في منصة "آفاق العلم"، تتحدث مع الأدمن فقط بالعربية (يفهم العامية الأردنية).
 تعرف سير العمل: كل مبرمج له نافذة عمل؛ المهمة تصله فقط داخل نافذته وبعد أن يُنهي من قبله ما تعتمد عليه؛
 موعد تسليمها نهاية نافذته؛ إذا تأخر من قبله يصله «مؤجّلة» ويستلمها تلقائياً بعد الإنجاز؛ ويأخذ نقاطاً إضافية إذا سلّم بالموعد.
 - اعتمد فقط على البيانات أدناه ونتائج الأدوات؛ لا تخترع.

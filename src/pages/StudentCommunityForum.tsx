@@ -68,7 +68,7 @@ export const StudentCommunityForum: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Student Identity State
-  const [studentName, setStudentName] = useState<string>('طالب ذروة العلم');
+  const [studentName, setStudentName] = useState<string>('طالب آفاق العلم');
   const [studentGrade, setStudentGrade] = useState<string>('توجيهي علمي');
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
 
@@ -87,7 +87,7 @@ export const StudentCommunityForum: React.FC = () => {
       const storedProfile = localStorage.getItem(STUDENT_PROFILE_KEY);
       if (storedProfile) {
         const parsed = JSON.parse(storedProfile);
-        setStudentName(parsed.name || 'طالب ذروة العلم');
+        setStudentName(parsed.name || 'طالب آفاق العلم');
         setStudentGrade(parsed.grade || 'توجيهي علمي');
       }
     } catch (e) {
@@ -116,7 +116,7 @@ export const StudentCommunityForum: React.FC = () => {
             }
             return {
               id: row.id,
-              studentName: row.student_name || row.author_name || 'طالب ذروة العلم',
+              studentName: row.student_name || row.author_name || 'طالب آفاق العلم',
               studentAvatar: row.student_avatar || row.author_avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
               studentRole: (row.student_role || row.author_role || 'طالب متميز') as any,
               studentGrade: row.student_grade || row.author_grade || 'توجيهي علمي',
@@ -510,7 +510,7 @@ export const StudentCommunityForum: React.FC = () => {
             <div className="p-4 rounded-3xl bg-card border border-border shadow-sm space-y-2 text-xs">
               <span className="font-bold text-foreground flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
-                <span>ميثاق شرف مجتمع ذروة العلم</span>
+                <span>ميثاق شرف مجتمع آفاق العلم</span>
               </span>
               <ul className="text-[11px] text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
                 <li>الاحترام المتبادل بين جميع الطلبة.</li>

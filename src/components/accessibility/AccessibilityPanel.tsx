@@ -86,7 +86,7 @@ export const AccessibilityPanel: React.FC = () => {
   // Test Speech Sample
   const handleTestVoice = () => {
     toast.info('🔊 جاري تشغيل عينة صوتية تجريبية...');
-    speakText('مرحباً بك في منصة ذروة العلم. تم تفعيل الصوت المفضل وسرعة القراءة المحددة بنجاح.');
+    speakText('مرحباً بك في منصة آفاق العلم. تم تفعيل الصوت المفضل وسرعة القراءة المحددة بنجاح.');
   };
 
   // Turn everything OFF

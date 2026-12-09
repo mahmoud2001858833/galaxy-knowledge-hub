@@ -132,7 +132,7 @@ const EcoPredictDashboard: React.FC = () => {
           unit: 'طن/سنة',
         })),
         recommendations: recs,
-        footer: `ذروة العلم - أداة التنبؤ البيئي الذكية · ${new Date().toLocaleDateString('ar-JO')}`,
+        footer: `آفاق العلم - أداة التنبؤ البيئي الذكية · ${new Date().toLocaleDateString('ar-JO')}`,
       },
       `eco-predict-report-${Date.now()}.pdf`
     );
@@ -142,7 +142,7 @@ const EcoPredictDashboard: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title="أداة التنبؤ البيئي الذكية | ذروة العلم"
+        title="أداة التنبؤ البيئي الذكية | آفاق العلم"
         description="تحليل متقدم لبيانات استهلاكك وتوقع البصمة الكربونية المستقبلية باستخدام الذكاء الاصطناعي."
       />
 

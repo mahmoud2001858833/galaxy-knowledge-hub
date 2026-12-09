@@ -1128,7 +1128,7 @@ const MedicalAssistant = () => {
   return (
     <PageShell>
       <Helmet>
-        <title>المساعد الطبي المدرسي المتطور · ذروة العلم</title>
+        <title>المساعد الطبي المدرسي المتطور · آفاق العلم</title>
         <meta name="description" content="منظومة التدخل الطبي السريع للطوارئ المدرسية ودليل المعلم والطلاب مع كاميرا الفحص الذكي" />
       </Helmet>
 

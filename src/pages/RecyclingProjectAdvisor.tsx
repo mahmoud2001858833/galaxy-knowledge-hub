@@ -108,7 +108,7 @@ export default function RecyclingProjectAdvisor() {
   return (
     <PageShell>
       <SEO 
-        title="خبير إعادة التدوير الذكي | ذروة العلم"
+        title="خبير إعادة التدوير الذكي | آفاق العلم"
         description="حوّل نفاياتك وموادك المستعملة إلى مشاريع إبداعية وعملية بالذكاء الاصطناعي مع حساب الأثر البيئي."
       />
       <div dir="rtl" data-preserve-dark className="recycling-theme p-4 md:p-8 pb-16 rounded-3xl border border-border shadow-sm">

@@ -94,12 +94,12 @@ export const PlatformSecurityReport: React.FC = () => {
   return (
     <PageShell className="space-y-10">
       <SEO 
-        title="تقرير مستوى الأمان وقوة التحمل المؤسسية | منصة ذروة العلم"
-        description="التقرير الرسمي المعياري لقوة حماية منصة ذروة العلم وقدرتها على تحمل أكثر من 120,000 مستخدم متزامن، وفق أعلى معايير التشفير TLS 1.3 و OWASP Top 10."
+        title="تقرير مستوى الأمان وقوة التحمل المؤسسية | منصة آفاق العلم"
+        description="التقرير الرسمي المعياري لقوة حماية منصة آفاق العلم وقدرتها على تحمل أكثر من 120,000 مستخدم متزامن، وفق أعلى معايير التشفير TLS 1.3 و OWASP Top 10."
       />
       <PageHeader
         title="تقرير الحماية المؤسسية وقوة التحمل 2.0"
-        description="منظومة منصة ذروة العلم — البنية التحتية المحمية للتعليم ثلاثي الأبعاد والذكاء الاصطناعي"
+        description="منظومة منصة آفاق العلم — البنية التحتية المحمية للتعليم ثلاثي الأبعاد والذكاء الاصطناعي"
         icon={ShieldCheck}
         crumbs={[
           { label: 'الرئيسية', to: '/' },
@@ -132,14 +132,14 @@ export const PlatformSecurityReport: React.FC = () => {
 
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-muted p-2 border border-border flex items-center justify-center shrink-0">
-                  <img src={logo} alt="ذروة العلم" className="w-full h-full object-contain" />
+                  <img src={logo} alt="آفاق العلم" className="w-full h-full object-contain" />
                 </div>
                 <div>
                   <h2 className="text-xl sm:text-3xl font-black tracking-tight text-foreground">
                     تقرير الحماية المؤسسية وقوة التحمل 2.0
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                    منظومة منصة ذروة العلم — البنية التحتية المحمية للتعليم ثلاثي الأبعاد والذكاء الاصطناعي
+                    منظومة منصة آفاق العلم — البنية التحتية المحمية للتعليم ثلاثي الأبعاد والذكاء الاصطناعي
                   </p>
                 </div>
               </div>
@@ -639,7 +639,7 @@ export const PlatformSecurityReport: React.FC = () => {
               توثيق رسمي للاعتماد المؤسسي والجامعي
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              تم فحص واختبار أمان ومنظومة تحميل منصة ذروة العلم للتأكد من مطابقتها لاشتراطات الأمن السيبراني لوزارة التربية والتعليم والجامعات الأردنية والمسابقات التكنولوجية العالمية.
+              تم فحص واختبار أمان ومنظومة تحميل منصة آفاق العلم للتأكد من مطابقتها لاشتراطات الأمن السيبراني لوزارة التربية والتعليم والجامعات الأردنية والمسابقات التكنولوجية العالمية.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">

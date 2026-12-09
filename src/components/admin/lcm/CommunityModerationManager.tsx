@@ -73,7 +73,7 @@ export const CommunityModerationManager: React.FC = () => {
             }
             return {
               id: row.id,
-              studentName: row.student_name || row.author_name || 'طالب ذروة العلم',
+              studentName: row.student_name || row.author_name || 'طالب آفاق العلم',
               studentAvatar: row.student_avatar || row.author_avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
               studentRole: (row.student_role || row.author_role || 'طالب متميز') as any,
               studentGrade: row.student_grade || row.author_grade || 'توجيهي علمي',

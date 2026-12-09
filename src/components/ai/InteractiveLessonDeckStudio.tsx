@@ -1166,7 +1166,7 @@ export const InteractiveLessonDeckStudio: React.FC = () => {
               </div>
 
               <div className="p-6 rounded-2xl bg-black/40 border border-white/10 space-y-3 text-slate-200 text-sm">
-                <p>تشهد منصة <strong>"ذروة العلم 2.0"</strong> ومدرسة <strong>عنبه الثانية الشاملة للبنين</strong> بأن الطالب المتميز:</p>
+                <p>تشهد منصة <strong>"آفاق العلم 2.0"</strong> ومدرسة <strong>عنبه الثانية الشاملة للبنين</strong> بأن الطالب المتميز:</p>
                 <div className="text-2xl font-black text-cyan-400 py-1 font-sans">
                   {studentName || 'طالب متميز'}
                 </div>

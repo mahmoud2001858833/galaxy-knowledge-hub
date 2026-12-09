@@ -39,13 +39,13 @@ export interface Announcement {
 const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-1',
-    title: 'الإطلاق الرسمي لمنظومة ذروة العلم والمختبرات الافتراضية 3D',
+    title: 'الإطلاق الرسمي لمنظومة آفاق العلم والمختبرات الافتراضية 3D',
     category: 'academic',
     categoryLabel: 'إعلان رسمي',
     targetAudience: 'all',
     audienceLabel: 'كافة مستخدمي المنصة',
-    content: 'مرحباً بكم في منصة ذروة العلم، البنية التحتية الرقمية المتكاملة للمختبرات العلمية ثلاثية الأبعاد، الذكاء الاصطناعي، ومسارات Pearson BTEC الدولية ومشروع دامج للتربية الخاصة.',
-    author: 'المشرف العام - إدارة منظومة ذروة العلم',
+    content: 'مرحباً بكم في منصة آفاق العلم، البنية التحتية الرقمية المتكاملة للمختبرات العلمية ثلاثية الأبعاد، الذكاء الاصطناعي، ومسارات Pearson BTEC الدولية ومشروع دامج للتربية الخاصة.',
+    author: 'المشرف العام - إدارة منظومة آفاق العلم',
     createdAt: '2026-09-28 00:00',
     viewsCount: 1,
     acknowledgedCount: 1
@@ -116,7 +116,7 @@ export const SchoolBroadcastsManager: React.FC = () => {
     category: 'academic' as Announcement['category'],
     targetAudience: 'all' as Announcement['targetAudience'],
     content: '',
-    author: 'المشرف العام - إدارة ذروة العلم'
+    author: 'المشرف العام - إدارة آفاق العلم'
   });
 
   const filteredAnnouncements = announcements.filter(a => {

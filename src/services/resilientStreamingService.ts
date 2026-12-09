@@ -1,5 +1,5 @@
 /**
- * Resilient Streaming Service for Zarwat Al-Elm 2.0 (منصة ذروة العلم)
+ * Resilient Streaming Service for Zarwat Al-Elm 2.0 (منصة آفاق العلم)
  * 
  * Features:
  * 1. Model Cascade Failover: Automatically iterates through candidate models (Flash, Flash-Lite, Pro)
@@ -69,7 +69,7 @@ class ResilientStreamingService {
     const {
       prompt: rawPrompt,
       messages = [],
-      systemInstruction = 'أنت المرشد والمساعد الأكاديمي الذكي لمنصة ذروة العلم 2.0، تجيب بدقة علمية وترتيب بيداغوجي رفيع باللغة العربية الفصحى.',
+      systemInstruction = 'أنت المرشد والمساعد الأكاديمي الذكي لمنصة آفاق العلم 2.0، تجيب بدقة علمية وترتيب بيداغوجي رفيع باللغة العربية الفصحى.',
       chatHistory: rawChatHistory = [],
       imageBase64,
       mimeType = 'image/jpeg',

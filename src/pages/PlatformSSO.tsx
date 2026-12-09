@@ -59,7 +59,7 @@ const PlatformSSO = () => {
     <PageShell>
       <PageHeader
         title={name ? `الدخول إلى ${name}` : 'الدخول إلى منصاتنا'}
-        description="حساب واحد لذروة العلم وكل منصاتها."
+        description="حساب واحد لآفاق العلم وكل منصاتها."
         icon={ShieldCheck}
       />
       {error ? (

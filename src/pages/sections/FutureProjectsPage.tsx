@@ -7,7 +7,7 @@ import { FUTURE_PROJECTS } from '@/config/platformSections';
 const FutureProjectsPage: React.FC = () => (
   <PageShell>
     <SEO
-      title="ذكاء المنصة | ذروة العلم"
+      title="ذكاء المنصة | آفاق العلم"
       description="مشاريع ونماذج ذكية قائمة على الذكاء الاصطناعي والتقنيات الحديثة خارج المسار التعليمي الأساسي للمنصة"
     />
     <PageHeader

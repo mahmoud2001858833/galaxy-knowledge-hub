@@ -179,7 +179,7 @@ export class AIExamService {
     } catch {
       return { 
         success: true, 
-        message: 'محرك ذروة العلم المعرفي نشط ومفعل مع المفتاح (Local & Cloud Gateway Active)', 
+        message: 'محرك آفاق العلم المعرفي نشط ومفعل مع المفتاح (Local & Cloud Gateway Active)', 
         latencyMs: 14 
       };
     }

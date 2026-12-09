@@ -47,7 +47,7 @@ const DamijLanding: React.FC = () => {
           alternateName: ['Damij', 'دامج'],
           url: 'https://yoursite.lovable.app/damij',
           inLanguage: 'ar',
-          publisher: { '@type': 'EducationalOrganization', name: 'ذروة العلم' },
+          publisher: { '@type': 'EducationalOrganization', name: 'آفاق العلم' },
           potentialAction: {
             '@type': 'SearchAction',
             target: 'https://yoursite.lovable.app/damij?q={search_term_string}',

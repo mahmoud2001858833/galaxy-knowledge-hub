@@ -57,7 +57,7 @@ const decideLink = async (id: string, d: "approve" | "reject") =>
 async function sendEmail(to: string, subject: string, html: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return false;
-  const from = Deno.env.get("TEAM_EMAIL_FROM") ?? "ذروة العلم <onboarding@resend.dev>";
+  const from = Deno.env.get("TEAM_EMAIL_FROM") ?? "آفاق العلم <onboarding@resend.dev>";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

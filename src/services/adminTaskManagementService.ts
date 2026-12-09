@@ -708,7 +708,7 @@ class AdminTaskManagementService {
           userName: userIdOrEmail.split('@')[0],
           points: 100,
           reason: 'نقاط الانضمام والاعتماد الأولي في المنظومة الوطنية',
-          awardedBy: 'إدارة ذروة العلم',
+          awardedBy: 'إدارة آفاق العلم',
           timestamp: 'الآن'
         }
       ]

@@ -440,7 +440,7 @@ const sha256Hex = async (text: string) => toHex(await crypto.subtle.digest('SHA-
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const masterKey = () => Deno.env.get('BRIDGE_MASTER_KEY') ?? '';
 const deviceKeyFor = (deviceId: string) => hmacHex(masterKey(), `bridge-device:${deviceId}`);
-// The project joins the signed payload only when it is not ذروة العلم itself, so 'main' jobs keep the old format.
+// The project joins the signed payload only when it is not آفاق العلم itself, so 'main' jobs keep the old format.
 export const jobPayload = (j: { id: string; device_id: string; kind: string; input: string; resume_session: string | null; is_principal: boolean; issued_at: number; user_email: string; project: string }) =>
   [j.id, j.device_id, j.kind, j.input, j.resume_session ?? '', j.is_principal ? '1' : '0', String(j.issued_at), j.user_email, ...(j.project && j.project !== 'main' ? [j.project] : [])].join('\n');
 const PROJECT_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
@@ -673,7 +673,7 @@ serve(async (req) => {
         if (!masterKey()) return fail('Bridge is not configured on the server (BRIDGE_MASTER_KEY missing).');
         const device = await onlineDevice(service);
         if (!device) return fail("Bridge offline: the principal's computer is not connected.");
-        // which project on that computer: ذروة العلم ('main') or one the principal granted (bridge_project_grants)
+        // which project on that computer: آفاق العلم ('main') or one the principal granted (bridge_project_grants)
         const project = typeof body.project === 'string' && body.project && body.project !== 'main' ? body.project : 'main';
         if (project !== 'main') {
           if (!PROJECT_SLUG.test(project)) return fail('project: invalid name.');

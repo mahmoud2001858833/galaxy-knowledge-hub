@@ -568,7 +568,7 @@ const EnergySkateParkSimulation: React.FC = () => {
                   حديقة التزلج وحفظ الطاقة
                 </h1>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
-                  مختبر ذروة العلم 2.0
+                  مختبر آفاق العلم 2.0
                 </span>
               </div>
               <p className="text-xs text-muted-foreground truncate hidden lg:block">
@@ -652,7 +652,7 @@ const EnergySkateParkSimulation: React.FC = () => {
             key={iframeKey}
             ref={iframeRef}
             src="/simulations/energy-skate-park.html?initialScreen=1"
-            title="حديقة التزلج وحفظ الطاقة | منصة ذروة العلم 2.0"
+            title="حديقة التزلج وحفظ الطاقة | منصة آفاق العلم 2.0"
             className="w-full h-full border-0 block"
             allow="fullscreen; autoplay; clipboard-write"
             loading="eager"

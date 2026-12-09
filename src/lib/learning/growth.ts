@@ -198,7 +198,7 @@ export const RANKS = [
   { level: 3, title: 'باحث ممارس', min: 1200 },
   { level: 4, title: 'خبير', min: 2200 },
   { level: 5, title: 'عالم', min: 4000 },
-  { level: 6, title: 'أسطورة ذروة العلم', min: 8000 },
+  { level: 6, title: 'أسطورة آفاق العلم', min: 8000 },
 ];
 export function rankOf(score: number) {
   const s = Math.max(0, score || 0);

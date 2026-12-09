@@ -537,7 +537,7 @@ export const SuperAdminControlHub: React.FC = () => {
       targetAudience: urgentBroadcast.targetAudience,
       audienceLabel: urgentBroadcast.targetAudience === 'all' ? 'كافة المستخدمين' : urgentBroadcast.targetAudience === 'students' ? 'الطلاب' : 'المعلمين',
       content: urgentBroadcast.content,
-      author: 'المشرف العام - إدارة ذروة العلم',
+      author: 'المشرف العام - إدارة آفاق العلم',
       createdAt: new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }),
       viewsCount: 1,
       acknowledgedCount: 0
@@ -570,7 +570,7 @@ export const SuperAdminControlHub: React.FC = () => {
   const handleExportFullBackup = () => {
     try {
       const fullBackup = {
-        platform: 'منصة ذروة العلم 2.0',
+        platform: 'منصة آفاق العلم 2.0',
         version: 'v2.4-production',
         exportedAt: new Date().toISOString(),
         exportedBy: 'محمود (المشرف العام الأعلى)',
@@ -659,7 +659,7 @@ export const SuperAdminControlHub: React.FC = () => {
     e.preventDefault();
     if (!selectedSessionId || !adminReplyText.trim()) return;
 
-    liveSupportService.sendMessage(selectedSessionId, adminReplyText, 'admin', 'إدارة ذروة العلم');
+    liveSupportService.sendMessage(selectedSessionId, adminReplyText, 'admin', 'إدارة آفاق العلم');
     setAdminReplyText('');
     toast.success('تم إرسال الرد للمستخدم مباشرة');
   };
@@ -812,7 +812,7 @@ export const SuperAdminControlHub: React.FC = () => {
               <ArrowRight className="w-3.5 h-3.5" />
               <span>العودة للرئيسية</span>
             </Link>
-            <span className="text-[11px] text-slate-400 font-mono">ذروة العلم 2.0</span>
+            <span className="text-[11px] text-slate-400 font-mono">آفاق العلم 2.0</span>
           </div>
         </motion.div>
       </div>
@@ -2063,7 +2063,7 @@ export const SuperAdminControlHub: React.FC = () => {
             <Button
               onClick={() => {
                 const report = diagnosticItems.map(i => `${i.name} [${i.status.toUpperCase()}]: ${i.details}`).join('\n');
-                navigator.clipboard.writeText(`تقرير فحص منظومة ذروة العلم:\n${report}`);
+                navigator.clipboard.writeText(`تقرير فحص منظومة آفاق العلم:\n${report}`);
                 toast.success('تم نسخ التقرير الفني إلى الحافظة');
               }}
               variant="outline"

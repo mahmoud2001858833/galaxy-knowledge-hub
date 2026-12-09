@@ -123,7 +123,7 @@ export const SovereignPageLayout: React.FC<SovereignPageLayoutProps> = ({
   title,
   subtitle,
   pageTitle,
-  badge = 'منظومة ذروة العلم 2.0 • مدرسة عنبه الثانوية الشاملة للبنين',
+  badge = 'منظومة آفاق العلم 2.0 • مدرسة عنبه الثانوية الشاملة للبنين',
   badgeIcon,
   accentColor = 'cyan',
   backTo = '/',
@@ -184,7 +184,7 @@ export const SovereignPageLayout: React.FC<SovereignPageLayoutProps> = ({
   return (
     <div dir="rtl" className={SOVEREIGN_TOKENS.pageWrapper}>
       <Helmet>
-        <title>{pageTitle || `${title} | منصة ذروة العلم`}</title>
+        <title>{pageTitle || `${title} | منصة آفاق العلم`}</title>
       </Helmet>
 
       {/* Subtle Institutional Grid & Glow Background */}

@@ -814,9 +814,9 @@ export const RoboticsSection: React.FC = () => {
   return (
     <PageShell>
       <SEO
-        title="مختبرات الروبوتات والذكاء الاصطناعي والأتمتة | ذروة العلم 2.0"
+        title="مختبرات الروبوتات والذكاء الاصطناعي والأتمتة | آفاق العلم 2.0"
         description="مختبرات افتراضية هندسية لمحاكاة حركيات الأذرع الروبوتية (Kinematics)، برمجة أنظمة ROS 2 و Python، وملاحة الروبوتات المستقلة بالـ LiDAR والذكاء الاصطناعي."
-        keywords="روبوتات, ذكاء اصطناعي, Inverse Kinematics, ROS2, Python, LiDAR, الرؤية الحاسوبية, أتمتة صناعية, ذروة العلم"
+        keywords="روبوتات, ذكاء اصطناعي, Inverse Kinematics, ROS2, Python, LiDAR, الرؤية الحاسوبية, أتمتة صناعية, آفاق العلم"
       />
 
       <PageHeader

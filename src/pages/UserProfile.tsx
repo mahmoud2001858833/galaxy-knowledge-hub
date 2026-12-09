@@ -113,7 +113,7 @@ export const UserProfile: React.FC = () => {
 
   useEffect(() => {
     fetchProfileData();
-    document.title = 'الملف الشخصي الأكاديمي - ذروة العلم';
+    document.title = 'الملف الشخصي الأكاديمي - آفاق العلم';
   }, []);
 
   const fetchProfileData = async () => {
@@ -131,8 +131,8 @@ export const UserProfile: React.FC = () => {
           username: 'jowmahmoud6',
           full_name: 'محمود (المشرف العام)',
           avatar_url: null,
-          bio: 'المشرف العام ومؤسس منصة ذروة العلم للتعليم التفاعلي ثلاثي الأبعاد.',
-          school: 'الإدارة العامة لمنظومة ذروة العلم',
+          bio: 'المشرف العام ومؤسس منصة آفاق العلم للتعليم التفاعلي ثلاثي الأبعاد.',
+          school: 'الإدارة العامة لمنظومة آفاق العلم',
           grade: 'المشرف العام الأعلى',
           governorate: 'العاصمة عمان',
           score: 18500,
@@ -170,7 +170,7 @@ export const UserProfile: React.FC = () => {
         username: profData?.username || userEmail.split('@')[0],
         full_name: extraData.full_name || profData?.full_name || (isMasterAdmin ? 'محمود (المشرف العام)' : 'طالب مبدع'),
         avatar_url: extraData.avatar_url || profData?.avatar_url || null,
-        bio: extraData.bio || (isMasterAdmin ? 'المشرف العام ومؤسس منصة ذروة العلم التفاعلية.' : 'طالب شغوف بالفيزياء والرياضيات والمختبرات الافتراضية.'),
+        bio: extraData.bio || (isMasterAdmin ? 'المشرف العام ومؤسس منصة آفاق العلم التفاعلية.' : 'طالب شغوف بالفيزياء والرياضيات والمختبرات الافتراضية.'),
         school: extraData.school || (isMasterAdmin ? 'الإدارة المركزية للمنظومة' : 'مدرسة الملك عبدالله الثاني للتميز'),
         grade: extraData.grade || (isMasterAdmin ? 'المشرف العام الأعلى للمنظومة' : 'الصف العاشر الأساسي'),
         governorate: extraData.governorate || 'العاصمة عمان',
@@ -227,7 +227,7 @@ export const UserProfile: React.FC = () => {
     } else if (score < 12000) {
       return { level: 5, title: 'عالم معتمد بالمنظومة', min: 7000, next: 12000, badge: 'رتبة 5', color: 'text-amber-700 dark:text-amber-300' };
     } else {
-      return { level: 6, title: 'أسطورة ذروة العلم', min: 12000, next: 20000, badge: 'الرتبة العليا', color: 'text-amber-700 dark:text-amber-300' };
+      return { level: 6, title: 'أسطورة آفاق العلم', min: 12000, next: 20000, badge: 'الرتبة العليا', color: 'text-amber-700 dark:text-amber-300' };
     }
   };
 
@@ -315,7 +315,7 @@ export const UserProfile: React.FC = () => {
           <div className="flex flex-col items-center justify-center h-96">
             <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
             <div className="text-foreground font-bold text-lg">جاري تحميل الملف الأكاديمي الشامل...</div>
-            <div className="text-muted-foreground text-xs mt-1">ذروة العلم 2.0</div>
+            <div className="text-muted-foreground text-xs mt-1">آفاق العلم 2.0</div>
           </div>
         ) : error ? (
           <div className="p-8 rounded-3xl bg-card border border-border text-center max-w-md mx-auto space-y-4">

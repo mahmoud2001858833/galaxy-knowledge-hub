@@ -108,9 +108,9 @@ const BTECContent = () => {
   return (
     <div className="min-h-screen flex flex-col text-right bg-[#F8FAFC] dark:bg-[#050714] text-slate-900 dark:text-white transition-colors duration-300" dir="rtl">
       <SEO 
-        title="مسارات بتك BTEC التعليم المهني المتقدم | ذروة العلم"
+        title="مسارات بتك BTEC التعليم المهني المتقدم | آفاق العلم"
         description="استكشف مسارات بتك BTEC الأردنية والدولية: تكنولوجيا المعلومات، الهندسة التطبيقية والروبوتات، الفن والتصميم، وإدارة الأعمال."
-        keywords="بتك, BTEC, التعليم المهني, Pearson BTEC, تكنولوجيا المعلومات, برمجة, هندسة, روبوتات, فن وتصميم, إدارة أعمال, ذروة العلم"
+        keywords="بتك, BTEC, التعليم المهني, Pearson BTEC, تكنولوجيا المعلومات, برمجة, هندسة, روبوتات, فن وتصميم, إدارة أعمال, آفاق العلم"
       />
       <div className="fixed inset-0 pointer-events-none z-0">
         <StarField starCount={150} />

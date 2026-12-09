@@ -101,7 +101,7 @@ const HomeProjects: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title={`${t.homeProjects.title} | ذروة العلم`}
+        title={`${t.homeProjects.title} | آفاق العلم`}
         description={t.homeProjects.subtitle}
       />
 

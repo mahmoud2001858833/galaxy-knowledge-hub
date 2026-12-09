@@ -394,7 +394,7 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
                   بناء الدوائر الكهربائية (DC)
                 </h1>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold border border-border hidden md:inline shrink-0">
-                  مختبر ذروة العلم 2.0
+                  مختبر آفاق العلم 2.0
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground hidden lg:block truncate">
@@ -455,7 +455,7 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
           key={iframeKey}
           ref={iframeRef}
           src="/simulations/circuit-construction-kit-dc.html?initialScreen=1"
-          title="بناء الدوائر الكهربائية (DC) | منصة ذروة العلم 2.0"
+          title="بناء الدوائر الكهربائية (DC) | منصة آفاق العلم 2.0"
           className="w-full h-full border-0 block"
           allow="fullscreen; autoplay; clipboard-write"
           loading="eager"

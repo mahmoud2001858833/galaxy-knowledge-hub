@@ -174,7 +174,7 @@ Antigravity لا يملك سطر أوامر، لذلك يتصل الجسر با�
 - **تبويب الطرفية:** يظهر تبويب «الطرفية» في `/team` لكل من له صف مفعّل في `usage_quotas`، والرئيس يراه دائماً. التبويب هو نفس `TerminalWorkspace` المستخدم في `/terminal`.
 - **الأسماء في المحادثات:** يظهر المرسل باسمه الوظيفي (`ROLE_LABELS`) بدل الإيميل، وإن كان له اسم يُضاف بجانبه.
 - **إيميل المهام:** عند إسناد مهمة تُستدعى الدالة `team-task-email`، فترسل المهمة عبر Resend إلى المكلَّف بها، أو إلى كل أصحاب الدور إن لم تُحدَّد لشخص.
-  - **المُرسِل:** يُضبط بالسر `TEAM_EMAIL_FROM`، مثل `ذروة العلم <tasks@althrow.com>`.
+  - **المُرسِل:** يُضبط بالسر `TEAM_EMAIL_FROM`، مثل `آفاق العلم <tasks@althrow.com>`.
   - **شرط التوصيل:** إن لم يكن النطاق موثّقاً في Resend فلن يصل البريد إلا لصاحب حساب Resend، وتعرض الصفحة رسالة تنبّه لذلك.
 
 ## Antigravity time and screen watch (2026-11-05, migration 20261105100000)
@@ -182,9 +182,9 @@ Antigravity لا يملك سطر أوامر، لذلك يتصل الجسر با�
 - Bridge: `antigravity.allowOthers` is now true by default, so the platform grant decides who may use Antigravity. The desktop agent ignores tool limits: grant it only to people you trust.
 - Screen watch: `ScreenRecorder` (mounted in main.tsx) records team members and terminal users (never the principal; `screen_watch_applies()`) with rrweb into `screen_watch_sessions` / `screen_watch_chunks`. Only the principal can read or delete them (RLS); they watch live or replay in the employees dashboard → «مراقبة الشاشة». Only the platform tab's DOM is recorded, password fields are masked, and the person sees a «مسجَّل» badge. No automatic retention: delete old sessions from the panel.
 
-## Projects outside ذروة العلم (multi-project bridge)
+## Projects outside آفاق العلم (multi-project bridge)
 
-Besides ذروة العلم (project `main`, the bridge's `workdir`), the principal adds projects in
+Besides آفاق العلم (project `main`, the bridge's `workdir`), the principal adds projects in
 `/admin?tab=terminal` → «المشاريع الخارجية» (`src/components/admin/BridgeProjectsCard.tsx`):
 
 - **New project**: the bridge creates `~/zarwa-projects/<slug>` with `git init -b main` and a first

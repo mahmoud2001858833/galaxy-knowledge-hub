@@ -50,7 +50,7 @@ const TeamPage: React.FC = () => {
 
   return (
     <PageShell>
-      <SEO title="فريق العمل | ذروة العلم" description="لوحات أدوار فريق العمل والمهام والقروب الجامعي" />
+      <SEO title="فريق العمل | آفاق العلم" description="لوحات أدوار فريق العمل والمهام والقروب الجامعي" />
       <PageHeader
         title="فريق العمل"
         description="مهامك، القروب الجامعي، ولوحة دورك في الفريق."

@@ -256,7 +256,7 @@ const PersonalSustainabilityIndex: React.FC = () => {
         { label: 'معدل الولايات المتحدة', value: 14.4, unit: 't CO2/yr' },
       ],
       recommendations: results.recommendations,
-      footer: `مؤشر الاستدامة الشخصي · ذروة العلم · ${new Date().toLocaleString('ar-JO')}`,
+      footer: `مؤشر الاستدامة الشخصي · آفاق العلم · ${new Date().toLocaleString('ar-JO')}`,
     }, `sustainability-index-${Date.now()}.pdf`);
     toast({ title: 'تم تنزيل التقرير', description: 'تقرير PDF جاهز بنجاح' });
   };
@@ -268,7 +268,7 @@ const PersonalSustainabilityIndex: React.FC = () => {
     return (
       <PageShell>
         <SEO 
-          title="نتائج مؤشر الاستدامة الشخصي | ذروة العلم"
+          title="نتائج مؤشر الاستدامة الشخصي | آفاق العلم"
           description="تحليل شامل لسلوكك البيئي عبر 7 مجالات رئيسية مع توصيات وتقرير PDF."
         />
 
@@ -453,7 +453,7 @@ const PersonalSustainabilityIndex: React.FC = () => {
   return (
     <PageShell>
       <SEO 
-        title="مؤشر الاستدامة الشخصي | ذروة العلم"
+        title="مؤشر الاستدامة الشخصي | آفاق العلم"
         description="تقييم متقدم بـ 29 سؤالاً عبر 7 فئات بيئية مع دعم الإدخال الصوتي."
       />
 

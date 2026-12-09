@@ -11,9 +11,9 @@ export default function ExamCreator() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-right text-slate-900 dark:bg-[#050714] dark:text-white" dir="rtl">
       <SEO
-        title="إنشاء الامتحانات بالذكاء الاصطناعي من ملفك | منصة ذروة العلم"
+        title="إنشاء الامتحانات بالذكاء الاصطناعي من ملفك | منصة آفاق العلم"
         description="ارفع كتابك أو ملزمتك، اختر الوحدات، فيُنشئ الذكاء الاصطناعي امتحاناً من ملفك فقط مع جداول وأشكال من الملف الأصلي، وتنزيل PDF ورابط امتحان إلكتروني."
-        keywords="إنشاء امتحان, امتحان إلكتروني, ذكاء اصطناعي, تعليم, ذروة العلم"
+        keywords="إنشاء امتحان, امتحان إلكتروني, ذكاء اصطناعي, تعليم, آفاق العلم"
        
       />
       <SafeBoundary name="Navbar"><Navbar /></SafeBoundary>
