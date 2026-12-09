@@ -5,14 +5,15 @@
 //
 // What this wrapper adds:
 //  - only our own sites may call it from a browser (platform-guard: mudam.afaqalilm.com, afaqalilm.com,
-//    localhost, PLATFORM_ORIGINS), instead of "*";
+//    localhost, PLATFORM_ORIGINS, plus مُدام's current address below), instead of "*";
+//  - مُدام's own sign-in tokens are accepted (checked with its own project's auth server);
 //  - keys come from the main project: GOOGLE_API_KEY is used as مُدام's Gemini key, and any
 //    مُدام-specific secret can be set with a MUDAM_ prefix (MUDAM_OPENROUTER_API_KEY,
 //    MUDAM_DAILY_CHATS, MUDAM_GEMINI_IMAGE_MODEL, …) without clashing with the main platform's secrets;
 //  - every AI action is also logged to ai_usage_log as fn = "mudam-ai" so the admin sees it per platform.
 // deno-lint-ignore-file no-explicit-any
 import { handleRequest } from "./lib/gateway.js";
-import { corsFor, jsonResponse, originRefused, service, userFromRequest } from "../../_shared/platform-guard.ts";
+import { corsFor, originRefused, service, userFromRequest } from "../../_shared/platform-guard.ts";
 import { logAiUsage } from "../../_shared/ai-gateway.ts";
 
 const MAX_BODY_BYTES = 4_000_000; // a style-reference picture is the largest legitimate payload
@@ -30,6 +31,11 @@ function mudamEnv(): Record<string, string> {
     GEMINI_DEVELOP_MODEL: "gemini-3.1-flash-lite",
     TEXT_PROVIDER: "gemini",
     IP_SALT: raw.MUDAM_IP_SALT ?? "mudam",
+    // مُدام's own project, where its users still sign in (public URL + anon key, not secrets):
+    // their tokens are verified there until the accounts move to the main project.
+    LEGACY_AUTH_URL: "https://hbllosyoutuautignyop.supabase.co",
+    LEGACY_AUTH_ANON_KEY:
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhibGxvc3lvdXR1YXV0aWdueW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1MTE3MjQsImV4cCI6MjEwNjA4NzcyNH0.AHVw42xTd38SR_JA0Rtm8zPaa1w4GFzjzLq036vGI1o",
   };
   for (const [k, v] of Object.entries(raw)) {
     if (k.startsWith("MUDAM_")) env[k.slice(6)] = v;
@@ -49,11 +55,24 @@ function limited(ip: string, max = 60, windowMs = 60_000) {
   return recent.length > max;
 }
 
+/** Where مُدام runs today, before mudam.afaqalilm.com is connected. Allowed here only (not in the
+ * shared guard), so only this route accepts it. */
+const MUDAM_CURRENT_ORIGINS = new Set(["https://smart-upcycling-platform.vercel.app"]);
+
+function mudamCors(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  return MUDAM_CURRENT_ORIGINS.has(origin)
+    ? { ...corsFor(req), "Access-Control-Allow-Origin": origin, Vary: "Origin" }
+    : corsFor(req);
+}
+
 export async function handleMudam(req: Request): Promise<Response> {
-  const json = (body: unknown, status = 200) => jsonResponse(req, status, body);
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...mudamCors(req), "Content-Type": "application/json; charset=utf-8" } });
+  if (req.method === "OPTIONS") return new Response(null, { headers: mudamCors(req) });
   if (req.method !== "POST") return json({ success: false, error: "POST only" }, 405);
-  if (originRefused(req)) return json({ success: false, code: "FORBIDDEN", error: "هذا الموقع غير مسموح له" }, 403);
+  const currentSite = MUDAM_CURRENT_ORIGINS.has(req.headers.get("Origin") ?? "");
+  if (!currentSite && originRefused(req)) return json({ success: false, code: "FORBIDDEN", error: "هذا الموقع غير مسموح له" }, 403);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
   if (ip && limited(ip)) return json({ success: false, code: "RATE_LIMIT", error: "طلبات كثيرة، حاول بعد دقيقة" }, 429);

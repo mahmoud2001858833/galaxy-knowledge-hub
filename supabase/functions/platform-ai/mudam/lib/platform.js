@@ -198,7 +198,13 @@ export async function resolveIdentity({ token, env = {} }) {
   const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '';
   if (!url || !anon) return null;
 
-  const u = await getJson(`${url}/auth/v1/user`, { apikey: anon, Authorization: `Bearer ${token}` });
+  let u = await getJson(`${url}/auth/v1/user`, { apikey: anon, Authorization: `Bearer ${token}` });
+  // مُدام still signs people in on its own Supabase project: a token the main project does not know
+  // is checked with that project's auth server (LEGACY_AUTH_URL / LEGACY_AUTH_ANON_KEY, set in handler.ts).
+  const legacyUrl = String(env.LEGACY_AUTH_URL || '').replace(/\/$/, '');
+  if (!u?.id && legacyUrl && env.LEGACY_AUTH_ANON_KEY) {
+    u = await getJson(`${legacyUrl}/auth/v1/user`, { apikey: env.LEGACY_AUTH_ANON_KEY, Authorization: `Bearer ${token}` });
+  }
   let identity = null;
   if (u?.id) {
     identity = {
