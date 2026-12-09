@@ -1,71 +1,78 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { useNavigate } from 'react-router-dom';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ArrowLeft, Globe, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
-  Activity, BookOpen, Timer, Eye, Maximize2, Minimize2, 
-  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare, BarChart3,
-  Trophy, ChevronLeft, Sparkles
+import {
+  Globe,
+  Play,
+  Pause,
+  RotateCcw,
+  Award,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  Activity,
+  BookOpen,
+  Timer,
+  Eye,
+  Maximize2,
+  Minimize2,
+  Volume2,
+  VolumeX,
+  Download,
+  Trophy,
+  ChevronLeft,
+  Sparkles,
+  Camera,
+  Layers,
 } from 'lucide-react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { SimQualityGate, useSimQuality } from '@/components/sim3d/SimQualityGate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import StarField from '@/components/StarField';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
-import BlackHoleChamber3D, { BlackHolePreset } from '@/components/astronomy/BlackHoleChamber3D';
-import CyberLabHUD from '@/components/simulations/CyberLabHUD';
+import BlackHoleChamber3D, { type BlackHolePreset } from '@/components/astronomy/BlackHoleChamber3D';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
-import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import LabChallengeEngine, { type ChallengeDef } from '@/components/simulations/LabChallengeEngine';
 
 const PRESETS: BlackHolePreset[] = [
-  { id: 'cygnus-x1', nameAr: 'الدجاجة X-1 (نجمي)', nameEn: 'Cygnus X-1', solarMasses: 21.2, typeAr: 'ثقب أسود نجمي', description: 'أول ثقب أسود تم تأكيد وجوده رصدياً في مجرتنا', color: '#38bdf8' },
-  { id: 'sagittarius-a', nameAr: 'الرامي A* (مركز المجرة)', nameEn: 'Sagittarius A*', solarMasses: 4.15e6, typeAr: 'فائق الكتلة (SMBH)', description: 'الثقب الأسود الهائل في مركز مجرة درب التبانة', color: '#fbbf24' },
-  { id: 'm87', nameAr: 'مسييه 87* (M87*)', nameEn: 'M87*', solarMasses: 6.5e9, typeAr: 'عملاق فائق الكتلة', description: 'أول ثقب أسود التقط له تلسكوب أفق الحدث EHT صورة مباشرة', color: '#f97316' },
+  {
+    id: 'cygnus-x1',
+    nameAr: 'الدجاجة X-1 (نجمي)',
+    nameEn: 'Cygnus X-1',
+    solarMasses: 21.2,
+    typeAr: 'ثقب أسود نجمي',
+    description: 'أول ثقب أسود تم تأكيد وجوده رصدياً في مجرتنا',
+    color: '#38bdf8',
+  },
+  {
+    id: 'sagittarius-a',
+    nameAr: 'الرامي A* (مركز المجرة)',
+    nameEn: 'Sagittarius A*',
+    solarMasses: 4.15e6,
+    typeAr: 'ثقب أسود فائق الكتلة',
+    description: 'الثقب الأسود الهائل في مركز مجرة درب التبانة',
+    color: '#fbbf24',
+  },
+  {
+    id: 'm87',
+    nameAr: 'مسييه 87*',
+    nameEn: 'M87*',
+    solarMasses: 6.5e9,
+    typeAr: 'عملاق فائق الكتلة',
+    description: 'أول ثقب أسود التقطت له شبكة تلسكوب أفق الحدث صورة مباشرة',
+    color: '#f97316',
+  },
 ];
 
-const G = 6.67430e-11;
+const G = 6.6743e-11;
 const C = 299792458;
 const SOLAR_MASS_KG = 1.989e30;
-
-const blackHoleChallenges: Challenge[] = [
-  {
-    id: 'isco_stabilization',
-    title: 'مدار الاستقرار الدائري الأخير (ISCO Orbit)',
-    description: 'وجّه المسبار ليستقر عند أضيق مدار دائري مستقر ممكن (r ≈ 3.00 rs ± 0.2) واثبت 3 ثوانٍ.',
-    targetMetric: 'المسافة r',
-    targetValue: 3.0,
-    unit: 'rs',
-    holdDuration: 3,
-    check: (m) => Math.abs((m.probeDistance ?? 0) - 3.0) <= 0.25,
-  },
-  {
-    id: 'photon_sphere',
-    title: 'كرة مسار الفوتونات (Photon Sphere)',
-    description: 'اقترب بالمسبار من مدار الفوتونات (r ≈ 1.50 rs ± 0.15) حيث تحني الجاذبية الضوء في دوائر مغلقة.',
-    targetMetric: 'المسافة r',
-    targetValue: 1.5,
-    unit: 'rs',
-    holdDuration: 3,
-    check: (m) => Math.abs((m.probeDistance ?? 0) - 1.5) <= 0.15,
-  },
-  {
-    id: 'horizon_freeze',
-    title: 'تجميد الزمن عند أفق الحدث',
-    description: 'انحدر بالمسبار إلى الحافة الفائقة (r ≤ 1.15 rs) لتشهد تباطؤ الزمن الخاص بالمسبار إلى أقل من 36% نسبة للأرض.',
-    targetMetric: 'سريان الزمن',
-    targetValue: 36,
-    unit: '%',
-    holdDuration: 3,
-    check: (m) => (m.probeDistance ?? 0) <= 1.15,
-  },
-];
 
 interface BlackHoleQuizQuestion {
   id: number;
@@ -89,12 +96,12 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 0,
     explanation:
-      'عندما ينفد الوقود النووي في لُب نجم ضخم الكتلة، يختفي الضغط الحراري المقاوم للجاذبية، فينهار اللُب على نفسه بعنف في انفجار مستعر أعظم (Supernova) ليتكوّن ثقب أسود نجمي إذا تجاوزت كتلة اللُب الحد الحرج.',
+      'عندما ينفد الوقود النووي في لُب نجم ضخم الكتلة، يختفي الضغط الحراري المقاوم للجاذبية، فينهار اللُب على نفسه بعنف في انفجار مستعر أعظم ليتكوّن ثقب أسود نجمي إذا تجاوزت كتلة اللُب الحد الحرج.',
   },
   {
     id: 2,
-    topic: 'أفق الحدث (Event Horizon)',
-    question: 'ما المعنى العلمي الدقيق لـ «أفق الحدث» (Event Horizon) المحيط بالثقب الأسود؟',
+    topic: 'أفق الحدث',
+    question: 'ما المعنى العلمي الدقيق لـ «أفق الحدث» المحيط بالثقب الأسود؟',
     options: [
       'سطح صلب شديد الحرارة يحيط بالثقب الأسود ويمكن الهبوط عليه.',
       'الحد الكروي الذي تصبح عنده سرعة الإفلات مساوية لسرعة الضوء، فلا يستطيع أي جسم أو إشعاع جاوزه العودة إلى الخارج.',
@@ -103,7 +110,7 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 1,
     explanation:
-      'أفق الحدث ليس سطحاً مادياً صلباً، بل هو حد زمكاني عند نصف قطر شفارتزشيلد (r = rs) تصبح عنده سرعة الإفلات مساوية لسرعة الضوء (c)، مما يجعل العودة من داخله مستحيلة فيزيائياً.',
+      'أفق الحدث ليس سطحاً مادياً صلباً، بل هو حد زمكاني عند نصف قطر شفارتزشيلد (r = rs) تصبح عنده سرعة الإفلات مساوية لسرعة الضوء (c).',
   },
   {
     id: 3,
@@ -117,7 +124,7 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 1,
     explanation:
-      'وفقاً لعلاقة تمدد الزمن الثقالي dτ = dt · √(1 - rs/r)، كلما اقترب r من rs يؤول معدل الزمن الذاتي إلى الصفر بالنسبة للراصد البعيد، فيبدو المسبار وكأنه يتجمد عند أفق الحدث بينما تخفت إشاراته بسبب الإزاحة الثقالية نحو الأحمر.',
+      'وفقاً لعلاقة تمدد الزمن الثقالي dτ = dt · √(1 − rs/r)، كلما اقترب r من rs يؤول معدل الزمن الذاتي إلى الصفر بالنسبة للراصد البعيد.',
   },
   {
     id: 4,
@@ -131,12 +138,12 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 1,
     explanation:
-      'في النسبية العامة، الجاذبية ليست مجرد قوة جذب تقليدية عن بُعد، بل هي تعبير عن انحناء نسيج الزمكان بفعل الكتلة والطاقة؛ وكلما زادت الكتلة المركّزة اشتد انحناء الزمكان حولها.',
+      'في النسبية العامة، الجاذبية تعبير عن انحناء نسيج الزمكان بفعل الكتلة والطاقة؛ وكلما زادت الكتلة المركّزة اشتد انحناء الزمكان حولها.',
   },
   {
     id: 5,
-    topic: 'تأثير الكتلة في نصف قطر شفارتزشيلد',
-    question: 'حسب معادلة نصف قطر شفارتزشيلد (rs = 2GM / c²)، ماذا يحدث لنصف قطر أفق الحدث إذا تضاعفت كتلة ثقب أسود غير دوّار إلى الضعف؟',
+    topic: 'نصف قطر شفارتزشيلد',
+    question: 'حسب معادلة نصف قطر شفارتزشيلد (rs = 2GM / c²)، ماذا يحدث لنصف قطر أفق الحدث إذا تضاعفت كتلة ثقب أسود غير دوّار؟',
     options: [
       'ينخفض نصف قطر أفق الحدث إلى النصف.',
       'يبقى نصف قطر أفق الحدث ثابتاً لأنه يعتمد على سرعة الضوء فقط.',
@@ -145,11 +152,11 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 2,
     explanation:
-      'بما أن G و c ثوابت فيزيائية، فإن نصف قطر شفارتزشيلد rs = 2GM / c² يتناسب طردياً وخطياً مع كتلة الثقب الأسود M؛ فمضاعفة الكتلة تضاعف نصف قطر أفق الحدث تماماً.',
+      'بما أن G وc ثوابت فيزيائية، فإن نصف قطر شفارتزشيلد rs = 2GM / c² يتناسب طردياً وخطياً مع كتلة الثقب الأسود M.',
   },
   {
     id: 6,
-    topic: 'مقارنة الزمن قرب الثقب الأسود وبعيداً عنه',
+    topic: 'مقارنة الزمن قرب الثقب الأسود',
     question: 'إذا بقي مسبار فضائي عند مسافة r = 1.25 rs من ثقب أسود بينما بقي راصد آخر بعيداً جداً، كيف يُقارن مرور الزمن بينهما؟',
     options: [
       'يمر الزمن على المسبار القريب أبطأ مقارنة بالراصد البعيد (بنحو 44.7% من معدل ساعة الراصد البعيد).',
@@ -159,7 +166,7 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 0,
     explanation:
-      'كلما كان الجسم أعمق في بئر الجاذبية (أقرب إلى الثقب الأسود)، تباطأ زمنه مقارنة بمراقب بعيد؛ فعند r = 1.25 rs يكون عامل التمدد √(1 - 1/1.25) = √0.2 ≈ 0.447، أي نحو 44.7% من سرعة ساعة الراصد البعيد.',
+      'عند r = 1.25 rs يكون عامل التمدد √(1 − 1/1.25) = √0.2 ≈ 0.447، أي نحو 44.7% من سرعة ساعة الراصد البعيد.',
   },
   {
     id: 7,
@@ -167,31 +174,31 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     question: 'ماذا يلاحظ رائد فضاء داخل مركبة تقترب من أفق الحدث عند النظر إلى ساعة يده الخاصة؟',
     options: [
       'يرى ساعة يده تتجمد وتتوقف تماماً قبل وصوله إلى أفق الحدث.',
-      'يرى ساعة يده تدق بمعدلها الطبيعي المعتاد بالنسبة له، لأن تمدد الزمن تأثير نسبي يُقاس مقارنة براصد في مجال جاذبية مختلف.',
+      'يرى ساعة يده تدق بمعدلها الطبيعي المعتاد بالنسبة له، لأن تمدد الزمن تأثير نسبي يُقاس مقارنة براصد بعيد.',
       'يرى ساعة يده تدور بسرعة مضاعفة عشر مرات.',
       'تتلاشى ساعة يده وتختفي بمجرد دخول مجال الجاذبية.',
     ],
     correctAnswer: 1,
     explanation:
-      'الزمن الذاتي (Proper Time) لأي راصد يسير دائماً بشكل طبيعي تماماً في إطاره المرجعي المحلي؛ وإنما يظهر التباطؤ والاختلاف عند مقارنة ساعته بساعة راصد آخر في مجال جاذبية أضعف بعيداً عن الثقب الأسود.',
+      'الزمن الذاتي لأي راصد يسير دائماً بشكل طبيعي في إطاره المحلي، ويظهر التباطؤ عند مقارنته بساعة راصد في مجال جاذبية أضعف.',
   },
   {
     id: 8,
-    topic: 'قوى المد الثقالي (Spaghettification)',
-    question: 'ما السبب الفيزيائي وراء ظاهرة «التأثير المعكروني» (Spaghettification) التي تمزق الأجسام القريبة من الثقب الأسود؟',
+    topic: 'قوى المد الثقالي',
+    question: 'ما السبب الفيزيائي وراء ظاهرة التمدد المدّي (التأثير المعكروني) التي تمزق الأجسام القريبة من الثقب الأسود؟',
     options: [
-      'التفاوت الهائل في شدة الجاذبية بين الطرف الأقرب للثقب الأسود والطرف الأبعد من الجسم نفسه (قوى المد الثقالي).',
+      'التفاوت الهائل في شدة الجاذبية بين الطرف الأقرب للثقب الأسود والطرف الأبعد من الجسم نفسه.',
       'انخفاض درجة الحرارة الشديد في الفضاء الخارجي.',
       'تصادم الجسم بسطح الثقب الأسود الصلب.',
       'انعدام الجاذبية تماماً بالقرب من أفق الحدث.',
     ],
     correctAnswer: 0,
     explanation:
-      'بالقرب من الثقوب السوداء يزداد التدرج الثقالي بشدة كبيرة لدرجة أن الجاذبية على الطرف الأقرب من الجسم تفوق بكثير الجاذبية على الطرف الأبعد، مما يؤدي إلى تمديده طولياً وضغطه عرضياً.',
+      'يزداد التدرج الثقالي بشدة قرب الثقب الأسود بحيث تفوق الجاذبية على الطرف الأقرب نظيرتها على الطرف الأبعد، مما يمدّد الجسم طولياً.',
   },
   {
     id: 9,
-    topic: 'كرة الفوتونات (Photon Sphere)',
+    topic: 'كرة الفوتونات',
     question: 'ما الظاهرة المميزة التي تحدث للضوء عند مسافة r = 1.5 rs حول ثقب أسود غير دوّار (كرة الفوتونات)؟',
     options: [
       'ينعكس الضوء تماماً كالمرآة ويعود نحو مصدره مباشرة.',
@@ -201,49 +208,49 @@ const BLACK_HOLE_QUIZ_BANK: BlackHoleQuizQuestion[] = [
     ],
     correctAnswer: 1,
     explanation:
-      'عند المسافة r = 1.5 rs (كرة الفوتونات)، يكون انحناء الزمكان شديداً بما يكفي لجعل مسار الضوء ينحني في دائرة كاملة حول الثقب الأسود، وهو مدار غير مستقر أي أن أدنى اضطراب يُسقط الفوتون للداخل أو يُفلته للخارج.',
+      'عند المسافة r = 1.5 rs ينحني مسار الضوء في دائرة مغلقة غير مستقرة حول الثقب الأسود.',
   },
   {
     id: 10,
-    topic: 'مدار الاستقرار الدائري الأخير (ISCO)',
-    question: 'ما أهمية المسافة r = 3.0 rs بالنسبة لحركة المسبار أو المادة حول ثقب أسود شفارتزشيلد غير دوّار؟',
+    topic: 'مدار الاستقرار الدائري الأخير',
+    question: 'ما أهمية المسافة r = 3.0 rs بالنسبة لحركة المسبار حول ثقب أسود غير دوّار؟',
     options: [
       'هي أبعد مسافة يمكن أن توجد فيها الكواكب والنجوم.',
-      'هي أضيق مدار دائري مستقر ممكن (ISCO)، وأي جسم يدور أقرب منها دون دفع صاروخي سيسقط لولبياً نحو الثقب الأسود.',
+      'هي أضيق مدار دائري مستقر ممكن، وأي جسم يدور أقرب منها دون دفع صاروخي يسقط لولبياً نحو الثقب الأسود.',
       'هي النقطة التي تتعادل عندها جاذبية الثقب الأسود مع جاذبية الأرض.',
       'هي المسافة التي يتوقف عندها تمدد الزمن الثقالي تماماً.',
     ],
     correctAnswer: 1,
     explanation:
-      'يُعرف r = 3 rs بمدار الاستقرار الدائري الأخير (Innermost Stable Circular Orbit - ISCO)؛ فخارج هذه المسافة يمكن للمادة الدوران باستقرار، أما داخلها فتصبح المدارات الدائرية غير مستقرة وتسقط المادة نحو أفق الحدث.',
+      'تُعرف المسافة r = 3 rs بمدار الاستقرار الدائري الأخير؛ فداخلها تصبح المدارات الدائرية غير مستقرة.',
   },
   {
     id: 11,
     topic: 'الإزاحة الثقالية نحو الأحمر',
-    question: 'لماذا تبدو الإشارات الضوئية واللاسلكية القادمة من مسبار يقترب من أفق الحدث أكثر احمراراً وخفوتاً بالنسبة للراصد البعيد؟',
+    question: 'لماذا تبدو الإشارات الضوئية القادمة من مسبار يقترب من أفق الحدث أكثر احمراراً وخفوتاً للراصد البعيد؟',
     options: [
-      'لأن الفوتونات تفقد طاقة أثناء تسلقها بئر الجاذبية العميق للثقب الأسود، فيقل ترددها ويزداد طولها الموجي.',
-      'لأن المسبار يغير لون مصابيحه تلقائياً إلى الأحمر عند الاقتراب.',
+      'لأن الفوتونات تفقد طاقة أثناء تسلقها بئر الجاذبية العميق، فيقل ترددها ويزداد طولها الموجي.',
+      'لأن المسبار يغير لون مصابيحه تلقائياً إلى الأحمر.',
       'لأن سرعة الضوء تنخفض إلى النصف أثناء خروجه من الثقب الأسود.',
       'لأن الغبار الفضائي يمتص اللون الأحمر ويترك الألوان الأخرى.',
     ],
     correctAnswer: 0,
     explanation:
-      'تبقى سرعة الضوء ثابتة (c)، لكن الفوتونات الخارجة من مجال جاذبية شديد تفقد جزءاً من طاقتها، فينخفض ترددها ويزداد طولها الموجي نحو الطرف الأحمر من الطيف، وتُعرف هذه الظاهرة بالإزاحة الثقالية نحو الأحمر.',
+      'تبقى سرعة الضوء ثابتة، لكن الفوتونات الخارجة من مجال جاذبية شديد تفقد طاقة، فينخفض ترددها ويزداد طولها الموجي.',
   },
   {
     id: 12,
     topic: 'أنواع الثقوب السوداء',
-    question: 'أي من الثقوب السوداء التالية يُعد ثقباً أسود فائق الكتلة (Supermassive Black Hole) ويقع في مركز مجرتنا درب التبانة؟',
+    question: 'أيّ من الثقوب السوداء التالية يُعد ثقباً أسود فائق الكتلة ويقع في مركز مجرتنا درب التبانة؟',
     options: [
-      'الدجاجة X-1 (Cygnus X-1) بكتلة تقارب 21 كتلة شمسية.',
-      'الرامي A* (Sagittarius A*) بكتلة تفوق 4 ملايين كتلة شمسية.',
-      'مسييه 87* (M87*) الذي يقع في مركز مجرة إهليلجية عملاقة أخرى.',
-      'نجم الشعرى اليمانية (Sirius).',
+      'الدجاجة X-1 بكتلة تقارب 21 كتلة شمسية.',
+      'الرامي A* بكتلة تفوق 4 ملايين كتلة شمسية.',
+      'مسييه 87* في مركز مجرة إهليلجية أخرى.',
+      'نجم الشعرى اليمانية.',
     ],
     correctAnswer: 1,
     explanation:
-      'يقع الثقب الأسود فائق الكتلة «الرامي A*» (Sagittarius A*) في مركز مجرة درب التبانة بكتلة تقارب 4.15 مليون كتلة شمسية، بينما يُعد «الدجاجة X-1» ثقباً أسود نجمياً، ويقع «M87*» في مجرة مسييه 87 البعيدة.',
+      'يقع الثقب الأسود فائق الكتلة «الرامي A*» في مركز مجرة درب التبانة بكتلة تقارب 4.15 مليون كتلة شمسية.',
   },
 ];
 
@@ -271,56 +278,181 @@ const shuffleQuestionOptions = (q: BlackHoleQuizQuestion): BlackHoleQuizQuestion
 
 const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
   const unseen = BLACK_HOLE_QUIZ_BANK.filter((q) => !seenIds.includes(q.id));
-
   if (unseen.length >= QUESTIONS_PER_ROUND) {
     const picked = shuffleArray(unseen).slice(0, QUESTIONS_PER_ROUND).map(shuffleQuestionOptions);
-    return {
-      questions: picked,
-      nextSeenIds: [...seenIds, ...picked.map((q) => q.id)],
-    };
+    return { questions: picked, nextSeenIds: [...seenIds, ...picked.map((q) => q.id)] };
   }
-
-  // Remaining unseen + fresh pool excluding the immediately preceding round so questions never repeat back-to-back
   const freshPool = shuffleArray(
-    BLACK_HOLE_QUIZ_BANK.filter((q) => !unseen.some((u) => u.id === q.id) && !lastRoundIds.includes(q.id)),
+    BLACK_HOLE_QUIZ_BANK.filter((q) => !unseen.some((u) => u.id === q.id) && !lastRoundIds.includes(q.id))
   );
   const combined = shuffleArray([...unseen, ...freshPool].slice(0, QUESTIONS_PER_ROUND)).map(shuffleQuestionOptions);
-  return {
-    questions: combined,
-    nextSeenIds: combined.map((q) => q.id),
-  };
+  return { questions: combined, nextSeenIds: combined.map((q) => q.id) };
+};
+
+// Lightweight Interactive 2D Canvas Fallback for Black Hole & Relativistic Probe
+const BlackHole2DFallback: React.FC<{
+  probeDistanceMultiplier: number;
+  isPlaying: boolean;
+  selectedPreset: BlackHolePreset;
+  timeDilationFactor: number;
+}> = ({ probeDistanceMultiplier, isPlaying, selectedPreset, timeDilationFactor }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const angleRef = useRef(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let last = performance.now();
+
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+
+      if (isPlaying && !document.hidden) {
+        const kepler = 1.15 / Math.sqrt(Math.max(1.01, probeDistanceMultiplier));
+        angleRef.current += dt * kepler * Math.max(0.015, timeDilationFactor);
+      }
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const cx = W / 2;
+      const cy = H / 2;
+      const rsPx = Math.min(W, H) * 0.08;
+
+      ctx.fillStyle = '#030712';
+      ctx.fillRect(0, 0, W, H);
+
+      // Accretion disk glow
+      const diskGrad = ctx.createRadialGradient(cx, cy, rsPx * 1.1, cx, cy, rsPx * 4.5);
+      diskGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      diskGrad.addColorStop(0.5, `${selectedPreset.color}55`);
+      diskGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = diskGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rsPx * 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ISCO ring (3 rs)
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rsPx * 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Photon sphere (1.5 rs)
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rsPx * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Event horizon (1 rs)
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rsPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Orbiting probe
+      const rPx = Math.min(Math.min(W, H) * 0.45, probeDistanceMultiplier * rsPx);
+      const px = cx + Math.cos(angleRef.current) * rPx;
+      const py = cy + Math.sin(angleRef.current) * rPx;
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`المسبار (${probeDistanceMultiplier.toFixed(2)} rs)`, px, py - 12);
+
+      if (isPlaying) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    rafId = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(rafId);
+  }, [probeDistanceMultiplier, isPlaying, selectedPreset, timeDilationFactor]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={680}
+      height={420}
+      aria-label="عرض ثنائي الأبعاد للثقب الأسود وحركة المسبار النسبي"
+      className="w-full h-full block object-contain bg-[#030712]"
+    />
+  );
+};
+
+// Inner adaptive 3D Canvas consuming SimQualityGate
+const BlackHoleCanvas3D: React.FC<{
+  probeDistanceMultiplier: number;
+  isPlaying: boolean;
+  selectedPreset: BlackHolePreset;
+  timeDilationFactor: number;
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+}> = ({ probeDistanceMultiplier, isPlaying, selectedPreset, timeDilationFactor, controlsRef }) => {
+  const { quality } = useSimQuality();
+  return (
+    <Canvas
+      dpr={quality === 'low' ? [1, 1] : [1, 1.5]}
+      gl={{ antialias: quality !== 'low', powerPreference: 'high-performance' }}
+      camera={{ position: [0, 4.5, 9.0], fov: 45 }}
+      className="w-full h-full block"
+    >
+      <ambientLight intensity={0.45} />
+      <pointLight position={[10, 10, 10]} intensity={1.4} color="#ffffff" />
+      <pointLight position={[-10, -10, -10]} intensity={0.5} color="#38bdf8" />
+      <BlackHoleChamber3D
+        probeDistanceMultiplier={probeDistanceMultiplier}
+        isPlaying={isPlaying}
+        selectedPreset={selectedPreset}
+        timeDilationFactor={timeDilationFactor}
+      />
+      <OrbitControls
+        ref={controlsRef}
+        enablePan
+        enableZoom
+        minDistance={3.5}
+        maxDistance={18}
+      />
+    </Canvas>
+  );
 };
 
 export default function BlackHoleSimulation() {
-  const navigate = useNavigate();
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // States
   const [selectedPreset, setSelectedPreset] = useState<BlackHolePreset>(PRESETS[1]);
   const [probeDistanceMultiplier, setProbeDistanceMultiplier] = useState<number>(3.0);
   const [isFalling, setIsFalling] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [use2DMode, setUse2DMode] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('simulation');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
 
-  // Relative Clocks
   const [coordinateTimeSec, setCoordinateTimeSec] = useState<number>(0);
   const [probeProperTimeSec, setProbeProperTimeSec] = useState<number>(0);
 
-  // Quiz state (multi-round question bank with unseen-first rotation)
   const [quizRound, setQuizRound] = useState<{
     questions: BlackHoleQuizQuestion[];
     seenIds: number[];
     roundNumber: number;
   }>(() => {
     const initial = pickNextQuizRound([], []);
-    return {
-      questions: initial.questions,
-      seenIds: initial.nextSeenIds,
-      roundNumber: 1,
-    };
+    return { questions: initial.questions, seenIds: initial.nextSeenIds, roundNumber: 1 };
   });
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
@@ -329,13 +461,18 @@ export default function BlackHoleSimulation() {
   const [isQuizComplete, setIsQuizComplete] = useState<boolean>(false);
   const [freshRoundNotice, setFreshRoundNotice] = useState<boolean>(false);
 
+  // Sync fullscreen state
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
   // Physics Calculations
   const massKg = selectedPreset.solarMasses * SOLAR_MASS_KG;
   const schwarzschildRadiusM = (2 * G * massKg) / (C * C);
   const schwarzschildRadiusKm = +(schwarzschildRadiusM / 1000).toFixed(2);
-
-  const currentRadiusM = probeDistanceMultiplier * schwarzschildRadiusM;
-  const currentRadiusKm = +(currentRadiusM / 1000).toFixed(2);
+  const currentRadiusKm = +((probeDistanceMultiplier * schwarzschildRadiusM) / 1000).toFixed(2);
 
   const timeDilationFactor = useMemo(() => {
     if (probeDistanceMultiplier <= 1.0001) return 0.00001;
@@ -344,12 +481,55 @@ export default function BlackHoleSimulation() {
 
   const gravitationalRedshift = useMemo(() => {
     if (probeDistanceMultiplier <= 1.0001) return 9999;
-    return +( (1 / timeDilationFactor) - 1 ).toFixed(3);
+    return +(1 / timeDilationFactor - 1).toFixed(3);
   }, [probeDistanceMultiplier, timeDilationFactor]);
+
+  // Live ref for challenge checks without stale closures
+  const liveRef = useRef({ probeDistanceMultiplier, timeDilationFactor });
+  useEffect(() => {
+    liveRef.current = { probeDistanceMultiplier, timeDilationFactor };
+  }, [probeDistanceMultiplier, timeDilationFactor]);
+
+  const blackHoleChallenges: ChallengeDef[] = useMemo(
+    () => [
+      {
+        id: 'isco_stabilization',
+        title: 'مدار الاستقرار الدائري الأخير',
+        description: 'وجّه المسبار ليستقر عند أضيق مدار دائري مستقر ممكن (r ≈ 3.00 rs ± 0.25) واثبت 3 ثوانٍ.',
+        targetDescription: 'مسافة المسبار r بين 2.75 rs و3.25 rs',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 120,
+        checkSuccess: () => Math.abs(liveRef.current.probeDistanceMultiplier - 3.0) <= 0.25,
+      },
+      {
+        id: 'photon_sphere',
+        title: 'مدار كرة الفوتونات',
+        description: 'اقترب بالمسبار من كرة الفوتونات (r ≈ 1.50 rs ± 0.15) حيث تحني الجاذبية الضوء في دوائر مغلقة.',
+        targetDescription: 'مسافة المسبار r بين 1.35 rs و1.65 rs',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 140,
+        checkSuccess: () => Math.abs(liveRef.current.probeDistanceMultiplier - 1.5) <= 0.15,
+      },
+      {
+        id: 'horizon_freeze',
+        title: 'تجميد الزمن عند أفق الحدث',
+        description: 'انحدر بالمسبار إلى الحافة الفائقة (r ≤ 1.15 rs) ليتباطأ سريان زمن المسبار إلى أقل من 36% مقارنة بالأرض.',
+        targetDescription: 'مسافة المسبار r ≤ 1.15 rs (سريان الزمن ≤ 36%)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 160,
+        checkSuccess: () => liveRef.current.probeDistanceMultiplier <= 1.15,
+      },
+    ],
+    []
+  );
 
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
+      if (document.hidden) return;
       setCoordinateTimeSec((t) => t + 0.1);
       setProbeProperTimeSec((tau) => tau + 0.1 * timeDilationFactor);
 
@@ -385,7 +565,11 @@ export default function BlackHoleSimulation() {
       controls.target.set(0, 0, 0);
     }
     controls.update();
-    labSound.playLaserPulse(400);
+    try {
+      labSound.playLaserPulse(400);
+    } catch {
+      // ignore audio error
+    }
   };
 
   const toggleSound = () => {
@@ -394,7 +578,8 @@ export default function BlackHoleSimulation() {
   };
 
   const handleExportTelemetryCSV = () => {
-    const headers = 'Preset,Mass(M_sun),SchwarzschildRadius(km),ProbeDistance(rs),ProbeDistance(km),ProperTimeRate,Redshift,CoordinateTime(s),ProbeProperTime(s)\n';
+    const headers =
+      'Preset,Mass(M_sun),SchwarzschildRadius(km),ProbeDistance(rs),ProbeDistance(km),ProperTimeRate,Redshift,CoordinateTime(s),ProbeProperTime(s)\n';
     const row = `${selectedPreset.nameEn},${selectedPreset.solarMasses},${schwarzschildRadiusKm},${probeDistanceMultiplier.toFixed(3)},${currentRadiusKm},${(timeDilationFactor * 100).toFixed(2)}%,${gravitationalRedshift},${coordinateTimeSec.toFixed(1)},${probeProperTimeSec.toFixed(1)}\n`;
     const blob = new Blob([headers + row], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -402,22 +587,27 @@ export default function BlackHoleSimulation() {
     link.href = url;
     link.download = `black_hole_${selectedPreset.id}_telemetry.csv`;
     link.click();
-    labSound.playSuccessChime();
+    URL.revokeObjectURL(url);
+    try {
+      labSound.playSuccessChime();
+    } catch {
+      // ignore audio error
+    }
   };
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
+      void containerRef.current?.requestFullscreen();
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      void document.exitFullscreen();
     }
   };
 
   const handleReset = () => {
+    setSelectedPreset(PRESETS[1]);
     setProbeDistanceMultiplier(3.0);
     setIsFalling(false);
+    setIsPlaying(true);
     setCoordinateTimeSec(0);
     setProbeProperTimeSec(0);
     if (controlsRef.current) {
@@ -434,10 +624,12 @@ export default function BlackHoleSimulation() {
     setFreshRoundNotice(false);
     if (selected === currentQuestion.correctAnswer) {
       setQuizScore((prev) => prev + 1);
-      labSound.playSuccessChime();
+      try {
+        labSound.playSuccessChime();
+      } catch {
+        // ignore audio error
+      }
       confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
-    } else {
-      labSound.playLaserPulse(260);
     }
   };
 
@@ -447,11 +639,9 @@ export default function BlackHoleSimulation() {
       setQuizAnswer(null);
       setQuizSubmitted(false);
       setFreshRoundNotice(false);
-      labSound.playLaserPulse(520);
     } else {
       setIsQuizComplete(true);
       if (quizScore >= Math.ceil(quizRound.questions.length * 0.75)) {
-        labSound.playSuccessChime();
         confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
       }
     }
@@ -471,628 +661,586 @@ export default function BlackHoleSimulation() {
     setQuizScore(0);
     setIsQuizComplete(false);
     setFreshRoundNotice(true);
-    labSound.playLaserPulse(720);
   };
 
+  const fallback2D = (
+    <BlackHole2DFallback
+      probeDistanceMultiplier={probeDistanceMultiplier}
+      isPlaying={isPlaying}
+      selectedPreset={selectedPreset}
+      timeDilationFactor={timeDilationFactor}
+    />
+  );
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-      <StarField />
-      <Navbar />
-
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-          <div>
+    <PageShell>
+      <PageHeader
+        title="الثقوب السوداء وتمدد الزمن الثقالي"
+        description="استكشف متريّة شفارتزشيلد وأفق الحدث وتباطؤ ساعات المسبار النسبي والإزاحة الثقالية نحو الأحمر."
+        icon={Globe}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'الثقوب السوداء وتمدد الزمن الثقالي' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="ghost"
-              onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              variant="outline"
+              size="icon"
+              onClick={toggleSound}
+              className="min-h-[40px] min-w-[40px] rounded-xl border-border bg-card text-foreground hover:bg-accent"
+              title={isMuted ? 'تفعيل الصوت' : 'كتم الصوت'}
+              aria-label={isMuted ? 'تفعيل المؤثرات الصوتية' : 'كتم المؤثرات الصوتية'}
+              aria-pressed={!isMuted}
             >
-              <ArrowLeft className="w-4 h-4 ml-1" />
-              العودة إلى مختبر التجارب العلمية
+              {isMuted ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4 text-primary" />}
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-purple-600 via-indigo-600 to-black rounded-2xl shadow-lg shadow-purple-500/20 border border-purple-500/30">
-                <Globe className="w-8 h-8 text-purple-200" />
-              </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-purple-300 via-pink-200 to-amber-200 bg-clip-text text-transparent">
-                  الثقوب السوداء وتمدد الزمن الثقالي ثلاثية الأبعاد (3D Pro)
-                </h1>
-                <p className="text-sm text-slate-400">
-                  استكشاف متريّة شفارتزشيلد، أفق الحدث، وتجمد ساعات المسبار عند حافة الزمكان
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant="outline"
               size="sm"
-              onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              onClick={() => setUse2DMode((prev) => !prev)}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent text-xs"
+              aria-label={use2DMode ? 'التبديل إلى العرض ثلاثي الأبعاد' : 'التبديل إلى الوضع الخفيف ثنائي الأبعاد'}
+              aria-pressed={use2DMode}
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              <Layers className="w-4 h-4 text-primary" />
+              <span>{use2DMode ? 'العرض ثلاثي الأبعاد' : 'الوضع الخفيف (2D)'}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportTelemetryCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent text-xs"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير التيليمترية (CSV)
+              <Download className="w-4 h-4 text-primary" />
+              <span>تصدير البيانات (CSV)</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              onClick={() => setIsPlaying((prev) => !prev)}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent text-xs"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
-              {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <span>{isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleReset}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent text-xs"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
-              إعادة الضبط
+              <RotateCcw className="w-4 h-4" />
+              <span>إعادة الضبط</span>
             </Button>
           </div>
+        }
+      />
+
+      {/* Live Relativistic Telemetry Strip (Pure Design Tokens, Readable text-xs, Every Value with Unit) */}
+      <section aria-label="القياسات النسبية اللحظية" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">نصف قطر شفارتزشيلد</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-primary font-mono break-words" dir="ltr">
+            {schwarzschildRadiusKm.toLocaleString('en-US')} km
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">أفق الحدث (rs)</div>
         </div>
-
-        {/* Live Relativistic Telemetry */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">نصف قطر شفارتزشيلد (rs)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">{schwarzschildRadiusKm.toLocaleString()} km</p>
-              <span className="text-[10px] text-slate-500">أفق الحدث المباشر</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">مسافة المسبار الحالية (r)</span>
-              <p className="text-lg font-bold text-sky-400 font-mono">{probeDistanceMultiplier.toFixed(2)} rs</p>
-              <span className="text-[10px] text-slate-500">{currentRadiusKm.toLocaleString()} km</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">معدل سريان زمن المسبار</span>
-              <p className="text-lg font-bold text-purple-400 font-mono">{(timeDilationFactor * 100).toFixed(1)}%</p>
-              <span className="text-[10px] text-slate-500">نسبة إلى راصد بعيد</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">الإزاحة نحو الأحمر (Redshift)</span>
-              <p className="text-lg font-bold text-rose-400 font-mono">+{gravitationalRedshift}</p>
-              <span className="text-[10px] text-slate-500">خفوت الإشارات اللاسلكية</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">ساعة الراصد البعيد (t)</span>
-              <p className="text-lg font-bold text-emerald-400 font-mono">{coordinateTimeSec.toFixed(1)} s</p>
-              <span className="text-[10px] text-slate-500">زمن الإحداثيات الكوني</span>
-            </CardContent>
-          </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
-            <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">ساعة المسبار الخاصة (τ)</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{probeProperTimeSec.toFixed(1)} s</p>
-              <span className="text-[10px] text-slate-500">الزمن الذاتي الحقيقي</span>
-            </CardContent>
-          </Card>
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">مسافة المسبار (r)</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-foreground font-mono break-words" dir="ltr">
+            {probeDistanceMultiplier.toFixed(2)} rs
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground break-words" dir="ltr">
+            {currentRadiusKm.toLocaleString('en-US')} km
+          </div>
         </div>
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">معدل سريان الزمن</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-primary font-mono">
+            {(timeDilationFactor * 100).toFixed(1)}%
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">نسبة لراصد بعيد</div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">الإزاحة نحو الأحمر</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-destructive font-mono" dir="ltr">
+            z = +{gravitationalRedshift}
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">خفوت الإشارات</div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">ساعة الراصد البعيد (t)</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-success font-mono">
+            {coordinateTimeSec.toFixed(1)} ثانية
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">زمن الإحداثيات</div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm text-center min-w-0">
+          <div className="text-xs text-muted-foreground">ساعة المسبار (τ)</div>
+          <div className="mt-1 text-sm sm:text-base font-bold text-foreground font-mono">
+            {probeProperTimeSec.toFixed(1)} ثانية
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">الزمن الذاتي</div>
+        </div>
+      </section>
 
-        {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-300">
-              <Activity className="w-4 h-4" />
-              أفق الحدث والمسبار ثلاثي الأبعاد (3D Space)
-            </TabsTrigger>
-            <TabsTrigger value="challenges" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              تحديات النسبية العامة
-            </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              النسبية العامة ومتريّة شفارتزشيلد
-            </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
-            </TabsTrigger>
-          </TabsList>
+      {/* Responsive Non-Overflowing Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="w-full grid grid-cols-1 sm:grid-cols-3 h-auto gap-1 p-1 mb-6 bg-card border border-border rounded-2xl">
+          <TabsTrigger value="simulation" className="min-h-[42px] text-xs sm:text-sm rounded-xl gap-2">
+            <Activity className="w-4 h-4 shrink-0" />
+            <span>المحاكي والتحديات</span>
+          </TabsTrigger>
+          <TabsTrigger value="theory" className="min-h-[42px] text-xs sm:text-sm rounded-xl gap-2">
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span>النسبية العامة ومتريّة شفارتزشيلد</span>
+          </TabsTrigger>
+          <TabsTrigger value="quiz" className="min-h-[42px] text-xs sm:text-sm rounded-xl gap-2">
+            <Award className="w-4 h-4 shrink-0" />
+            <span>اختبار الفهم</span>
+          </TabsTrigger>
+        </TabsList>
 
-          {/* TAB 1: 3D Simulation */}
-          <TabsContent value="simulation" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 3D WebGL Canvas + HUD */}
-              <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Eye className="w-4 h-4 text-purple-400" />
-                      محاكاة الثقب الأسود وقرص التراكم ثلاثية الأبعاد (3D Scene)
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-purple-500/50 text-purple-300 bg-purple-500/10">
-                        {selectedPreset.nameAr}
-                      </Badge>
-                      <button
-                        onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                        title="ملء الشاشة"
-                      >
-                        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0 h-[520px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 4.5, 9.0], fov: 45 }}>
-                      <ambientLight intensity={0.4} />
-                      <pointLight position={[10, 10, 10]} intensity={1.5} color="#ffffff" />
-                      <pointLight position={[-10, -10, -10]} intensity={0.5} color="#38bdf8" />
-                      <BlackHoleChamber3D
-                        probeDistanceMultiplier={probeDistanceMultiplier}
-                        isPlaying={isPlaying}
-                        selectedPreset={selectedPreset}
-                        timeDilationFactor={timeDilationFactor}
-                      />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={3.5}
-                        maxDistance={18}
-                      />
-                    </Canvas>
-
-                    {/* CyberLab HUD */}
-                    <div className="absolute top-3 left-3 pointer-events-none">
-                      <CyberLabHUD
-                        metrics={[
-                          { label: 'سريان زمن المسبار', value: `${(timeDilationFactor * 100).toFixed(1)}%`, color: '#c084fc' },
-                          { label: 'المسافة r/rs', value: probeDistanceMultiplier.toFixed(2), color: '#38bdf8' },
-                          { label: 'الانزياح الأحمر z', value: `+${gravitationalRedshift}`, color: '#f43f5e' },
-                          { label: 'نصف قطر أفق الحدث', value: `${schwarzschildRadiusKm} km`, color: '#f59e0b' },
-                        ]}
-                        status={probeDistanceMultiplier <= 1.15 ? 'ERROR' : isPlaying ? 'ACTIVE' : 'IDLE'}
-                        waveformData={[
-                          timeDilationFactor * 40,
-                          (probeDistanceMultiplier * 10) % 35,
-                          gravitationalRedshift % 30,
-                          20,
-                        ]}
-                      />
-                    </div>
-
-                    {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-10">
-                      <button
-                        onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المنظور العام
-                      </button>
-                      <button
-                        onClick={() => setCameraView('event_horizon')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        أفق الحدث
-                      </button>
-                      <button
-                        onClick={() => setCameraView('accretion_disk')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        قرص التراكم
-                      </button>
-                      <button
-                        onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        علوي
-                      </button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Controls Column */}
-              <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Timer className="w-4 h-4 text-purple-400" />
-                      التحكم بالمسبار والثقب الأسود
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 space-y-5">
-                    {/* Preset Selector */}
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر الثقب الأسود</label>
-                      <div className="space-y-1.5">
-                        {PRESETS.map((preset) => (
-                          <button
-                            key={preset.id}
-                            onClick={() => {
-                              setSelectedPreset(preset);
-                              labSound.playLaserPulse(350);
-                            }}
-                            className={`w-full p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
-                              selectedPreset.id === preset.id
-                                ? 'bg-purple-500/20 border-purple-500 text-purple-300 shadow-lg shadow-purple-500/10'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:bg-slate-800'
-                            }`}
-                          >
-                            <div className="font-bold text-slate-200">{preset.nameAr}</div>
-                            <div className="text-[10px] opacity-75">{preset.typeAr} • {preset.solarMasses.toLocaleString()} M☉</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Radial Distance Slider */}
-                    <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">مسافة المسبار (مضاعفات أفق الحدث)</label>
-                        <span className="text-xs font-mono text-purple-400 font-bold">{probeDistanceMultiplier.toFixed(2)} rs</span>
-                      </div>
-                      <Slider
-                        value={[probeDistanceMultiplier]}
-                        min={1.01}
-                        max={6.0}
-                        step={0.01}
-                        onValueChange={(val) => {
-                          setProbeDistanceMultiplier(val[0]);
-                          setIsFalling(false);
-                        }}
-                        className="py-1"
-                      />
-                    </div>
-
-                    {/* Fall Button */}
+        {/* TAB 1: Simulation + Controls + Challenges (accessible side-by-side so probeDistanceMultiplier can be adjusted during challenges!) */}
+        <TabsContent value="simulation" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Viewport + Challenges Column */}
+            <div className="lg:col-span-2 space-y-5 min-w-0" ref={containerRef}>
+              <Card className="rounded-3xl border border-border bg-card overflow-hidden shadow-sm">
+                <CardHeader className="py-3.5 px-4 border-b border-border flex flex-wrap flex-row items-center justify-between gap-2">
+                  <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-foreground">
+                    <Eye className="w-4 h-4 text-primary shrink-0" />
+                    <span>محاكاة الثقب الأسود وقرص التراكم</span>
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-border bg-background text-primary text-xs">
+                      {selectedPreset.nameAr}
+                    </Badge>
                     <Button
-                      onClick={() => setIsFalling(!isFalling)}
-                      variant={isFalling ? 'destructive' : 'default'}
-                      className="w-full text-xs"
+                      size="icon"
+                      variant="outline"
+                      onClick={toggleFullscreen}
+                      className="min-h-[38px] min-w-[38px] rounded-xl border-border bg-background text-foreground hover:bg-accent"
+                      title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                      aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'عرض المشهد بملء الشاشة'}
                     >
-                      {isFalling ? 'إلغاء السقوط الحر' : 'بدء السقوط الحر نحو أفق الحدث (Free Fall)'}
+                      {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                </CardHeader>
 
-                {/* AI Lab CoPilot */}
-                <LiveAILabCoPilot
-                  experimentName="الثقوب السوداء والنسبية العامة"
-                  currentMetrics={{
-                    blackHole: selectedPreset.nameEn,
-                    massSolar: selectedPreset.solarMasses,
-                    schwarzschildRadiusKm: schwarzschildRadiusKm,
-                    probeDistanceRs: Number(probeDistanceMultiplier.toFixed(2)),
-                    timeDilationPct: Number((timeDilationFactor * 100).toFixed(1)),
-                    redshift: gravitationalRedshift,
-                  }}
-                  hint={
-                    probeDistanceMultiplier <= 1.15
-                      ? 'تحذير: المسبار عند حافة أفق الحدث! تجمد الزمن تقريباً بالنسبة للراصد الخارجي، وقوى المد الثقالية تمزق الأجسام (التأثير المعكروني Spaghettification).'
-                      : probeDistanceMultiplier <= 1.6
-                      ? 'المسبار داخل كرة الفوتونات (r = 1.5 rs): الضوء نفسه يدور في مدارات دائرية، ولا يمكن لأي جسم البقاء في مدار مستقر دون دفع صاروخي مستمر.'
-                      : `عامل تمدد الزمن: dt/dτ = √(1 - rs/r). ساعة المسبار تدق بمعدل ${(timeDilationFactor * 100).toFixed(1)}% من سرعة ساعة الراصد البعيد.`
-                  }
-                />
-              </div>
+                {/* Non-overlapping Camera Preset Toolbar above 3D Canvas */}
+                {!use2DMode && (
+                  <div className="px-4 py-2.5 border-b border-border bg-background/60 flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1 ml-1">
+                      <Camera className="w-3.5 h-3.5 text-primary" />
+                      <span>زاوية الكاميرا:</span>
+                    </span>
+                    {(
+                      [
+                        { id: 'default', label: 'المنظور العام' },
+                        { id: 'event_horizon', label: 'أفق الحدث' },
+                        { id: 'accretion_disk', label: 'قرص التراكم' },
+                        { id: 'top', label: 'منظور علوي' },
+                      ] as const
+                    ).map((view) => (
+                      <Button
+                        key={view.id}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCameraView(view.id)}
+                        className="min-h-[36px] text-xs px-3 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+                      >
+                        {view.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+
+                <CardContent className="p-0">
+                  <div
+                    data-preserve-dark="true"
+                    className="w-full h-[300px] sm:h-[460px] bg-[#030712] relative overflow-hidden"
+                  >
+                    {use2DMode ? (
+                      fallback2D
+                    ) : (
+                      <SimQualityGate fallback={fallback2D}>
+                        <BlackHoleCanvas3D
+                          probeDistanceMultiplier={probeDistanceMultiplier}
+                          isPlaying={isPlaying}
+                          selectedPreset={selectedPreset}
+                          timeDilationFactor={timeDilationFactor}
+                          controlsRef={controlsRef}
+                        />
+                      </SimQualityGate>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Challenge Engine right under the 3D scene so controls stay visible during challenges */}
+              <LabChallengeEngine challenges={blackHoleChallenges} />
             </div>
-          </TabsContent>
 
-          {/* TAB 2: Challenges Engine */}
-          <TabsContent value="challenges" className="space-y-4">
-            <LabChallengeEngine
-              challenges={blackHoleChallenges}
-              currentMetrics={{
-                probeDistance: probeDistanceMultiplier,
-                timeDilationFactor: timeDilationFactor,
-                presetId: selectedPreset.id,
-              }}
-            />
-          </TabsContent>
-
-          {/* TAB 3: Theory */}
-          <TabsContent value="theory" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-4 text-slate-300 leading-relaxed">
-              <h3 className="text-xl font-bold text-purple-300">النسبية العامة وهندسة الزمكان المشوهة</h3>
-              <p>
-                وفقاً لنظرية النسبية العامة لأينشتاين (1915)، الثقب الأسود ليس مجرد جرم ذي جاذبية عالية، بل هو انحناء لا نهائي في نسيج الزمكان (Spacetime Curvature).
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">1. نصف قطر شفارتزشيلد (Schwarzschild Radius)</h4>
-                  <p className="text-sm font-mono text-purple-300">rs = 2GM / c²</p>
-                  <p className="text-xs text-slate-400">
-                    نصف القطر الحرج الذي إذا ضُغطت فيه كتلة الجرم M، تصبح سرعة الإفلات مساوية لسرعة الضوء تماماً، مشكلاً أفق الحدث (Event Horizon).
-                  </p>
-                </div>
-                <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300">2. تمدد الزمن الثقالي (Gravitational Time Dilation)</h4>
-                  <p className="text-sm font-mono text-purple-300">dτ = dt · √(1 - rs / r)</p>
-                  <p className="text-xs text-slate-400">
-                    كلما اقترب المسبار من أفق الحدث (r → rs)، يقترب الزمن الذاتي dτ من الصفر بالنسبة لراصد بعيد، فيبدو المسبار وكأنه تجمد للأبد عند الأفق.
-                  </p>
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
-
-          {/* TAB 4: Quiz */}
-          <TabsContent value="quiz" className="space-y-4">
-            <Card className="bg-slate-900/90 border-slate-800 p-6 space-y-6">
-              {/* Quiz Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 shrink-0">
-                    <HelpCircle className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-lg font-bold text-emerald-300">
-                        اختبار الفهم – فيزياء الثقوب السوداء وتمدد الزمن الثقالي
-                      </h3>
-                      <Badge variant="outline" className="border-purple-500/40 text-purple-300 bg-purple-500/10 text-[11px] flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
-                        الجولة {quizRound.roundNumber}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      بنك أسئلة متنوع ({BLACK_HOLE_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/60 text-xs">
-                    السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
-                  </Badge>
-                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 bg-emerald-500/10 text-xs">
-                    النقاط: {quizScore} / {quizRound.questions.length}
-                  </Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleResetQuestions}
-                    className="border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
-                    إعادة الأسئلة
-                  </Button>
-                </div>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>تقدم الجولة الحالية</span>
-                  <span>
-                    تم استكشاف {quizRound.seenIds.length} من {BLACK_HOLE_QUIZ_BANK.length} سؤالاً في البنك
-                  </span>
-                </div>
-                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-gradient-to-l from-emerald-400 to-purple-500"
-                    initial={false}
-                    animate={{
-                      width: `${
-                        isQuizComplete
-                          ? 100
-                          : ((currentQuestionIndex + (quizSubmitted ? 1 : 0)) / quizRound.questions.length) * 100
-                      }%`,
-                    }}
-                    transition={{ duration: 0.35 }}
-                  />
-                </div>
-              </div>
-
-              {freshRoundNotice && !isQuizComplete && (
-                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}!</span>
-                </div>
-              )}
-
-              <AnimatePresence mode="wait">
-                {!isQuizComplete && currentQuestion ? (
-                  <motion.div
-                    key={`${quizRound.roundNumber}-${currentQuestion.id}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-4"
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <Badge variant="outline" className="border-purple-500/40 text-purple-300 bg-purple-500/10 text-[11px]">
-                        {currentQuestion.topic}
-                      </Badge>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        Q#{currentQuestion.id}
-                      </span>
-                    </div>
-
-                    <p className="font-semibold text-slate-100 text-base leading-relaxed">
-                      {currentQuestion.question}
-                    </p>
-
-                    <div className="space-y-2.5">
-                      {currentQuestion.options.map((option, idx) => {
-                        const isSelected = quizAnswer === idx;
-                        const isCorrect = idx === currentQuestion.correctAnswer;
-
+            {/* Controls & CoPilot Column */}
+            <div className="space-y-5 min-w-0">
+              <Card className="rounded-3xl border border-border bg-card shadow-sm">
+                <CardHeader className="py-3.5 px-4 border-b border-border">
+                  <CardTitle className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+                    <Timer className="w-4 h-4 text-primary shrink-0" />
+                    <span>التحكم بالمسبار والثقب الأسود</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-5">
+                  {/* Preset Selector */}
+                  <div className="space-y-2">
+                    <span className="text-xs font-bold text-foreground block">اختر الثقب الأسود:</span>
+                    <div className="space-y-2">
+                      {PRESETS.map((preset) => {
+                        const isSel = selectedPreset.id === preset.id;
                         return (
                           <button
-                            key={idx}
-                            disabled={quizSubmitted}
-                            onClick={() => handleQuizSubmit(idx)}
-                            className={`w-full text-right p-3.5 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
-                              quizSubmitted
-                                ? isCorrect
-                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-md shadow-emerald-500/10'
-                                  : isSelected
-                                  ? 'bg-red-500/20 border-red-500 text-red-300'
-                                  : 'bg-slate-900/60 border-slate-800/70 text-slate-500 opacity-60'
-                                : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-200 cursor-pointer'
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPreset(preset);
+                              try {
+                                labSound.playLaserPulse(350);
+                              } catch {
+                                // ignore audio error
+                              }
+                            }}
+                            className={`w-full min-h-[56px] p-3 rounded-2xl text-xs border transition-colors text-right ${
+                              isSel
+                                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                                : 'bg-background border-border text-foreground hover:bg-accent'
                             }`}
                           >
-                            <div className="flex items-center gap-3 flex-1">
-                              <span
-                                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border ${
-                                  quizSubmitted
-                                    ? isCorrect
-                                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
-                                      : isSelected
-                                      ? 'bg-red-500/30 border-red-400 text-red-200'
-                                      : 'bg-slate-900 border-slate-800 text-slate-500'
-                                    : 'bg-slate-800 border-slate-700 text-slate-300'
-                                }`}
-                              >
-                                {OPTION_LABELS[idx] ?? idx + 1}
-                              </span>
-                              <span className="flex-1 leading-relaxed">{option}</span>
+                            <div className="font-bold">{preset.nameAr}</div>
+                            <div className={`text-xs mt-0.5 ${isSel ? 'opacity-90' : 'text-muted-foreground'}`}>
+                              {preset.typeAr} • {preset.solarMasses.toLocaleString('en-US')} كتلة شمسية
                             </div>
-                            {quizSubmitted && isCorrect && (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                            )}
-                            {quizSubmitted && isSelected && !isCorrect && (
-                              <XCircle className="w-5 h-5 text-red-400 shrink-0" />
-                            )}
                           </button>
                         );
                       })}
                     </div>
+                  </div>
 
-                    {quizSubmitted && (
-                      <div className="space-y-4 pt-2">
-                        <div
-                          className={`p-4 rounded-xl text-xs leading-relaxed border ${
-                            quizAnswer === currentQuestion.correctAnswer
-                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                              : 'bg-red-500/10 text-red-300 border-red-500/30'
-                          }`}
-                        >
-                          <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
-                            {quizAnswer === currentQuestion.correctAnswer ? (
-                              <>
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                                <span>إجابة صحيحة ورائعة!</span>
-                              </>
-                            ) : (
-                              <>
-                                <XCircle className="w-4 h-4 text-red-400 shrink-0" />
-                                <span>إجابة غير صحيحة. التفسير العلمي:</span>
-                              </>
-                            )}
-                          </div>
-                          <p className="text-slate-300 leading-relaxed">{currentQuestion.explanation}</p>
-                        </div>
+                  {/* Radial Distance Slider */}
+                  <div className="space-y-2.5 p-3.5 rounded-2xl bg-background border border-border">
+                    <div className="flex flex-wrap justify-between items-center gap-1">
+                      <span className="text-xs font-semibold text-foreground">مسافة المسبار (مضاعفات rs)</span>
+                      <span className="text-xs font-mono text-primary font-bold" dir="ltr">
+                        {probeDistanceMultiplier.toFixed(2)} rs
+                      </span>
+                    </div>
+                    <Slider
+                      value={[probeDistanceMultiplier]}
+                      min={1.01}
+                      max={6.0}
+                      step={0.01}
+                      onValueChange={(val) => {
+                        setProbeDistanceMultiplier(val[0]);
+                        setIsFalling(false);
+                      }}
+                      aria-label="مسافة المسبار بمضاعفات نصف قطر شفارتزشيلد"
+                      className="py-1"
+                    />
+                    <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+                      <span>1.01 rs (الأفق)</span>
+                      <span>1.50 rs (الفوتونات)</span>
+                      <span>3.00 rs (الاستقرار)</span>
+                    </div>
+                  </div>
 
-                        <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
-                          <Button
-                            variant="outline"
-                            onClick={handleResetQuestions}
-                            className="border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs flex items-center gap-1.5"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
-                            إعادة الأسئلة (مجموعة جديدة)
-                          </Button>
-                          <Button
-                            onClick={handleNextQuestion}
-                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
-                          >
-                            <span>
-                              {currentQuestionIndex < quizRound.questions.length - 1
-                                ? 'السؤال التالي'
-                                : 'عرض نتيجة الجولة'}
-                            </span>
-                            <ChevronLeft className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key={`summary-${quizRound.roundNumber}`}
-                    initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    className="p-6 bg-slate-950/80 rounded-xl border border-slate-800 text-center space-y-5"
+                  {/* Free Fall Button */}
+                  <Button
+                    onClick={() => setIsFalling((prev) => !prev)}
+                    variant={isFalling ? 'destructive' : 'default'}
+                    className="w-full min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold"
                   >
-                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-purple-500/20 border border-emerald-500/30 flex items-center justify-center">
-                      <Trophy className="w-9 h-9 text-amber-400" />
-                    </div>
+                    {isFalling ? 'إيقاف السقوط الحر' : 'بدء السقوط الحر نحو أفق الحدث'}
+                  </Button>
+                </CardContent>
+              </Card>
 
-                    <div className="space-y-1.5">
-                      <h4 className="text-xl font-extrabold text-slate-100">
-                        {quizScore === quizRound.questions.length
-                          ? 'إتقان كامل لفيزياء الثقوب السوداء وتمدد الزمن الثقالي!'
-                          : quizScore >= Math.ceil(quizRound.questions.length * 0.75)
-                          ? 'أداء متميز جداً!'
-                          : quizScore >= Math.ceil(quizRound.questions.length * 0.5)
-                          ? 'أداء جيد، يمكنك تعزيز فهمك بجولة جديدة!'
-                          : 'محاولة جيدة، جرّب جولة جديدة لتثبيت المفاهيم!'}
-                      </h4>
-                      <p className="text-sm text-slate-300">
-                        حصلت على{' '}
-                        <span className="font-bold text-emerald-400">
-                          {quizScore} من {quizRound.questions.length}
-                        </span>{' '}
-                        ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {quizRound.seenIds.length < BLACK_HOLE_QUIZ_BANK.length
-                          ? `لا يزال أمامك ${BLACK_HOLE_QUIZ_BANK.length - quizRound.seenIds.length} سؤالاً جديداً لم تشاهده بعد في بنك الأسئلة.`
-                          : `أحسنت! استكشفت جميع الأسئلة الـ ${BLACK_HOLE_QUIZ_BANK.length} في بنك الأسئلة، ويمكنك بدء دورة جديدة بترتيب وخيارات متجددة.`}
-                      </p>
-                    </div>
+              {/* AI Lab CoPilot (with corrected dτ/dt = √(1 - rs/r) formula!) */}
+              <LiveAILabCoPilot
+                experimentName="الثقوب السوداء والنسبية العامة"
+                currentMetrics={{
+                  'الثقب الأسود': selectedPreset.nameAr,
+                  'الكتلة (كتلة شمسية)': selectedPreset.solarMasses,
+                  'نصف قطر شفارتزشيلد': `${schwarzschildRadiusKm} كم`,
+                  'مسافة المسبار': `${probeDistanceMultiplier.toFixed(2)} rs`,
+                  'معدل سريان الزمن': `${(timeDilationFactor * 100).toFixed(1)}%`,
+                  'الإزاحة نحو الأحمر': `+${gravitationalRedshift}`,
+                }}
+                hint={
+                  probeDistanceMultiplier <= 1.15
+                    ? 'تحذير: المسبار عند حافة أفق الحدث! يتجمد الزمن ظاهرياً للراصد البعيد، وتشتد قوى المد الثقالية الممزقة للأجسام.'
+                    : probeDistanceMultiplier <= 1.6
+                    ? 'المسبار قرب كرة الفوتونات (r = 1.5 rs): الضوء نفسه يدور في مدارات دائرية غير مستقرة، ولا يمكن للبقاء هنا دون دفع صاروخي.'
+                    : `عامل تمدد الزمن: dτ/dt = √(1 − rs/r). ساعة المسبار تدق بمعدل ${(timeDilationFactor * 100).toFixed(1)}% من سرعة ساعة الراصد البعيد.`
+                }
+              />
+            </div>
+          </div>
+        </TabsContent>
 
-                    <div className="max-w-md mx-auto w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+        {/* TAB 2: Theory */}
+        <TabsContent value="theory" className="space-y-4">
+          <Card className="rounded-3xl border border-border bg-card p-5 sm:p-6 space-y-4 text-muted-foreground leading-relaxed shadow-sm">
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">النسبية العامة وهندسة الزمكان المنحني</h2>
+            <p className="text-sm">
+              وفقاً لنظرية النسبية العامة لأينشتاين (1915م)، لا يُعدّ الثقب الأسود مجرد جرم ذي جاذبية مرتفعة، بل هو انحناء شديد في نسيج الزمكان يبلغ ذروته عند أفق الحدث.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-background rounded-2xl border border-border space-y-2">
+                <h3 className="font-bold text-foreground text-sm">1. نصف قطر شفارتزشيلد</h3>
+                <p className="text-sm font-mono text-primary font-bold" dir="ltr">
+                  rs = 2GM / c²
+                </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  نصف القطر الحرج الذي إذا انضغطت ضمنه كتلة الجرم M، تصبح سرعة الإفلات مساوية لسرعة الضوء تماماً، مشكّلاً أفق الحدث.
+                </p>
+              </div>
+              <div className="p-4 bg-background rounded-2xl border border-border space-y-2">
+                <h3 className="font-bold text-foreground text-sm">2. تمدد الزمن الثقالي</h3>
+                <p className="text-sm font-mono text-primary font-bold" dir="ltr">
+                  dτ / dt = √(1 − rs / r)
+                </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  كلما اقترب المسبار من أفق الحدث (r → rs)، يقترب معدل الزمن الذاتي dτ/dt من الصفر بالنسبة لراصد بعيد، فيبدو المسبار متباطئاً حتى يكاد يتجمد عند الأفق.
+                </p>
+              </div>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 3: Quiz (100% Design Tokens) */}
+        <TabsContent value="quiz" className="space-y-4">
+          <Card className="rounded-3xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-accent text-primary shrink-0">
+                  <HelpCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base sm:text-lg font-bold text-foreground">
+                      اختبار الفهم – فيزياء الثقوب السوداء وتمدد الزمن الثقالي
+                    </h2>
+                    <Badge variant="outline" className="border-border bg-background text-primary text-xs gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      <span>الجولة {quizRound.roundNumber}</span>
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    بنك أسئلة متنوع ({BLACK_HOLE_QUIZ_BANK.length} سؤالاً) يتجدد بأسئلة مختلفة في كل جولة
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className="border-border bg-background text-foreground text-xs">
+                  السؤال {Math.min(currentQuestionIndex + 1, quizRound.questions.length)} من {quizRound.questions.length}
+                </Badge>
+                <Badge variant="outline" className="border-border bg-background text-success text-xs font-semibold">
+                  النقاط: {quizScore} / {quizRound.questions.length}
+                </Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetQuestions}
+                  className="min-h-[38px] rounded-xl border-border bg-background text-foreground hover:bg-accent text-xs gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                  <span>أسئلة جديدة</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>تقدم الجولة الحالية</span>
+                <span>
+                  تم استكشاف {quizRound.seenIds.length} من {BLACK_HOLE_QUIZ_BANK.length} سؤالاً
+                </span>
+              </div>
+              <div className="w-full h-2 bg-background border border-border rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full bg-primary"
+                  initial={false}
+                  animate={{
+                    width: `${
+                      isQuizComplete
+                        ? 100
+                        : ((currentQuestionIndex + (quizSubmitted ? 1 : 0)) / quizRound.questions.length) * 100
+                    }%`,
+                  }}
+                  transition={{ duration: 0.35 }}
+                />
+              </div>
+            </div>
+
+            {freshRoundNotice && !isQuizComplete && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-accent border border-primary/30 text-foreground text-xs flex items-center gap-2">
+                <Sparkles className="w-4 h-4 shrink-0 text-primary" />
+                <span>تم تحميل مجموعة جديدة ومختلفة من الأسئلة للجولة {quizRound.roundNumber}.</span>
+              </div>
+            )}
+
+            <AnimatePresence mode="wait">
+              {!isQuizComplete && currentQuestion ? (
+                <motion.div
+                  key={`${quizRound.roundNumber}-${currentQuestion.id}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="p-4 sm:p-5 bg-background rounded-2xl border border-border space-y-4"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <Badge variant="outline" className="border-border bg-card text-primary text-xs">
+                      {currentQuestion.topic}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">سؤال رقم {currentQuestion.id}</span>
+                  </div>
+
+                  <p className="font-bold text-foreground text-sm sm:text-base leading-relaxed">
+                    {currentQuestion.question}
+                  </p>
+
+                  <div className="space-y-2.5">
+                    {currentQuestion.options.map((option, idx) => {
+                      const isSelected = quizAnswer === idx;
+                      const isCorrect = idx === currentQuestion.correctAnswer;
+
+                      let btnStyle = 'bg-card border-border text-foreground hover:bg-accent';
+                      if (quizSubmitted) {
+                        if (isCorrect) {
+                          btnStyle = 'bg-success/10 border-success text-foreground font-bold';
+                        } else if (isSelected) {
+                          btnStyle = 'bg-destructive/10 border-destructive text-foreground';
+                        } else {
+                          btnStyle = 'bg-card border-border text-muted-foreground opacity-75';
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          disabled={quizSubmitted}
+                          onClick={() => handleQuizSubmit(idx)}
+                          className={`w-full min-h-[48px] text-right p-3.5 rounded-xl border text-xs sm:text-sm transition-colors flex items-center justify-between gap-3 ${btnStyle}`}
+                        >
+                          <div className="flex items-center gap-3 flex-1">
+                            <span className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border border-border bg-background text-foreground">
+                              {OPTION_LABELS[idx] ?? idx + 1}
+                            </span>
+                            <span className="flex-1 leading-relaxed">{option}</span>
+                          </div>
+                          {quizSubmitted && isCorrect && <CheckCircle2 className="w-5 h-5 text-success shrink-0" />}
+                          {quizSubmitted && isSelected && !isCorrect && (
+                            <XCircle className="w-5 h-5 text-destructive shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {quizSubmitted && (
+                    <div className="space-y-4 pt-2">
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          quizScore === quizRound.questions.length
-                            ? 'bg-emerald-500'
-                            : quizScore >= quizRound.questions.length / 2
-                            ? 'bg-amber-500'
-                            : 'bg-purple-500'
+                        className={`p-4 rounded-xl text-xs leading-relaxed border ${
+                          quizAnswer === currentQuestion.correctAnswer
+                            ? 'bg-success/10 border-success/40 text-foreground'
+                            : 'bg-destructive/10 border-destructive/40 text-foreground'
                         }`}
-                        style={{ width: `${(quizScore / quizRound.questions.length) * 100}%` }}
-                      />
-                    </div>
-
-                    <div className="pt-2 flex justify-center">
-                      <Button
-                        onClick={handleResetQuestions}
-                        className="bg-gradient-to-r from-emerald-600 to-purple-600 hover:from-emerald-500 hover:to-purple-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2"
                       >
-                        <RotateCcw className="w-4 h-4" />
-                        إعادة الأسئلة (أسئلة جديدة)
-                      </Button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
+                        <div className="font-bold mb-1.5 flex items-center gap-1.5 text-sm">
+                          {quizAnswer === currentQuestion.correctAnswer ? (
+                            <>
+                              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                              <span>إجابة صحيحة!</span>
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="w-4 h-4 text-destructive shrink-0" />
+                              <span>إجابة غير صحيحة — التفسير العلمي:</span>
+                            </>
+                          )}
+                        </div>
+                        <p className="text-muted-foreground leading-relaxed">{currentQuestion.explanation}</p>
+                      </div>
 
-      <Footer />
-    </div>
+                      <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                        <Button
+                          variant="outline"
+                          onClick={handleResetQuestions}
+                          className="min-h-[42px] rounded-xl border-border bg-card text-foreground hover:bg-accent text-xs gap-1.5"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                          <span>مجموعة أسئلة جديدة</span>
+                        </Button>
+                        <Button
+                          onClick={handleNextQuestion}
+                          className="min-h-[42px] px-5 rounded-xl font-bold text-xs sm:text-sm gap-2"
+                        >
+                          <span>
+                            {currentQuestionIndex < quizRound.questions.length - 1
+                              ? 'السؤال التالي'
+                              : 'عرض نتيجة الجولة'}
+                          </span>
+                          <ChevronLeft className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`summary-${quizRound.roundNumber}`}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  className="p-6 bg-background rounded-2xl border border-border text-center space-y-4"
+                >
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-accent text-primary flex items-center justify-center">
+                    <Trophy className="w-8 h-8" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-extrabold text-foreground">
+                      {quizScore === quizRound.questions.length
+                        ? 'إتقان كامل لفيزياء الثقوب السوداء وتمدد الزمن الثقالي!'
+                        : 'أداء جيد! يمكنك تعزيز فهمك بجولة جديدة بأسئلة مختلفة.'}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      النتيجة:{' '}
+                      <span className="font-bold text-primary">
+                        {quizScore} من {quizRound.questions.length}
+                      </span>{' '}
+                      ({Math.round((quizScore / quizRound.questions.length) * 100)}%) في الجولة {quizRound.roundNumber}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={handleResetQuestions}
+                    className="min-h-[44px] px-6 rounded-xl font-bold text-sm gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>إعادة الاختبار بأسئلة جديدة</span>
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </PageShell>
   );
 }

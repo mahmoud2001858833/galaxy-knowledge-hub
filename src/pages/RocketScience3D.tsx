@@ -243,25 +243,43 @@ const MODE_LABEL: Record<RocketMode, string> = {
   landing: 'الهبوط',
 };
 
+const DEFAULT_STATE = {
+  wetMass: 50000,
+  dryMass: 6000,
+  isp: 300,
+  burnTime: 240,
+  thrust: 900,
+  dragCoeff: 0.3,
+  area: 10,
+  pitch: 35,
+  altitude: 400,
+  eccentricity: 0.1,
+  landAltitude: 600,
+  landSpeed: 80,
+  throttle: 0.6,
+  timeScale: 1,
+  showVectors: true,
+} as const;
+
 const RocketScience3D = () => {
   const [mode, setMode] = useState<RocketMode>('launch');
-  const [wetMass, setWetMass] = useState(50000);
-  const [dryMass, setDryMass] = useState(6000);
-  const [isp, setIsp] = useState(300);
-  const [burnTime, setBurnTime] = useState(160);
-  const [thrust, setThrust] = useState(900);
-  const [dragCoeff, setDragCoeff] = useState(0.3);
-  const [area, setArea] = useState(10);
-  const [pitch, setPitch] = useState(35);
-  const [altitude, setAltitude] = useState(400);
-  const [eccentricity, setEccentricity] = useState(0.1);
-  const [landAltitude, setLandAltitude] = useState(600);
-  const [landSpeed, setLandSpeed] = useState(80);
-  const [throttle, setThrottle] = useState(0.6);
+  const [wetMass, setWetMass] = useState<number>(DEFAULT_STATE.wetMass);
+  const [dryMass, setDryMass] = useState<number>(DEFAULT_STATE.dryMass);
+  const [isp, setIsp] = useState<number>(DEFAULT_STATE.isp);
+  const [burnTime, setBurnTime] = useState<number>(DEFAULT_STATE.burnTime);
+  const [thrust, setThrust] = useState<number>(DEFAULT_STATE.thrust);
+  const [dragCoeff, setDragCoeff] = useState<number>(DEFAULT_STATE.dragCoeff);
+  const [area, setArea] = useState<number>(DEFAULT_STATE.area);
+  const [pitch, setPitch] = useState<number>(DEFAULT_STATE.pitch);
+  const [altitude, setAltitude] = useState<number>(DEFAULT_STATE.altitude);
+  const [eccentricity, setEccentricity] = useState<number>(DEFAULT_STATE.eccentricity);
+  const [landAltitude, setLandAltitude] = useState<number>(DEFAULT_STATE.landAltitude);
+  const [landSpeed, setLandSpeed] = useState<number>(DEFAULT_STATE.landSpeed);
+  const [throttle, setThrottle] = useState<number>(DEFAULT_STATE.throttle);
 
   const [playing, setPlaying] = useState(true);
-  const [timeScale, setTimeScale] = useState(1);
-  const [showVectors, setShowVectors] = useState(true);
+  const [timeScale, setTimeScale] = useState<number>(DEFAULT_STATE.timeScale);
+  const [showVectors, setShowVectors] = useState<boolean>(DEFAULT_STATE.showVectors);
   const [view, setView] = useState<SimView>('default');
   const [autoRotate, setAutoRotate] = useState(false);
   const [resetKey, setResetKey] = useState(0);
@@ -306,12 +324,29 @@ const RocketScience3D = () => {
   const stats = useMemo(() => computeRocket(params, flight), [params, flight]);
   const traj = useMemo(() => trajectoryCurve(flight), [flight]);
   const loads = useMemo(() => loadsCurve(flight), [flight]);
-  const orbits = useMemo(() => orbitSweep(), []);
+  const orbits = useMemo(() => orbitSweep(eccentricity), [eccentricity]);
   const landing = useMemo(() => landingProfile(params, stats), [params, stats]);
 
   const { entries, record, clear } = useSimNotebook('rocket-3d');
 
   const reset = () => {
+    setWetMass(DEFAULT_STATE.wetMass);
+    setDryMass(DEFAULT_STATE.dryMass);
+    setIsp(DEFAULT_STATE.isp);
+    setBurnTime(DEFAULT_STATE.burnTime);
+    setThrust(DEFAULT_STATE.thrust);
+    setDragCoeff(DEFAULT_STATE.dragCoeff);
+    setArea(DEFAULT_STATE.area);
+    setPitch(DEFAULT_STATE.pitch);
+    setAltitude(DEFAULT_STATE.altitude);
+    setEccentricity(DEFAULT_STATE.eccentricity);
+    setLandAltitude(DEFAULT_STATE.landAltitude);
+    setLandSpeed(DEFAULT_STATE.landSpeed);
+    setThrottle(DEFAULT_STATE.throttle);
+    setTimeScale(DEFAULT_STATE.timeScale);
+    setShowVectors(DEFAULT_STATE.showVectors);
+    setView('default');
+    setAutoRotate(false);
     setResetKey((k) => k + 1);
     setPlaying(true);
   };
@@ -473,11 +508,11 @@ const RocketScience3D = () => {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { t: 'معادلة الصاروخ', f: 'Δv = I_sp g₀ ln(m₀/m_f)' },
-            { t: 'نسبة الدفع للوزن', f: 'TWR = F / (m g₀)' },
+            { t: 'معادلة الدفع', f: 'F = ṁ · I_sp · g₀' },
             { t: 'الضغط الديناميكي', f: 'q = ½ ρ v²' },
-            { t: 'السرعة المدارية', f: 'v = √(GM / r)' },
-            { t: 'الزمن الدوري', f: 'T = 2π √(r³ / GM)' },
-            { t: 'حرق التوقف', f: 'h = v² / (2a)' },
+            { t: 'معادلة فيس-فيفا', f: 'v = √(GM(2/r - 1/a))' },
+            { t: 'قانون كبلر الثالث', f: 'T = 2π √(a³ / GM)' },
+            { t: 'حرق التوقف', f: 'h_b = (v₀² + 2g₀H) / (2a_T)' },
           ].map((e) => (
             <div key={e.t} className="rounded-lg border border-border bg-muted/30 p-3 text-center">
               <div className="mb-1 text-xs font-bold text-foreground">{e.t}</div>

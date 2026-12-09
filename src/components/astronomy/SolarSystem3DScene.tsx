@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,7 +12,22 @@ interface SolarSystem3DProps {
   isPaused: boolean;
   showOrbits: boolean;
   showLabels: boolean;
+  resetKey?: number;
 }
+
+// Scaled orbital radii for clear 3D visualization
+const PLANET_SCALES: Record<string, { r: number; size: number }> = {
+  sun: { r: 0, size: 1.2 },
+  mercury: { r: 2.2, size: 0.14 },
+  venus: { r: 3.2, size: 0.22 },
+  earth: { r: 4.4, size: 0.25 },
+  mars: { r: 5.6, size: 0.18 },
+  jupiter: { r: 7.6, size: 0.55 },
+  saturn: { r: 9.8, size: 0.46 },
+  uranus: { r: 12.0, size: 0.35 },
+  neptune: { r: 14.2, size: 0.34 },
+  pluto: { r: 16.0, size: 0.1 },
+};
 
 export default function SolarSystem3DScene({
   bodies,
@@ -22,35 +37,51 @@ export default function SolarSystem3DScene({
   isPaused,
   showOrbits = true,
   showLabels = true,
+  resetKey = 0,
 }: SolarSystem3DProps) {
   const systemRef = useRef<THREE.Group>(null);
-  const timeRef = useRef(0);
-
-  // Scaled orbital radii for clear 3D visualization
-  const planetScales: Record<string, { r: number; size: number }> = {
-    sun: { r: 0, size: 1.2 },
-    mercury: { r: 2.2, size: 0.14 },
-    venus: { r: 3.2, size: 0.22 },
-    earth: { r: 4.4, size: 0.25 },
-    mars: { r: 5.6, size: 0.18 },
-    jupiter: { r: 7.6, size: 0.55 },
-    saturn: { r: 9.8, size: 0.46 },
-    uranus: { r: 12.0, size: 0.35 },
-    neptune: { r: 14.2, size: 0.34 },
-    pluto: { r: 16.0, size: 0.10 },
-  };
+  const planetGroupRefs = useRef<Record<string, THREE.Group | null>>({});
+  const planetMeshRefs = useRef<Record<string, THREE.Mesh | null>>({});
+  const elapsedDaysRef = useRef(0);
 
   const planets = useMemo(() => {
     return bodies.filter((b) => b.type === 'planet' || b.type === 'dwarf-planet');
   }, [bodies]);
 
-  const sun = useMemo(() => {
-    return bodies.find((b) => b.type === 'star') || bodies[0];
-  }, [bodies]);
+  // Reset orbital clock when resetKey changes
+  useEffect(() => {
+    elapsedDaysRef.current = 0;
+  }, [resetKey]);
 
   useFrame((_, delta) => {
-    if (isPaused) return;
-    timeRef.current += delta * (timeScale / 15);
+    const dt = Math.min(delta, 0.05);
+    if (!isPaused) {
+      // Advance simulated days smoothly: at timeScale=10, ~150 days/sec
+      elapsedDaysRef.current += dt * timeScale * 15;
+    }
+
+    for (let i = 0; i < planets.length; i++) {
+      const planet = planets[i];
+      const config = PLANET_SCALES[planet.id] || { r: 5, size: 0.2 };
+      const period = Math.max(planet.orbitalPeriod || 365, 1);
+      const baseAngle = planet.currentAngle || planet.orbitalRadius * 2;
+      const currentAngle = baseAngle + (elapsedDaysRef.current / period) * Math.PI * 2;
+
+      const group = planetGroupRefs.current[planet.id];
+      if (group) {
+        group.position.set(
+          Math.cos(currentAngle) * config.r,
+          0,
+          Math.sin(currentAngle) * config.r
+        );
+      }
+
+      const mesh = planetMeshRefs.current[planet.id];
+      if (mesh && !isPaused) {
+        const spinDir = planet.rotationPeriod < 0 ? -1 : 1;
+        mesh.rotation.y += dt * 0.9 * spinDir;
+      }
+    }
   });
 
   return (
@@ -59,19 +90,19 @@ export default function SolarSystem3DScene({
       <group position={[0, 0, 0]} onClick={() => onSelectBody('sun')}>
         {/* Core Sun */}
         <mesh>
-          <sphereGeometry args={[planetScales.sun.size, 32, 32]} />
+          <sphereGeometry args={[PLANET_SCALES.sun.size, 32, 32]} />
           <meshBasicMaterial color="#f59e0b" />
         </mesh>
         {/* Sun Corona Glow */}
         <mesh>
-          <sphereGeometry args={[planetScales.sun.size * 1.2, 32, 32]} />
+          <sphereGeometry args={[PLANET_SCALES.sun.size * 1.2, 32, 32]} />
           <meshBasicMaterial color="#fbbf24" transparent opacity={0.3} side={THREE.BackSide} />
         </mesh>
         {/* Point Light illuminating the solar system */}
         <pointLight color="#fff7ed" intensity={3.0} distance={40} decay={0.8} />
 
         {showLabels && (
-          <Html position={[0, planetScales.sun.size + 0.4, 0]} center>
+          <Html position={[0, PLANET_SCALES.sun.size + 0.4, 0]} center>
             <div className="bg-amber-950/90 text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-500/40 pointer-events-none whitespace-nowrap shadow-lg">
               الشمس (The Sun)
             </div>
@@ -81,12 +112,13 @@ export default function SolarSystem3DScene({
 
       {/* 2. PLANETARY BODIES & ORBIT RINGS */}
       {planets.map((planet) => {
-        const config = planetScales[planet.id] || { r: 5, size: 0.2 };
-        const periodFactor = Math.max(0.2, planet.orbitalPeriod / 365);
-        const currentAngle = (timeRef.current / periodFactor) + (planet.orbitalRadius * 2);
+        const config = PLANET_SCALES[planet.id] || { r: 5, size: 0.2 };
+        const period = Math.max(planet.orbitalPeriod || 365, 1);
+        const baseAngle = planet.currentAngle || planet.orbitalRadius * 2;
+        const initialAngle = baseAngle + (elapsedDaysRef.current / period) * Math.PI * 2;
 
-        const px = Math.cos(currentAngle) * config.r;
-        const pz = Math.sin(currentAngle) * config.r;
+        const px = Math.cos(initialAngle) * config.r;
+        const pz = Math.sin(initialAngle) * config.r;
         const isSelected = selectedBody === planet.id;
 
         return (
@@ -105,9 +137,23 @@ export default function SolarSystem3DScene({
             )}
 
             {/* Orbiting Planet Group */}
-            <group position={[px, 0, pz]} onClick={(e) => { e.stopPropagation(); onSelectBody(planet.id); }}>
+            <group
+              ref={(el) => {
+                planetGroupRefs.current[planet.id] = el;
+              }}
+              position={[px, 0, pz]}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectBody(planet.id);
+              }}
+            >
               {/* Planet Sphere */}
-              <mesh rotation={[0, timeRef.current * 2, (planet.axialTilt * Math.PI) / 180]}>
+              <mesh
+                ref={(el) => {
+                  planetMeshRefs.current[planet.id] = el;
+                }}
+                rotation={[0, 0, (planet.axialTilt * Math.PI) / 180]}
+              >
                 <sphereGeometry args={[config.size, 24, 24]} />
                 <meshStandardMaterial color={planet.color} roughness={0.7} metalness={0.1} />
               </mesh>

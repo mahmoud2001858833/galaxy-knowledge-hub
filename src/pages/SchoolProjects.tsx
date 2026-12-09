@@ -3,20 +3,19 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { 
-  School, 
-  Recycle, 
-  Sprout, 
-  Droplets, 
-  Zap, 
-  TreePine, 
-  ArrowLeft,
+import { Card, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  School,
+  Recycle,
+  Sprout,
+  Droplets,
+  Zap,
+  TreePine,
   Sparkles,
   Layers,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
-import ProjectDetailModal from '@/components/projects/ProjectDetailModal';
+import ProjectDetailModal, { ProjectModalItem } from '@/components/projects/ProjectDetailModal';
 import { projectCard } from '@/data/projectDetails';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { SEO } from '@/components/SEO';
@@ -33,7 +32,7 @@ interface Project {
 const SchoolProjects: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [selectedProject, setSelectedProject] = useState<ProjectModalItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const rawProjects = [
@@ -91,10 +90,18 @@ const SchoolProjects: React.FC = () => {
 
   const handleProjectClick = (project: Project) => {
     setSelectedProject({
-      ...project,
-      type: 'school' as const
+      id: project.id,
+      title: project.title,
+      description: project.description,
+      examples: project.examples,
+      type: 'school',
     });
     setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedProject(null);
   };
 
   return (
@@ -140,9 +147,18 @@ const SchoolProjects: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.04 }}
             >
-              <Card 
-                className="group h-full cursor-pointer rounded-3xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg flex flex-col justify-between"
+              <Card
+                role="button"
+                tabIndex={0}
+                aria-label={`عرض تفاصيل مشروع ${project.title}`}
+                className="group h-full cursor-pointer rounded-3xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 onClick={() => handleProjectClick(project)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleProjectClick(project);
+                  }
+                }}
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-3">
@@ -207,8 +223,9 @@ const SchoolProjects: React.FC = () => {
       {/* Project Detail Modal */}
       {selectedProject && (
         <ProjectDetailModal
+          key={selectedProject.id}
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={handleCloseModal}
           project={selectedProject}
         />
       )}

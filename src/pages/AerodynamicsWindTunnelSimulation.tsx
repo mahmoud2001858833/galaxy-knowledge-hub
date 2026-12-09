@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
@@ -330,15 +330,28 @@ export default function AerodynamicsWindTunnelSimulation() {
   const [isQuizComplete, setIsQuizComplete] = useState<boolean>(false);
   const [freshRoundNotice, setFreshRoundNotice] = useState<boolean>(false);
 
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
   const isStalled = alphaDeg >= selectedAirfoil.stallAngleDeg;
 
+  // Thin-airfoil & finite-wing lift model:
+  // Cl(α) = Cl0(camber) + Cl_α * α, so a symmetric airfoil (camber = 0, e.g. NACA 0012)
+  // produces exactly Cl = 0.00 at α = 0° and negative lift at α < 0°.
   const Cl = useMemo(() => {
-    if (alphaDeg < -8) return -0.4;
+    const cl0 = selectedAirfoil.camber * 0.11; // 0 for NACA 0012, ~0.22 for NACA 2412, ~0.44 for NACA 4415
+    const clSlopePerDeg = 0.105; // ~2π rad⁻¹ ≈ 0.1097 deg⁻¹ (adjusted for finite wing)
     if (isStalled) {
-      return +(selectedAirfoil.clMax * 0.45 * Math.cos((alphaDeg * Math.PI) / 180)).toFixed(2);
+      const overStall = alphaDeg - selectedAirfoil.stallAngleDeg;
+      const postStallFactor = Math.max(0.32, 0.65 - overStall * 0.03);
+      return +(selectedAirfoil.clMax * postStallFactor * Math.cos((overStall * Math.PI) / 180)).toFixed(2);
     }
-    const cl = 0.2 + (selectedAirfoil.camber * 0.08) + alphaDeg * 0.105;
-    return +Math.min(selectedAirfoil.clMax, cl).toFixed(2);
+    const rawCl = cl0 + alphaDeg * clSlopePerDeg;
+    const clampedCl = Math.max(-selectedAirfoil.clMax, Math.min(selectedAirfoil.clMax, rawCl));
+    return +clampedCl.toFixed(2);
   }, [alphaDeg, isStalled, selectedAirfoil]);
 
   const Cd = useMemo(() => {
@@ -351,7 +364,8 @@ export default function AerodynamicsWindTunnelSimulation() {
   }, [alphaDeg, isStalled, Cl, selectedAirfoil]);
 
   const dynamicPressure = 0.5 * AIR_DENSITY * Math.pow(windSpeedMs, 2);
-  const liftForceN = Math.max(0, +(dynamicPressure * WING_AREA_M2 * Cl).toFixed(0));
+  // Signed aerodynamic lift (positive upward, 0 for symmetric airfoil at α = 0°, negative downforce at α < 0°)
+  const liftForceN = +(dynamicPressure * WING_AREA_M2 * Cl).toFixed(0);
   const dragForceN = Math.max(0, +(dynamicPressure * WING_AREA_M2 * Cd).toFixed(0));
   const liftToDragRatio = Cd > 0 ? +(Cl / Cd).toFixed(1) : 0;
   const machNumber = +(windSpeedMs / 340).toFixed(2);
@@ -427,16 +441,15 @@ export default function AerodynamicsWindTunnelSimulation() {
     link.href = url;
     link.download = `wind_tunnel_${selectedAirfoil.id}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     labSound.playSuccessChime();
   };
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
+      containerRef.current?.requestFullscreen?.().catch(() => {});
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      document.exitFullscreen?.().catch(() => {});
     }
   };
 
@@ -616,7 +629,7 @@ export default function AerodynamicsWindTunnelSimulation() {
                         windSpeedMs={windSpeedMs}
                         selectedAirfoil={selectedAirfoil}
                         isStalled={isStalled}
-                        liftForceN={liftForceN}
+                        liftForceN={Math.max(0, liftForceN)}
                         dragForceN={dragForceN}
                         isPlaying={isPlaying}
                         showPressureVectors={showPressureVectors}
@@ -631,47 +644,31 @@ export default function AerodynamicsWindTunnelSimulation() {
                       />
                     </Canvas>
 
-                    {/* CyberLab HUD Overlay */}
-                    <div data-preserve-dark className="absolute top-3 left-3 pointer-events-none">
-                      <CyberLabHUD
-                        metrics={[
-                          { label: 'قوة الرفع L', value: liftForceN, unit: 'N', color: 'text-emerald-400' },
-                          { label: 'قوة السحب D', value: dragForceN, unit: 'N', color: 'text-rose-400' },
-                          { label: 'كفاءة L/D', value: liftToDragRatio, color: 'text-amber-400' },
-                          { label: 'معامل Cl', value: Cl, color: 'text-cyan-400' },
-                          { label: 'Mach No', value: machNumber, color: machNumber >= 0.75 ? 'text-pink-400' : 'text-purple-400' },
-                        ]}
-                        status={isStalled ? 'ERROR' : isPlaying ? 'ACTIVE' : 'IDLE'}
-                        waveformData={[
-                          Cl * 20,
-                          (liftForceN / 50) % 30,
-                          isStalled ? Math.random() * 40 : Cl * 15,
-                          (dragForceN / 20) % 25,
-                        ]}
-                      />
-                    </div>
-
                     {/* Camera Angle Presets */}
                     <div data-preserve-dark className="absolute top-3 right-3 flex items-center gap-1 flex-wrap bg-slate-900/85 backdrop-blur-md p-1 rounded-xl border border-white/15 text-[11px] z-10">
                       <button
+                        type="button"
                         onClick={() => setCameraView('default')}
                         className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                       >
                         المنظور العام
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('airfoil')}
                         className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                       >
                         الجناح
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('side')}
                         className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                       >
                         جانبي
                       </button>
                       <button
+                        type="button"
                         onClick={() => setCameraView('top')}
                         className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                       >
@@ -680,6 +677,47 @@ export default function AerodynamicsWindTunnelSimulation() {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* CyberLab HUD — placed cleanly outside Canvas so it never overlaps the 3D airfoil */}
+                <CyberLabHUD
+                  title={`القياسات الإيروديناميكية • ${selectedAirfoil.nameEn} (Mach ${machNumber})`}
+                  statusBadge={isStalled ? 'تحذير: انهيار هوائي (Stall)' : isPlaying ? 'جريان نشط' : 'متوقف مؤقتاً'}
+                  waveformColor={isStalled ? '#ef4444' : '#38bdf8'}
+                  waveformSpeed={isPlaying ? Math.max(0.5, windSpeedMs / 45) : 0}
+                  oscilloscopeWaveform={isPlaying ? 'sine' : 'flat'}
+                  metrics={[
+                    {
+                      id: 'lift-force',
+                      label: 'قوة الرفع L',
+                      value: liftForceN,
+                      unit: 'N',
+                      color: liftForceN < 0 ? 'text-amber-400' : 'text-emerald-400',
+                      progressPercent: Math.min(100, Math.round((Math.abs(liftForceN) / 5000) * 100)),
+                    },
+                    {
+                      id: 'drag-force',
+                      label: 'قوة السحب D',
+                      value: dragForceN,
+                      unit: 'N',
+                      color: 'text-rose-400',
+                      progressPercent: Math.min(100, Math.round((dragForceN / 2000) * 100)),
+                    },
+                    {
+                      id: 'lift-drag-ratio',
+                      label: 'كفاءة L/D',
+                      value: liftToDragRatio,
+                      color: 'text-amber-400',
+                      progressPercent: Math.min(100, Math.max(0, Math.round((liftToDragRatio / 25) * 100))),
+                    },
+                    {
+                      id: 'cl-coeff',
+                      label: 'معامل الرفع Cl',
+                      value: Cl.toFixed(2),
+                      color: 'text-cyan-400',
+                      progressPercent: Math.min(100, Math.max(0, Math.round(((Cl + 1) / 3) * 100))),
+                    },
+                  ]}
+                />
               </div>
 
               {/* Controls Column */}

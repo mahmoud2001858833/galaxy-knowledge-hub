@@ -1,187 +1,398 @@
-import React, { useRef, useState, useMemo, Suspense } from 'react';
+import React, { useRef, useState, useMemo, useEffect, Suspense, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { motion } from 'framer-motion';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { SimQualityGate, useSimQuality } from '@/components/sim3d/SimQualityGate';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Play, Pause, RotateCcw, Eye, EyeOff, Globe, ArrowLeft, Info, Maximize2
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Globe,
+  Info,
+  Maximize2,
+  Orbit,
+  Sparkles,
+  Sun,
+  Layers,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
-// Enhanced planet data with more details
-const PLANETS = [
-  { 
-    name: 'Mercury', nameAr: 'عطارد', 
-    distance: 5, size: 0.4, color: '#b5b5b5', 
-    orbitSpeed: 4.15, rotationSpeed: 0.017,
-    glowColor: '#888888',
-    info: 'أصغر كواكب المجموعة الشمسية وأقربها للشمس',
-    facts: ['درجة حرارته تصل إلى 430°C', 'يومه يساوي 59 يوماً أرضياً', 'لا يملك أقماراً']
+interface PlanetData {
+  name: string;
+  nameAr: string;
+  /** Visual orbital radius in 3D scene units (scaled for visibility) */
+  sceneDistance: number;
+  /** Visual sphere radius in 3D scene units (scaled for visibility) */
+  sceneRadius: number;
+  color: string;
+  glowColor: string;
+  /** Visual angular speed multiplier in simulation */
+  orbitSpeed: number;
+  /** Visual axial rotation speed (negative = retrograde) */
+  rotationSpeed: number;
+  /** Real astronomical properties */
+  distanceAU: number;
+  distanceMillionKm: number;
+  radiusEarth: number;
+  radiusKm: number;
+  orbitalSpeedKmS: number;
+  orbitalPeriod: string;
+  rotationPeriod: string;
+  isRetrograde?: boolean;
+  axialTiltDeg: number;
+  moonsCount: number;
+  info: string;
+  facts: string[];
+  hasMoon?: boolean;
+  hasRings?: boolean;
+  hasStripes?: boolean;
+}
+
+const PLANETS: PlanetData[] = [
+  {
+    name: 'Mercury',
+    nameAr: 'عطارد',
+    sceneDistance: 5.5,
+    sceneRadius: 0.34,
+    color: '#b5b5b5',
+    glowColor: '#a3a3a3',
+    orbitSpeed: 4.15,
+    rotationSpeed: 0.08,
+    distanceAU: 0.39,
+    distanceMillionKm: 57.9,
+    radiusEarth: 0.38,
+    radiusKm: 2440,
+    orbitalSpeedKmS: 47.4,
+    orbitalPeriod: '88 يوماً أرضياً',
+    rotationPeriod: '58.6 يوماً أرضياً',
+    axialTiltDeg: 0.03,
+    moonsCount: 0,
+    info: 'أصغر كواكب المجموعة الشمسية وأقربها إلى الشمس، يتميز بتباين حراري هائل بين ليله ونهاره.',
+    facts: [
+      'تصل درجة حرارة سطحه نهاراً إلى 430°C وتنخفض ليلاً إلى ‎-180°C',
+      'يُكمل دورة حول الشمس في 88 يوماً أرضياً فقط',
+      'لا يمتلك أي أقمار طبيعية ولا غلافاً جوياً كثيفاً',
+    ],
   },
-  { 
-    name: 'Venus', nameAr: 'الزهرة', 
-    distance: 7, size: 0.9, color: '#ffd700', 
-    orbitSpeed: 1.62, rotationSpeed: -0.004,
-    glowColor: '#FFE066',
-    info: 'ألمع كوكب في السماء، يدور بعكس اتجاه الكواكب الأخرى',
-    facts: ['يُسمى توأم الأرض', 'أسخن كوكب في المجموعة', 'غلافه من CO₂']
+  {
+    name: 'Venus',
+    nameAr: 'الزهرة',
+    sceneDistance: 8,
+    sceneRadius: 0.52,
+    color: '#e6c26e',
+    glowColor: '#facc15',
+    orbitSpeed: 1.62,
+    rotationSpeed: -0.04,
+    distanceAU: 0.72,
+    distanceMillionKm: 108.2,
+    radiusEarth: 0.95,
+    radiusKm: 6052,
+    orbitalSpeedKmS: 35.0,
+    orbitalPeriod: '225 يوماً أرضياً',
+    rotationPeriod: '243 يوماً أرضياً',
+    isRetrograde: true,
+    axialTiltDeg: 177.4,
+    moonsCount: 0,
+    info: 'ألمع كوكب في السماء وأشدّها حرارة بسبب الاحتباس الحراري، ويدور حول محوره دوراناً تراجعياً بعكس أغلب الكواكب.',
+    facts: [
+      'يُلقّب بتوأم الأرض لتقارب حجمه وكتلته مع الأرض',
+      'تصل حرارة سطحه إلى 465°C بفعل غلافه الكثيف من ثاني أكسيد الكربون',
+      'يدور حول محوره ببطء شديد وباتجاه تراجعي (من الشرق إلى الغرب)',
+    ],
   },
-  { 
-    name: 'Earth', nameAr: 'الأرض', 
-    distance: 10, size: 1, color: '#4169e1', 
-    orbitSpeed: 1, rotationSpeed: 1,
-    glowColor: '#63B3ED',
-    info: 'كوكبنا الأم، الكوكب الوحيد المعروف بوجود حياة عليه',
-    facts: ['71% من سطحه ماء', 'له قمر واحد', 'عمره 4.5 مليار سنة'],
-    hasMoon: true
+  {
+    name: 'Earth',
+    nameAr: 'الأرض',
+    sceneDistance: 11,
+    sceneRadius: 0.56,
+    color: '#3b82f6',
+    glowColor: '#60a5fa',
+    orbitSpeed: 1.0,
+    rotationSpeed: 1.0,
+    distanceAU: 1.0,
+    distanceMillionKm: 149.6,
+    radiusEarth: 1.0,
+    radiusKm: 6371,
+    orbitalSpeedKmS: 29.8,
+    orbitalPeriod: '365.25 يوماً',
+    rotationPeriod: '23.9 ساعة',
+    axialTiltDeg: 23.4,
+    moonsCount: 1,
+    info: 'كوكبنا الأم، الكوكب الوحيد المعروف باحتضانه للحياة ووجود الماء السائل المستقر على سطحه.',
+    facts: [
+      'تغطي المياه نحو 71% من مساحة سطحه',
+      'يميل محوره بمقدار 23.4° مما يسبب تعاقب الفصول الأربعة',
+      'يحميه مجال مغناطيسي وغلاف جوي غني بالنيتروجين والأكسجين',
+    ],
+    hasMoon: true,
   },
-  { 
-    name: 'Mars', nameAr: 'المريخ', 
-    distance: 13, size: 0.5, color: '#cd5c5c', 
-    orbitSpeed: 0.53, rotationSpeed: 0.97,
-    glowColor: '#F56565',
-    info: 'الكوكب الأحمر، يحتوي على أكبر بركان في المجموعة الشمسية',
-    facts: ['جبل أوليمبوس أعلى جبل', 'له قمران: فوبوس وديموس', 'يومه 24.6 ساعة']
+  {
+    name: 'Mars',
+    nameAr: 'المريخ',
+    sceneDistance: 14,
+    sceneRadius: 0.42,
+    color: '#cd5c5c',
+    glowColor: '#f87171',
+    orbitSpeed: 0.53,
+    rotationSpeed: 0.97,
+    distanceAU: 1.52,
+    distanceMillionKm: 227.9,
+    radiusEarth: 0.53,
+    radiusKm: 3390,
+    orbitalSpeedKmS: 24.1,
+    orbitalPeriod: '687 يوماً أرضياً',
+    rotationPeriod: '24.6 ساعة',
+    axialTiltDeg: 25.2,
+    moonsCount: 2,
+    info: 'الكوكب الأحمر الغني بأكسيد الحديد، يضم أعلى بركان في المجموعة الشمسية (أوليمبوس مونس).',
+    facts: [
+      'يرتفع بركان أوليمبوس مونس نحو 21.9 كم فوق سطحه',
+      'يدور حوله قمران صغيران هما فوبوس وديموس',
+      'طول يومه (24.6 ساعة) وميل محوره (25.2°) قريبان جداً من الأرض',
+    ],
   },
-  { 
-    name: 'Jupiter', nameAr: 'المشتري', 
-    distance: 18, size: 2.5, color: '#daa520', 
-    orbitSpeed: 0.084, rotationSpeed: 2.4,
-    glowColor: '#F6AD55',
-    info: 'أكبر كواكب المجموعة الشمسية، له 95 قمراً معروفاً',
-    facts: ['البقعة الحمراء عاصفة عملاقة', 'كتلته ضعف كل الكواكب', 'له حلقات خافتة'],
-    hasStripes: true
+  {
+    name: 'Jupiter',
+    nameAr: 'المشتري',
+    sceneDistance: 19.5,
+    sceneRadius: 1.35,
+    color: '#d9a066',
+    glowColor: '#f59e0b',
+    orbitSpeed: 0.22,
+    rotationSpeed: 2.4,
+    distanceAU: 5.2,
+    distanceMillionKm: 778.5,
+    radiusEarth: 11.21,
+    radiusKm: 69911,
+    orbitalSpeedKmS: 13.1,
+    orbitalPeriod: '11.9 سنة أرضية',
+    rotationPeriod: '9.9 ساعة',
+    axialTiltDeg: 3.1,
+    moonsCount: 95,
+    info: 'أضخم كواكب المجموعة الشمسية؛ عملاق غازي يتميز بأحزمته السحابية المخططة والبقعة الحمراء العظيمة.',
+    facts: [
+      'نصف قطره يعادل نحو 11.2 ضعف نصف قطر الأرض',
+      'أسرع الكواكب دوراناً حول محوره (أقل من 10 ساعات لليوم)',
+      'تتفوّق كتلته على ضعف مجموع كتل بقية الكواكب مجتمعة',
+    ],
+    hasStripes: true,
   },
-  { 
-    name: 'Saturn', nameAr: 'زحل', 
-    distance: 24, size: 2.2, color: '#f4a460', 
-    orbitSpeed: 0.034, rotationSpeed: 2.2,
-    glowColor: '#ECC94B',
-    info: 'يتميز بحلقاته الجميلة المكونة من الجليد والصخور',
-    facts: ['حلقاته من جليد وصخور', 'كثافته أقل من الماء', 'له 146 قمراً'],
-    hasRings: true
+  {
+    name: 'Saturn',
+    nameAr: 'زحل',
+    sceneDistance: 25.5,
+    sceneRadius: 1.12,
+    color: '#e6be8a',
+    glowColor: '#eab308',
+    orbitSpeed: 0.12,
+    rotationSpeed: 2.2,
+    distanceAU: 9.58,
+    distanceMillionKm: 1433.5,
+    radiusEarth: 9.45,
+    radiusKm: 58232,
+    orbitalSpeedKmS: 9.7,
+    orbitalPeriod: '29.5 سنة أرضية',
+    rotationPeriod: '10.7 ساعة',
+    axialTiltDeg: 26.7,
+    moonsCount: 146,
+    info: 'عملاق غازي يتألق بنظام حلقات واسعة مكونة من مليارات قطع الجليد والصخور.',
+    facts: [
+      'متوسط كثافته (0.69 غ/سم³) أقل من كثافة الماء',
+      'يميل محوره وحلقاته بمقدار 26.7° بالنسبة لمستوى مداره',
+      'يمتلك أكبر عدد معروف من الأقمار (146 قمراً، أكبرها تيتان)',
+    ],
+    hasRings: true,
   },
-  { 
-    name: 'Uranus', nameAr: 'أورانوس', 
-    distance: 30, size: 1.5, color: '#40e0d0', 
-    orbitSpeed: 0.012, rotationSpeed: -1.4,
-    glowColor: '#4FD1C5',
-    info: 'يميل محوره بشكل كبير، يبدو وكأنه يدور على جانبه',
-    facts: ['مائل 98 درجة', 'أبرد غلاف جوي', 'اكتُشف 1781']
+  {
+    name: 'Uranus',
+    nameAr: 'أورانوس',
+    sceneDistance: 31,
+    sceneRadius: 0.78,
+    color: '#5eead4',
+    glowColor: '#2dd4bf',
+    orbitSpeed: 0.06,
+    rotationSpeed: -1.4,
+    distanceAU: 19.2,
+    distanceMillionKm: 2872.5,
+    radiusEarth: 4.01,
+    radiusKm: 25362,
+    orbitalSpeedKmS: 6.8,
+    orbitalPeriod: '84 سنة أرضية',
+    rotationPeriod: '17.2 ساعة',
+    isRetrograde: true,
+    axialTiltDeg: 97.8,
+    moonsCount: 28,
+    info: 'عملاق جليدي مائل محوره بمقدار 97.8°، فيبدو كأنه يتدحرج على جانبه مع دوران تراجعي.',
+    facts: [
+      'يميل محوره 97.8° مما يجعل فصوله تدوم نحو 21 سنة لكل فصل',
+      'يمنحه غاز الميثان في غلافه الجوي لونه الأزرق المخضر',
+      'أول كوكب يُكتشف باستخدام التلسكوب عام 1781م',
+    ],
   },
-  { 
-    name: 'Neptune', nameAr: 'نبتون', 
-    distance: 35, size: 1.4, color: '#4169e1', 
-    orbitSpeed: 0.006, rotationSpeed: 1.5,
-    glowColor: '#667EEA',
-    info: 'أبعد الكواكب، تهب عليه أقوى رياح في المجموعة الشمسية',
-    facts: ['رياحه 2000 كم/س', 'سنته 165 سنة أرضية', 'له 16 قمراً']
-  }
+  {
+    name: 'Neptune',
+    nameAr: 'نبتون',
+    sceneDistance: 36,
+    sceneRadius: 0.75,
+    color: '#3b5bdb',
+    glowColor: '#6366f1',
+    orbitSpeed: 0.035,
+    rotationSpeed: 1.5,
+    distanceAU: 30.05,
+    distanceMillionKm: 4495.1,
+    radiusEarth: 3.88,
+    radiusKm: 24622,
+    orbitalSpeedKmS: 5.4,
+    orbitalPeriod: '164.8 سنة أرضية',
+    rotationPeriod: '16.1 ساعة',
+    axialTiltDeg: 28.3,
+    moonsCount: 16,
+    info: 'أبعد كواكب المجموعة الشمسية عن الشمس، تهب في غلافه الجوي أسرع الرياح في النظام الشمسي.',
+    facts: [
+      'تصل سرعة رياحه العاتية إلى أكثر من 2,000 كم/ساعة',
+      'يستغرق نحو 164.8 سنة أرضية لإتمام دورة واحدة حول الشمس',
+      'تنبّأ العلماء بوجوده رياضياً قبل رصده بالتلسكوب عام 1846م',
+    ],
+  },
 ];
 
-// Enhanced Sun Component with corona effect
-function Sun3D({ onClick }: { onClick: () => void }) {
+// Procedural CanvasTexture for Jupiter's atmospheric bands + Great Red Spot
+function createJupiterTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const bands = [
+    { y: 0, h: 14, color: '#9c7c5c' },
+    { y: 14, h: 16, color: '#e5cda8' },
+    { y: 30, h: 14, color: '#c4814d' },
+    { y: 44, h: 18, color: '#ecd8b9' },
+    { y: 62, h: 16, color: '#b86b3a' },
+    { y: 78, h: 16, color: '#e3c79e' },
+    { y: 94, h: 16, color: '#b97b4c' },
+    { y: 110, h: 18, color: '#8f7256' },
+  ];
+  bands.forEach((b) => {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(0, b.y, canvas.width, b.h);
+  });
+
+  // Subtle Great Red Spot
+  ctx.fillStyle = '#b94a2c';
+  ctx.beginPath();
+  ctx.ellipse(165, 76, 20, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// Enhanced Sun Component with lightweight corona
+function Sun3D({ onClick, segments }: { onClick: () => void; segments: number }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const coronaRef = useRef<THREE.Mesh>(null);
-  const corona2Ref = useRef<THREE.Mesh>(null);
-  
-  useFrame((state) => {
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     if (meshRef.current) {
-      meshRef.current.rotation.y += 0.002;
+      meshRef.current.rotation.y += dt * 0.12;
     }
     if (coronaRef.current) {
-      const scale = 1 + Math.sin(state.clock.elapsedTime * 2) * 0.08;
+      const scale = 1 + Math.sin(state.clock.elapsedTime * 1.8) * 0.05;
       coronaRef.current.scale.setScalar(scale);
-      coronaRef.current.rotation.z += 0.001;
-    }
-    if (corona2Ref.current) {
-      const scale = 1.1 + Math.cos(state.clock.elapsedTime * 1.5) * 0.05;
-      corona2Ref.current.scale.setScalar(scale);
-      corona2Ref.current.rotation.z -= 0.001;
     }
   });
 
   return (
     <group onClick={onClick}>
-      {/* Sun core */}
       <mesh ref={meshRef}>
-        <sphereGeometry args={[3, 64, 64]} />
+        <sphereGeometry args={[2.7, segments, segments]} />
         <meshBasicMaterial color="#FDB813" />
       </mesh>
-      
-      {/* Inner glow */}
-      <mesh>
-        <sphereGeometry args={[3.2, 32, 32]} />
-        <meshBasicMaterial color="#FFD54F" transparent opacity={0.6} />
-      </mesh>
-      
-      {/* Corona layer 1 */}
+
       <mesh ref={coronaRef}>
-        <sphereGeometry args={[3.8, 32, 32]} />
-        <meshBasicMaterial color="#FFA726" transparent opacity={0.3} />
+        <sphereGeometry args={[3.35, Math.max(16, segments - 8), Math.max(16, segments - 8)]} />
+        <meshBasicMaterial color="#FFA726" transparent opacity={0.28} />
       </mesh>
-      
-      {/* Corona layer 2 */}
-      <mesh ref={corona2Ref}>
-        <sphereGeometry args={[4.5, 32, 32]} />
-        <meshBasicMaterial color="#FF7043" transparent opacity={0.15} />
-      </mesh>
-      
-      {/* Point light from sun */}
-      <pointLight color="#FFF5E0" intensity={3} distance={150} />
-      <pointLight color="#FFA500" intensity={1} distance={80} />
+
+      <pointLight color="#FFF5E0" intensity={3.2} distance={160} decay={0.6} />
     </group>
   );
 }
 
-// Enhanced Planet Component with glow
-function Planet3D({ 
-  planet, 
-  timeScale, 
+// Planet Component with real axial tilt, retrograde spin, Jupiter bands, and live position tracking
+function Planet3D({
+  planet,
+  initialAngle,
+  timeScale,
   showOrbits,
   showLabels,
+  segments,
   onClick,
-  isSelected
-}: { 
-  planet: typeof PLANETS[0];
+  isSelected,
+  positionsRef,
+}: {
+  planet: PlanetData;
+  initialAngle: number;
   timeScale: number;
   showOrbits: boolean;
   showLabels: boolean;
+  segments: number;
   onClick: () => void;
   isSelected: boolean;
+  positionsRef: React.MutableRefObject<Record<string, [number, number, number]>>;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
-  const glowRef = useRef<THREE.Mesh>(null);
   const moonRef = useRef<THREE.Mesh>(null);
-  const angleRef = useRef(Math.random() * Math.PI * 2);
-  
-  useFrame((state, delta) => {
-    angleRef.current += delta * planet.orbitSpeed * timeScale * 0.1;
-    
+  const angleRef = useRef(initialAngle);
+  const moonAngleRef = useRef(0);
+
+  const jupiterTexture = useMemo(() => {
+    if (!planet.hasStripes) return null;
+    return createJupiterTexture();
+  }, [planet.hasStripes]);
+
+  useEffect(() => {
+    return () => {
+      jupiterTexture?.dispose();
+    };
+  }, [jupiterTexture]);
+
+  const tiltRad = (planet.axialTiltDeg * Math.PI) / 180;
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    angleRef.current += dt * planet.orbitSpeed * timeScale * 0.25;
+
+    const px = Math.cos(angleRef.current) * planet.sceneDistance;
+    const pz = Math.sin(angleRef.current) * planet.sceneDistance;
+
     if (groupRef.current) {
-      groupRef.current.position.x = Math.cos(angleRef.current) * planet.distance;
-      groupRef.current.position.z = Math.sin(angleRef.current) * planet.distance;
+      groupRef.current.position.set(px, 0, pz);
     }
-    
+    positionsRef.current[planet.name] = [px, 0, pz];
+
     if (meshRef.current) {
-      meshRef.current.rotation.y += delta * planet.rotationSpeed * timeScale * 0.5;
+      // Preserves sign: negative rotationSpeed produces true retrograde spin (Venus & Uranus)
+      meshRef.current.rotation.y += dt * planet.rotationSpeed * timeScale * 0.8;
     }
 
-    // Glow pulse effect
-    if (glowRef.current) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 3) * 0.1;
-      glowRef.current.scale.setScalar(pulse);
-    }
-    
     if (moonRef.current && planet.hasMoon) {
-      const moonAngle = state.clock.elapsedTime * 2 * timeScale;
-      moonRef.current.position.x = Math.cos(moonAngle) * 1.8;
-      moonRef.current.position.z = Math.sin(moonAngle) * 1.8;
+      moonAngleRef.current += dt * 2.2 * timeScale;
+      moonRef.current.position.x = Math.cos(moonAngleRef.current) * 1.25;
+      moonRef.current.position.z = Math.sin(moonAngleRef.current) * 1.25;
     }
   });
 
@@ -190,81 +401,91 @@ function Planet3D({
       {/* Orbit path */}
       {showOrbits && (
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[planet.distance - 0.03, planet.distance + 0.03, 128]} />
-          <meshBasicMaterial 
-            color={isSelected ? planet.glowColor : "#334155"} 
-            transparent 
-            opacity={isSelected ? 0.8 : 0.4} 
+          <ringGeometry args={[planet.sceneDistance - 0.04, planet.sceneDistance + 0.04, 96]} />
+          <meshBasicMaterial
+            color={isSelected ? planet.glowColor : '#475569'}
+            transparent
+            opacity={isSelected ? 0.85 : 0.38}
             side={THREE.DoubleSide}
           />
         </mesh>
       )}
-      
-      <group ref={groupRef} onClick={onClick}>
-        {/* Planet glow effect */}
-        <mesh ref={glowRef}>
-          <sphereGeometry args={[planet.size * 0.4, 32, 32]} />
-          <meshBasicMaterial 
-            color={planet.glowColor} 
-            transparent 
-            opacity={0.3}
-          />
-        </mesh>
 
-        {/* Planet */}
-        <mesh ref={meshRef}>
-          <sphereGeometry args={[planet.size * 0.3, 32, 32]} />
-          <meshStandardMaterial 
-            color={planet.color}
-            roughness={0.7}
-            metalness={0.3}
-            emissive={planet.color}
-            emissiveIntensity={0.1}
-          />
-        </mesh>
-        
-        {/* Saturn's rings */}
-        {planet.hasRings && (
-          <group rotation={[Math.PI / 3, 0, 0]}>
-            <mesh>
-              <ringGeometry args={[planet.size * 0.45, planet.size * 0.55, 64]} />
-              <meshBasicMaterial color="#D4A574" transparent opacity={0.8} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh>
-              <ringGeometry args={[planet.size * 0.55, planet.size * 0.65, 64]} />
-              <meshBasicMaterial color="#C9A66B" transparent opacity={0.6} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh>
-              <ringGeometry args={[planet.size * 0.65, planet.size * 0.72, 64]} />
-              <meshBasicMaterial color="#B8956F" transparent opacity={0.4} side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        )}
-        
-        {/* Earth's moon */}
+      <group
+        ref={groupRef}
+        position={[
+          Math.cos(initialAngle) * planet.sceneDistance,
+          0,
+          Math.sin(initialAngle) * planet.sceneDistance,
+        ]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
+      >
+        {/* Axial Tilt Wrapper (applies real obliquity to planet & rings) */}
+        <group rotation={[0, 0, tiltRad]}>
+          <mesh ref={meshRef}>
+            <sphereGeometry args={[planet.sceneRadius, segments, segments]} />
+            <meshStandardMaterial
+              color={jupiterTexture ? '#ffffff' : planet.color}
+              map={jupiterTexture ?? undefined}
+              roughness={0.72}
+              metalness={0.18}
+              emissive={planet.color}
+              emissiveIntensity={0.12}
+            />
+          </mesh>
+
+          {/* Subtle atmosphere glow */}
+          <mesh>
+            <sphereGeometry args={[planet.sceneRadius * 1.18, 16, 16]} />
+            <meshBasicMaterial color={planet.glowColor} transparent opacity={0.18} />
+          </mesh>
+
+          {/* Saturn's rings tilted with Saturn's 26.7° axis */}
+          {planet.hasRings && (
+            <group rotation={[Math.PI / 2, 0, 0]}>
+              <mesh>
+                <ringGeometry args={[planet.sceneRadius * 1.35, planet.sceneRadius * 1.7, 48]} />
+                <meshBasicMaterial color="#D4A574" transparent opacity={0.78} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh>
+                <ringGeometry args={[planet.sceneRadius * 1.72, planet.sceneRadius * 2.1, 48]} />
+                <meshBasicMaterial color="#B8956F" transparent opacity={0.48} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          )}
+        </group>
+
+        {/* Earth's Moon */}
         {planet.hasMoon && (
-          <group>
-            <mesh ref={moonRef}>
-              <sphereGeometry args={[0.12, 16, 16]} />
-              <meshStandardMaterial color="#888888" emissive="#666666" emissiveIntensity={0.2} />
-            </mesh>
-          </group>
+          <mesh ref={moonRef} position={[1.25, 0, 0]}>
+            <sphereGeometry args={[0.14, 14, 14]} />
+            <meshStandardMaterial color="#cbd5e1" emissive="#64748b" emissiveIntensity={0.2} />
+          </mesh>
         )}
-        
+
         {/* Selection ring */}
         {isSelected && (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[planet.size * 0.5, planet.size * 0.55, 32]} />
-            <meshBasicMaterial color="#00FF00" transparent opacity={0.8} side={THREE.DoubleSide} />
+            <ringGeometry args={[planet.sceneRadius * 1.55, planet.sceneRadius * 1.7, 32]} />
+            <meshBasicMaterial color="#22c55e" transparent opacity={0.9} side={THREE.DoubleSide} />
           </mesh>
         )}
-        
-        {/* Planet label */}
+
+        {/* Planet label with data-preserve-dark so light mode CSS never breaks text contrast */}
         {showLabels && (
-          <Html position={[0, planet.size * 0.5 + 0.6, 0]} center>
-            <div className={`px-3 py-1.5 rounded-full text-white text-sm font-bold whitespace-nowrap transition-all ${
-              isSelected ? 'bg-green-500/90 scale-110' : 'bg-black/70'
-            }`}>
+          <Html position={[0, planet.sceneRadius + 0.7, 0]} center>
+            <div
+              data-preserve-dark="true"
+              className={`px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap select-none pointer-events-none border ${
+                isSelected
+                  ? 'bg-emerald-600/95 text-white border-emerald-300'
+                  : 'bg-slate-950/85 text-slate-100 border-slate-700/80'
+              }`}
+              style={{ color: '#ffffff' }}
+            >
               {planet.nameAr}
             </div>
           </Html>
@@ -274,350 +495,752 @@ function Planet3D({
   );
 }
 
-// Asteroid Belt with more asteroids
-function AsteroidBelt({ count = 300 }: { count?: number }) {
-  const asteroids = useMemo(() => {
-    const temp = [];
+// Single-draw-call InstancedMesh Asteroid Belt (replaces 300 individual meshes)
+function AsteroidBelt({ count = 180 }: { count?: number }) {
+  const instancedRef = useRef<THREE.InstancedMesh>(null);
+
+  useEffect(() => {
+    const mesh = instancedRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = 15 + Math.random() * 2.5;
-      temp.push({
-        position: [
-          Math.cos(angle) * distance,
-          (Math.random() - 0.5) * 0.8,
-          Math.sin(angle) * distance
-        ] as [number, number, number],
-        size: 0.02 + Math.random() * 0.06
-      });
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.25;
+      const distance = 16.0 + Math.random() * 2.1;
+      const scale = 0.03 + Math.random() * 0.06;
+      dummy.position.set(
+        Math.cos(angle) * distance,
+        (Math.random() - 0.5) * 0.7,
+        Math.sin(angle) * distance
+      );
+      dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
     }
-    return temp;
+    mesh.instanceMatrix.needsUpdate = true;
   }, [count]);
 
   return (
-    <group>
-      {asteroids.map((asteroid, i) => (
-        <mesh key={i} position={asteroid.position}>
-          <sphereGeometry args={[asteroid.size, 6, 6]} />
-          <meshStandardMaterial color="#777777" roughness={1} />
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh ref={instancedRef} args={[undefined, undefined, count]}>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#94a3b8" roughness={0.95} />
+    </instancedMesh>
   );
 }
 
-// Camera Controller for smooth transitions
-function CameraController({ target }: { target: [number, number, number] | null }) {
+// Smooth one-shot Camera Focus Controller that yields back to OrbitControls once focused
+function CameraController({
+  focusRequest,
+  onFocusComplete,
+}: {
+  focusRequest: { target: [number, number, number]; offset: [number, number, number]; id: number } | null;
+  onFocusComplete: () => void;
+}) {
   const { camera } = useThree();
-  
+  const goalPos = useMemo(() => new THREE.Vector3(), []);
+  const goalLook = useMemo(() => new THREE.Vector3(), []);
+
   useFrame(() => {
-    if (target) {
-      camera.position.lerp(new THREE.Vector3(target[0] + 8, target[1] + 5, target[2] + 8), 0.02);
-      camera.lookAt(new THREE.Vector3(...target));
+    if (!focusRequest) return;
+    goalLook.set(...focusRequest.target);
+    goalPos.set(
+      focusRequest.target[0] + focusRequest.offset[0],
+      focusRequest.target[1] + focusRequest.offset[1],
+      focusRequest.target[2] + focusRequest.offset[2]
+    );
+    camera.position.lerp(goalPos, 0.08);
+    camera.lookAt(goalLook);
+    if (camera.position.distanceTo(goalPos) < 0.35) {
+      onFocusComplete();
     }
   });
-  
+
   return null;
 }
 
+// Inner 3D Scene that adapts geometry, stars, and asteroids to SimQualityGate tier
+function SolarSystemSceneContent({
+  timeScale,
+  showOrbits,
+  showLabels,
+  selectedPlanet,
+  onSelectPlanet,
+  onSelectSun,
+  positionsRef,
+  focusRequest,
+  onFocusComplete,
+}: {
+  timeScale: number;
+  showOrbits: boolean;
+  showLabels: boolean;
+  selectedPlanet: PlanetData | null;
+  onSelectPlanet: (planet: PlanetData) => void;
+  onSelectSun: () => void;
+  positionsRef: React.MutableRefObject<Record<string, [number, number, number]>>;
+  focusRequest: { target: [number, number, number]; offset: [number, number, number]; id: number } | null;
+  onFocusComplete: () => void;
+}) {
+  const { quality } = useSimQuality();
+  const starCount = quality === 'low' ? 900 : quality === 'medium' ? 1800 : 2800;
+  const asteroidCount = quality === 'low' ? 90 : quality === 'medium' ? 160 : 240;
+  const segments = quality === 'low' ? 16 : quality === 'medium' ? 24 : 32;
+
+  const initialAngles = useMemo(
+    () => PLANETS.map((_, i) => (i * Math.PI * 2) / PLANETS.length + 0.4),
+    []
+  );
+
+  return (
+    <Canvas
+      dpr={quality === 'low' ? [1, 1] : [1, 1.5]}
+      gl={{ antialias: quality !== 'low', powerPreference: 'high-performance' }}
+      camera={{ position: [0, 34, 52], fov: 55 }}
+      className="w-full h-full block"
+    >
+      <Suspense fallback={null}>
+        <Stars radius={140} depth={50} count={starCount} factor={4} saturation={0} fade />
+        <ambientLight intensity={0.28} />
+        <Sun3D onClick={onSelectSun} segments={segments} />
+
+        {PLANETS.map((planet, idx) => (
+          <Planet3D
+            key={planet.name}
+            planet={planet}
+            initialAngle={initialAngles[idx]}
+            timeScale={timeScale}
+            showOrbits={showOrbits}
+            showLabels={showLabels}
+            segments={segments}
+            onClick={() => onSelectPlanet(planet)}
+            isSelected={selectedPlanet?.name === planet.name}
+            positionsRef={positionsRef}
+          />
+        ))}
+
+        <AsteroidBelt count={asteroidCount} />
+        <CameraController focusRequest={focusRequest} onFocusComplete={onFocusComplete} />
+
+        <OrbitControls
+          enablePan
+          enableZoom
+          enableRotate
+          minDistance={6}
+          maxDistance={115}
+        />
+      </Suspense>
+    </Canvas>
+  );
+}
+
+// Lightweight Interactive 2D Canvas Fallback (used automatically when WebGL is unavailable or on user toggle)
+function SolarSystem2DFallback({
+  timeScale,
+  showOrbits,
+  showLabels,
+  selectedPlanet,
+  onSelectPlanet,
+  onSelectSun,
+}: {
+  timeScale: number;
+  showOrbits: boolean;
+  showLabels: boolean;
+  selectedPlanet: PlanetData | null;
+  onSelectPlanet: (planet: PlanetData) => void;
+  onSelectSun: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const anglesRef = useRef<number[]>(PLANETS.map((_, i) => (i * Math.PI * 2) / PLANETS.length + 0.4));
+  const hitTargetsRef = useRef<{ planet: PlanetData | null; x: number; y: number; r: number }[]>([]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let rafId = 0;
+    let last = performance.now();
+
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(1, rect.width);
+      const H = Math.max(1, rect.height);
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, W, H);
+
+        const cx = W / 2;
+        const cy = H / 2;
+        const maxR = Math.min(W, H) * 0.45;
+        const targets: { planet: PlanetData | null; x: number; y: number; r: number }[] = [];
+
+        // Sun
+        const sunR = Math.max(11, maxR * 0.09);
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, sunR * 2.1);
+        grad.addColorStop(0, '#FDE047');
+        grad.addColorStop(0.5, '#F59E0B');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sunR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FDB813';
+        ctx.beginPath();
+        ctx.arc(cx, cy, sunR, 0, Math.PI * 2);
+        ctx.fill();
+        targets.push({ planet: null, x: cx, y: cy, r: sunR + 6 });
+
+        PLANETS.forEach((planet, idx) => {
+          if (!document.hidden) {
+            anglesRef.current[idx] += dt * planet.orbitSpeed * timeScale * 0.25;
+          }
+          const orbitR = sunR + 12 + ((idx + 1) / PLANETS.length) * (maxR - sunR - 14);
+          const isSel = selectedPlanet?.name === planet.name;
+
+          if (showOrbits) {
+            ctx.strokeStyle = isSel ? planet.glowColor : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = isSel ? 1.8 : 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const px = cx + Math.cos(anglesRef.current[idx]) * orbitR;
+          const py = cy + Math.sin(anglesRef.current[idx]) * orbitR;
+          const pR = Math.max(4, Math.min(11, planet.sceneRadius * 7.5));
+
+          if (planet.hasRings) {
+            ctx.strokeStyle = 'rgba(212, 165, 116, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(px, py, pR * 1.9, pR * 0.75, 0.35, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = planet.color;
+          ctx.beginPath();
+          ctx.arc(px, py, pR, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isSel) {
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, pR + 4, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          if (showLabels) {
+            ctx.fillStyle = isSel ? '#86efac' : '#e2e8f0';
+            ctx.font = 'bold 11px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(planet.nameAr, px, py - pR - 6);
+          }
+
+          targets.push({ planet, x: px, y: py, r: Math.max(16, pR + 8) });
+        });
+
+        hitTargetsRef.current = targets;
+      }
+
+      if (timeScale > 0) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    rafId = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(rafId);
+  }, [timeScale, showOrbits, showLabels, selectedPlanet]);
+
+  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    for (const t of hitTargetsRef.current) {
+      if (Math.hypot(x - t.x, y - t.y) <= t.r) {
+        if (t.planet) onSelectPlanet(t.planet);
+        else onSelectSun();
+        break;
+      }
+    }
+  };
+
+  return (
+    <canvas
+      ref={canvasRef}
+      onClick={handleClick}
+      aria-label="محاكاة ثنائية الأبعاد تفاعلية للنظام الشمسي"
+      className="w-full h-full block cursor-pointer"
+    />
+  );
+}
+
 export default function SolarSystem3D() {
-  const navigate = useNavigate();
   const [isPaused, setIsPaused] = useState(false);
   const [timeScale, setTimeScale] = useState(1);
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
-  const [selectedPlanet, setSelectedPlanet] = useState<typeof PLANETS[0] | null>(null);
-  const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
   const [showInfo, setShowInfo] = useState(true);
+  const [use2DMode, setUse2DMode] = useState(false);
+  const [selectedPlanet, setSelectedPlanet] = useState<PlanetData | null>(PLANETS[2]); // Earth by default
+  const [focusRequest, setFocusRequest] = useState<{
+    target: [number, number, number];
+    offset: [number, number, number];
+    id: number;
+  } | null>(null);
 
-  const handlePlanetClick = (planet: typeof PLANETS[0]) => {
-    setSelectedPlanet(planet);
-  };
+  const planetPositionsRef = useRef<Record<string, [number, number, number]>>({});
+  const focusIdRef = useRef(0);
 
-  const handleSunClick = () => {
+  const focusOnPlanet = useCallback((planet: PlanetData) => {
+    const pos = planetPositionsRef.current[planet.name] ?? [planet.sceneDistance, 0, 0];
+    const dist = Math.max(4.5, planet.sceneRadius * 5.2);
+    focusIdRef.current += 1;
+    setFocusRequest({
+      target: pos,
+      offset: [dist, dist * 0.65, dist],
+      id: focusIdRef.current,
+    });
+  }, []);
+
+  const handlePlanetClick = useCallback(
+    (planet: PlanetData) => {
+      setSelectedPlanet(planet);
+      focusOnPlanet(planet);
+    },
+    [focusOnPlanet]
+  );
+
+  const handleSunClick = useCallback(() => {
     setSelectedPlanet(null);
-    setCameraTarget(null);
-  };
+    focusIdRef.current += 1;
+    setFocusRequest({
+      target: [0, 0, 0],
+      offset: [0, 34, 52],
+      id: focusIdRef.current,
+    });
+  }, []);
 
-  const focusOnPlanet = (planet: typeof PLANETS[0]) => {
-    const angle = Math.random() * Math.PI * 2;
-    setCameraTarget([
-      Math.cos(angle) * planet.distance,
-      0,
-      Math.sin(angle) * planet.distance
-    ]);
-  };
-
-  const resetCamera = () => {
-    setCameraTarget(null);
+  const resetCamera = useCallback(() => {
     setSelectedPlanet(null);
-  };
+    setTimeScale(1);
+    setIsPaused(false);
+    focusIdRef.current += 1;
+    setFocusRequest({
+      target: [0, 0, 0],
+      offset: [0, 34, 52],
+      id: focusIdRef.current,
+    });
+  }, []);
+
+  const clearFocusRequest = useCallback(() => {
+    setFocusRequest(null);
+  }, []);
+
+  const effectiveTimeScale = isPaused ? 0 : timeScale;
+
+  const fallback2D = (
+    <SolarSystem2DFallback
+      timeScale={effectiveTimeScale}
+      showOrbits={showOrbits}
+      showLabels={showLabels}
+      selectedPlanet={selectedPlanet}
+      onSelectPlanet={handlePlanetClick}
+      onSelectSun={handleSunClick}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-black relative" dir="rtl">
-      {/* 3D Canvas */}
-      <Canvas
-        camera={{ position: [0, 40, 60], fov: 60 }}
-        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-      >
-        <Suspense fallback={null}>
-          <Stars radius={150} depth={60} count={8000} factor={5} saturation={0} />
-          <ambientLight intensity={0.15} />
-          <Sun3D onClick={handleSunClick} />
-          
-          {PLANETS.map((planet) => (
-            <Planet3D
-              key={planet.name}
-              planet={planet}
-              timeScale={isPaused ? 0 : timeScale}
-              showOrbits={showOrbits}
-              showLabels={showLabels}
-              onClick={() => handlePlanetClick(planet)}
-              isSelected={selectedPlanet?.name === planet.name}
-            />
-          ))}
-          
-          <AsteroidBelt />
-          <CameraController target={cameraTarget} />
-          
-          <OrbitControls 
-            enablePan={true}
-            enableZoom={true}
-            enableRotate={true}
-            minDistance={8}
-            maxDistance={120}
-          />
-        </Suspense>
-      </Canvas>
-
-      {/* Header */}
-      <div className="absolute top-0 left-0 right-0 p-4 pointer-events-none z-10">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex justify-between items-start"
-        >
-          <div className="pointer-events-auto flex items-center gap-4">
-            <Button variant="ghost" onClick={() => navigate(-1)} className="text-white hover:bg-white/10">
-              <ArrowLeft className="w-5 h-5 ml-2" />
-              رجوع
+    <PageShell>
+      <PageHeader
+        title="النظام الشمسي ثلاثي الأبعاد"
+        description="استكشف الكواكب الثمانية وحزام الكويكبات والشمس بتحكم حر 360°، مع بيانات فلكية حقيقية وميل المحاور والدوران التراجعي."
+        icon={Orbit}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'النظام الشمسي ثلاثي الأبعاد' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUse2DMode((prev) => !prev)}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent"
+              aria-label={use2DMode ? 'التبديل إلى العرض ثلاثي الأبعاد' : 'التبديل إلى الوضع الخفيف ثنائي الأبعاد'}
+              aria-pressed={use2DMode}
+            >
+              <Layers className="w-4 h-4 text-primary" />
+              <span>{use2DMode ? 'الوضع ثلاثي الأبعاد (3D)' : 'الوضع الخفيف (2D)'}</span>
             </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-                ☀️ النظام الشمسي ثلاثي الأبعاد
-              </h1>
-              <p className="text-gray-400 mt-1">استكشف الكواكب بتحكم كامل 360°</p>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetCamera}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent"
+              aria-label="إعادة ضبط المشهد والكاميرا"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>إعادة ضبط المشهد</span>
+            </Button>
           </div>
+        }
+      />
 
-          {/* Controls Panel */}
-          <Card className="bg-black/80 border-gray-700 p-4 pointer-events-auto backdrop-blur-sm">
-            <div className="flex flex-col gap-4">
-              <div className="flex gap-2">
+      {/* Main Responsive Layout: Viewport + Controls on main column, Info Panel on side column */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className={showInfo ? 'lg:col-span-8 space-y-5 min-w-0' : 'lg:col-span-12 space-y-5 min-w-0'}>
+          {/* 3D / 2D Interactive Space Stage */}
+          <Card className="rounded-3xl border border-border bg-card p-3.5 sm:p-5 shadow-sm space-y-4">
+            {/* Compact Toolbar above Stage (never overlaps on 375px) */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  variant={isPaused ? "default" : "outline"}
+                  variant={isPaused ? 'default' : 'outline'}
                   size="sm"
-                  onClick={() => setIsPaused(!isPaused)}
-                  className="gap-2"
+                  onClick={() => setIsPaused((prev) => !prev)}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3.5"
+                  aria-label={isPaused ? 'تشغيل حركة الكواكب' : 'إيقاف حركة الكواكب'}
                 >
                   {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                  {isPaused ? 'تشغيل' : 'إيقاف'}
+                  <span>{isPaused ? 'تشغيل' : 'إيقاف'}</span>
                 </Button>
-                <Button variant="outline" size="sm" onClick={resetCamera} className="gap-2">
-                  <RotateCcw className="w-4 h-4" />
-                  إعادة
+
+                <Button
+                  variant={showOrbits ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowOrbits((prev) => !prev)}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3"
+                  title="إظهار أو إخفاء المدارات"
+                  aria-label={showOrbits ? 'إخفاء المدارات' : 'إظهار المدارات'}
+                  aria-pressed={showOrbits}
+                >
+                  <Globe className="w-4 h-4" />
+                  <span>المدارات</span>
+                </Button>
+
+                <Button
+                  variant={showLabels ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowLabels((prev) => !prev)}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3"
+                  title="إظهار أو إخفاء أسماء الكواكب"
+                  aria-label={showLabels ? 'إخفاء أسماء الكواكب' : 'إظهار أسماء الكواكب'}
+                  aria-pressed={showLabels}
+                >
+                  {showLabels ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  <span>الأسماء</span>
+                </Button>
+
+                <Button
+                  variant={showInfo ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowInfo((prev) => !prev)}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3"
+                  title="إظهار أو إخفاء بطاقة المعلومات"
+                  aria-label={showInfo ? 'إخفاء بطاقة المعلومات' : 'إظهار بطاقة المعلومات'}
+                  aria-pressed={showInfo}
+                >
+                  <Info className="w-4 h-4" />
+                  <span>المعلومات</span>
                 </Button>
               </div>
 
-              <div>
-                <label className="text-white text-sm mb-2 block">
-                  سرعة الوقت: {timeScale.toFixed(1)}x
-                </label>
+              {/* Speed Slider */}
+              <div className="flex items-center gap-3 w-full sm:w-auto sm:min-w-[210px] rounded-xl border border-border bg-background px-3 py-2">
+                <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                  سرعة الزمن: <span className="text-primary font-bold">{timeScale.toFixed(1)}×</span>
+                </span>
                 <Slider
                   value={[timeScale]}
                   onValueChange={([v]) => setTimeScale(v)}
                   min={0.1}
                   max={5}
                   step={0.1}
-                  className="w-40"
+                  aria-label="منزلق سرعة الزمن في المحاكاة"
+                  className="flex-1 min-w-[90px]"
                 />
               </div>
+            </div>
 
-              <div className="flex gap-2">
-                <Button
-                  variant={showOrbits ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setShowOrbits(!showOrbits)}
-                  title="إظهار المدارات"
+            {/* Space Viewport (data-preserve-dark keeps space background and 3D Html labels crisp in light mode) */}
+            <div
+              data-preserve-dark="true"
+              className="relative w-full h-[300px] sm:h-[460px] rounded-2xl overflow-hidden border border-border bg-[#030712]"
+            >
+              {use2DMode ? (
+                fallback2D
+              ) : (
+                <SimQualityGate fallback={fallback2D}>
+                  <SolarSystemSceneContent
+                    timeScale={effectiveTimeScale}
+                    showOrbits={showOrbits}
+                    showLabels={showLabels}
+                    selectedPlanet={selectedPlanet}
+                    onSelectPlanet={handlePlanetClick}
+                    onSelectSun={handleSunClick}
+                    positionsRef={planetPositionsRef}
+                    focusRequest={focusRequest}
+                    onFocusComplete={clearFocusRequest}
+                  />
+                </SimQualityGate>
+              )}
+            </div>
+
+            {/* Responsive Planet Selector Bar (Zero overlap on 375px) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-muted-foreground">اختر الشمس أو أحد الكواكب للاستكشاف:</h2>
+                <span className="text-[11px] text-muted-foreground">الأحجام والمسافات البصرية مُقيّسة للعرض</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+                <button
+                  type="button"
+                  onClick={handleSunClick}
+                  className={`min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                    selectedPlanet === null
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-background text-foreground border-border hover:bg-accent'
+                  }`}
                 >
-                  <Globe className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant={showLabels ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setShowLabels(!showLabels)}
-                  title="إظهار الأسماء"
-                >
-                  {showLabels ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                </Button>
-                <Button
-                  variant={showInfo ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setShowInfo(!showInfo)}
-                  title="إظهار المعلومات"
-                >
-                  <Info className="w-4 h-4" />
-                </Button>
+                  <Sun className="w-4 h-4 shrink-0" />
+                  <span>الشمس</span>
+                </button>
+                {PLANETS.map((planet) => {
+                  const isSel = selectedPlanet?.name === planet.name;
+                  return (
+                    <button
+                      key={planet.name}
+                      type="button"
+                      onClick={() => handlePlanetClick(planet)}
+                      className={`min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                        isSel
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-foreground border-border hover:bg-accent'
+                      }`}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15"
+                        style={{ backgroundColor: planet.color }}
+                        aria-hidden
+                      />
+                      <span className="truncate">{planet.nameAr}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </Card>
-        </motion.div>
+        </div>
+
+        {/* Info Panel Column (Light & Dark Design Tokens, Never Overlaps Viewport) */}
+        {showInfo && (
+          <div className="lg:col-span-4 space-y-5 min-w-0">
+            {selectedPlanet ? (
+              <Card className="rounded-3xl border border-border bg-card p-5 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center border border-border shadow-sm"
+                      style={{ backgroundColor: selectedPlanet.color }}
+                      aria-hidden
+                    >
+                      {selectedPlanet.hasRings && <span className="text-xl">🪐</span>}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-xl font-bold text-foreground truncate">{selectedPlanet.nameAr}</h2>
+                      <p className="text-xs text-muted-foreground">{selectedPlanet.name}</p>
+                    </div>
+                  </div>
+                  {!use2DMode && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => focusOnPlanet(selectedPlanet)}
+                      className="min-h-[38px] rounded-xl gap-1.5 shrink-0 border-border bg-background text-foreground hover:bg-accent"
+                      title={`تركيز الكاميرا على كوكب ${selectedPlanet.nameAr}`}
+                      aria-label={`تركيز الكاميرا على كوكب ${selectedPlanet.nameAr}`}
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span className="text-xs">تركيز</span>
+                    </Button>
+                  )}
+                </div>
+
+                <p className="text-sm text-muted-foreground leading-relaxed">{selectedPlanet.info}</p>
+
+                {/* Scientifically Accurate Astronomical Measurements with Units */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">البعد عن الشمس</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">
+                      {selectedPlanet.distanceAU} وحدة فلكية (AU)
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {selectedPlanet.distanceMillionKm} مليون كم
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">نصف القطر الحقيقي</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">
+                      {selectedPlanet.radiusEarth}× نصف قطر الأرض
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {selectedPlanet.radiusKm.toLocaleString('en-US')} كم
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">السرعة المدارية</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">
+                      {selectedPlanet.orbitalSpeedKmS} كم/ثانية
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">السنة: {selectedPlanet.orbitalPeriod}</div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">الدوران المحوري</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">
+                      {selectedPlanet.rotationPeriod}
+                    </div>
+                    <div className="text-[11px] text-primary font-semibold">
+                      {selectedPlanet.isRetrograde ? 'دوران تراجعي (عكسي ↺)' : 'دوران مباشر (طبيعي ↻)'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline" className="border-border bg-background text-foreground text-xs py-1">
+                    ميل المحور: {selectedPlanet.axialTiltDeg}°
+                  </Badge>
+                  <Badge variant="outline" className="border-border bg-background text-foreground text-xs py-1">
+                    الأقمار المعروفة: {selectedPlanet.moonsCount} قمر
+                  </Badge>
+                  {selectedPlanet.hasRings && (
+                    <Badge variant="outline" className="border-primary/40 bg-accent text-foreground text-xs py-1">
+                      نظام حلقات جليدية
+                    </Badge>
+                  )}
+                  {selectedPlanet.hasStripes && (
+                    <Badge variant="outline" className="border-primary/40 bg-accent text-foreground text-xs py-1">
+                      أحزمة سحابية مخططة
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Facts */}
+                <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2">
+                  <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
+                    <span>حقائق علمية</span>
+                  </h3>
+                  <ul className="space-y-1.5 text-xs text-muted-foreground list-disc list-inside leading-relaxed">
+                    {selectedPlanet.facts.map((fact, i) => (
+                      <li key={i}>{fact}</li>
+                    ))}
+                  </ul>
+                </div>
+              </Card>
+            ) : (
+              <Card className="rounded-3xl border border-border bg-card p-5 shadow-sm space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-accent text-primary flex items-center justify-center shrink-0">
+                    <Sun className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-foreground">الشمس</h2>
+                    <p className="text-xs text-muted-foreground">نجم قزم أصفر (G2V) في مركز المجموعة الشمسية</p>
+                  </div>
+                </div>
+
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  تشكّل الشمس نحو 99.86% من إجمالي كتلة المجموعة الشمسية، وتُنتج طاقتها عبر الاندماج النووي للهيدروجين في لبّها.
+                </p>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">درجة حرارة السطح</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">5,500°C</div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">القطر الحقيقي</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">1.39 مليون كم</div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">العمر التقريبي</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">4.6 مليار سنة</div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <div className="text-[11px] text-muted-foreground">زمن وصول الضوء للأرض</div>
+                    <div className="mt-0.5 text-sm font-bold text-foreground">8.3 دقيقة</div>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Planet List - Left Side */}
-      {showInfo && (
-        <motion.div 
-          initial={{ x: -100, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-auto z-10"
-        >
-          <Card className="bg-black/80 border-gray-700 p-4 backdrop-blur-sm">
-            <h3 className="text-white font-bold mb-3 text-center flex items-center gap-2">
-              <Globe className="w-4 h-4" />
-              الكواكب
-            </h3>
-            <div className="flex flex-col gap-2">
-              {PLANETS.map((planet) => (
-                <motion.button
-                  key={planet.name}
-                  whileHover={{ scale: 1.05, x: 5 }}
-                  whileTap={{ scale: 0.95 }}
-                  className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
-                    selectedPlanet?.name === planet.name 
-                      ? 'bg-gradient-to-r from-green-600/50 to-blue-600/50 border border-green-500' 
-                      : 'hover:bg-white/10'
-                  }`}
-                  onClick={() => {
-                    setSelectedPlanet(planet);
-                    focusOnPlanet(planet);
-                  }}
-                >
-                  <div 
-                    className="w-5 h-5 rounded-full shadow-lg" 
-                    style={{ 
-                      backgroundColor: planet.color,
-                      boxShadow: `0 0 10px ${planet.glowColor}`
-                    }}
-                  />
-                  <span className="text-white text-sm">{planet.nameAr}</span>
-                </motion.button>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-      )}
-
-      {/* Selected Planet Info - Bottom Right */}
-      {selectedPlanet && showInfo && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
-          className="absolute right-4 bottom-4 pointer-events-auto z-10"
-        >
-          <Card className="bg-gradient-to-br from-gray-900/95 to-black/95 border-gray-700 p-5 max-w-md backdrop-blur-sm">
-            <div className="flex items-center gap-4 mb-4">
-              <div 
-                className="w-14 h-14 rounded-full shadow-xl flex items-center justify-center"
-                style={{ 
-                  backgroundColor: selectedPlanet.color,
-                  boxShadow: `0 0 25px ${selectedPlanet.glowColor}`
-                }}
-              >
-                {selectedPlanet.hasRings && <span className="text-2xl">💫</span>}
-              </div>
-              <div>
-                <h3 className="text-2xl font-bold text-white">{selectedPlanet.nameAr}</h3>
-                <p className="text-gray-400">{selectedPlanet.name}</p>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="mr-auto"
-                onClick={() => focusOnPlanet(selectedPlanet)}
-              >
-                <Maximize2 className="w-4 h-4" />
-              </Button>
-            </div>
-            
-            <p className="text-gray-300 text-sm mb-4 leading-relaxed">{selectedPlanet.info}</p>
-            
-            {/* Facts */}
-            <div className="space-y-2 mb-4">
-              {selectedPlanet.facts.map((fact, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm">
-                  <span className="text-yellow-400">✦</span>
-                  <span className="text-gray-300">{fact}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-2">
-              <Badge variant="outline" className="justify-center py-2">
-                📏 البعد: {selectedPlanet.distance} وحدة
-              </Badge>
-              <Badge variant="outline" className="justify-center py-2">
-                📐 الحجم: {selectedPlanet.size}x
-              </Badge>
-              <Badge variant="outline" className="justify-center py-2">
-                🔄 سرعة المدار: {selectedPlanet.orbitSpeed}
-              </Badge>
-              <Badge variant="outline" className="justify-center py-2">
-                🌀 سرعة الدوران: {Math.abs(selectedPlanet.rotationSpeed)}
-              </Badge>
-            </div>
-            
-            <div className="flex gap-2 mt-3">
-              {selectedPlanet.hasRings && (
-                <Badge className="bg-amber-600">💍 له حلقات</Badge>
-              )}
-              {selectedPlanet.hasMoon && (
-                <Badge className="bg-gray-600">🌙 له قمر</Badge>
-              )}
-              {selectedPlanet.hasStripes && (
-                <Badge className="bg-orange-600">🌀 له خطوط</Badge>
-              )}
-            </div>
-          </Card>
-        </motion.div>
-      )}
-
-      {/* Sun Info when clicked */}
-      {!selectedPlanet && showInfo && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="absolute right-4 bottom-4 pointer-events-auto z-10"
-        >
-          <Card className="bg-gradient-to-br from-yellow-900/90 to-orange-900/90 border-yellow-600/50 p-5 max-w-sm backdrop-blur-sm">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 shadow-lg shadow-yellow-500/50" />
-              <div>
-                <h3 className="text-xl font-bold text-white">الشمس ☀️</h3>
-                <p className="text-yellow-200 text-sm">نجم المجموعة الشمسية</p>
-              </div>
-            </div>
-            <p className="text-yellow-100 text-sm">
-              نجم قزم أصفر في مركز مجموعتنا الشمسية. تشكل 99.86% من كتلة المجموعة الشمسية بأكملها.
-            </p>
-            <div className="mt-3 space-y-1 text-sm text-yellow-200">
-              <p>🔥 درجة السطح: 5,500°C</p>
-              <p>💫 العمر: 4.6 مليار سنة</p>
-              <p>📏 القطر: 1.4 مليون كم</p>
-            </div>
-          </Card>
-        </motion.div>
-      )}
-    </div>
+      {/* Horizontally Scrollable Astronomical Comparison Table */}
+      <section className="mt-6">
+        <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-3">
+          <h2 className="text-sm font-bold text-foreground">جدول المقارنة الفلكية للكواكب الثمانية</h2>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[640px] text-right text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-border text-muted-foreground">
+                  <th className="py-2.5 px-3 font-semibold">الكوكب</th>
+                  <th className="py-2.5 px-3 font-semibold">البعد (AU)</th>
+                  <th className="py-2.5 px-3 font-semibold">نصف القطر</th>
+                  <th className="py-2.5 px-3 font-semibold">السرعة المدارية</th>
+                  <th className="py-2.5 px-3 font-semibold">فترة الدوران</th>
+                  <th className="py-2.5 px-3 font-semibold">ميل المحور</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PLANETS.map((planet) => {
+                  const isSel = selectedPlanet?.name === planet.name;
+                  return (
+                    <tr
+                      key={planet.name}
+                      onClick={() => handlePlanetClick(planet)}
+                      className={`border-b border-border/60 cursor-pointer transition-colors ${
+                        isSel ? 'bg-accent/50 font-semibold text-foreground' : 'hover:bg-accent/30 text-foreground'
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0"
+                          style={{ backgroundColor: planet.color }}
+                          aria-hidden
+                        />
+                        <span>{planet.nameAr}</span>
+                      </td>
+                      <td className="py-2.5 px-3">{planet.distanceAU} AU</td>
+                      <td className="py-2.5 px-3">
+                        {planet.radiusEarth} R⊕ ({planet.radiusKm.toLocaleString('en-US')} كم)
+                      </td>
+                      <td className="py-2.5 px-3">{planet.orbitalSpeedKmS} كم/ث</td>
+                      <td className="py-2.5 px-3">
+                        {planet.rotationPeriod} {planet.isRetrograde ? '(تراجعي ↺)' : ''}
+                      </td>
+                      <td className="py-2.5 px-3">{planet.axialTiltDeg}°</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </section>
+    </PageShell>
   );
 }

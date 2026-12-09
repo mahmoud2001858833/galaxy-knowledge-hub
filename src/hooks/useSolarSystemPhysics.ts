@@ -305,8 +305,8 @@ export const useSolarSystemPhysics = () => {
       currentRotation: 0
     })),
     selectedBody: null,
-    timeScale: 1,
-    isPaused: true,
+    timeScale: 5,
+    isPaused: false,
     showOrbits: true,
     showLabels: true,
     showGrid: false,

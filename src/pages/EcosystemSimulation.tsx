@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft,
   Play,
   Pause,
   RotateCcw,
@@ -17,13 +16,14 @@ import {
   BookOpen,
   HelpCircle,
   Sparkles,
+  Globe,
 } from 'lucide-react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { useNavigate } from 'react-router-dom';
 import {
   LineChart,
   Line,
@@ -34,9 +34,8 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
-import LabChallengeEngine from '@/components/simulations/LabChallengeEngine';
+import LabChallengeEngine, { type ChallengeDef } from '@/components/simulations/LabChallengeEngine';
 import QuizSection from '@/components/simulations/QuizSection';
 
 interface OrganismConfig {
@@ -350,32 +349,19 @@ interface Detritus {
   age: number;
 }
 
-const ECO_CHALLENGES = [
-  {
-    id: 'eco-balance',
-    title: 'تحدي توازن السلسلة الغذائية',
-    description:
-      'حافظ على بقاء الكائنات الحية فوق 15 كائناً مع بقاء المنتجات أعلى من المستهلكات للحفاظ على قاعدة الهرم البيئي.',
-    targetCondition: (params: Record<string, number>) =>
-      params.organismCount >= 15 &&
-      params.producers > params.herbivores + params.carnivores,
-    hint: 'أضف نباتات أو أشجار كافية أو ارفع شدة الإضاءة لضمان تفوق المنتجات على المستهلكات.',
-  },
-  {
-    id: 'biodiversity-surge',
-    title: 'تحدي ذروة التنوع البيولوجي',
-    description: 'أدخل كائنات من 4 فئات مختلفة على الأقل في البيئة الحالية.',
-    targetCondition: (params: Record<string, number>) => params.categoryCount >= 4,
-    hint: 'استخدم تبويب "إضافة" لإدخال نباتات وآكلات عشب ومفترسات وطيور أو مائيات.',
-  },
-  {
-    id: 'flood-recovery',
-    title: 'تحدي التنوع المائي بعد الفيضان',
-    description: 'اجعل النظام يحتوي على 5 كائنات مائية على الأقل مع بقاء المنتجات فوق 8.',
-    targetCondition: (params: Record<string, number>) =>
-      params.aquatic >= 5 && params.producers >= 8,
-    hint: 'طبّق كارثة الفيضان أو أضف أسماكاً وطحالب من تبويب "إضافة".',
-  },
+const PRODUCER_TYPES = new Set(['plant', 'tree', 'cactus', 'seaweed']);
+const HERBIVORE_TYPES = new Set(['rabbit', 'deer']);
+const CARNIVORE_TYPES = new Set(['fox', 'wolf', 'lion']);
+const AQUATIC_TYPES = new Set(['fish', 'shark', 'dolphin']);
+
+const CATEGORY_DEFINITIONS: { key: string; types: string[] }[] = [
+  { key: 'نباتات', types: ['plant', 'tree', 'cactus', 'seaweed'] },
+  { key: 'آكلات العشب', types: ['rabbit', 'deer'] },
+  { key: 'آكلات اللحوم', types: ['fox', 'wolf', 'lion'] },
+  { key: 'طيور', types: ['bird', 'eagle'] },
+  { key: 'مائيات', types: ['fish', 'shark', 'dolphin'] },
+  { key: 'بشر', types: ['human'] },
+  { key: 'محللات', types: ['mushroom'] },
 ];
 
 // 15 curriculum-level, scientifically accurate comprehension quiz questions
@@ -549,7 +535,6 @@ const DEFAULT_SUNLIGHT = 100;
 const DEFAULT_CARRYING_CAPACITY = 80;
 
 const EcosystemSimulation = () => {
-  const navigate = useNavigate();
   const [environment, setEnvironment] = useState<keyof typeof ENVIRONMENTS>('forest');
   const [organisms, setOrganisms] = useState<Organism[]>([]);
   const [detritus, setDetritus] = useState<Detritus[]>([]);
@@ -565,10 +550,12 @@ const EcosystemSimulation = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>();
   const lastFrameRef = useRef<number>(0);
+  const lastUiSyncRef = useRef<number>(0);
   const disasterTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idCounterRef = useRef<number>(1);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
-  // Refs for latest simulation state (prevents interval teardown in populationHistory effect)
+  // Refs for latest simulation state (prevents interval teardown and enables 60fps canvas without 60fps React re-renders)
   const organismsRef = useRef<Organism[]>(organisms);
   const detritusRef = useRef<Detritus[]>(detritus);
   const timeRef = useRef<number>(time);
@@ -576,6 +563,7 @@ const EcosystemSimulation = () => {
   const sunlightRef = useRef<number>(sunlight);
   const carryingCapacityRef = useRef<number>(carryingCapacity);
   const environmentRef = useRef<keyof typeof ENVIRONMENTS>(environment);
+  const activeDisasterRef = useRef<string | null>(activeDisaster);
 
   useEffect(() => {
     organismsRef.current = organisms;
@@ -605,19 +593,31 @@ const EcosystemSimulation = () => {
     environmentRef.current = environment;
   }, [environment]);
 
+  useEffect(() => {
+    activeDisasterRef.current = activeDisaster;
+  }, [activeDisaster]);
+
   const nextId = useCallback((prefix: string) => {
     idCounterRef.current += 1;
     return `${prefix}-${Date.now()}-${idCounterRef.current}`;
   }, []);
 
-  // Subtle Web Audio feedback when sound is enabled
+  // Reusable Web Audio feedback when sound is enabled
   const playTone = useCallback(
-    (freq: number, duration = 0.08, type: OscillatorType = 'sine') => {
-      if (!soundEnabled) return;
+    (freq: number, duration = 0.08, type: OscillatorType = 'sine', forcePlay = false) => {
+      if (!soundEnabled && !forcePlay) return;
       try {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          void ctx.resume();
+        }
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
@@ -633,6 +633,61 @@ const EcosystemSimulation = () => {
       }
     },
     [soundEnabled]
+  );
+
+  // Challenges compatible with LabChallengeEngine (uses checkSuccess, durationSeconds, targetDescription)
+  const ecoChallenges = useMemo<ChallengeDef[]>(
+    () => [
+      {
+        id: 'eco-balance',
+        title: 'تحدي توازن السلسلة الغذائية',
+        description:
+          'حافظ على بقاء الكائنات الحية 15 كائناً على الأقل مع بقاء عدد المنتجات أكبر من مجموع آكلات العشب واللحوم للحفاظ على قاعدة الهرم البيئي.',
+        targetDescription: 'إجمالي الكائنات ≥ 15 كائناً، والمنتجات > (آكلات العشب + آكلات اللحوم)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 120,
+        checkSuccess: () => {
+          const current = organismsRef.current;
+          const producers = current.filter((o) => PRODUCER_TYPES.has(o.type)).length;
+          const herbivores = current.filter((o) => HERBIVORE_TYPES.has(o.type)).length;
+          const carnivores = current.filter((o) => CARNIVORE_TYPES.has(o.type)).length;
+          return current.length >= 15 && producers > herbivores + carnivores;
+        },
+      },
+      {
+        id: 'biodiversity-surge',
+        title: 'تحدي ذروة التنوع البيولوجي',
+        description: 'أدخل كائنات حية من 4 فئات بيئية مختلفة على الأقل في البيئة الحالية وحافظ على وجودها.',
+        targetDescription: 'وجود 4 فئات كائنات حية مختلفة على الأقل في النظام البيئي',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 130,
+        checkSuccess: () => {
+          const current = organismsRef.current;
+          const activeCategoryCount = CATEGORY_DEFINITIONS.filter((cat) =>
+            current.some((o) => cat.types.includes(o.type))
+          ).length;
+          return activeCategoryCount >= 4;
+        },
+      },
+      {
+        id: 'flood-recovery',
+        title: 'تحدي التنوع المائي بعد الفيضان',
+        description: 'اجعل النظام يحتوي على 5 كائنات مائية على الأقل مع بقاء المنتجات 8 كائنات أو أكثر.',
+        targetDescription: 'الكائنات المائية ≥ 5 كائنات، والمنتجات ≥ 8 كائنات',
+        durationSeconds: 75,
+        requiredHoldSeconds: 3,
+        points: 150,
+        checkSuccess: () => {
+          const current = organismsRef.current;
+          const aquatic = current.filter((o) => AQUATIC_TYPES.has(o.type)).length;
+          const producers = current.filter((o) => PRODUCER_TYPES.has(o.type)).length;
+          return aquatic >= 5 && producers >= 8;
+        },
+      },
+    ],
+    []
   );
 
   const createOrganism = useCallback(
@@ -717,7 +772,143 @@ const EcosystemSimulation = () => {
       if (disasterTimeoutRef.current) {
         clearTimeout(disasterTimeoutRef.current);
       }
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close();
+      }
     };
+  }, []);
+
+  // Reusable canvas renderer reading directly from refs for 60fps smoothness without React re-renders
+  const drawCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const currentEnv = environmentRef.current;
+    const currentSunlight = sunlightRef.current;
+    const currentTime = timeRef.current;
+    const currentDisaster = activeDisasterRef.current;
+    const currentOrgs = organismsRef.current;
+    const currentDet = detritusRef.current;
+    const envConfig = ENVIRONMENTS[currentEnv];
+
+    // Clear and draw background
+    ctx.fillStyle = envConfig.groundColor;
+    ctx.fillRect(0, 0, 700, 450);
+
+    // Subtle sunlight tint based on sunlight slider
+    if (currentSunlight !== 100) {
+      ctx.fillStyle =
+        currentSunlight > 100
+          ? `rgba(253, 224, 71, ${((currentSunlight - 100) / 100) * 0.14})`
+          : `rgba(15, 23, 42, ${((100 - currentSunlight) / 100) * 0.35})`;
+      ctx.fillRect(0, 0, 700, 450);
+    }
+
+    // Draw environment-specific features
+    if (currentEnv === 'ocean') {
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let y = 30; y < 450; y += 40) {
+        ctx.moveTo(0, y);
+        for (let x = 0; x < 700; x += 20) {
+          ctx.quadraticCurveTo(x + 10, y - 8 + Math.sin(currentTime * 2 + x * 0.08) * 4, x + 20, y);
+        }
+      }
+      ctx.stroke();
+    } else if (currentEnv === 'forest' || currentEnv === 'rainforest') {
+      ctx.fillStyle = 'rgba(13, 66, 32, 0.55)';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        ctx.moveTo(i * 90 + 45, 430);
+        ctx.lineTo(i * 90 + 25, 360);
+        ctx.lineTo(i * 90 + 65, 360);
+        ctx.closePath();
+      }
+      ctx.fill();
+    } else if (currentEnv === 'desert') {
+      ctx.fillStyle = '#B45309';
+      ctx.beginPath();
+      ctx.moveTo(0, 450);
+      ctx.quadraticCurveTo(175, 355, 350, 450);
+      ctx.quadraticCurveTo(525, 385, 700, 450);
+      ctx.fill();
+    }
+
+    // Draw organic detritus (batched)
+    if (currentDet.length > 0) {
+      ctx.fillStyle = 'rgba(161, 98, 7, 0.75)';
+      ctx.beginPath();
+      currentDet.forEach((det) => {
+        ctx.moveTo(det.x + 4, det.y);
+        ctx.arc(det.x, det.y, 4, 0, Math.PI * 2);
+      });
+      ctx.fill();
+    }
+
+    // Draw disaster effects
+    if (currentDisaster) {
+      ctx.globalAlpha = 0.35;
+      if (currentDisaster === 'flood') {
+        ctx.fillStyle = '#0EA5E9';
+        ctx.fillRect(0, 240, 700, 210);
+      } else if (currentDisaster === 'volcano' || currentDisaster === 'fire') {
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const rx = ((i * 97) % 660) + 20;
+          const ry = ((i * 53) % 410) + 20;
+          const rr = 24 + (i % 3) * 10;
+          ctx.moveTo(rx + rr, ry);
+          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      } else if (currentDisaster === 'drought') {
+        ctx.fillStyle = '#EAB308';
+        ctx.fillRect(0, 0, 700, 450);
+      } else if (currentDisaster === 'storm') {
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const sx = (i * 45 + currentTime * 120) % 700;
+          const sy = (i * 31) % 450;
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 35, sy + 18);
+        }
+        ctx.stroke();
+      } else if (currentDisaster === 'earthquake') {
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(100, 0);
+        ctx.lineTo(250, 180);
+        ctx.lineTo(210, 310);
+        ctx.lineTo(360, 450);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Draw organisms
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    currentOrgs.forEach((org) => {
+      const config = ORGANISM_TYPES[org.type];
+      const energyRatio = Math.max(0, Math.min(1, org.energy / org.maxEnergy));
+      ctx.font = `${18 + Math.round(energyRatio * 6)}px Arial`;
+      ctx.fillText(config.icon, org.x, org.y);
+
+      // Energy bar
+      const barWidth = 24;
+      const barHeight = 4;
+      ctx.fillStyle = '#1F2937';
+      ctx.fillRect(org.x - barWidth / 2, org.y - 18, barWidth, barHeight);
+      ctx.fillStyle = energyRatio > 0.5 ? '#22C55E' : energyRatio > 0.25 ? '#F59E0B' : '#EF4444';
+      ctx.fillRect(org.x - barWidth / 2, org.y - 18, energyRatio * barWidth, barHeight);
+    });
   }, []);
 
   // Scientifically balanced ecological simulation loop (feeding, predation, reproduction, decomposition)
@@ -726,6 +917,11 @@ const EcosystemSimulation = () => {
     lastFrameRef.current = performance.now();
 
     const animate = (now: number) => {
+      if (document.hidden) {
+        lastFrameRef.current = now;
+        animationRef.current = requestAnimationFrame(animate);
+        return;
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrameRef.current) / 1000));
       lastFrameRef.current = now;
       const dt = rawDt * speedRef.current;
@@ -1002,9 +1198,16 @@ const EcosystemSimulation = () => {
       detritusRef.current = updatedDetritus.slice(-30);
       timeRef.current = timeRef.current + dt;
 
-      setOrganisms(nextOrgs);
-      setDetritus(detritusRef.current);
-      setTime(timeRef.current);
+      // Render canvas directly at 60fps
+      drawCanvas();
+
+      // Throttle React state sync to ~4Hz to keep UI responsive on low-end devices
+      if (now - lastUiSyncRef.current >= 250) {
+        lastUiSyncRef.current = now;
+        setOrganisms(nextOrgs);
+        setDetritus(detritusRef.current);
+        setTime(timeRef.current);
+      }
 
       animationRef.current = requestAnimationFrame(animate);
     };
@@ -1015,7 +1218,7 @@ const EcosystemSimulation = () => {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [isPaused, createOrganism, nextId]);
+  }, [isPaused, createOrganism, nextId, drawCanvas]);
 
   // Update population history every 1 second (fixed dependency array using refs so interval is never cancelled mid-second)
   useEffect(() => {
@@ -1029,124 +1232,10 @@ const EcosystemSimulation = () => {
     return () => clearInterval(interval);
   }, [isPaused, buildSnapshot]);
 
-  // Draw canvas
+  // Redraw canvas whenever discrete state changes (pause, environment, sunlight, manual add/remove, disaster)
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const envConfig = ENVIRONMENTS[environment];
-
-    // Clear and draw background
-    ctx.fillStyle = envConfig.groundColor;
-    ctx.fillRect(0, 0, 700, 450);
-
-    // Subtle sunlight tint based on sunlight slider
-    if (sunlight !== 100) {
-      ctx.fillStyle =
-        sunlight > 100
-          ? `rgba(253, 224, 71, ${((sunlight - 100) / 100) * 0.14})`
-          : `rgba(15, 23, 42, ${((100 - sunlight) / 100) * 0.35})`;
-      ctx.fillRect(0, 0, 700, 450);
-    }
-
-    // Draw environment-specific features
-    if (environment === 'ocean') {
-      ctx.strokeStyle = '#0284C7';
-      ctx.lineWidth = 2;
-      for (let y = 30; y < 450; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        for (let x = 0; x < 700; x += 20) {
-          ctx.quadraticCurveTo(x + 10, y - 8 + Math.sin(time * 2 + x * 0.08) * 4, x + 20, y);
-        }
-        ctx.stroke();
-      }
-    } else if (environment === 'forest' || environment === 'rainforest') {
-      for (let i = 0; i < 8; i++) {
-        ctx.fillStyle = 'rgba(13, 66, 32, 0.55)';
-        ctx.beginPath();
-        ctx.moveTo(i * 90 + 45, 430);
-        ctx.lineTo(i * 90 + 25, 360);
-        ctx.lineTo(i * 90 + 65, 360);
-        ctx.fill();
-      }
-    } else if (environment === 'desert') {
-      ctx.fillStyle = '#B45309';
-      ctx.beginPath();
-      ctx.moveTo(0, 450);
-      ctx.quadraticCurveTo(175, 355, 350, 450);
-      ctx.quadraticCurveTo(525, 385, 700, 450);
-      ctx.fill();
-    }
-
-    // Draw organic detritus (nutrients being decomposed)
-    detritus.forEach((det) => {
-      ctx.fillStyle = 'rgba(161, 98, 7, 0.75)';
-      ctx.beginPath();
-      ctx.arc(det.x, det.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Draw disaster effects
-    if (activeDisaster) {
-      ctx.globalAlpha = 0.35;
-      if (activeDisaster === 'flood') {
-        ctx.fillStyle = '#0EA5E9';
-        ctx.fillRect(0, 240, 700, 210);
-      } else if (activeDisaster === 'volcano' || activeDisaster === 'fire') {
-        ctx.fillStyle = '#EF4444';
-        for (let i = 0; i < 16; i++) {
-          ctx.beginPath();
-          ctx.arc(((i * 97) % 660) + 20, ((i * 53) % 410) + 20, 24 + (i % 3) * 10, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (activeDisaster === 'drought') {
-        ctx.fillStyle = '#EAB308';
-        ctx.fillRect(0, 0, 700, 450);
-      } else if (activeDisaster === 'storm') {
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 20; i++) {
-          const sx = (i * 45 + time * 120) % 700;
-          const sy = (i * 31) % 450;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx - 35, sy + 18);
-          ctx.stroke();
-        }
-      } else if (activeDisaster === 'earthquake') {
-        ctx.strokeStyle = '#78350F';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(100, 0);
-        ctx.lineTo(250, 180);
-        ctx.lineTo(210, 310);
-        ctx.lineTo(360, 450);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // Draw organisms
-    organisms.forEach((org) => {
-      const config = ORGANISM_TYPES[org.type];
-      const energyRatio = Math.max(0, Math.min(1, org.energy / org.maxEnergy));
-      ctx.font = `${18 + Math.round(energyRatio * 6)}px Arial`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(config.icon, org.x, org.y);
-
-      // Energy bar
-      const barWidth = 24;
-      const barHeight = 4;
-      ctx.fillStyle = '#1F2937';
-      ctx.fillRect(org.x - barWidth / 2, org.y - 18, barWidth, barHeight);
-      ctx.fillStyle = energyRatio > 0.5 ? '#22C55E' : energyRatio > 0.25 ? '#F59E0B' : '#EF4444';
-      ctx.fillRect(org.x - barWidth / 2, org.y - 18, energyRatio * barWidth, barHeight);
-    });
-  }, [organisms, detritus, environment, activeDisaster, time, sunlight]);
+    drawCanvas();
+  }, [organisms, detritus, environment, activeDisaster, sunlight, drawCanvas]);
 
   // Apply disaster (with flood actually spawning new aquatic organisms!)
   const applyDisaster = (disasterType: string) => {
@@ -1374,96 +1463,106 @@ const EcosystemSimulation = () => {
     محللات: d.mushroom || 0,
   }));
 
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (next) {
+      playTone(580, 0.09, 'sine', true);
+    }
+  };
+
   return (
-    <div
-      className={`min-h-screen bg-gradient-to-br ${ENVIRONMENTS[environment].bgGradient} transition-colors duration-500`}
-    >
-      {/* Header */}
-      <motion.div
-        initial={{ y: -50, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="p-4 flex flex-wrap items-center justify-between gap-2"
-      >
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            onClick={() => navigate(-1)}
-            className="text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="w-5 h-5 ml-2" />
-            رجوع
-          </Button>
-          <h1 className="text-2xl font-bold text-white">🌍 محاكاة النظام البيئي المتقدمة</h1>
+    <PageShell>
+      <PageHeader
+        title="محاكاة النظام البيئي المتقدمة"
+        description="استكشف ديناميكية السلاسل الغذائية وتدفق الطاقة في الهرم البيئي وأثر الكوارث الطبيعية والتنوع الحيوي عبر ست بيئات تفاعلية."
+        icon={Globe}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'محاكاة النظام البيئي المتقدمة' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="min-h-[36px] px-3 text-xs border-border bg-card text-foreground">
+              الزمن: {Math.floor(time)} ثانية
+            </Badge>
+            <Badge variant="outline" className="min-h-[36px] px-3 text-xs border-border bg-card text-foreground">
+              الكائنات: {organisms.length} / {carryingCapacity} كائن
+            </Badge>
+            <Badge variant="outline" className="min-h-[36px] px-3 text-xs border-border bg-card text-primary font-semibold">
+              طاقة المنتجات: {producerEnergy} kcal
+            </Badge>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleToggleSound}
+              className="min-h-[40px] min-w-[40px] rounded-xl border-border bg-card text-foreground hover:bg-accent"
+              title={soundEnabled ? 'كتم الصوت' : 'تفعيل الصوت'}
+              aria-label={soundEnabled ? 'كتم الصوت' : 'تفعيل الصوت'}
+              aria-pressed={soundEnabled}
+            >
+              {soundEnabled ? <Volume2 className="w-5 h-5 text-primary" /> : <VolumeX className="w-5 h-5 text-muted-foreground" />}
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Live Ecological Telemetry Strip */}
+      <section aria-label="مؤشرات الاتزان البيئي والديناميكا السكانية" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">إجمالي الكائنات الحية</div>
+          <div className={`mt-1 text-base font-bold ${organisms.length >= 15 ? 'text-success' : 'text-warning'}`}>
+            {organisms.length} كائن
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            الإشغال: {capacityOccupancy}% من {carryingCapacity} كائن
+          </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-green-400 border-green-400">
-            الزمن: {Math.floor(time)}s
-          </Badge>
-          <Badge variant="outline" className="text-blue-400 border-blue-400">
-            الكائنات: {organisms.length} / {carryingCapacity}
-          </Badge>
-          <Badge variant="outline" className="text-amber-300 border-amber-400">
-            طاقة المنتجات: {producerEnergy} kcal
-          </Badge>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className="text-white"
-            title={soundEnabled ? 'كتم الصوت' : 'تفعيل الصوت'}
-          >
-            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-          </Button>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">المنتجات (نباتات وطحالب)</div>
+          <div className={`mt-1 text-base font-bold ${categories['نباتات'].count > 5 ? 'text-success' : 'text-warning'}`}>
+            {categories['نباتات'].count} كائن
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            الطاقة المخزّنة: {producerEnergy} kcal
+          </div>
         </div>
-      </motion.div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">آكلات العشب</div>
+          <div className="mt-1 text-base font-bold text-foreground">
+            {categories['آكلات العشب'].count} كائن
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            طاقة المستهلكات الأولية: {primaryConsumerEnergy} kcal
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">المفترسات (آكلات اللحوم)</div>
+          <div className="mt-1 text-base font-bold text-foreground">
+            {categories['آكلات اللحوم'].count} كائن
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            طاقة المستهلكات العليا: {secondaryConsumerEnergy} kcal
+          </div>
+        </div>
+      </section>
 
-      <div className="flex flex-col lg:flex-row gap-4 p-4">
-        {/* Main Canvas */}
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="flex-1 space-y-3"
-        >
-          {/* CyberLabHUD Floating Telemetry */}
-          <CyberLabHUD
-            title="مؤشرات الاتزان البيئي والديناميكا السكانية"
-            metrics={[
-              {
-                label: 'إجمالي الكائنات الحية',
-                value: `${organisms.length}`,
-                status: organisms.length >= 15 ? 'optimal' : 'warning',
-              },
-              {
-                label: 'المنتجات (نباتات)',
-                value: `${categories['نباتات'].count}`,
-                status: categories['نباتات'].count > 5 ? 'optimal' : 'warning',
-              },
-              {
-                label: 'آكلات العشب',
-                value: `${categories['آكلات العشب'].count}`,
-                status: 'normal',
-              },
-              {
-                label: 'المفترسات',
-                value: `${categories['آكلات اللحوم'].count}`,
-                status: 'normal',
-              },
-            ]}
-          />
-
-          <Card className="bg-gray-900/70 border-green-500/30 p-4 backdrop-blur-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Main Simulation Canvas & Controls */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-5 min-w-0">
+          <Card className="relative overflow-hidden rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
             {/* Canvas container with relative positioning for disaster overlay */}
-            <div className="relative">
+            <div className="relative rounded-2xl overflow-hidden border border-border">
               <AnimatePresence>
                 {activeDisaster && (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/45 rounded-lg pointer-events-none"
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/50 p-4 text-center pointer-events-none"
                   >
-                    <div className="text-6xl animate-pulse">
+                    <div className="text-5xl sm:text-6xl animate-pulse" aria-hidden>
                       {activeDisaster === 'flood' && '🌊'}
                       {activeDisaster === 'volcano' && '🌋'}
                       {activeDisaster === 'fire' && '🔥'}
@@ -1471,7 +1570,7 @@ const EcosystemSimulation = () => {
                       {activeDisaster === 'storm' && '🌪️'}
                       {activeDisaster === 'earthquake' && '💥'}
                     </div>
-                    <p className="text-white font-bold mt-2 bg-black/60 px-3 py-1 rounded-full text-sm">
+                    <p className="mt-2 max-w-[92%] rounded-2xl bg-card/95 border border-border px-3.5 py-1.5 text-xs sm:text-sm font-bold text-foreground shadow-sm">
                       {DISASTERS[activeDisaster as keyof typeof DISASTERS]?.name} —{' '}
                       {DISASTERS[activeDisaster as keyof typeof DISASTERS]?.effect}
                     </p>
@@ -1483,20 +1582,20 @@ const EcosystemSimulation = () => {
                 ref={canvasRef}
                 width={700}
                 height={450}
-                className="w-full rounded-lg border border-white/10"
+                aria-label="ساحة محاكاة النظام البيئي التفاعلية"
+                className="w-full h-auto block"
               />
             </div>
 
             {/* Playback Controls */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <Button
                 onClick={() => setIsPaused(!isPaused)}
-                className={
-                  !isPaused ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
-                }
+                variant={!isPaused ? 'destructive' : 'default'}
+                className="min-h-[42px] px-4 rounded-xl gap-2 text-xs sm:text-sm font-semibold"
               >
-                {!isPaused ? <Pause className="w-4 h-4 ml-2" /> : <Play className="w-4 h-4 ml-2" />}
-                {!isPaused ? 'إيقاف' : 'تشغيل'}
+                {!isPaused ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                <span>{!isPaused ? 'إيقاف المحاكاة' : 'تشغيل المحاكاة'}</span>
               </Button>
 
               <Button
@@ -1505,37 +1604,37 @@ const EcosystemSimulation = () => {
                   resetSliders();
                   initializeEcosystem();
                 }}
-                className="border-gray-600 text-white"
+                className="min-h-[42px] px-4 rounded-xl gap-2 text-xs sm:text-sm border-border bg-card text-foreground hover:bg-accent"
               >
-                <RotateCcw className="w-4 h-4 ml-2" />
-                إعادة ضبط
+                <RotateCcw className="w-4 h-4" />
+                <span>إعادة ضبط البيئة</span>
               </Button>
             </div>
 
             {/* Interactive Parameter Sliders with Logical Outputs & Reset */}
-            <div className="mt-4 p-3 rounded-xl bg-gray-800/50 border border-gray-700/60 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-emerald-300 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4" />
-                  عوامل التحكم البيئي والنتائج الفورية
-                </h4>
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-background border border-border space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                  <span>عوامل التحكم البيئي والنتائج الفورية</span>
+                </h2>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={resetSliders}
-                  className="h-7 text-xs border-gray-600 text-gray-200 hover:bg-gray-700"
+                  className="min-h-[38px] text-xs gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
                 >
-                  <RotateCcw className="w-3 h-3 ml-1" />
-                  إعادة ضبط المنزلقات
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>إعادة ضبط المنزلقات</span>
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Speed Slider */}
-                <div className="space-y-1.5 bg-gray-900/50 p-2.5 rounded-lg">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-300">سرعة المحاكاة</span>
-                    <span className="text-cyan-300 font-bold">{speed}x</span>
+                <div className="space-y-2 bg-card border border-border p-3 rounded-xl">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-foreground">سرعة المحاكاة</span>
+                    <span className="text-primary font-bold">{speed.toFixed(1)}×</span>
                   </div>
                   <Slider
                     value={[speed]}
@@ -1543,17 +1642,18 @@ const EcosystemSimulation = () => {
                     min={0.5}
                     max={5}
                     step={0.5}
+                    aria-label="منزلق سرعة المحاكاة"
                   />
-                  <p className="text-[11px] text-gray-400">
-                    النتيجة: معدل الزمن <span className="text-white font-semibold">{speed.toFixed(1)} s/s</span>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    معدل الزمن: <span className="text-foreground font-semibold">{speed.toFixed(1)} ثانية/ثانية</span>
                   </p>
                 </div>
 
                 {/* Sunlight Slider */}
-                <div className="space-y-1.5 bg-gray-900/50 p-2.5 rounded-lg">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-300">شدة الإضاءة (البناء الضوئي)</span>
-                    <span className="text-amber-300 font-bold">{sunlight}%</span>
+                <div className="space-y-2 bg-card border border-border p-3 rounded-xl">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-foreground">شدة الإضاءة</span>
+                    <span className="text-primary font-bold">{sunlight}%</span>
                   </div>
                   <Slider
                     value={[sunlight]}
@@ -1561,17 +1661,18 @@ const EcosystemSimulation = () => {
                     min={20}
                     max={200}
                     step={10}
+                    aria-label="منزلق شدة الإضاءة للبناء الضوئي"
                   />
-                  <p className="text-[11px] text-gray-400">
-                    النتيجة: إنتاج الطاقة <span className="text-white font-semibold">+{photosynthesisRate} kcal/s</span> لكل منتِج
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    إنتاج الطاقة: <span className="text-foreground font-semibold">+{photosynthesisRate} kcal/ثانية</span> لكل منتِج
                   </p>
                 </div>
 
                 {/* Carrying Capacity Slider */}
-                <div className="space-y-1.5 bg-gray-900/50 p-2.5 rounded-lg">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-300">السعة التحملية (K)</span>
-                    <span className="text-emerald-300 font-bold">{carryingCapacity}</span>
+                <div className="space-y-2 bg-card border border-border p-3 rounded-xl">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-foreground">السعة التحملية (K)</span>
+                    <span className="text-primary font-bold">{carryingCapacity} كائن</span>
                   </div>
                   <Slider
                     value={[carryingCapacity]}
@@ -1579,25 +1680,28 @@ const EcosystemSimulation = () => {
                     min={40}
                     max={120}
                     step={10}
+                    aria-label="منزلق السعة التحملية القصوى للبيئة"
                   />
-                  <p className="text-[11px] text-gray-400">
-                    النتيجة: نسبة الإشغال <span className="text-white font-semibold">{capacityOccupancy}%</span> (K = {carryingCapacity})
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    نسبة الإشغال: <span className="text-foreground font-semibold">{capacityOccupancy}%</span> (الحد الأقصى {carryingCapacity} كائن)
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Environment Selection */}
-            <div className="mt-4">
-              <h4 className="text-gray-400 text-sm mb-2">نوع البيئة:</h4>
-              <div className="flex flex-wrap gap-2">
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold text-muted-foreground">اختيار نوع البيئة الطبيعية:</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 {Object.entries(ENVIRONMENTS).map(([key, env]) => (
                   <Button
                     key={key}
                     variant={environment === key ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setEnvironment(key as keyof typeof ENVIRONMENTS)}
-                    className={environment !== key ? 'border-gray-600 text-white' : ''}
+                    className={`min-h-[42px] sm:min-h-[38px] text-xs rounded-xl ${
+                      environment !== key ? 'border-border bg-background text-foreground hover:bg-accent' : ''
+                    }`}
                   >
                     {env.name}
                   </Button>
@@ -1605,204 +1709,225 @@ const EcosystemSimulation = () => {
               </div>
             </div>
 
-            {/* Organism Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 mt-4">
-              {Object.entries(categories).map(([name, data]) => (
-                <div key={name} className="p-2 bg-gray-800/50 rounded-lg text-center">
-                  <p className="text-xs text-gray-400">{name}</p>
-                  <p className="text-lg font-bold text-white">{data.count}</p>
-                  <div className="flex justify-center gap-1 mt-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6 text-green-400 hover:text-green-300"
-                      onClick={() => data.types[0] && addOrganism(data.types[0])}
-                      title={`إضافة ${name}`}
-                    >
-                      <Plus className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6 text-red-400 hover:text-red-300"
-                      onClick={() => removeOrganismFromTypes(data.types)}
-                      disabled={data.count === 0}
-                      title={`إزالة ${name}`}
-                    >
-                      <Minus className="w-3 h-3" />
-                    </Button>
+            {/* Organism Stats (Responsive grid - never squished on 375px) */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold text-muted-foreground">توزيع الفئات الحية والتحكم السريع:</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5">
+                {Object.entries(categories).map(([name, data]) => (
+                  <div
+                    key={name}
+                    className="p-2.5 bg-background border border-border rounded-xl text-center space-y-1 min-w-0"
+                  >
+                    <p className="text-xs font-semibold text-muted-foreground leading-snug break-words">{name}</p>
+                    <p className="text-base font-bold text-foreground">
+                      {data.count} <span className="text-[10px] font-normal text-muted-foreground">كائن</span>
+                    </p>
+                    <div className="flex justify-center gap-1.5 pt-1">
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-9 w-9 rounded-lg border-border bg-card text-success hover:bg-accent"
+                        onClick={() => data.types[0] && addOrganism(data.types[0])}
+                        title={`إضافة ${name}`}
+                        aria-label={`إضافة كائن من فئة ${name}`}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-9 w-9 rounded-lg border-border bg-card text-destructive hover:bg-accent"
+                        onClick={() => removeOrganismFromTypes(data.types)}
+                        disabled={data.count === 0}
+                        title={`إزالة ${name}`}
+                        aria-label={`إزالة كائن من فئة ${name}`}
+                      >
+                        <Minus className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {/* Scientific Principles & Live Energy Pyramid */}
-            <div className="mt-4 p-3 rounded-xl bg-slate-900/60 border border-emerald-500/20">
-              <div className="flex items-center gap-2 text-emerald-300 text-sm font-bold mb-2">
-                <BookOpen className="w-4 h-4" />
-                القوانين العلمية وتدفق الطاقة في الهرم البيئي
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-background border border-border space-y-3">
+              <div className="flex items-center gap-2 text-foreground text-sm font-bold">
+                <BookOpen className="w-4 h-4 text-primary shrink-0" />
+                <span>القوانين العلمية وتدفق الطاقة في الهرم البيئي</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-gray-300">
-                <div className="p-2 rounded-lg bg-gray-800/60">
-                  <p className="font-semibold text-green-400">Lindeman 10% Law (قاعدة الـ 10%)</p>
-                  <p className="mt-1">
-                    المنتجات: <span className="text-white font-bold">{producerEnergy} kcal</span> | الأولية:{' '}
-                    <span className="text-white font-bold">{primaryConsumerEnergy} kcal</span> | العليا:{' '}
-                    <span className="text-white font-bold">{secondaryConsumerEnergy} kcal</span>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs text-muted-foreground">
+                <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+                  <p className="font-bold text-primary">قاعدة ليندمان (10% للطاقة)</p>
+                  <p className="leading-relaxed">
+                    المنتجات: <span className="text-foreground font-bold">{producerEnergy} kcal</span> • الأولية:{' '}
+                    <span className="text-foreground font-bold">{primaryConsumerEnergy} kcal</span> • العليا:{' '}
+                    <span className="text-foreground font-bold">{secondaryConsumerEnergy} kcal</span>
                   </p>
                 </div>
-                <div className="p-2 rounded-lg bg-gray-800/60">
-                  <p className="font-semibold text-cyan-400">Lotka-Volterra (المفترس والفريسة)</p>
-                  <p className="mt-1">
+                <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+                  <p className="font-bold text-primary">نموذج لوتكا–فولتيرا (المفترس والفريسة)</p>
+                  <p className="leading-relaxed">
                     تتذبذب أعداد آكلات العشب والمفترسات دورياً بناءً على توفر الغذاء ومعدل الافتراس.
                   </p>
                 </div>
-                <div className="p-2 rounded-lg bg-gray-800/60">
-                  <p className="font-semibold text-purple-400">دورة التحلل وتدوير العناصر</p>
-                  <p className="mt-1">
-                    بقايا عضوية قيد التحلل: <span className="text-white font-bold">{detritus.length}</span> | محللات:{' '}
-                    <span className="text-white font-bold">{categories['محللات'].count}</span>
+                <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+                  <p className="font-bold text-primary">دورة التحلل وتدوير العناصر</p>
+                  <p className="leading-relaxed">
+                    بقايا عضوية قيد التحلل: <span className="text-foreground font-bold">{detritus.length} بقية</span> • محللات:{' '}
+                    <span className="text-foreground font-bold">{categories['محللات'].count} كائن</span>
                   </p>
                 </div>
               </div>
             </div>
           </Card>
-        </motion.div>
+        </div>
 
         {/* Side Panel */}
-        <motion.div
-          initial={{ x: 50, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          className="w-full lg:w-[26rem]"
-        >
+        <div className="lg:col-span-5 xl:col-span-4 space-y-5 min-w-0">
           <Tabs defaultValue="disasters" className="w-full">
-            <TabsList className="w-full grid grid-cols-4 bg-gray-800/50">
-              <TabsTrigger value="disasters">الكوارث</TabsTrigger>
-              <TabsTrigger value="graph">الرسم البياني</TabsTrigger>
-              <TabsTrigger value="add">إضافة</TabsTrigger>
-              <TabsTrigger value="quiz" className="flex items-center gap-1">
+            <TabsList className="w-full grid grid-cols-2 sm:grid-cols-4 h-auto gap-1 p-1 bg-card border border-border rounded-2xl">
+              <TabsTrigger value="disasters" className="min-h-[40px] text-xs rounded-xl">
+                الكوارث
+              </TabsTrigger>
+              <TabsTrigger value="graph" className="min-h-[40px] text-xs rounded-xl">
+                الرسم البياني
+              </TabsTrigger>
+              <TabsTrigger value="add" className="min-h-[40px] text-xs rounded-xl">
+                إضافة كائنات
+              </TabsTrigger>
+              <TabsTrigger value="quiz" className="min-h-[40px] text-xs rounded-xl flex items-center gap-1">
                 <HelpCircle className="w-3.5 h-3.5" />
-                الاختبار
+                <span>الاختبار</span>
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="disasters">
-              <Card className="bg-gray-900/70 border-red-500/30 p-4 backdrop-blur-sm">
-                <h3 className="text-white font-bold mb-4 flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-red-500" />
-                  الكوارث الطبيعية
+            <TabsContent value="disasters" className="mt-3">
+              <Card className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+                <h3 className="text-foreground font-bold text-sm mb-3.5 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+                  <span>محاكاة الكوارث الطبيعية</span>
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {Object.entries(DISASTERS).map(([key, disaster]) => (
-                    <motion.button
+                    <button
                       key={key}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
+                      type="button"
                       onClick={() => applyDisaster(key)}
-                      className={`p-3 rounded-xl ${disaster.color} text-white text-right`}
+                      className="min-h-[72px] p-3 rounded-2xl border border-border bg-background hover:bg-accent hover:border-primary/40 text-right transition-colors space-y-1"
                     >
-                      <div className="flex items-center gap-2 mb-1">
-                        {disaster.icon}
-                        <span className="font-bold">{disaster.name}</span>
+                      <div className="flex items-center gap-2 text-foreground">
+                        <span className="text-primary shrink-0">{disaster.icon}</span>
+                        <span className="font-bold text-xs">{disaster.name}</span>
                       </div>
-                      <p className="text-xs opacity-90">{disaster.effect}</p>
-                    </motion.button>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">{disaster.effect}</p>
+                    </button>
                   ))}
                 </div>
               </Card>
             </TabsContent>
 
-            <TabsContent value="graph">
-              <Card className="bg-gray-900/70 border-green-500/30 p-4 backdrop-blur-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-white font-bold">📈 تغير الأعداد عبر الزمن (s)</h3>
-                  <Badge variant="outline" className="text-xs text-emerald-300 border-emerald-400">
-                    {chartData.length} نقطة
+            <TabsContent value="graph" className="mt-3">
+              <Card className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                  <h3 className="text-foreground font-bold text-sm">تغيّر أعداد الكائنات عبر الزمن (ثانية)</h3>
+                  <Badge variant="outline" className="text-xs border-border bg-background text-primary">
+                    {chartData.length} نقطة زمنية
                   </Badge>
                 </div>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                      <XAxis dataKey="time" stroke="#9CA3AF" unit="s" />
-                      <YAxis stroke="#9CA3AF" allowDecimals={false} />
-                      <Tooltip contentStyle={{ backgroundColor: '#1F2937', border: 'none' }} />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="نباتات"
-                        stroke="#22C55E"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="آكلات_العشب"
-                        stroke="#3B82F6"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="آكلات_اللحوم"
-                        stroke="#EF4444"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="طيور"
-                        stroke="#8B5CF6"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="مائيات"
-                        stroke="#06B6D4"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="محللات"
-                        stroke="#A855F7"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                <div className="w-full overflow-x-auto">
+                  <div className="h-64 min-w-[280px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={chartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" unit="ث" tick={{ fontSize: 11 }} />
+                        <YAxis stroke="hsl(var(--muted-foreground))" allowDecimals={false} tick={{ fontSize: 11 }} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--card))',
+                            borderColor: 'hsl(var(--border))',
+                            borderRadius: '0.75rem',
+                            color: 'hsl(var(--foreground))',
+                            fontSize: '12px',
+                          }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: '11px' }} />
+                        <Line
+                          type="monotone"
+                          dataKey="نباتات"
+                          stroke="#22C55E"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="آكلات_العشب"
+                          stroke="#3B82F6"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="آكلات_اللحوم"
+                          stroke="#EF4444"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="طيور"
+                          stroke="#8B5CF6"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="مائيات"
+                          stroke="#06B6D4"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="محللات"
+                          stroke="#A855F7"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </Card>
             </TabsContent>
 
-            <TabsContent value="add">
-              <Card className="bg-gray-900/70 border-blue-500/30 p-4 backdrop-blur-sm">
-                <h3 className="text-white font-bold mb-4">➕ إضافة كائنات</h3>
-                <div className="grid grid-cols-3 gap-2 max-h-80 overflow-y-auto">
+            <TabsContent value="add" className="mt-3">
+              <Card className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+                <h3 className="text-foreground font-bold text-sm mb-3.5">إضافة كائنات حية إلى البيئة</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-y-auto p-0.5">
                   {Object.entries(ORGANISM_TYPES).map(([type, config]) => (
-                    <motion.button
+                    <button
                       key={type}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
+                      type="button"
                       onClick={() => addOrganism(type)}
-                      className="p-3 bg-gray-800/50 rounded-lg hover:bg-gray-700/50 transition-colors"
+                      aria-label={`إضافة ${config.name} إلى البيئة`}
+                      className="min-h-[68px] p-2.5 rounded-xl border border-border bg-background hover:bg-accent hover:border-primary/40 transition-colors flex flex-col items-center justify-center gap-1"
                     >
-                      <div className="text-2xl mb-1">{config.icon}</div>
-                      <p className="text-white text-xs">{config.name}</p>
-                    </motion.button>
+                      <span className="text-2xl" aria-hidden>{config.icon}</span>
+                      <span className="text-foreground text-xs font-medium">{config.name}</span>
+                    </button>
                   ))}
                 </div>
               </Card>
             </TabsContent>
 
-            <TabsContent value="quiz">
+            <TabsContent value="quiz" className="mt-3">
               <QuizSection
                 questions={ECOSYSTEM_QUIZ_QUESTIONS}
                 title={`اختبار الفهم (${ECOSYSTEM_QUIZ_QUESTIONS.length} سؤالاً)`}
@@ -1812,17 +1937,29 @@ const EcosystemSimulation = () => {
           </Tabs>
 
           {/* Live AI Lab CoPilot & Challenge Engine */}
-          <div className="mt-4 space-y-4">
+          <div className="space-y-4">
+            <LabChallengeEngine
+              challenges={ecoChallenges}
+              currentParams={{
+                organismCount: organisms.length,
+                producers: categories['نباتات'].count,
+                herbivores: categories['آكلات العشب'].count,
+                carnivores: categories['آكلات اللحوم'].count,
+                aquatic: categories['مائيات'].count,
+                categoryCount: Object.values(categories).filter((c) => c.count > 0).length,
+              }}
+            />
+
             <LiveAILabCoPilot
               simName="النظام البيئي والديناميكا السكانية"
               currentParameters={{
                 البيئة: ENVIRONMENTS[environment].name,
-                'إجمالي الكائنات': `${organisms.length}`,
-                المنتجات: `${categories['نباتات'].count}`,
-                'آكلات العشب': `${categories['آكلات العشب'].count}`,
-                المفترسات: `${categories['آكلات اللحوم'].count}`,
+                'إجمالي الكائنات': `${organisms.length} كائن`,
+                المنتجات: `${categories['نباتات'].count} كائن`,
+                'آكلات العشب': `${categories['آكلات العشب'].count} كائن`,
+                المفترسات: `${categories['آكلات اللحوم'].count} كائن`,
                 'شدة الإضاءة': `${sunlight}%`,
-                'السعة التحملية K': `${carryingCapacity}`,
+                'السعة التحملية K': `${carryingCapacity} كائن`,
               }}
               subject="biology"
               liveHint={
@@ -1833,22 +1970,10 @@ const EcosystemSimulation = () => {
                   : 'النظام في حالة اتزان بيئي مستقر وتدفق طاقة سليم عبر السلسلة الغذائية.'
               }
             />
-
-            <LabChallengeEngine
-              challenges={ECO_CHALLENGES}
-              currentParams={{
-                organismCount: organisms.length,
-                producers: categories['نباتات'].count,
-                herbivores: categories['آكلات العشب'].count,
-                carnivores: categories['آكلات اللحوم'].count,
-                aquatic: categories['مائيات'].count,
-                categoryCount: Object.values(categories).filter((c) => c.count > 0).length,
-              }}
-            />
           </div>
-        </motion.div>
+        </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line, Sphere, Trail } from '@react-three/drei';
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { SimStage, SimControls, SimLabel3D, useSimQuality } from '@/components/s
 import type { SimView } from '@/components/sim3d';
 import {
   FlightSample,
+  G0,
   RocketMode,
   RocketParams,
   RocketStats,
@@ -25,15 +26,40 @@ interface RocketScene3DProps {
   resetKey: number;
 }
 
-/** Simple reusable rocket body. */
+/** 3D force vector arrow whose visibility and length can be updated directly inside useFrame. */
+const VectorArrow3D = ({
+  arrowRef,
+  color,
+  direction = 1,
+}: {
+  arrowRef: React.RefObject<THREE.Group>;
+  color: string;
+  /** +1 for upward (+Y), -1 for downward (-Y) */
+  direction?: 1 | -1;
+}) => (
+  <group ref={arrowRef} scale={[1, 1, 1]}>
+    <mesh position={[0, direction * 0.42, 0]}>
+      <cylinderGeometry args={[0.045, 0.045, 0.84, 10]} />
+      <meshBasicMaterial color={color} />
+    </mesh>
+    <mesh position={[0, direction * 0.92, 0]} rotation={[direction === 1 ? 0 : Math.PI, 0, 0]}>
+      <coneGeometry args={[0.12, 0.24, 12]} />
+      <meshBasicMaterial color={color} />
+    </mesh>
+  </group>
+);
+
+/** Reusable rocket body with imperative flame refs so useFrame updates visibility & scale at 60fps. */
 const RocketBody = ({
   scale = 1,
-  flame = 0,
   legs = false,
+  flameGroupRef,
+  flameLightRef,
 }: {
   scale?: number;
-  flame?: number;
   legs?: boolean;
+  flameGroupRef?: React.RefObject<THREE.Group>;
+  flameLightRef?: React.RefObject<THREE.PointLight>;
 }) => {
   const { settings } = useSimQuality();
   return (
@@ -78,19 +104,18 @@ const RocketBody = ({
           ))}
         </group>
       )}
-      {flame > 0.02 && (
-        <group position={[0, -0.1, 0]}>
-          <mesh position={[0, -flame * 0.6, 0]}>
-            <coneGeometry args={[0.18, flame * 1.4, 16, 1, true]} />
-            <meshBasicMaterial color="#fbbf24" transparent opacity={0.85} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0, -flame * 0.35, 0]}>
-            <coneGeometry args={[0.1, flame * 0.8, 16, 1, true]} />
-            <meshBasicMaterial color="#38bdf8" transparent opacity={0.9} side={THREE.DoubleSide} />
-          </mesh>
-          <pointLight color="#fb923c" intensity={flame * 6} distance={6} />
-        </group>
-      )}
+      {/* Always mounted; visibility and scale are driven directly by Three.js refs in useFrame */}
+      <group ref={flameGroupRef} position={[0, -0.05, 0]} visible={false}>
+        <mesh position={[0, -0.7, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.2, 1.4, 16, 1, true]} />
+          <meshBasicMaterial color="#fbbf24" transparent opacity={0.88} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, -0.4, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.11, 0.85, 16, 1, true]} />
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.92} side={THREE.DoubleSide} />
+        </mesh>
+        <pointLight ref={flameLightRef} color="#fb923c" intensity={6} distance={7} />
+      </group>
     </group>
   );
 };
@@ -104,10 +129,15 @@ const LaunchScene = ({
   showVectors,
   resetKey,
 }: Pick<RocketScene3DProps, 'flight' | 'params' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'>) => {
-  const group = useRef<THREE.Group>(null);
+  const worldPosGroup = useRef<THREE.Group>(null);
+  const bodyRotGroup = useRef<THREE.Group>(null);
+  const flameGroupRef = useRef<THREE.Group>(null);
+  const flameLightRef = useRef<THREE.PointLight>(null);
+  const thrustArrowRef = useRef<THREE.Group>(null);
+  const gravityArrowRef = useRef<THREE.Group>(null);
+
   const t = useRef(0);
   const last = useRef(resetKey);
-  const flameRef = useRef(0);
 
   // world scale: 1 unit ≈ 2 km
   const S = 1 / 2000;
@@ -120,25 +150,56 @@ const LaunchScene = ({
   );
 
   const duration = flight.length ? flight[flight.length - 1].t : 1;
+  const refForceN = Math.max(params.wetMass * G0, params.thrust * 1000, 1);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (last.current !== resetKey) {
       last.current = resetKey;
       t.current = 0;
     }
-    if (playing) t.current = (t.current + delta * timeScale * 8) % Math.max(duration, 1);
+    if (playing) t.current = (t.current + Math.min(delta, 0.05) * timeScale * 8) % Math.max(duration, 1);
     const idx = Math.min(
       flight.length - 1,
       Math.max(0, Math.round((t.current / Math.max(duration, 1)) * (flight.length - 1)))
     );
     const s = flight[idx];
-    if (!s || !group.current) return;
+    if (!s || !worldPosGroup.current || !bodyRotGroup.current) return;
+
     const next = flight[Math.min(idx + 1, flight.length - 1)];
-    group.current.position.set(s.downrange * S, s.altitude * S, 0);
+    worldPosGroup.current.position.set(s.downrange * S, s.altitude * S, 0);
+
     const dx = (next.downrange - s.downrange) * S;
     const dy = (next.altitude - s.altitude) * S;
-    group.current.rotation.z = -Math.atan2(dx, Math.max(dy, 1e-6));
-    flameRef.current = s.t < params.burnTime ? 1 : 0;
+    const tiltAngle = Math.hypot(dx, dy) > 1e-6 ? Math.atan2(dx, Math.max(dy, 1e-6)) : 0;
+    bodyRotGroup.current.rotation.z = -tiltAngle;
+
+    // Direct Three.js flame update (visible during active burn with subtle flicker)
+    const isBurning = s.burning && s.thrustN > 0;
+    if (flameGroupRef.current) {
+      flameGroupRef.current.visible = isBurning;
+      if (isBurning) {
+        const flicker = 0.9 + Math.sin(state.clock.elapsedTime * 42) * 0.12;
+        const thrustScale = Math.min(1.8, Math.max(0.6, (s.thrustN / refForceN) * 1.3));
+        flameGroupRef.current.scale.set(1, thrustScale * flicker, 1);
+      }
+    }
+    if (flameLightRef.current) {
+      flameLightRef.current.intensity = isBurning ? 6.5 : 0;
+    }
+
+    // Proportional force vectors:
+    // - Green thrust vector inside rotated rocket body (follows nozzle axis), visible only when burning
+    if (thrustArrowRef.current) {
+      const thrustLen = Math.min(4.2, Math.max(0.6, (s.thrustN / refForceN) * 2.8));
+      thrustArrowRef.current.visible = showVectors && isBurning;
+      thrustArrowRef.current.scale.set(1, thrustLen, 1);
+    }
+    // - Red gravity vector in world frame (always points straight down regardless of rocket pitch)
+    if (gravityArrowRef.current) {
+      const gravLen = Math.min(3.5, Math.max(0.45, (s.gravityN / refForceN) * 2.4));
+      gravityArrowRef.current.visible = showVectors;
+      gravityArrowRef.current.scale.set(1, gravLen, 1);
+    }
   });
 
   return (
@@ -180,14 +241,15 @@ const LaunchScene = ({
 
       {path.length > 1 && <Line points={path} color="#f97316" lineWidth={2} transparent opacity={0.7} />}
 
-      <group ref={group}>
-        <RocketBody scale={1.1} flame={flameRef.current ? 1.1 : 0} />
-        {showVectors && (
-          <>
-            <Line points={[[0, 0, 0], [0, 2.6, 0]]} color="#22c55e" lineWidth={3} />
-            <Line points={[[0, 0, 0], [0, -1.8, 0]]} color="#ef4444" lineWidth={3} />
-          </>
-        )}
+      {/* World-aligned position group: gravity vector stays strictly vertical downward */}
+      <group ref={worldPosGroup}>
+        <VectorArrow3D arrowRef={gravityArrowRef} color="#ef4444" direction={-1} />
+
+        {/* Rocket body + thrust vector rotate together along the nozzle axis */}
+        <group ref={bodyRotGroup}>
+          <RocketBody scale={1.1} flameGroupRef={flameGroupRef} flameLightRef={flameLightRef} />
+          <VectorArrow3D arrowRef={thrustArrowRef} color="#22c55e" direction={1} />
+        </group>
       </group>
     </group>
   );
@@ -200,13 +262,15 @@ const OrbitScene = ({
   playing,
   timeScale,
   showVectors,
-}: Pick<RocketScene3DProps, 'params' | 'stats' | 'playing' | 'timeScale' | 'showVectors'>) => {
+  resetKey,
+}: Pick<RocketScene3DProps, 'params' | 'stats' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'>) => {
   const sat = useRef<THREE.Group>(null);
   const theta = useRef(0);
+  const lastReset = useRef(resetKey);
   const planetR = 5;
   const scale = planetR / R_EARTH;
-  const a = (stats.apoapsis + stats.periapsis) / 2;
-  const e = (stats.apoapsis - stats.periapsis) / (stats.apoapsis + stats.periapsis);
+  const a = stats.semiMajorAxis;
+  const e = Math.min(Math.max(params.eccentricity, 0), 0.85);
   const aU = a * scale;
   const bU = aU * Math.sqrt(Math.max(1 - e * e, 0.0001));
   const cU = aU * e;
@@ -221,13 +285,25 @@ const OrbitScene = ({
   }, [aU, bU, cU]);
 
   useFrame((_, delta) => {
-    if (playing) theta.current += delta * timeScale * 0.4;
-    if (!sat.current) return;
+    if (lastReset.current !== resetKey) {
+      lastReset.current = resetKey;
+      theta.current = 0;
+    }
     const th = theta.current;
     const x = Math.cos(th) * aU - cU;
     const z = Math.sin(th) * bU;
+    if (playing) {
+      // Kepler's 2nd law: angular speed increases near periapsis and slows near apoapsis
+      const rU = Math.max(Math.hypot(x, z), planetR * 0.5);
+      const keplerRate = Math.min(4, Math.max(0.25, Math.pow(aU / rU, 2)));
+      theta.current = (theta.current + Math.min(delta, 0.05) * timeScale * 0.45 * keplerRate) % (Math.PI * 2);
+    }
+    if (!sat.current) return;
     sat.current.position.set(x, 0, z);
-    sat.current.rotation.y = -th;
+    // Align satellite tangent to elliptical motion
+    const tx = -Math.sin(th) * aU;
+    const tz = Math.cos(th) * bU;
+    sat.current.rotation.y = Math.atan2(-tz, tx);
   });
 
   return (
@@ -261,12 +337,12 @@ const OrbitScene = ({
         </mesh>
         {showVectors && <Line points={[[0, 0, 0], [1.4, 0, 0]]} color="#22c55e" lineWidth={3} />}
         <SimLabel3D position={[0, 0.9, 0]} distanceFactor={22}>
-          {(stats.orbitSpeed / 1000).toFixed(2)} كم/ث
+          الحضيض {(stats.orbitSpeed / 1000).toFixed(2)} كم/ث
         </SimLabel3D>
       </group>
 
       <SimLabel3D position={[aU * 1.05 - cU, 0, 0]} variant="muted" distanceFactor={30}>
-        الحضيض {(params.altitude).toFixed(0)} كم
+        الحضيض {params.altitude.toFixed(0)} كم
       </SimLabel3D>
       <SimLabel3D position={[-aU - cU - 0.6, 0, 0]} variant="muted" distanceFactor={30}>
         الأوج {((stats.apoapsis - R_EARTH) / 1000).toFixed(0)} كم
@@ -275,7 +351,7 @@ const OrbitScene = ({
   );
 };
 
-/** Retro-propulsive landing with a suicide-burn marker. */
+/** Retro-propulsive landing with a suicide-burn marker, live flame, and proportional force vectors. */
 const LandingScene = ({
   params,
   stats,
@@ -285,33 +361,66 @@ const LandingScene = ({
   resetKey,
 }: Pick<RocketScene3DProps, 'params' | 'stats' | 'playing' | 'timeScale' | 'showVectors' | 'resetKey'>) => {
   const group = useRef<THREE.Group>(null);
+  const flameGroupRef = useRef<THREE.Group>(null);
+  const flameLightRef = useRef<THREE.PointLight>(null);
+  const thrustArrowRef = useRef<THREE.Group>(null);
+  const gravityArrowRef = useRef<THREE.Group>(null);
+
   const h = useRef(params.landAltitude);
   const v = useRef(params.landSpeed);
   const last = useRef(resetKey);
-  const flame = useRef(0);
   const S = 12 / Math.max(params.landAltitude, 1); // world units per metre
+  const markerAlt = Math.min(stats.suicideBurnAlt, params.landAltitude);
 
-  useFrame((_, delta) => {
+  const dryWeightN = Math.max(params.dryMass, 1) * G0;
+  const activeThrustN = Math.max(params.thrust, 0) * 1000 * Math.max(params.throttle, 0);
+  const refForceN = Math.max(dryWeightN, activeThrustN, 1);
+
+  useFrame((state, delta) => {
     if (last.current !== resetKey) {
       last.current = resetKey;
       h.current = params.landAltitude;
       v.current = params.landSpeed;
     }
+    const burning = h.current <= markerAlt && activeThrustN > 0;
     if (playing) {
       const dt = Math.min(delta, 0.05) * timeScale * 2;
-      const burning = h.current <= stats.suicideBurnAlt;
-      // speed drops while the engine burns, grows during free fall
+      // Speed drops while engine burns (if landingDecel > 0), grows during free fall
       v.current = burning
         ? Math.max(v.current - stats.landingDecel * dt, 0)
-        : v.current + 9.80665 * dt;
+        : v.current + G0 * dt;
       h.current -= v.current * dt;
-      flame.current = burning ? 1 : 0;
-      if (h.current <= 0) {
+      if (h.current <= 0 || (burning && stats.landingDecel > 0 && v.current <= 0.1)) {
         h.current = params.landAltitude;
         v.current = params.landSpeed;
       }
     }
     if (group.current) group.current.position.y = Math.max(h.current, 0) * S + 0.4;
+
+    // Direct Three.js flame update proportional to throttle
+    if (flameGroupRef.current) {
+      flameGroupRef.current.visible = burning;
+      if (burning) {
+        const flicker = 0.88 + Math.sin(state.clock.elapsedTime * 48) * 0.14;
+        const throttleScale = 0.5 + params.throttle * 1.2;
+        flameGroupRef.current.scale.set(1, throttleScale * flicker, 1);
+      }
+    }
+    if (flameLightRef.current) {
+      flameLightRef.current.intensity = burning ? 4 + params.throttle * 5 : 0;
+    }
+
+    // Proportional gravity (red, downward) & thrust (green, upward when burning) vectors
+    if (gravityArrowRef.current) {
+      const gravLen = Math.min(3.0, Math.max(0.55, (dryWeightN / refForceN) * 2.2));
+      gravityArrowRef.current.visible = showVectors;
+      gravityArrowRef.current.scale.set(1, gravLen, 1);
+    }
+    if (thrustArrowRef.current) {
+      const thrustLen = Math.min(3.8, Math.max(0.6, (activeThrustN / refForceN) * 2.6));
+      thrustArrowRef.current.visible = showVectors && burning;
+      thrustArrowRef.current.scale.set(1, thrustLen, 1);
+    }
   });
 
   return (
@@ -331,8 +440,8 @@ const LandingScene = ({
 
       <Line
         points={[
-          [-6, stats.suicideBurnAlt * S + 0.4, 0],
-          [6, stats.suicideBurnAlt * S + 0.4, 0],
+          [-6, markerAlt * S + 0.4, 0],
+          [6, markerAlt * S + 0.4, 0],
         ]}
         color="#f43f5e"
         lineWidth={2}
@@ -340,18 +449,14 @@ const LandingScene = ({
         dashSize={0.5}
         gapSize={0.35}
       />
-      <SimLabel3D position={[-4.5, stats.suicideBurnAlt * S + 0.9, 0]} variant="accent" distanceFactor={24}>
-        بدء حرق التوقف {stats.suicideBurnAlt.toFixed(0)} م
+      <SimLabel3D position={[-4.5, markerAlt * S + 0.9, 0]} variant="accent" distanceFactor={24}>
+        بدء حرق التوقف {markerAlt.toFixed(0)} م
       </SimLabel3D>
 
       <group ref={group}>
-        <RocketBody scale={1.3} flame={flame.current ? 1.3 : 0} legs />
-        {showVectors && (
-          <>
-            <Line points={[[0, 0, 0], [0, -2, 0]]} color="#ef4444" lineWidth={3} />
-            {flame.current > 0 && <Line points={[[0, 0, 0], [0, 2.4, 0]]} color="#22c55e" lineWidth={3} />}
-          </>
-        )}
+        <RocketBody scale={1.3} legs flameGroupRef={flameGroupRef} flameLightRef={flameLightRef} />
+        <VectorArrow3D arrowRef={gravityArrowRef} color="#ef4444" direction={-1} />
+        <VectorArrow3D arrowRef={thrustArrowRef} color="#22c55e" direction={1} />
       </group>
     </group>
   );
@@ -359,7 +464,6 @@ const LandingScene = ({
 
 export const RocketScene3D = (props: RocketScene3DProps) => {
   const { mode, view, autoRotate } = props;
-  const { settings } = useSimQuality();
 
   return (
     <>
@@ -373,7 +477,7 @@ export const RocketScene3D = (props: RocketScene3DProps) => {
       <directionalLight
         position={[12, 20, 10]}
         intensity={1.4}
-        castShadow={settings.shadows}
+        castShadow
         shadow-mapSize={[1024, 1024]}
       />
       <ambientLight intensity={0.4} />

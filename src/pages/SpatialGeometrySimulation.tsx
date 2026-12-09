@@ -38,13 +38,20 @@ const DEFAULT_YAW = 0.55;
 const DEFAULT_PITCH = 0.35;
 const QUIZ_ROUND_SIZE = 6;
 
-const SHAPE_OPTIONS: { id: ShapeType; label: string }[] = [
-  { id: 'cube', label: 'مكعب' },
-  { id: 'sphere', label: 'كرة' },
-  { id: 'cylinder', label: 'أسطوانة' },
-  { id: 'cone', label: 'مخروط' },
-  { id: 'pyramid', label: 'هرم رباعي' },
+const SHAPE_OPTIONS: { id: ShapeType; label: string; sizeLabel: string }[] = [
+  { id: 'cube', label: 'مكعب', sizeLabel: 'طول الحرف (a)' },
+  { id: 'sphere', label: 'كرة', sizeLabel: 'قطر الكرة (2r)' },
+  { id: 'cylinder', label: 'أسطوانة', sizeLabel: 'الارتفاع والقطر (h = 2r)' },
+  { id: 'cone', label: 'مخروط', sizeLabel: 'الارتفاع والقطر (h = 2r)' },
+  { id: 'pyramid', label: 'هرم رباعي', sizeLabel: 'ضلع القاعدة والارتفاع (a = h)' },
 ];
+
+function formatNumber(value: number): string {
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
 
 const QUIZ_BANK: QuizQuestion[] = [
   {
@@ -187,7 +194,10 @@ const SpatialGeometrySimulation: React.FC = () => {
   const seenQuestionsRef = useRef<number[]>([]);
 
   // Core simulation state
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
   const [shape, setShape] = useState<ShapeType>(DEFAULT_SHAPE);
   const [size, setSize] = useState(DEFAULT_SIZE);
   const [rotationSpeed, setRotationSpeed] = useState(DEFAULT_ROTATION_SPEED);
@@ -231,7 +241,7 @@ const SpatialGeometrySimulation: React.FC = () => {
       case 'cylinder':
         return {
           name: 'أسطوانة قائمة',
-          dimensionText: `نصف القطر = ${r} • الارتفاع = ${a} وحدة`,
+          dimensionText: `نصف القطر = ${r} وحدة • الارتفاع = ${a} وحدة`,
           volume: Math.PI * Math.pow(r, 2) * a,
           surfaceArea: 2 * Math.PI * r * (r + a),
           topology: 'قاعدتان دائريتان + سطح جانبي منحنٍ',
@@ -240,7 +250,7 @@ const SpatialGeometrySimulation: React.FC = () => {
         const slant = Math.sqrt(r * r + a * a);
         return {
           name: 'مخروط قائم',
-          dimensionText: `نصف القطر = ${r} • الارتفاع = ${a} وحدة`,
+          dimensionText: `نصف القطر = ${r} وحدة • الارتفاع = ${a} وحدة`,
           volume: (1 / 3) * Math.PI * Math.pow(r, 2) * a,
           surfaceArea: Math.PI * r * (r + slant),
           topology: 'قاعدة دائرية + رأس واحد + سطح جانبي',
@@ -250,7 +260,7 @@ const SpatialGeometrySimulation: React.FC = () => {
         const slant = Math.sqrt(r * r + a * a);
         return {
           name: 'هرم رباعي منتظم',
-          dimensionText: `ضلع القاعدة = ${a} • الارتفاع = ${a} وحدة`,
+          dimensionText: `ضلع القاعدة = ${a} وحدة • الارتفاع = ${a} وحدة`,
           volume: (1 / 3) * Math.pow(a, 2) * a,
           surfaceArea: Math.pow(a, 2) + 2 * a * slant,
           topology: '5 أوجه • 8 أحرف • 5 رؤوس',
@@ -276,25 +286,25 @@ const SpatialGeometrySimulation: React.FC = () => {
     ctx.fillRect(0, 0, W, H);
 
     const cx = W / 2;
-    const cy = H / 2;
-    const s = size * 1.1;
+    const cy = W < 420 ? H * 0.58 : H * 0.52;
+    const minDim = Math.min(W, H);
+    const maxVisualSpan = minDim * (W < 420 ? 0.4 : 0.44);
+    const s = (size / 180) * maxVisualSpan;
 
-    // Subtle background coordinate grid
+    // Subtle background coordinate grid (single batched path)
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
     ctx.lineWidth = 1;
     const gridStep = 36;
+    ctx.beginPath();
     for (let x = cx % gridStep; x < W; x += gridStep) {
-      ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, H);
-      ctx.stroke();
     }
     for (let y = cy % gridStep; y < H; y += gridStep) {
-      ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
-      ctx.stroke();
     }
+    ctx.stroke();
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -303,43 +313,45 @@ const SpatialGeometrySimulation: React.FC = () => {
     const sinY = Math.sin(yawRef.current);
     const cosX = Math.cos(pitchRef.current);
     const sinX = Math.sin(pitchRef.current);
+    const focal = Math.max(440, minDim * 1.6);
 
-    // Proper 3D Yaw + Pitch rotation with perspective projection
+    // Proper 3D Yaw (Y-axis) then Pitch (X-axis) rotation with perspective projection
     const project = (x: number, y: number, z: number): [number, number] => {
       const x1 = x * cosY - z * sinY;
       const z1 = x * sinY + z * cosY;
       const y2 = y * cosX - z1 * sinX;
       const z2 = y * sinX + z1 * cosX;
-      const focal = 440;
       const scale = focal / Math.max(90, focal + z2);
       return [x1 * scale, y2 * scale];
     };
 
-    const drawEdge = (
+    const addSegment = (
       x1: number,
       y1: number,
       z1: number,
       x2: number,
       y2: number,
-      z2: number,
-      color: string,
-      width = 2
+      z2: number
     ) => {
       const [px1, py1] = project(x1, y1, z1);
       const [px2, py2] = project(x2, y2, z2);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
       ctx.moveTo(px1, py1);
       ctx.lineTo(px2, py2);
-      ctx.stroke();
     };
 
-    // Draw subtle 3D reference axes (X, Y, Z)
-    const axisLen = Math.min(W, H) * 0.34;
-    drawEdge(-axisLen, 0, 0, axisLen, 0, 0, 'rgba(56, 189, 248, 0.22)', 1);
-    drawEdge(0, -axisLen, 0, 0, axisLen, 0, 'rgba(56, 189, 248, 0.22)', 1);
-    drawEdge(0, 0, -axisLen, 0, 0, axisLen, 'rgba(56, 189, 248, 0.22)', 1);
+    // Draw subtle 3D reference axes (X, Y, Z) in one batched stroke
+    const axisLen = minDim * 0.32;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    addSegment(-axisLen, 0, 0, axisLen, 0, 0);
+    addSegment(0, -axisLen, 0, 0, axisLen, 0);
+    addSegment(0, 0, -axisLen, 0, 0, axisLen);
+    ctx.stroke();
+
+    const isLightPerf =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dataset.perfTier === 'light' || W < 420);
 
     const h = s / 2;
     if (shape === 'cube') {
@@ -373,31 +385,73 @@ const SpatialGeometrySimulation: React.FC = () => {
       frontVerts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.closePath();
       ctx.fill();
-      edges.forEach(([a, b]) => drawEdge(...v[a], ...v[b], 'rgba(56, 189, 248, 0.9)', 2));
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      edges.forEach(([a, b]) => addSegment(...v[a], ...v[b]));
+      ctx.stroke();
     } else if (shape === 'sphere') {
       const r = s / 2;
-      for (let lat = 0; lat < 12; lat++) {
-        const theta1 = (lat / 12) * Math.PI;
-        const theta2 = ((lat + 1) / 12) * Math.PI;
-        for (let lon = 0; lon < 16; lon++) {
-          const phi1 = (lon / 16) * 2 * Math.PI;
-          const phi2 = ((lon + 1) / 16) * 2 * Math.PI;
-          const x1 = r * Math.sin(theta1) * Math.cos(phi1);
-          const y1 = r * Math.cos(theta1);
-          const z1 = r * Math.sin(theta1) * Math.sin(phi1);
-          const x2 = r * Math.sin(theta1) * Math.cos(phi2);
-          const y2 = r * Math.cos(theta1);
-          const z2 = r * Math.sin(theta1) * Math.sin(phi2);
-          const x3 = r * Math.sin(theta2) * Math.cos(phi1);
-          const y3 = r * Math.cos(theta2);
-          const z3 = r * Math.sin(theta2) * Math.sin(phi1);
-          drawEdge(x1, y1, z1, x2, y2, z2, 'rgba(56, 189, 248, 0.55)', 1.4);
-          drawEdge(x1, y1, z1, x3, y3, z3, 'rgba(56, 189, 248, 0.45)', 1.4);
+      const latSteps = isLightPerf ? 8 : 10;
+      const lonSteps = isLightPerf ? 12 : 16;
+
+      // Latitude rings (batched)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let lat = 1; lat < latSteps; lat++) {
+        const theta = (lat / latSteps) * Math.PI;
+        const sinT = Math.sin(theta);
+        const y = r * Math.cos(theta);
+        for (let lon = 0; lon < lonSteps; lon++) {
+          const phi1 = (lon / lonSteps) * 2 * Math.PI;
+          const phi2 = ((lon + 1) / lonSteps) * 2 * Math.PI;
+          addSegment(
+            r * sinT * Math.cos(phi1),
+            y,
+            r * sinT * Math.sin(phi1),
+            r * sinT * Math.cos(phi2),
+            y,
+            r * sinT * Math.sin(phi2)
+          );
         }
       }
+      ctx.stroke();
+
+      // Longitude meridians (batched)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let lat = 0; lat < latSteps; lat++) {
+        const theta1 = (lat / latSteps) * Math.PI;
+        const theta2 = ((lat + 1) / latSteps) * Math.PI;
+        const sinT1 = Math.sin(theta1);
+        const sinT2 = Math.sin(theta2);
+        const y1 = r * Math.cos(theta1);
+        const y2 = r * Math.cos(theta2);
+        for (let lon = 0; lon < lonSteps; lon++) {
+          const phi = (lon / lonSteps) * 2 * Math.PI;
+          const cosP = Math.cos(phi);
+          const sinP = Math.sin(phi);
+          addSegment(
+            r * sinT1 * cosP,
+            y1,
+            r * sinT1 * sinP,
+            r * sinT2 * cosP,
+            y2,
+            r * sinT2 * sinP
+          );
+        }
+      }
+      ctx.stroke();
     } else if (shape === 'cylinder') {
       const r = s / 2;
-      const segments = 24;
+      const segments = isLightPerf ? 18 : 24;
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
       for (let i = 0; i < segments; i++) {
         const a1 = (i / segments) * 2 * Math.PI;
         const a2 = ((i + 1) / segments) * 2 * Math.PI;
@@ -405,27 +459,43 @@ const SpatialGeometrySimulation: React.FC = () => {
         const z1 = r * Math.sin(a1);
         const x2 = r * Math.cos(a2);
         const z2 = r * Math.sin(a2);
-        drawEdge(x1, -h, z1, x2, -h, z2, 'rgba(56, 189, 248, 0.9)', 2);
-        drawEdge(x1, h, z1, x2, h, z2, 'rgba(56, 189, 248, 0.9)', 2);
-        if (i % 2 === 0) {
-          drawEdge(x1, -h, z1, x1, h, z1, 'rgba(56, 189, 248, 0.45)', 1.4);
-        }
+        addSegment(x1, -h, z1, x2, -h, z2);
+        addSegment(x1, h, z1, x2, h, z2);
       }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < segments; i += 2) {
+        const a1 = (i / segments) * 2 * Math.PI;
+        const x1 = r * Math.cos(a1);
+        const z1 = r * Math.sin(a1);
+        addSegment(x1, -h, z1, x1, h, z1);
+      }
+      ctx.stroke();
     } else if (shape === 'cone') {
       const r = s / 2;
-      const segments = 24;
+      const segments = isLightPerf ? 18 : 24;
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
       for (let i = 0; i < segments; i++) {
         const a1 = (i / segments) * 2 * Math.PI;
         const a2 = ((i + 1) / segments) * 2 * Math.PI;
-        const x1 = r * Math.cos(a1);
-        const z1 = r * Math.sin(a1);
-        const x2 = r * Math.cos(a2);
-        const z2 = r * Math.sin(a2);
-        drawEdge(x1, h, z1, x2, h, z2, 'rgba(56, 189, 248, 0.9)', 2);
-        if (i % 2 === 0) {
-          drawEdge(x1, h, z1, 0, -h, 0, 'rgba(56, 189, 248, 0.5)', 1.5);
-        }
+        addSegment(r * Math.cos(a1), h, r * Math.sin(a1), r * Math.cos(a2), h, r * Math.sin(a2));
       }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < segments; i += 2) {
+        const a1 = (i / segments) * 2 * Math.PI;
+        addSegment(r * Math.cos(a1), h, r * Math.sin(a1), 0, -h, 0);
+      }
+      ctx.stroke();
     } else if (shape === 'pyramid') {
       const v: [number, number, number][] = [
         [-h, h, -h],
@@ -450,39 +520,57 @@ const SpatialGeometrySimulation: React.FC = () => {
       baseVerts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.closePath();
       ctx.fill();
-      edges.forEach(([a, b]) => drawEdge(...v[a], ...v[b], 'rgba(56, 189, 248, 0.9)', 2));
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      edges.forEach(([a, b]) => addSegment(...v[a], ...v[b]));
+      ctx.stroke();
     }
 
     ctx.restore();
 
     // Compact RTL HUD overlay inside canvas
     const currentInfo = getShapeInfo();
-    const boxW = Math.min(230, W - 24);
+    const boxW = Math.min(248, W - 24);
     const boxX = W - boxW - 12;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(boxX, 12, boxW, 76, 10);
+    ctx.roundRect(boxX, 12, boxW, 74, 10);
     ctx.fill();
     ctx.stroke();
 
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 13px Cairo, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`المجسم: ${currentInfo.name}`, W - 24, 34);
+    ctx.fillText(`المجسم: ${currentInfo.name}`, W - 22, 33, boxW - 20);
     ctx.font = '12px Cairo, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`الحجم: ${currentInfo.volume.toFixed(1)} وحدة³`, W - 24, 55);
-    ctx.fillText(`مساحة السطح: ${currentInfo.surfaceArea.toFixed(1)} وحدة²`, W - 24, 75);
+    ctx.fillText(
+      `الحجم: ${formatNumber(currentInfo.volume)} وحدة³`,
+      W - 22,
+      53,
+      boxW - 20
+    );
+    ctx.fillText(
+      `مساحة السطح: ${formatNumber(currentInfo.surfaceArea)} وحدة²`,
+      W - 22,
+      73,
+      boxW - 20
+    );
+    ctx.restore();
   }, [shape, size, getShapeInfo]);
 
-  // Resize observer with safe setTransform for DPR
+  // Resize observer with safe setTransform for DPR (capped at 2 for mobile smoothness)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const resizeCanvas = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
@@ -498,13 +586,21 @@ const SpatialGeometrySimulation: React.FC = () => {
     return () => observer.disconnect();
   }, [draw]);
 
-  // Animation loop
+  // Delta-timed animation loop: only runs continuously when auto-rotating and tab is visible
   useEffect(() => {
-    const animate = () => {
-      if (isPlaying && !draggingRef.current) {
-        yawRef.current += 0.01 * rotationSpeed;
+    draw();
+    if (!isPlaying || rotationSpeed <= 0) {
+      return;
+    }
+
+    let lastTime = performance.now();
+    const animate = (now: number) => {
+      const dt = Math.min(50, Math.max(0, now - lastTime));
+      lastTime = now;
+      if (!draggingRef.current && !document.hidden) {
+        yawRef.current += (dt / 16.67) * 0.01 * rotationSpeed;
+        draw();
       }
-      draw();
       animRef.current = requestAnimationFrame(animate);
     };
     animRef.current = requestAnimationFrame(animate);
@@ -530,6 +626,7 @@ const SpatialGeometrySimulation: React.FC = () => {
       -Math.PI / 2 + 0.08,
       Math.min(Math.PI / 2 - 0.08, pitchRef.current + dy * 0.01)
     );
+    draw();
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -621,6 +718,7 @@ const SpatialGeometrySimulation: React.FC = () => {
   };
 
   const info = getShapeInfo();
+  const activeShapeOption = SHAPE_OPTIONS.find((item) => item.id === shape) ?? SHAPE_OPTIONS[0];
   const answeredCount = activeQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
 
   return (
@@ -639,7 +737,7 @@ const SpatialGeometrySimulation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleResetAll}
-            className="gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+            className="min-h-[42px] sm:min-h-[38px] gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
             title="إعادة ضبط التجربة بالكامل"
             aria-label="إعادة ضبط التجربة بالكامل"
           >
@@ -651,26 +749,26 @@ const SpatialGeometrySimulation: React.FC = () => {
 
       {/* Live Measurements Strip */}
       <section aria-label="القياسات الهندسية اللحظية" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
           <div className="text-[11px] text-muted-foreground">المجسم المختار</div>
-          <div className="mt-1 text-sm font-bold text-primary truncate">{info.name}</div>
-          <div className="mt-0.5 text-[11px] text-muted-foreground truncate">{info.dimensionText}</div>
+          <div className="mt-1 text-sm font-bold text-primary leading-snug break-words">{info.name}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground leading-snug break-words">{info.dimensionText}</div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
           <div className="text-[11px] text-muted-foreground">الحجم</div>
-          <div className="mt-1 text-sm font-bold text-foreground">
-            {info.volume.toFixed(1)} وحدة³
+          <div className="mt-1 text-sm font-bold text-foreground break-words">
+            {formatNumber(info.volume)} وحدة³
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
           <div className="text-[11px] text-muted-foreground">مساحة السطح الكلية</div>
-          <div className="mt-1 text-sm font-bold text-foreground">
-            {info.surfaceArea.toFixed(1)} وحدة²
+          <div className="mt-1 text-sm font-bold text-foreground break-words">
+            {formatNumber(info.surfaceArea)} وحدة²
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
           <div className="text-[11px] text-muted-foreground">البنية الهندسية</div>
-          <div className="mt-1 text-xs font-bold text-foreground leading-snug">{info.topology}</div>
+          <div className="mt-1 text-xs font-bold text-foreground leading-snug break-words">{info.topology}</div>
         </div>
       </section>
 
@@ -683,11 +781,11 @@ const SpatialGeometrySimulation: React.FC = () => {
                 <Move3d className="w-4 h-4 text-primary shrink-0" />
                 <span>اسحب بالفأرة أو باللمس على اللوحة لتدوير المجسم من أي زاوية</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <Button
                   size="sm"
                   onClick={() => setIsPlaying((prev) => !prev)}
-                  className="h-8 text-xs gap-1.5 rounded-xl"
+                  className="min-h-[40px] sm:min-h-[36px] text-xs gap-1.5 rounded-xl px-3.5"
                   title={isPlaying ? 'إيقاف الدوران التلقائي' : 'تشغيل الدوران التلقائي'}
                   aria-label={isPlaying ? 'إيقاف الدوران التلقائي' : 'تشغيل الدوران التلقائي'}
                 >
@@ -698,7 +796,7 @@ const SpatialGeometrySimulation: React.FC = () => {
                   size="sm"
                   variant="outline"
                   onClick={handleResetAll}
-                  className="h-8 text-xs gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+                  className="min-h-[40px] sm:min-h-[36px] text-xs gap-1.5 rounded-xl border-border bg-card text-foreground hover:bg-accent px-3.5"
                   title="إعادة ضبط المجسم والزوايا والقيم الافتراضية"
                   aria-label="إعادة ضبط المجسم والزوايا والقيم الافتراضية"
                 >
@@ -717,20 +815,22 @@ const SpatialGeometrySimulation: React.FC = () => {
               onPointerCancel={handlePointerUp}
               onPointerLeave={handlePointerUp}
               aria-label="لوحة عرض المجسمات الهندسية ثلاثية الأبعاد القابلة للتدوير بالسحب"
-              className={`w-full h-[340px] sm:h-[460px] rounded-2xl border border-border touch-none select-none block ${
+              className={`w-full h-[280px] sm:h-[420px] rounded-2xl border border-border touch-none select-none block ${
                 isDragging ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             />
 
             {/* Shape Selector Buttons */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {SHAPE_OPTIONS.map((item) => (
+              {SHAPE_OPTIONS.map((item, idx) => (
                 <Button
                   key={item.id}
                   size="sm"
                   variant={shape === item.id ? 'default' : 'outline'}
                   onClick={() => setShape(item.id)}
-                  className="text-xs rounded-xl"
+                  className={`min-h-[44px] sm:min-h-[38px] text-xs rounded-xl ${
+                    idx === SHAPE_OPTIONS.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                  }`}
                 >
                   {item.label}
                 </Button>
@@ -749,7 +849,7 @@ const SpatialGeometrySimulation: React.FC = () => {
                 size="sm"
                 variant="outline"
                 onClick={handleResetAll}
-                className="h-8 text-xs gap-1.5 rounded-lg"
+                className="min-h-[40px] sm:min-h-[36px] text-xs gap-1.5 rounded-xl"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>إعادة القيم الافتراضية</span>
@@ -758,8 +858,8 @@ const SpatialGeometrySimulation: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-foreground">البُعد الأساسي للمجسم</span>
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                  <span className="font-semibold text-foreground">{activeShapeOption.sizeLabel}</span>
                   <span className="font-bold text-primary">{size} وحدة</span>
                 </div>
                 <Slider
@@ -768,9 +868,9 @@ const SpatialGeometrySimulation: React.FC = () => {
                   min={40}
                   max={180}
                   step={5}
-                  aria-label="منزلق البعد الأساسي للمجسم"
+                  aria-label={`منزلق ${activeShapeOption.sizeLabel}`}
                 />
-                <div className="flex justify-between text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-1 text-[11px] text-muted-foreground">
                   <span>40 وحدة</span>
                   <span>100 وحدة (افتراضي)</span>
                   <span>180 وحدة</span>
@@ -778,7 +878,7 @@ const SpatialGeometrySimulation: React.FC = () => {
               </div>
 
               <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                   <span className="font-semibold text-foreground">سرعة الدوران التلقائي</span>
                   <span className="font-bold text-primary">{rotationSpeed.toFixed(1)}×</span>
                 </div>
@@ -790,7 +890,7 @@ const SpatialGeometrySimulation: React.FC = () => {
                   step={0.5}
                   aria-label="منزلق سرعة الدوران التلقائي"
                 />
-                <div className="flex justify-between text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-1 text-[11px] text-muted-foreground">
                   <span>0× (ثابت)</span>
                   <span>1× (افتراضي)</span>
                   <span>5× (سريع)</span>
@@ -803,45 +903,84 @@ const SpatialGeometrySimulation: React.FC = () => {
           <div className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-primary shrink-0" />
-              <h2 className="text-sm font-bold text-foreground">القوانين الأساسية وحقائق الهندسة الفراغية</h2>
+              <h2 className="text-sm font-bold text-foreground">قوانين الحجم ومساحة السطح وحقائق الهندسة الفراغية</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+              <div
+                className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                  shape === 'cube'
+                    ? 'border-primary/50 bg-accent/40'
+                    : 'border-border bg-background'
+                }`}
+              >
                 <div className="text-xs font-bold text-foreground">المكعب</div>
                 <div className="font-mono text-xs text-primary font-bold" dir="ltr">
                   V = a³ • A = 6a²
                 </div>
-                <p className="text-[11px] text-muted-foreground">حيث a طول حرف المكعب.</p>
+                <p className="text-[11px] text-muted-foreground">حيث a طول حرف المكعب (بالوحدة).</p>
               </div>
-              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+              <div
+                className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                  shape === 'sphere'
+                    ? 'border-primary/50 bg-accent/40'
+                    : 'border-border bg-background'
+                }`}
+              >
                 <div className="text-xs font-bold text-foreground">الكرة</div>
                 <div className="font-mono text-xs text-primary font-bold" dir="ltr">
                   V = (4/3)πr³ • A = 4πr²
                 </div>
                 <p className="text-[11px] text-muted-foreground">حيث r نصف قطر الكرة وπ ≈ 3.1416.</p>
               </div>
-              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+              <div
+                className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                  shape === 'cylinder'
+                    ? 'border-primary/50 bg-accent/40'
+                    : 'border-border bg-background'
+                }`}
+              >
                 <div className="text-xs font-bold text-foreground">الأسطوانة القائمة</div>
                 <div className="font-mono text-xs text-primary font-bold" dir="ltr">
                   V = πr²h • A = 2πr(r + h)
                 </div>
                 <p className="text-[11px] text-muted-foreground">حيث r نصف قطر القاعدة وh الارتفاع.</p>
               </div>
-              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+              <div
+                className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                  shape === 'cone'
+                    ? 'border-primary/50 bg-accent/40'
+                    : 'border-border bg-background'
+                }`}
+              >
                 <div className="text-xs font-bold text-foreground">المخروط القائم</div>
                 <div className="font-mono text-xs text-primary font-bold" dir="ltr">
                   V = (1/3)πr²h • A = πr(r + l)
                 </div>
                 <p className="text-[11px] text-muted-foreground">حيث l = √(r² + h²) طول الراسم.</p>
               </div>
-              <div className="rounded-xl border border-border bg-background p-3 space-y-1 sm:col-span-2">
-                <div className="text-xs font-bold text-foreground">الهرم الرباعي المنتظم وصيغة أويلر</div>
+              <div
+                className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                  shape === 'pyramid'
+                    ? 'border-primary/50 bg-accent/40'
+                    : 'border-border bg-background'
+                }`}
+              >
+                <div className="text-xs font-bold text-foreground">الهرم الرباعي المنتظم</div>
                 <div className="font-mono text-xs text-primary font-bold" dir="ltr">
-                  V = (1/3)a²h • V_رؤوس − E_أحرف + F_أوجه = 2
+                  V = (1/3)a²h • A = a² + 2al
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  تنطبق صيغة أويلر على جميع المجسمات متعددة السطوح المحدّبة مثل المكعب والهرم والمنشور.
+                  حيث a ضلع القاعدة، h الارتفاع، وl = √((a/2)² + h²) الارتفاع المائل.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-background p-3 space-y-1">
+                <div className="text-xs font-bold text-foreground">صيغة أويلر لمتعددات السطوح</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  V − E + F = 2
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  حيث V عدد الرؤوس، E عدد الأحرف، وF عدد الأوجه في المجسمات المحدّبة.
                 </p>
               </div>
             </div>
@@ -874,7 +1013,7 @@ const SpatialGeometrySimulation: React.FC = () => {
                 size="sm"
                 variant="outline"
                 onClick={handleRetryNewRound}
-                className="h-8 text-xs gap-1.5 rounded-lg shrink-0"
+                className="min-h-[40px] sm:min-h-[36px] text-xs gap-1.5 rounded-xl shrink-0"
                 title="توليد أسئلة جديدة"
                 aria-label="توليد أسئلة جديدة"
               >
@@ -917,7 +1056,7 @@ const SpatialGeometrySimulation: React.FC = () => {
                           type="button"
                           disabled={quizSubmitted}
                           onClick={() => handleAnswerQuiz(q.id, oIdx)}
-                          className={`w-full text-right p-2.5 text-xs rounded-xl border transition-colors leading-relaxed ${btnStyle}`}
+                          className={`w-full min-h-[44px] text-right px-3 py-2.5 text-xs rounded-xl border transition-colors leading-relaxed ${btnStyle}`}
                         >
                           {opt}
                         </button>

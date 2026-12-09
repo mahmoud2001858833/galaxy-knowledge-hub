@@ -1,208 +1,237 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Cylinder, Sphere, Ring, Float } from '@react-three/drei';
+import { OrbitControls, Cylinder } from '@react-three/drei';
 import * as THREE from 'three';
-import SimulationLayout from '@/components/simulations/SimulationLayout';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { SimQualityGate, useSimQuality } from '@/components/sim3d/SimQualityGate';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { 
-  Zap, 
-  Flame, 
-  Sparkles, 
-  RotateCcw, 
-  Play, 
-  Pause, 
-  Gauge, 
-  Layers, 
+import { Card } from '@/components/ui/card';
+import {
+  Flame,
+  Sparkles,
+  RotateCcw,
+  Play,
+  Pause,
+  Gauge,
   Activity,
-  Layers2
+  BookOpen,
+  HelpCircle,
+  RefreshCw,
+  Layers,
 } from 'lucide-react';
-import { CyberLabHUD } from '@/components/simulations/CyberLabHUD';
 import { LiveAILabCoPilot } from '@/components/simulations/LiveAILabCoPilot';
-import { CinematicCameraController, CameraPreset } from '@/components/simulations/CinematicCameraController';
-import { LabChallengeEngine } from '@/components/simulations/LabChallengeEngine';
-import InfoSection from '@/components/simulations/InfoSection';
-import QuizSection from '@/components/simulations/QuizSection';
+import { LabChallengeEngine, type ChallengeDef } from '@/components/simulations/LabChallengeEngine';
 import { labSound } from '@/utils/labAudio';
 
 // ====================================================
-// 3D MOLECULAR COLLISION SIMULATION ENGINE
+// 3D MOLECULAR COLLISION SIMULATION ENGINE (InstancedMesh)
 // ====================================================
 
 interface Molecule3DData {
-  id: number;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   isProduct: boolean;
 }
+
+const REACTANT_COLOR = new THREE.Color('#0ea5e9');
+const PRODUCT_COLOR = new THREE.Color('#f43f5e');
 
 const CollisionChamber3D: React.FC<{
   temperatureK: number;
   concentration: number;
   hasCatalyst: boolean;
   isPlaying: boolean;
+  resetNonce: number;
   onReactionCount: (count: number) => void;
-}> = ({ temperatureK, concentration, hasCatalyst, isPlaying, onReactionCount }) => {
-  const containerRadius = 2.4;
-  const containerHeight = 3.6;
+}> = ({ temperatureK, concentration, hasCatalyst, isPlaying, resetNonce, onReactionCount }) => {
+  const containerRadius = 2.35;
+  const containerHeight = 3.5;
 
-  // Initialize particles
-  const particles = useMemo(() => {
+  const totalCount = Math.min(80, Math.floor(concentration * 0.75) + 15);
+  const instancedRef = useRef<THREE.InstancedMesh>(null);
+  const catalystMeshRef = useRef<THREE.Mesh>(null);
+  const flashLightRef = useRef<THREE.PointLight>(null);
+  const flashIntensityRef = useRef<number>(0);
+  const lastReportedRef = useRef<number>(0);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const tmpNormal = useMemo(() => new THREE.Vector3(), []);
+  const tmpRelVel = useMemo(() => new THREE.Vector3(), []);
+
+  const particlesRef = useRef<Molecule3DData[]>([]);
+
+  // Re-initialize particles when concentration or resetNonce changes
+  useEffect(() => {
     const list: Molecule3DData[] = [];
-    const count = Math.min(80, Math.floor(concentration * 0.75) + 15);
-    const speedFactor = Math.sqrt(temperatureK / 300) * 1.5;
-
-    for (let i = 0; i < count; i++) {
+    const speedFactor = 1.6;
+    for (let i = 0; i < totalCount; i++) {
       list.push({
-        id: i,
         pos: new THREE.Vector3(
-          (Math.random() - 0.5) * (containerRadius * 1.4),
-          (Math.random() - 0.5) * (containerHeight * 0.7),
-          (Math.random() - 0.5) * (containerRadius * 1.4)
+          (Math.random() - 0.5) * (containerRadius * 1.35),
+          (Math.random() - 0.5) * (containerHeight * 0.72),
+          (Math.random() - 0.5) * (containerRadius * 1.35)
         ),
         vel: new THREE.Vector3(
           (Math.random() - 0.5) * speedFactor,
           (Math.random() - 0.5) * speedFactor,
           (Math.random() - 0.5) * speedFactor
         ),
-        isProduct: false
+        isProduct: false,
       });
     }
-    return list;
-  }, [concentration, temperatureK]);
+    particlesRef.current = list;
+    lastReportedRef.current = 0;
+    onReactionCount(0);
 
-  const catalystMeshRef = useRef<THREE.Mesh>(null);
-  const flashLightRef = useRef<THREE.PointLight>(null);
-  const flashIntensityRef = useRef<number>(0);
+    const mesh = instancedRef.current;
+    if (mesh) {
+      list.forEach((p, idx) => {
+        dummy.position.copy(p.pos);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(idx, dummy.matrix);
+        mesh.setColorAt(idx, REACTANT_COLOR);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }, [totalCount, resetNonce, dummy, onReactionCount]);
 
-  // Activation Energy threshold (Lower with catalyst)
-  const activationThreshold = useMemo(() => {
-    return hasCatalyst ? 1.4 : 2.5;
-  }, [hasCatalyst]);
+  const activationThreshold = hasCatalyst ? 1.25 : 2.25;
 
   useFrame((state, delta) => {
-    if (!isPlaying) return;
+    const mesh = instancedRef.current;
+    if (!mesh) return;
+    const dt = Math.min(delta, 0.04);
 
-    const baseSpeed = Math.sqrt(temperatureK / 300);
-    let reactedThisFrame = 0;
-
-    // Pulse catalyst mesh glow
     if (catalystMeshRef.current && hasCatalyst) {
-      (catalystMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = 
-        0.5 + Math.sin(state.clock.elapsedTime * 4) * 0.25;
+      (catalystMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        0.45 + Math.sin(state.clock.elapsedTime * 3.5) * 0.2;
     }
 
-    // Decay reaction flash
     if (flashLightRef.current) {
-      flashIntensityRef.current = Math.max(0, flashIntensityRef.current - delta * 4);
+      flashIntensityRef.current = Math.max(0, flashIntensityRef.current - dt * 4);
       flashLightRef.current.intensity = flashIntensityRef.current;
     }
 
-    // Step physics for all molecules
+    if (!isPlaying) return;
+
+    const particles = particlesRef.current;
+    const baseSpeed = Math.sqrt(temperatureK / 300);
+    let productsNow = 0;
+    let colorChanged = false;
+
     for (let i = 0; i < particles.length; i++) {
       const p1 = particles[i];
+      p1.pos.addScaledVector(p1.vel, dt * baseSpeed * 1.85);
 
-      // Update position
-      p1.pos.addScaledVector(p1.vel, delta * baseSpeed * 1.8);
-
-      // Radial container boundary rebound
-      const horizontalDist = Math.sqrt(p1.pos.x * p1.pos.x + p1.pos.z * p1.pos.z);
-      if (horizontalDist > containerRadius - 0.2) {
-        const normalX = p1.pos.x / horizontalDist;
-        const normalZ = p1.pos.z / horizontalDist;
-        const dot = p1.vel.x * normalX + p1.vel.z * normalZ;
-        p1.vel.x -= 2 * dot * normalX;
-        p1.vel.z -= 2 * dot * normalZ;
+      const hDist = Math.hypot(p1.pos.x, p1.pos.z);
+      if (hDist > containerRadius - 0.18) {
+        const nx = p1.pos.x / hDist;
+        const nz = p1.pos.z / hDist;
+        const dot = p1.vel.x * nx + p1.vel.z * nz;
+        p1.vel.x -= 2 * dot * nx;
+        p1.vel.z -= 2 * dot * nz;
+        p1.pos.x = nx * (containerRadius - 0.18);
+        p1.pos.z = nz * (containerRadius - 0.18);
       }
 
-      // Height boundary rebound
+      const floorY = -containerHeight / 2 + (hasCatalyst ? 0.42 : 0.2);
       if (p1.pos.y > containerHeight / 2 - 0.2) {
         p1.pos.y = containerHeight / 2 - 0.2;
-        p1.vel.y *= -1;
-      } else if (p1.pos.y < -containerHeight / 2 + (hasCatalyst ? 0.4 : 0.2)) {
-        p1.pos.y = -containerHeight / 2 + (hasCatalyst ? 0.4 : 0.2);
-        p1.vel.y *= -1;
-
-        // Catalyst surface interaction: adsorbed molecules react much faster!
-        if (hasCatalyst && !p1.isProduct && Math.random() < 0.15) {
+        p1.vel.y = -Math.abs(p1.vel.y);
+      } else if (p1.pos.y < floorY) {
+        p1.pos.y = floorY;
+        p1.vel.y = Math.abs(p1.vel.y);
+        if (hasCatalyst && !p1.isProduct && Math.random() < 0.16) {
           p1.isProduct = true;
-          reactedThisFrame++;
+          colorChanged = true;
           flashIntensityRef.current = 1.8;
         }
       }
 
-      // Inter-molecule collisions
       for (let j = i + 1; j < particles.length; j++) {
         const p2 = particles[j];
-        const dist = p1.pos.distanceTo(p2.pos);
+        const distSq = p1.pos.distanceToSquared(p2.pos);
+        if (distSq < 0.115 && distSq > 1e-6) {
+          tmpNormal.subVectors(p1.pos, p2.pos).normalize();
+          tmpRelVel.subVectors(p1.vel, p2.vel);
+          const speed = tmpRelVel.length() * baseSpeed;
 
-        if (dist < 0.35) {
-          // Elastic rebound
-          const collisionNormal = p1.pos.clone().sub(p2.pos).normalize();
-          const relVel = p1.vel.clone().sub(p2.vel);
-          const speed = relVel.length();
+          p1.vel.addScaledVector(tmpNormal, 0.35);
+          p2.vel.addScaledVector(tmpNormal, -0.35);
 
-          // Exchange velocities
-          p1.vel.addScaledVector(collisionNormal, 0.4);
-          p2.vel.addScaledVector(collisionNormal, -0.4);
-
-          // Check if energetic enough to overcome Activation Energy (Ea)
           if ((!p1.isProduct || !p2.isProduct) && speed > activationThreshold) {
-            if (!p1.isProduct || !p2.isProduct) {
-              p1.isProduct = true;
-              p2.isProduct = true;
-              reactedThisFrame += 2;
-              flashIntensityRef.current = 2.2;
+            p1.isProduct = true;
+            p2.isProduct = true;
+            colorChanged = true;
+            flashIntensityRef.current = 2.2;
+            try {
               labSound.playLaserPulse(700);
+            } catch {
+              // ignore audio error
             }
           }
         }
       }
+
+      if (p1.isProduct) productsNow++;
+
+      dummy.position.copy(p1.pos);
+      dummy.scale.setScalar(p1.isProduct ? 1.12 : 1.0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      if (colorChanged) {
+        mesh.setColorAt(i, p1.isProduct ? PRODUCT_COLOR : REACTANT_COLOR);
+      }
     }
 
-    if (reactedThisFrame > 0) {
-      const totalProducts = particles.filter(p => p.isProduct).length;
-      onReactionCount(totalProducts);
+    mesh.instanceMatrix.needsUpdate = true;
+    if (colorChanged && mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true;
+    }
+
+    if (productsNow !== lastReportedRef.current) {
+      lastReportedRef.current = productsNow;
+      onReactionCount(productsNow);
     }
   });
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Reaction Flash Light */}
       <pointLight ref={flashLightRef} color="#fbbf24" distance={5} intensity={0} />
 
       {/* 3D Glass Cylindrical Chamber */}
-      <Cylinder args={[containerRadius, containerRadius, containerHeight, 32, 1, true]}>
-        <meshPhysicalMaterial
-          color="#ffffff"
-          transmission={0.92}
-          opacity={0.25}
+      <Cylinder args={[containerRadius, containerRadius, containerHeight, 28, 1, true]}>
+        <meshStandardMaterial
+          color="#cbd5e1"
+          opacity={0.18}
           transparent
-          roughness={0.08}
+          roughness={0.12}
           metalness={0.1}
           side={THREE.DoubleSide}
         />
       </Cylinder>
 
       {/* Chamber Top & Bottom Metallic Caps */}
-      <Cylinder args={[containerRadius + 0.1, containerRadius + 0.1, 0.15, 32]} position={[0, containerHeight / 2 + 0.08, 0]}>
+      <Cylinder args={[containerRadius + 0.1, containerRadius + 0.1, 0.15, 28]} position={[0, containerHeight / 2 + 0.08, 0]}>
         <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
       </Cylinder>
-      <Cylinder args={[containerRadius + 0.1, containerRadius + 0.1, 0.15, 32]} position={[0, -containerHeight / 2 - 0.08, 0]}>
+      <Cylinder args={[containerRadius + 0.1, containerRadius + 0.1, 0.15, 28]} position={[0, -containerHeight / 2 - 0.08, 0]}>
         <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
       </Cylinder>
 
-      {/* Optional 3D Platinum Catalyst Honeycomb Grid at bottom */}
+      {/* Optional Platinum Catalyst Mesh at Bottom */}
       {hasCatalyst && (
         <mesh ref={catalystMeshRef} position={[0, -containerHeight / 2 + 0.25, 0]}>
-          <cylinderGeometry args={[containerRadius - 0.1, containerRadius - 0.1, 0.25, 24]} />
+          <cylinderGeometry args={[containerRadius - 0.1, containerRadius - 0.1, 0.24, 20]} />
           <meshStandardMaterial
             color="#10b981"
             emissive="#059669"
-            emissiveIntensity={0.6}
+            emissiveIntensity={0.55}
             metalness={0.85}
             roughness={0.2}
             wireframe
@@ -210,243 +239,633 @@ const CollisionChamber3D: React.FC<{
         </mesh>
       )}
 
-      {/* 3D Floating Molecules */}
-      {particles.map((p) => (
-        <group key={p.id} position={p.pos}>
-          <Sphere args={[p.isProduct ? 0.14 : 0.12, 16, 16]}>
-            <meshStandardMaterial
-              color={p.isProduct ? "#f43f5e" : "#0284c7"}
-              emissive={p.isProduct ? "#e11d48" : "#0ea5e9"}
-              emissiveIntensity={p.isProduct ? 0.8 : 0.4}
-              roughness={0.2}
-              metalness={0.3}
-            />
-          </Sphere>
-        </group>
-      ))}
+      {/* Single-draw-call InstancedMesh for all Molecules */}
+      <instancedMesh ref={instancedRef} key={totalCount} args={[undefined, undefined, totalCount]}>
+        <sphereGeometry args={[0.12, 12, 12]} />
+        <meshStandardMaterial roughness={0.25} metalness={0.2} />
+      </instancedMesh>
     </group>
   );
 };
 
+// Inner adaptive 3D Canvas respecting SimQualityGate
+const KineticsCanvas3D: React.FC<{
+  temperature: number;
+  concentration: number;
+  hasCatalyst: boolean;
+  isPlaying: boolean;
+  resetNonce: number;
+  onReactionCount: (count: number) => void;
+}> = ({ temperature, concentration, hasCatalyst, isPlaying, resetNonce, onReactionCount }) => {
+  const { quality } = useSimQuality();
+  return (
+    <Canvas
+      dpr={quality === 'low' ? [1, 1] : [1, 1.5]}
+      gl={{ antialias: quality !== 'low', powerPreference: 'high-performance' }}
+      camera={{ position: [0, 1.6, 6.4], fov: 45 }}
+      className="w-full h-full block"
+    >
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[10, 15, 10]} intensity={1.25} />
+      <pointLight position={[-10, -5, -5]} intensity={0.6} color="#38bdf8" />
+
+      <CollisionChamber3D
+        temperatureK={temperature}
+        concentration={concentration}
+        hasCatalyst={hasCatalyst}
+        isPlaying={isPlaying}
+        resetNonce={resetNonce}
+        onReactionCount={onReactionCount}
+      />
+
+      <OrbitControls enablePan enableZoom enableRotate minDistance={3.2} maxDistance={14} />
+    </Canvas>
+  );
+};
+
+// Lightweight Interactive 2D Canvas Fallback (used automatically when WebGL is unavailable or on user toggle)
+const KineticsCanvas2D: React.FC<{
+  temperature: number;
+  concentration: number;
+  hasCatalyst: boolean;
+  isPlaying: boolean;
+  resetNonce: number;
+  onReactionCount: (count: number) => void;
+}> = ({ temperature, concentration, hasCatalyst, isPlaying, resetNonce, onReactionCount }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<{ x: number; y: number; vx: number; vy: number; isProduct: boolean }[]>([]);
+  const totalCount = Math.min(80, Math.floor(concentration * 0.75) + 15);
+
+  useEffect(() => {
+    const arr = [];
+    for (let i = 0; i < totalCount; i++) {
+      arr.push({
+        x: 40 + Math.random() * 520,
+        y: 40 + Math.random() * 280,
+        vx: (Math.random() - 0.5) * 140,
+        vy: (Math.random() - 0.5) * 140,
+        isProduct: false,
+      });
+    }
+    particlesRef.current = arr;
+    onReactionCount(0);
+  }, [totalCount, resetNonce, onReactionCount]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let last = performance.now();
+    let lastCount = -1;
+
+    const step = (now: number) => {
+      const dt = Math.min(0.04, Math.max(0, (now - last) / 1000));
+      last = now;
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const speedScale = Math.sqrt(temperature / 300);
+      const threshold = hasCatalyst ? 110 : 195;
+
+      ctx.fillStyle = '#070b18';
+      ctx.fillRect(0, 0, W, H);
+
+      if (hasCatalyst) {
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+        ctx.fillRect(10, H - 28, W - 20, 18);
+        ctx.strokeStyle = '#10b981';
+        ctx.strokeRect(10, H - 28, W - 20, 18);
+      }
+
+      const list = particlesRef.current;
+      let prodCount = 0;
+      const floorY = hasCatalyst ? H - 36 : H - 14;
+
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (isPlaying && !document.hidden) {
+          p.x += p.vx * dt * speedScale;
+          p.y += p.vy * dt * speedScale;
+
+          if (p.x < 14 || p.x > W - 14) {
+            p.vx *= -1;
+            p.x = Math.max(14, Math.min(W - 14, p.x));
+          }
+          if (p.y < 14) {
+            p.vy = Math.abs(p.vy);
+            p.y = 14;
+          } else if (p.y > floorY) {
+            p.vy = -Math.abs(p.vy);
+            p.y = floorY;
+            if (hasCatalyst && !p.isProduct && Math.random() < 0.16) {
+              p.isProduct = true;
+            }
+          }
+
+          for (let j = i + 1; j < list.length; j++) {
+            const q = list[j];
+            const dx = p.x - q.x;
+            const dy = p.y - q.y;
+            if (dx * dx + dy * dy < 256) {
+              const relSpeed = Math.hypot(p.vx - q.vx, p.vy - q.vy) * speedScale;
+              const tvx = p.vx;
+              const tvy = p.vy;
+              p.vx = q.vx;
+              p.vy = q.vy;
+              q.vx = tvx;
+              q.vy = tvy;
+              if ((!p.isProduct || !q.isProduct) && relSpeed > threshold) {
+                p.isProduct = true;
+                q.isProduct = true;
+              }
+            }
+          }
+        }
+
+        if (p.isProduct) prodCount++;
+        ctx.fillStyle = p.isProduct ? '#f43f5e' : '#0ea5e9';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.isProduct ? 7 : 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (prodCount !== lastCount) {
+        lastCount = prodCount;
+        onReactionCount(prodCount);
+      }
+
+      if (isPlaying) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [temperature, hasCatalyst, isPlaying, onReactionCount]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={600}
+      height={360}
+      aria-label="محاكاة ثنائية الأبعاد لحجرة التصادمات الجزيئية"
+      className="w-full h-full block object-contain bg-[#070b18]"
+    />
+  );
+};
+
+interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface QuizSlot {
+  bankIndex: number;
+  optionOrder: number[];
+}
+
+const KINETICS_QUIZ_BANK: QuizQuestion[] = [
+  {
+    id: 1,
+    question: 'ما الدور الأساسي للعامل الحفاز في التفاعل الكيميائي؟',
+    options: ['زيادة طاقة التنشيط', 'خفض طاقة التنشيط وتوفير مسار بديل للتفاعل', 'زيادة كمية النواتج النهائية فقط', 'تبريد المفاعل'],
+    correctIndex: 1,
+    explanation: 'العامل الحفاز يوفر مساراً بديلاً ذا طاقة تنشيط (Ea) أقل، مما يزيد نسبة التصادمات الفعالة وسرعة التفاعل دون أن يُستهلك.',
+  },
+  {
+    id: 2,
+    question: 'وفق نظرية التصادم، ما الشرطان الأساسيان لحدوث تصادم فعّال؟',
+    options: ['السرعة العالية فقط', 'طاقة كافية (≥ Ea) والتوجيه الفراغي الصحيح', 'اللون المناسب والحرارة المنخفضة', 'وجود شحنات متماثلة'],
+    correctIndex: 1,
+    explanation: 'لتفكيك الروابط وتكوين النواتج يجب أن تمتلك الجزيئات طاقة حركية تفوق Ea وأن تتصادم بتوجيه هندسي مناسب.',
+  },
+  {
+    id: 3,
+    question: 'ماذا يحدث لسرعة التفاعل الكيميائي تقريباً عند رفع درجة الحرارة بمقدار 10°C؟',
+    options: ['تتضاعف مرتين تقريباً', 'تنخفض إلى النصف', 'تبقى ثابتة دون تغيير', 'تتضاعف 100 مرة'],
+    correctIndex: 0,
+    explanation: 'كقاعدة تجريبية شائعة، زيادة 10°C تضاعف تقريباً عدد الجزيئات التي تمتلك طاقة تعادل أو تفوق طاقة التنشيط Ea.',
+  },
+  {
+    id: 4,
+    question: 'كيف تؤثر زيادة تركيز المواد المتفاعلة على سرعة التفاعل الكيميائي؟',
+    options: ['تقلل عدد التصادمات الجزيئية', 'تخفض طاقة التنشيط Ea مباشرة', 'توقف التفاعل عند التركيزات العالية', 'تزيد تردد التصادمات في وحدة الحجم فتزداد سرعة التفاعل'],
+    correctIndex: 3,
+    explanation: 'زيادة التركيز تعني عدداً أكبر من الجزيئات في الحجم نفسه، ما يرفع تردد التصادمات الفعالة.',
+  },
+  {
+    id: 5,
+    question: 'في معادلة أرينيوس k = A · e^(-Ea / RT)، كيف يتأثر ثابت السرعة (k) عند انخفاض طاقة التنشيط (Ea) مع ثبات الحرارة؟',
+    options: ['يزداد ثابت السرعة (k)', 'ينخفض ثابت السرعة (k)', 'يبقى ثابت السرعة دون تغيير', 'يصبح مساوياً للصفر'],
+    correctIndex: 0,
+    explanation: 'بما أن الأس (−Ea / RT) سالب، فإن تقليل Ea يجعل المقدار الأسي أكبر، فيزداد ثابت السرعة k.',
+  },
+  {
+    id: 6,
+    question: 'ما المقصود بطاقة التنشيط (Ea) في التفاعل الكيميائي؟',
+    options: ['الطاقة الحرارية الناتجة بعد انتهاء التفاعل', 'متوسط طاقة الجزيئات عند الصفر المطلق', 'الحد الأدنى من الطاقة الحركية اللازم للجزيئات المتصادمة لبدء التفاعل', 'الطاقة التي يفقدها العامل الحفاز'],
+    correctIndex: 2,
+    explanation: 'طاقة التنشيط تمثل حاجز الطاقة الذي يجب أن تتجاوزه الجزيئات المتفاعلة لتكوين النواتج.',
+  },
+  {
+    id: 7,
+    question: 'ما الذي يميّز المركب النشط (الحالة الانتقالية) أثناء مسار التفاعل الكيميائي؟',
+    options: ['مركب مستقر يبقى في الوعاء بعد التفاعل', 'تجمع جزيئي غير مستقر وعالي الطاقة يتكون لحظياً عند قمة حاجز Ea', 'مادة مضافة لتبريد المفاعل', 'الناتج النهائي الأقل طاقة'],
+    correctIndex: 1,
+    explanation: 'المركب النشط حالة وسيطة غير مستقرة تتكون في قمة منحنى طاقة التنشيط وتدوم لحظات قصيرة جداً.',
+  },
+  {
+    id: 8,
+    question: 'هل يُستهلك العامل الحفاز (مثل البلاتين) كيميائياً بنهاية التفاعل؟',
+    options: ['نعم، يتحول بالكامل إلى نواتج', 'نعم، يُستهلك نصفه', 'لا، يخرج في نهاية التفاعل دون تغير كتلته أو تركيبه الكيميائي', 'يعتمد على لون الوعاء'],
+    correctIndex: 2,
+    explanation: 'يسهّل العامل الحفاز مسار التفاعل (مثل الامتزاز السطحي) ثم يُستعاد في النهاية دون استهلاك.',
+  },
+  {
+    id: 9,
+    question: 'أيّ من العوامل التالية لا يتغير عند إضافة عامل حفاز إلى تفاعل كيميائي؟',
+    options: ['طاقة التنشيط (Ea)', 'سرعة الوصول إلى الاتزان', 'مسار التفاعل الميكانيكي', 'المحتوى الحراري للتفاعل (ΔH)'],
+    correctIndex: 3,
+    explanation: 'العامل الحفاز يخفض Ea ويسرّع التفاعل فقط، ولا يغيّر طاقة المتفاعلات أو النواتج فيبقى ΔH ثابتاً.',
+  },
+  {
+    id: 10,
+    question: 'وفق توزيع ماكسويل–بولتزمان، ما التأثير الأهم لرفع درجة الحرارة على سرعة التفاعل؟',
+    options: ['زيادة نسبة الجزيئات التي تمتلك طاقة حركية ≥ Ea', 'تغيير نوع المواد المتفاعلة', 'إلغاء الحاجة للتوجيه الفراغي الصحيح', 'خفض السرعة الجزيئية المتوسطة'],
+    correctIndex: 0,
+    explanation: 'رفع الحرارة يزيح منحنى توزيع الطاقات لقيم أعلى، فيضاعف نسبة الجزيئات القادرة على تجاوز حاجز التنشيط.',
+  },
+  {
+    id: 11,
+    question: 'في قانون سرعة التفاعل Rate = k[A]²[B]، ماذا يحدث للسرعة عند مضاعفة [A] مع ثبات [B] والحرارة؟',
+    options: ['تتضاعف مرتين', 'تزداد أربع مرات', 'تبقى ثابتة', 'تقل إلى الربع'],
+    correctIndex: 1,
+    explanation: 'رتبة التفاعل بالنسبة للمادة A هي 2، لذا مضاعفة [A] ترفع السرعة بمقدار 2² = 4 أضعاف.',
+  },
+  {
+    id: 12,
+    question: 'أيّ عامل يغيّر قيمة ثابت سرعة التفاعل (k) لتفاعل محدد؟',
+    options: ['تغيير درجة الحرارة أو إضافة عامل حفاز', 'زيادة حجم وعاء التفاعل فقط', 'تغيير تركيز المتفاعلات عند حرارة ثابتة', 'زيادة زمن المراقبة'],
+    correctIndex: 0,
+    explanation: 'وفق معادلة أرينيوس، يعتمد k على درجة الحرارة وطاقة التنشيط، ولا يتأثر بالتراكيز عند ثبات الحرارة.',
+  },
+  {
+    id: 13,
+    question: 'ما وظيفة الإنزيمات داخل جسم الإنسان من منظور الحركية الكيميائية؟',
+    options: ['رفع حرارة الجسم لتسريع التفاعلات', 'إيقاف التفاعلات في الخلايا', 'العمل كعوامل حفازة حيوية تخفض Ea وتسرّع التفاعلات عند 37°C', 'زيادة طاقة التنشيط'],
+    correctIndex: 2,
+    explanation: 'الإنزيمات عوامل حفازة حيوية تُمكّن التفاعلات الخلوية من الحدوث بسرعة فائقة عند حرارة الجسم الطبيعية.',
+  },
+  {
+    id: 14,
+    question: 'في علاقة السرعة الجزيئية Vrms = √(3RT / M)، كيف تتأثر السرعة عند رفع درجة الحرارة المطلقة (T)؟',
+    options: ['تقل السرعة الجزيئية', 'تبقى ثابتة', 'تنعدم الحركة', 'تزداد طردياً مع الجذر التربيعي لدرجة الحرارة المطلقة (√T)'],
+    correctIndex: 3,
+    explanation: 'تتناسب Vrms طردياً مع √T، لذا فإن رفع الحرارة يزيد سرعة الجزيئات وطاقة تصادماتها.',
+  },
+  {
+    id: 15,
+    question: 'لماذا يتفاعل مسحوق مادة صلبة أسرع من قطعة كبيرة من المادة نفسها في الظروف نفسها؟',
+    options: ['لأن طاقة التنشيط تنعدم في المسحوق', 'لأن زيادة مساحة السطح المعرّض ترفع عدد التصادمات الفعالة في الثانية', 'لأن كتلة المادة تزداد عند طحنها', 'لأن الحرارة ترتفع تلقائياً'],
+    correctIndex: 1,
+    explanation: 'تجزئة المادة الصلبة تزيد مساحة السطح المكشوفة للجزيئات المتفاعلة، مما يضاعف معدل التصادمات الفعالة.',
+  },
+];
+
+const QUIZ_ROUND_SIZE = 5;
+
+function shuffleArray<T>(list: T[]): T[] {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildQuizRound(bank: QuizQuestion[], size: number, seenCounts: number[]): QuizSlot[] {
+  const pickedIndices = shuffleArray(bank.map((_, i) => i))
+    .sort((a, b) => (seenCounts[a] ?? 0) - (seenCounts[b] ?? 0))
+    .slice(0, Math.min(bank.length, size));
+
+  return pickedIndices.map((bankIndex) => ({
+    bankIndex,
+    optionOrder: shuffleArray(bank[bankIndex].options.map((_, i) => i)),
+  }));
+}
+
 // ====================================================
 // MAIN CHEMICAL KINETICS SIMULATION PAGE
 // ====================================================
-const ChemicalKineticsSimulation = () => {
+const ChemicalKineticsSimulation: React.FC = () => {
   const [temperature, setTemperature] = useState<number>(350);
   const [concentration, setConcentration] = useState<number>(60);
   const [hasCatalyst, setHasCatalyst] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [use2DMode, setUse2DMode] = useState<boolean>(false);
   const [productCount, setProductCount] = useState<number>(0);
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
+  const [resetNonce, setResetNonce] = useState<number>(0);
 
-  // Arrhenius equation approximations
+  // Shuffled 15-question quiz state
+  const seenQuestionsRef = useRef<number[]>([]);
+  const [quizRoundNumber, setQuizRoundNumber] = useState(1);
+  const [quizSlots, setQuizSlots] = useState<QuizSlot[]>(() =>
+    buildQuizRound(KINETICS_QUIZ_BANK, QUIZ_ROUND_SIZE, [])
+  );
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+
   const eaWithout = 75; // kJ/mol
   const eaWith = 45; // kJ/mol
   const activeEa = hasCatalyst ? eaWith : eaWithout;
 
-  // Rate constant k = A * exp(-Ea / RT)
-  const R = 8.314e-3; // kJ/(mol*K)
-  const rateConstantK = useMemo(() => {
-    return Math.exp(-activeEa / (R * temperature)) * 1e7;
-  }, [activeEa, temperature, R]);
+  const R = 8.314e-3; // kJ/(mol·K)
+  const rateConstantK = useMemo(
+    () => Math.exp(-activeEa / (R * temperature)) * 1e7,
+    [activeEa, temperature, R]
+  );
 
   const totalMolecules = Math.min(80, Math.floor(concentration * 0.75) + 15);
   const yieldPercentage = Math.min(100, Math.round((productCount / Math.max(1, totalMolecules)) * 100));
+  const rmsSpeed = Math.round(Math.sqrt((3 * 8.314 * temperature) / 0.028));
 
-  const hudMetrics = [
-    {
-      id: 'rate_k',
-      label: 'ثابت السرعة (Arrhenius k)',
-      value: rateConstantK.toFixed(2),
-      unit: 's⁻¹',
-      color: 'text-amber-400',
-      progressPercent: Math.min(100, (rateConstantK / 50) * 100),
-      trend: rateConstantK > 15 ? 'up' as const : 'stable' as const
-    },
-    {
-      id: 'ea',
-      label: 'طاقة التنشيط (Ea)',
-      value: activeEa,
-      unit: 'kJ/mol',
-      color: hasCatalyst ? 'text-emerald-400' : 'text-rose-400',
-      progressPercent: (activeEa / 100) * 100,
-      trend: hasCatalyst ? 'down' as const : 'stable' as const
-    },
-    {
-      id: 'yield',
-      label: 'نسبة النواتج المتكونة',
-      value: `${yieldPercentage}%`,
-      unit: '',
-      color: yieldPercentage > 70 ? 'text-emerald-400' : 'text-cyan-400',
-      progressPercent: yieldPercentage,
-      trend: 'up' as const
-    },
-    {
-      id: 'temp_speed',
-      label: 'السرعة الجزيئية RMS',
-      value: Math.round(Math.sqrt((3 * 8.314 * temperature) / 0.028)),
-      unit: 'm/s',
-      color: 'text-purple-400',
-      progressPercent: (temperature / 600) * 100,
-      trend: 'stable' as const
-    }
-  ];
+  // Live ref for challenge engine
+  const liveRef = useRef({ hasCatalyst, yieldPercentage, temperature, rateConstantK, concentration });
+  useEffect(() => {
+    liveRef.current = { hasCatalyst, yieldPercentage, temperature, rateConstantK, concentration };
+  }, [hasCatalyst, yieldPercentage, temperature, rateConstantK, concentration]);
 
-  const challenges = [
-    {
-      id: 'catalyst-activation',
-      title: 'كسر حاجز طاقة التنشيط',
-      description: 'فعّل العامل المساعد الحفاز وسخّن المفاعل لتجاوز نسبة تحول 75% من المتفاعلات إلى نواتج.',
-      targetDescription: 'نسبة النواتج > 75% مع تفعيل الحافز',
-      checkSuccess: () => hasCatalyst && yieldPercentage >= 75,
-      points: 200,
-      badge: 'مهندس المحفزات الكيميائية'
-    },
-    {
-      id: 'speed-doubling',
-      title: 'مضاعفة سرعة التفاعل الحرارية',
-      description: 'ارفع درجة الحرارة فوق 450 K لملاحظة زيادة تردد التصادمات الجزيئية الفعالة وتضاعف ثابت السرعة k.',
-      targetDescription: 'الحرارة > 450 K و k > 20',
-      checkSuccess: () => temperature >= 450 && rateConstantK >= 20,
-      points: 150,
-      badge: 'خبير نظرية التصادم'
-    },
-    {
-      id: 'high-concentration-yield',
-      title: 'مضاعفة التصادمات بالتركيز',
-      description: 'ارفع تركيز الجزيئات إلى 80% لتكثيف احتمالية التقاء الجزيئات في وحدة الحجم.',
-      targetDescription: 'التركيز >= 80%',
-      checkSuccess: () => concentration >= 80,
-      points: 120,
-      badge: 'مكثف التفاعلات الكيميائية'
-    }
-  ];
+  const challenges: ChallengeDef[] = useMemo(
+    () => [
+      {
+        id: 'catalyst-activation',
+        title: 'كسر حاجز طاقة التنشيط بالمحفّز',
+        description: 'فعّل العامل الحفاز البلاتيني وسخّن المفاعل لتجاوز نسبة تحوّل 75% من المتفاعلات إلى نواتج.',
+        targetDescription: 'نسبة النواتج ≥ 75% مع تفعيل العامل الحفاز',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        points: 200,
+        checkSuccess: () => liveRef.current.hasCatalyst && liveRef.current.yieldPercentage >= 75,
+      },
+      {
+        id: 'speed-doubling',
+        title: 'مضاعفة سرعة التفاعل الحرارية',
+        description: 'ارفع درجة الحرارة إلى 450 K على الأقل لزيادة التصادمات الفعالة ورفع ثابت السرعة k فوق 20 s⁻¹.',
+        targetDescription: 'الحرارة ≥ 450 K وثابت السرعة k ≥ 20 s⁻¹',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        points: 150,
+        checkSuccess: () => liveRef.current.temperature >= 450 && liveRef.current.rateConstantK >= 20,
+      },
+      {
+        id: 'high-concentration-yield',
+        title: 'تكثيف التصادمات برفع التركيز',
+        description: 'ارفع تركيز المتفاعلات إلى 80% على الأقل لزيادة احتمالية التقاء الجزيئات في وحدة الحجم.',
+        targetDescription: 'تركيز المتفاعلات ≥ 80%',
+        durationSeconds: 45,
+        requiredHoldSeconds: 2,
+        points: 120,
+        checkSuccess: () => liveRef.current.concentration >= 80,
+      },
+    ],
+    []
+  );
 
-  const quizQuestions = [
-    { question: 'ما هو الدور الأساسي للعامل المساعد (Catalyst) في التفاعل الكيميائي؟', options: ['زيادة طاقة التنشيط', 'خفض طاقة التنشيط وتوفير مسار بديل للتفاعل', 'زيادة كمية النواتج النهائية فقط', 'تبريد المفاعل'], correctIndex: 1, explanation: 'العامل المساعد يوفر مساراً بديلاً ذا طاقة تنشيط (Ea) أقل، مما يزيد من نسبة التصادمات الفعالة وسرعة التفاعل دون أن يُستهلك.' },
-    { question: 'وفق نظرية التصادم، ما الشرطان الأساسيان لحدوث تصادم فعال؟', options: ['السرعة العالية فقط', 'طاقة كافية (تساوي أو تفوق Ea) والتوجيه الفراغي الصحيح', 'اللون المناسب والحرارة المنخفضة', 'وجود شحنات متماثلة'], correctIndex: 1, explanation: 'لكي يتفكك الرابط وتتشكل الروابط الجديدة، يجب أن تمتلك الجزيئات طاقة حركة تفوق طاقة التنشيط وأن تتصادم بزوايا هندسية مناسبة.' },
-    { question: 'ماذا يحدث لسرعة التفاعل الكيميائي تقريباً عند رفع درجة الحرارة بمقدار 10 درجات مئوية؟', options: ['تتضاعف مرتين تقريباً', 'تنخفض إلى النصف', 'تبقى ثابتة دون تغيير', 'تتضاعف 100 مرة'], correctIndex: 0, explanation: 'كقاعدة تجريبية شائعة، زيادة 10°C تضاعف تقريباً عدد الجزيئات التي تمتلك طاقة تعادل أو تزيد عن Ea.' },
-    { question: 'كيف تؤثر زيادة تركيز المواد المتفاعلة على سرعة التفاعل الكيميائي؟', options: ['تقلل عدد التصادمات الجزيئية', 'تخفض طاقة التنشيط (Ea) مباشرة', 'توقف التفاعل عند التركيزات العالية', 'تزيد تردد التصادمات بين الجزيئات في وحدة الحجم فتزداد سرعة التفاعل'], correctIndex: 3, explanation: 'زيادة التركيز تعني وجود عدد أكبر من الجزيئات في الحجم نفسه، مما يرفع احتمالية وتردد التصادمات الفعالة ويسرّع التفاعل.' },
-    { question: 'في معادلة أرينيوس k = A · e^(-Ea / RT)، كيف يتأثر ثابت السرعة (k) عند انخفاض طاقة التنشيط (Ea) مع ثبات درجة الحرارة؟', options: ['يزداد ثابت السرعة (k)', 'ينخفض ثابت السرعة (k)', 'يبقى ثابت السرعة (k) دون تغيير', 'يصبح ثابت السرعة مساوياً للصفر'], correctIndex: 0, explanation: 'بما أن الأس (-Ea / RT) سالب، فإن تقليل قيمة Ea يجعل المقدار الأسي أكبر، وبالتالي يزداد ثابت السرعة k بشكل ملحوظ.' },
-    { question: 'ما المقصود بطاقة التنشيط (Activation Energy - Ea) في التفاعل الكيميائي؟', options: ['الطاقة الحرارية الناتجة بعد انتهاء التفاعل', 'متوسط طاقة الجزيئات عند درجة الصفر المطلق', 'الحد الأدنى من الطاقة الحركية اللازم للجزيئات المتصادمة لبدء التفاعل وتكوين النواتج', 'الطاقة التي يفقدها العامل الحفاز أثناء التفاعل'], correctIndex: 2, explanation: 'طاقة التنشيط تمثل حاجز الطاقة الذي يجب أن تتجاوزه الجزيئات المتفاعلة لتفكيك روابطها القديمة وتشكيل الروابط الجديدة.' },
-    { question: 'ما الذي يميّز المركب النشط (Activated Complex) أثناء مسار التفاعل الكيميائي؟', options: ['مركب مستقر يبقى في الوعاء بعد انتهاء التفاعل', 'تجمع جزيئي غير مستقر وعالي الطاقة يتكون لحظياً عند قمة منحنى طاقة التنشيط', 'مادة مضافة لخفض درجة حرارة المفاعل', 'الناتج النهائي الأقل طاقة في التفاعل'], correctIndex: 1, explanation: 'المركب النشط (الحالة الانتقالية) هو حالة وسيطة غير مستقرة تتكون في قمة حاجز طاقة التنشيط وتدوم لأجزاء ضئيلة جداً من الثانية قبل التحول إلى نواتج أو العودة لمتفاعلات.' },
-    { question: 'هل يُستهلك العامل المساعد (مثل البلاتين) كيميائياً بنهاية التفاعل؟', options: ['نعم، يتحول بالكامل إلى نواتج', 'نعم، يُستهلك نصفه في كل جولة تفاعل', 'لا، يخرج في نهاية التفاعل دون أن تتغير كتلته أو تركيبه الكيميائي', 'يعتمد ذلك على لون الوعاء الزجاجي'], correctIndex: 2, explanation: 'يشارك العامل الحفاز في تسهيل مسار التفاعل (مثل امتزاز الجزيئات على سطحه)، لكنه يُستعاد في النهاية دون استهلاك.' },
-    { question: 'أي من العوامل التالية لا يتغير عند إضافة عامل حفاز إلى تفاعل كيميائي؟', options: ['طاقة التنشيط (Ea)', 'سرعة الوصول إلى حالة الاتزان', 'مسار التفاعل الميكانيكي', 'المحتوى الحراري للتفاعل (ΔH) وطاقة المتفاعلات والنواتج'], correctIndex: 3, explanation: 'العامل الحفاز يخفض طاقة التنشيط ويسرّع التفاعل فقط، لكنه لا يغيّر من طاقة المتفاعلات أو النواتج وبالتالي يظل التغير في المحتوى الحراري ΔH ثابتاً.' },
-    { question: 'وفق توزيع ماكسويل-بولتزمان، ما التأثير الأهم لرفع درجة الحرارة على سرعة التفاعل؟', options: ['زيادة نسبة الجزيئات التي تمتلك طاقة حركية تساوي أو تفوق طاقة التنشيط (Ea)', 'تغيير نوع المواد المتفاعلة إلى مواد أخرى', 'إلغاء الحاجة إلى التوجيه الفراغي الصحيح عند التصادم', 'خفض السرعة الجزيئية المتوسطة للجزيئات'], correctIndex: 0, explanation: 'رفع درجة الحرارة يزيح منحنى توزيع الطاقات نحو قيم أعلى، مما يضاعف بشكل كبير نسبة الجزيئات القادرة على تجاوز حاجز طاقة التنشيط.' },
-    { question: 'في قانون سرعة التفاعل Rate = k [A]^2 [B]، ماذا يحدث لسرعة التفاعل عند مضاعفة تركيز المادة [A] مع ثبات تركيز [B] ودرجة الحرارة؟', options: ['تتضاعف السرعة مرتين', 'تزداد السرعة أربع مرات', 'تبقى السرعة ثابتة', 'تقل السرعة إلى الربع'], correctIndex: 1, explanation: 'بما أن رتبة التفاعل بالنسبة للمادة A هي 2، فإن مضاعفة [A] بمقدار 2 ترفع السرعة بمقدار 2² = 4 أضعاف.' },
-    { question: 'أي عامل من العوامل الآتية يغيّر قيمة ثابت سرعة التفاعل (k) لتفاعل محدد؟', options: ['تغيير درجة الحرارة أو إضافة عامل حفاز', 'زيادة حجم وعاء التفاعل فقط مع ثبات الحرارة', 'تغيير تركيز المتفاعلات الابتدائية عند درجة حرارة ثابتة', 'زيادة زمن مراقبة التفاعل'], correctIndex: 0, explanation: 'وفق معادلة أرينيوس، يعتمد ثابت السرعة k على درجة الحرارة وطاقة التنشيط (التي يخفضها العامل الحفاز)، ولا يتأثر بتغيير التراكيز عند ثبات الحرارة.' },
-    { question: 'ما وظيفة الإنزيمات داخل جسم الإنسان من منظور الحركية الكيميائية؟', options: ['رفع درجة حرارة الجسم لتسريع التفاعلات', 'إيقاف جميع التفاعلات الكيميائية في الخلايا', 'العمل كعوامل حفازة حيوية تخفض طاقة التنشيط وتسرّع التفاعلات الحيوية عند حرارة 37°C', 'زيادة طاقة التنشيط لحفظ الطاقة'], correctIndex: 2, explanation: 'الإنزيمات عوامل حفازة حيوية عالية الكفاءة تُمكّن التفاعلات الحيوية من الحدوث بسرعة هائلة عند درجة حرارة الجسم الطبيعية.' },
-    { question: 'في علاقة متوسط السرعة الجزيئية Vrms = √(3RT / M)، ماذا يحدث لمتوسط سرعة جزيئات الغاز عند رفع درجة الحرارة المطلقة (T)؟', options: ['تقل السرعة الجزيئية', 'تبقى السرعة الجزيئية ثابتة', 'تنعدم حركة الجزيئات', 'تزداد السرعة الجزيئية طردياً مع الجذر التربيعي لدرجة الحرارة المطلقة'], correctIndex: 3, explanation: 'تتناسب السرعة الجذرية لمتوسط مربعات السرعات طردياً مع √T، لذا فإن رفع الحرارة يزيد سرعة حركة الجزيئات وطاقة تصادماتها.' },
-    { question: 'لماذا يتفاعل مسحوق مادة صلبة أسرع بكثير من قطعة كبيرة من المادة نفسها عند الظروف نفسها؟', options: ['لأن طاقة التنشيط تنعدم في المسحوق', 'لأن زيادة مساحة السطح المعرّض للتفاعل ترفع عدد التصادمات الفعالة في الثانية', 'لأن كتلة المادة تزداد عند طحنها', 'لأن درجة الحرارة ترتفع تلقائياً بمجرد الطحن'], correctIndex: 1, explanation: 'تجزئة المادة الصلبة تزيد مساحة السطح المكشوفة لجزيئات المادة المتفاعلة الأخرى، مما يزيد معدل التصادمات ويسرّع التفاعل.' }
-  ];
+  const handleReset = () => {
+    setTemperature(350);
+    setConcentration(60);
+    setHasCatalyst(false);
+    setIsPlaying(true);
+    setProductCount(0);
+    setResetNonce((n) => n + 1);
+  };
+
+  const activeQuizQuestions = useMemo(
+    () =>
+      quizSlots.map(({ bankIndex, optionOrder }) => {
+        const q = KINETICS_QUIZ_BANK[bankIndex];
+        return {
+          ...q,
+          options: optionOrder.map((o) => q.options[o]),
+          correctIndex: optionOrder.indexOf(q.correctIndex),
+        };
+      }),
+    [quizSlots]
+  );
+
+  const answeredCount = activeQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
+  const quizScore = activeQuizQuestions.reduce(
+    (acc, q) => (quizAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+    0
+  );
+
+  const handleNewQuizRound = () => {
+    quizSlots.forEach((slot) => {
+      seenQuestionsRef.current[slot.bankIndex] = (seenQuestionsRef.current[slot.bankIndex] ?? 0) + 1;
+    });
+    setQuizSlots(buildQuizRound(KINETICS_QUIZ_BANK, QUIZ_ROUND_SIZE, seenQuestionsRef.current));
+    setQuizRoundNumber((prev) => prev + 1);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  };
+
+  const fallback2D = (
+    <KineticsCanvas2D
+      temperature={temperature}
+      concentration={concentration}
+      hasCatalyst={hasCatalyst}
+      isPlaying={isPlaying}
+      resetNonce={resetNonce}
+      onReactionCount={setProductCount}
+    />
+  );
 
   return (
-    <SimulationLayout 
-      title="مختبر الحركية الكيميائية ونظرية التصادم ثلاثي الأبعاد 3D" 
-      titleGradient="from-amber-400 via-emerald-400 to-cyan-400" 
-      backgroundGradient="from-slate-950 via-slate-900 to-emerald-950/20"
-    >
-      <div className="space-y-6">
-        
-        {/* LIVE HUD */}
-        <CyberLabHUD
-          title="محطة القياسات الحركية ومعدل التصادم الجزيئي"
-          statusBadge={hasCatalyst ? "CATALYZED CASCADE" : "UNCATALYZED REGIME"}
-          showWaveform={true}
-          waveformColor={hasCatalyst ? "#10b981" : "#f59e0b"}
-          waveformSpeed={rateConstantK * 0.15}
-          metrics={hudMetrics}
-        />
+    <PageShell>
+      <PageHeader
+        title="مختبر الحركية الكيميائية ونظرية التصادم"
+        description="استكشف أثر درجة الحرارة والتركيز والعامل الحفاز على طاقة التنشيط ومعدل التصادمات الفعالة وفق معادلة أرينيوس."
+        icon={Flame}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'الحركية الكيميائية ونظرية التصادم' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUse2DMode((prev) => !prev)}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent"
+              aria-label={use2DMode ? 'التبديل إلى العرض ثلاثي الأبعاد' : 'التبديل إلى الوضع الخفيف ثنائي الأبعاد'}
+              aria-pressed={use2DMode}
+            >
+              <Layers className="w-4 h-4 text-primary" />
+              <span>{use2DMode ? 'العرض ثلاثي الأبعاد' : 'الوضع الخفيف (2D)'}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReset}
+              className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent"
+              aria-label="إعادة ضبط المفاعل والقيم الافتراضية"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>إعادة ضبط المفاعل</span>
+            </Button>
+          </div>
+        }
+      />
 
-        {/* MAIN WORKSTATION GRID */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-          
-          {/* 3D VIEWPORT & CONTROLS (3 COLS) */}
-          <div className="xl:col-span-3 space-y-4">
-            
-            {/* Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-xl">
-              
-              {/* Catalyst Switch Toggle */}
-              <div className="flex items-center gap-3 bg-slate-800/80 px-3.5 py-1.5 rounded-xl border border-slate-700">
-                <Switch 
-                  checked={hasCatalyst} 
-                  onCheckedChange={(val) => { setHasCatalyst(val); labSound.play(val ? 'laser' : 'click'); }} 
+      {/* Live Kinetic Telemetry Strip (Pure Design Tokens, Every Number with Unit) */}
+      <section aria-label="القياسات الحركية اللحظية" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">ثابت سرعة التفاعل (k)</div>
+          <div className="mt-1 text-base font-bold text-primary" dir="ltr">
+            {rateConstantK.toFixed(2)} s⁻¹
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">وفق معادلة أرينيوس</div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">طاقة التنشيط (Ea)</div>
+          <div className={`mt-1 text-base font-bold ${hasCatalyst ? 'text-success' : 'text-foreground'}`} dir="ltr">
+            {activeEa} kJ/mol
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            {hasCatalyst ? 'مسار محفّز بالبلاتين' : 'مسار دون عامل حفاز'}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">نسبة تحوّل النواتج</div>
+          <div className="mt-1 text-base font-bold text-foreground">{yieldPercentage}%</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            {productCount} ناتج من {totalMolecules} جزيء
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+          <div className="text-[11px] text-muted-foreground">السرعة الجزيئية المتوسطة</div>
+          <div className="mt-1 text-base font-bold text-foreground" dir="ltr">
+            {rmsSpeed} m/s
+          </div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">
+            عند {temperature} K ({temperature - 273} °C)
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 3D/2D Reaction Chamber & Sliders Column */}
+        <div className="lg:col-span-2 space-y-5 min-w-0">
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            {/* Top Bar: Catalyst Switch + Playback Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-center gap-3 rounded-2xl border border-border bg-background px-3.5 py-2.5 cursor-pointer">
+                <Switch
+                  checked={hasCatalyst}
+                  onCheckedChange={(val) => {
+                    setHasCatalyst(val);
+                    try {
+                      labSound.play(val ? 'laser' : 'click');
+                    } catch {
+                      // ignore audio error
+                    }
+                  }}
+                  aria-label="تفعيل أو تعطيل العامل الحفاز البلاتيني"
                 />
-                <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                  <Sparkles className={`w-3.5 h-3.5 ${hasCatalyst ? 'text-emerald-400' : 'text-slate-400'}`} />
-                  العامل الحفاز البلاتيني (Pt Catalyst): {hasCatalyst ? 'مفعل (Ea = 45 kJ)' : 'معطل (Ea = 75 kJ)'}
-                </span>
-              </div>
-
-              {/* Camera Presets */}
-              <CinematicCameraController
-                activePreset={cameraPreset}
-                onSelectPreset={(p) => { setCameraPreset(p); labSound.play('whoosh'); }}
-              />
-            </div>
-
-            {/* 3D Viewport Box */}
-            <div className="relative w-full h-[520px] md:h-[600px] rounded-3xl overflow-hidden border border-emerald-500/30 bg-radial from-slate-900 via-slate-950 to-black shadow-2xl">
-              
-              <Canvas camera={{ position: [0, 1.8, 6.5], fov: 45 }}>
-                <ambientLight intensity={0.7} />
-                <directionalLight position={[10, 15, 10]} intensity={1.3} />
-                <pointLight position={[-10, -5, -5]} intensity={0.6} color="#38bdf8" />
-
-                <CollisionChamber3D
-                  temperatureK={temperature}
-                  concentration={concentration}
-                  hasCatalyst={hasCatalyst}
-                  isPlaying={isPlaying}
-                  onReactionCount={setProductCount}
-                />
-
-                <OrbitControls 
-                  enablePan={true}
-                  enableZoom={true}
-                  enableRotate={true}
-                  minDistance={3.0}
-                  maxDistance={15}
-                />
-              </Canvas>
-
-              {/* Viewport Info Overlay */}
-              <div className="absolute top-4 left-4 p-3 bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-2xl text-xs text-white shadow-xl">
-                <div className="flex items-center gap-2 font-bold text-emerald-300 mb-1">
-                  <Activity className="w-4 h-4 text-emerald-400" />
-                  <span>محاكاة حركة الجزيئات والتصادمات الفعالة</span>
-                </div>
-                <div className="flex items-center gap-3 text-[11px] text-slate-300 mt-1">
-                  <div className="flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
-                    <span>متفاعلات ({totalMolecules - productCount})</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-                    <span>نواتج ({productCount})</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Instructions */}
-              <div className="absolute bottom-4 right-4 text-[11px] text-slate-400 bg-black/60 px-3 py-1.5 rounded-full border border-white/10 pointer-events-none">
-                تدوير 360° حر • راقب وميض الطاقة الضوئي عند حدوث تصادم فعال
-              </div>
-            </div>
-
-            {/* Sliders Control Panel */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-lg">
-              
-              {/* Temperature Slider */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-amber-300">
-                    <Flame className="w-4 h-4" />
-                    درجة الحرارة (Temperature)
+                <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Sparkles className={`w-4 h-4 shrink-0 ${hasCatalyst ? 'text-success' : 'text-muted-foreground'}`} />
+                  <span>
+                    العامل الحفاز البلاتيني: {hasCatalyst ? 'مفعّل (45 kJ/mol)' : 'معطّل (75 kJ/mol)'}
                   </span>
-                  <Badge variant="outline" className="text-amber-400 border-amber-500/40">
-                    {temperature} K ({temperature - 273}°C)
+                </span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => setIsPlaying((prev) => !prev)}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3.5 text-xs"
+                  aria-label={isPlaying ? 'إيقاف حركة الجزيئات' : 'تشغيل حركة الجزيئات'}
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  <span>{isPlaying ? 'إيقاف' : 'تشغيل'}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setProductCount(0);
+                    setResetNonce((n) => n + 1);
+                  }}
+                  className="min-h-[40px] rounded-xl gap-1.5 px-3 text-xs border-border bg-background text-foreground hover:bg-accent"
+                  aria-label="إعادة بدء التفاعل بالمعاملات الحالية"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>تفاعل جديد</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Reaction Chamber Viewport (data-preserve-dark keeps chamber crisp in light mode) */}
+            <div
+              data-preserve-dark="true"
+              className="relative w-full h-[300px] sm:h-[440px] rounded-2xl overflow-hidden border border-border bg-[#070b18]"
+            >
+              {use2DMode ? (
+                fallback2D
+              ) : (
+                <SimQualityGate fallback={fallback2D}>
+                  <KineticsCanvas3D
+                    temperature={temperature}
+                    concentration={concentration}
+                    hasCatalyst={hasCatalyst}
+                    isPlaying={isPlaying}
+                    resetNonce={resetNonce}
+                    onReactionCount={setProductCount}
+                  />
+                </SimQualityGate>
+              )}
+
+              {/* Compact Legend Overlay */}
+              <div
+                data-preserve-dark="true"
+                className="absolute top-3 right-3 px-3 py-2 bg-slate-950/85 border border-slate-700/80 rounded-xl text-xs shadow-md pointer-events-none"
+                style={{ color: '#f8fafc' }}
+              >
+                <div className="flex items-center gap-1.5 font-bold mb-1" style={{ color: '#6ee7b7' }}>
+                  <Activity className="w-3.5 h-3.5" />
+                  <span>حجرة التصادمات الفعالة</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[11px]" style={{ color: '#cbd5e1' }}>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" />
+                    متفاعلات: {Math.max(0, totalMolecules - productCount)} جزيء
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+                    نواتج: {productCount} جزيء
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Sliders Control Panel (Readable text-xs labels, zero text-[10px]) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold">
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <Flame className="w-4 h-4 text-primary shrink-0" />
+                    <span>درجة الحرارة المطلقة</span>
+                  </span>
+                  <Badge variant="outline" className="border-border bg-card text-primary font-mono">
+                    {temperature} K ({temperature - 273} °C)
                   </Badge>
                 </div>
                 <Slider
@@ -455,22 +874,22 @@ const ChemicalKineticsSimulation = () => {
                   min={200}
                   max={650}
                   step={10}
+                  aria-label="درجة الحرارة بالكلفن"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400">
+                <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
                   <span>تبريد بطيء (200 K)</span>
-                  <span>تسخين عالي وطاقة حركة فائقة (650 K)</span>
+                  <span>تسخين مرتفع (650 K)</span>
                 </div>
               </div>
 
-              {/* Concentration Slider */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-cyan-300">
-                    <Gauge className="w-4 h-4" />
-                    تركيز المواد المتفاعلة (Concentration)
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold">
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <Gauge className="w-4 h-4 text-primary shrink-0" />
+                    <span>تركيز المواد المتفاعلة</span>
                   </span>
-                  <Badge variant="outline" className="text-cyan-400 border-cyan-500/40">
-                    {concentration}%
+                  <Badge variant="outline" className="border-border bg-card text-primary font-mono">
+                    {concentration}% ({totalMolecules} جزيء)
                   </Badge>
                 </div>
                 <Slider
@@ -479,72 +898,193 @@ const ChemicalKineticsSimulation = () => {
                   min={20}
                   max={100}
                   step={5}
+                  aria-label="تركيز المواد المتفاعلة بالنسبة المئوية"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400">
+                <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
                   <span>محلول مخفف (20%)</span>
-                  <span>كثافة جزيئية فائقة وتصادمات مضاعفة (100%)</span>
+                  <span>كثافة تصادمات عالية (100%)</span>
                 </div>
               </div>
+            </div>
+          </Card>
 
+          {/* Working Lab Challenge Engine */}
+          <LabChallengeEngine challenges={challenges} />
+
+          {/* Scientific Formulas & Facts (Pure Design Tokens) */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-primary shrink-0" />
+              <h2 className="text-sm font-bold text-foreground">القوانين الأساسية وحقائق الحركية الكيميائية</h2>
             </div>
 
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">معادلة أرينيوس</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  k = A · e^(−Ea / RT)
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  تربط ثابت السرعة k بطاقة التنشيط Ea ودرجة الحرارة المطلقة T.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">قانون سرعة التفاعل</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  Rate = k [A]ᵐ [B]ⁿ
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  يعبّر عن سرعة التفاعل بدلالة تراكيز المواد المتفاعلة ورتبها.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">السرعة الجزيئية المتوسطة</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  Vrms = √(3RT / M)
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  تزداد سرعة حركة الجزيئات طردياً مع الجذر التربيعي لدرجة الحرارة.
+                </p>
+              </div>
+            </div>
 
-          {/* SIDEBAR: AI CO-PILOT, CHALLENGES & QUIZ (1 COL) */}
-          <div className="xl:col-span-1 space-y-4">
-            
-            {/* Live AI Lab CoPilot */}
-            <LiveAILabCoPilot
-              simName="الحركية الكيميائية ونظرية التصادم 3D"
-              subject="chemistry"
-              liveHint={
-                hasCatalyst
-                  ? 'العامل الحفاز يخفض حاجز طاقة التنشيط Ea بنسبة 40%؛ تلاحظ الآن وميض النواتج بسرعة مضاعفة عند السطح المعدني.'
-                  : temperature > 500
-                  ? 'الحرارة العالية تزيد متوسط الطاقة الحركية (توزيع ماكسويل-بولتزمان)، مما يرفع نسبة الجزيئات القادرة على كسر الروابط.'
-                  : 'التفاعل يعتمد على احتمالية التقاء الجزيئات بالسرعة والزاوية الهندسية الملائمة.'
-              }
-              currentParameters={{
-                'درجة الحرارة': `${temperature} K`,
-                'تركيز المتفاعلات': `${concentration}%`,
-                'العامل الحفاز': hasCatalyst ? 'مفعل (بلاتين)' : 'معطل',
-                'طاقة التنشيط Ea': `${activeEa} kJ/mol`,
-                'ثابت السرعة k': rateConstantK.toFixed(2),
-                'نسبة النواتج': `${yieldPercentage}%`
-              }}
-            />
-
-            {/* Challenges Engine */}
-            <LabChallengeEngine challenges={challenges} />
-
-            {/* Scientific Formulas & Info Card */}
-            <InfoSection
-              data={[
-                { label: 'طاقة التنشيط الحالية', value: `${activeEa} kJ/mol`, color: hasCatalyst ? 'text-emerald-300' : 'text-rose-300' },
-                { label: 'ثابت معدل السرعة k', value: rateConstantK.toFixed(2), color: 'text-amber-300' },
-                { label: 'الجزيئات المتفاعلة', value: `${productCount} / ${totalMolecules}`, color: 'text-cyan-300' },
-              ]}
-              formulas={[
-                { name: 'معادلة أرينيوس (Arrhenius)', formula: 'k = A · e^(-Ea / RT)', description: 'العلاقة الأسية بين درجة الحرارة، طاقة التنشيط وثابت سرعة التفاعل' },
-                { name: 'قانون سرعة التفاعل الكيميائي', formula: 'Rate = k [A]^m [B]^n', description: 'يعبر عن سرعة التفاعل بدلالة تراكيز المواد المتفاعلة' },
-                { name: 'متوسط السرعة الجزيئية', formula: 'Vrms = √(3RT / M)', description: 'السرعة الجذرية لمتوسط مربعات سرعات الجزيئات في الغازات' }
-              ]}
-              facts={[
-                'إنزيمات جسم الإنسان هي عوامل حفازة حيوية فائقة تسرع التفاعلات ملايين المرات تحت حرارة 37°C.',
-                'السيارات الحديثة تحتوي على محول حفاز (Catalytic Converter) ينقي الغازات السامة في أجزاء من الثانية.',
-                'المركب النشط المؤقت (Activated Complex) يتشكل في قمة منحنى طاقة التنشيط ويبقى لأجزاء من الفيمتو ثانية فقط!'
-              ]}
-            />
-
-            {/* Interactive Quiz */}
-            <QuizSection questions={quizQuestions} />
-
-          </div>
-
+            <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1.5">
+              <h3 className="text-xs font-bold text-foreground">حقائق علمية وتطبيقية</h3>
+              <ul className="text-xs text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
+                <li>تعمل الإنزيمات كعوامل حفازة حيوية تخفض طاقة التنشيط وتسرّع التفاعلات ملايين المرات عند 37°C.</li>
+                <li>تستخدم السيارات الحديثة محوّلاً حفازاً من البلاتين لتحويل الغازات السامة إلى غازات أقل ضرراً في أجزاء من الثانية.</li>
+                <li>يتشكّل المركب النشط المؤقت في قمة حاجز طاقة التنشيط ويدوم لأجزاء ضئيلة جداً من الثانية.</li>
+              </ul>
+            </div>
+          </Card>
         </div>
 
+        {/* Sidebar: AI CoPilot & Native Design-Token Quiz */}
+        <div className="space-y-5 min-w-0">
+          <LiveAILabCoPilot
+            simName="الحركية الكيميائية ونظرية التصادم"
+            subject="chemistry"
+            liveHint={
+              hasCatalyst
+                ? 'العامل الحفاز يخفض حاجز طاقة التنشيط Ea من 75 إلى 45 kJ/mol؛ تلاحظ تسارع تحوّل المتفاعلات إلى نواتج عند السطح المعدني.'
+                : temperature > 500
+                ? 'الحرارة المرتفعة تزيد متوسط الطاقة الحركية للجزيئات، فترتفع نسبة الجزيئات القادرة على تجاوز حاجز Ea.'
+                : 'تعتمد سرعة التفاعل على تردد التصادمات الفعالة التي تمتلك طاقة كافية وتوجيهاً مناسباً.'
+            }
+            currentParameters={{
+              'درجة الحرارة': `${temperature} K (${temperature - 273} °C)`,
+              'تركيز المتفاعلات': `${concentration}%`,
+              'العامل الحفاز': hasCatalyst ? 'مفعّل (بلاتين)' : 'معطّل',
+              'طاقة التنشيط Ea': `${activeEa} kJ/mol`,
+              'ثابت السرعة k': `${rateConstantK.toFixed(2)} s⁻¹`,
+              'نسبة النواتج': `${yieldPercentage}%`,
+            }}
+          />
+
+          {/* Shuffled 15-Question Quiz Card (Pure Design Tokens) */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                <div>
+                  <h2 className="text-sm font-bold text-foreground">اختبار الفهم</h2>
+                  <p className="text-xs text-muted-foreground">
+                    الجولة {quizRoundNumber} • {activeQuizQuestions.length} أسئلة من أصل {KINETICS_QUIZ_BANK.length} سؤالاً
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleNewQuizRound}
+                className="min-h-[38px] text-xs gap-1.5 rounded-xl shrink-0"
+                aria-label="توليد جولة جديدة بأسئلة مختلفة"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>أسئلة جديدة</span>
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              {activeQuizQuestions.map((q, index) => (
+                <div
+                  key={`${quizRoundNumber}-${q.id}`}
+                  className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5"
+                >
+                  <h3 className="text-xs font-bold text-foreground leading-relaxed">
+                    {index + 1}. {q.question}
+                  </h3>
+                  <div className="space-y-1.5">
+                    {q.options.map((opt, oIdx) => {
+                      const isSelected = quizAnswers[q.id] === oIdx;
+                      const isCorrect = q.correctIndex === oIdx;
+                      let btnStyle =
+                        'bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground';
+                      if (quizSubmitted) {
+                        if (isCorrect) {
+                          btnStyle = 'bg-success/10 border-success text-foreground font-semibold';
+                        } else if (isSelected) {
+                          btnStyle = 'bg-destructive/10 border-destructive text-foreground';
+                        } else {
+                          btnStyle = 'bg-card border-border text-muted-foreground opacity-80';
+                        }
+                      } else if (isSelected) {
+                        btnStyle = 'bg-primary text-primary-foreground border-primary font-semibold';
+                      }
+
+                      return (
+                        <button
+                          key={oIdx}
+                          type="button"
+                          disabled={quizSubmitted}
+                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
+                          className={`w-full min-h-[44px] text-right px-3 py-2.5 text-xs rounded-xl border transition-colors leading-relaxed ${btnStyle}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {quizSubmitted && (
+                    <div className="p-2.5 rounded-xl bg-card border border-border text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-bold text-primary">التفسير العلمي: </span>
+                      {q.explanation}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {!quizSubmitted ? (
+              <Button
+                onClick={() => setQuizSubmitted(true)}
+                disabled={answeredCount < activeQuizQuestions.length}
+                className="w-full min-h-[44px] text-xs font-bold rounded-xl"
+              >
+                {answeredCount < activeQuizQuestions.length
+                  ? `أجب عن جميع الأسئلة أولاً (${answeredCount}/${activeQuizQuestions.length})`
+                  : 'تسليم الإجابات وتقييم الفهم'}
+              </Button>
+            ) : (
+              <div className="rounded-2xl border border-primary/40 bg-background p-4 text-center space-y-3">
+                <div className="text-sm font-bold text-foreground">
+                  النتيجة: {quizScore} من {activeQuizQuestions.length}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {quizScore === activeQuizQuestions.length
+                    ? 'أداء ممتاز! أتقنت مبادئ الحركية الكيميائية ونظرية التصادم.'
+                    : 'راجع التفسيرات العلمية أعلاه ثم جرّب جولة جديدة بأسئلة مختلفة.'}
+                </p>
+                <Button onClick={handleNewQuizRound} className="w-full min-h-[42px] text-xs font-bold rounded-xl gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>إعادة المحاولة بأسئلة جديدة</span>
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
-    </SimulationLayout>
+    </PageShell>
   );
 };
 

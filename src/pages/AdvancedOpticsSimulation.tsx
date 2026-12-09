@@ -1,1428 +1,1428 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { SimQualityGate } from '@/components/sim3d/SimQualityGate';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { ArrowLeft, Play, Pause, RotateCcw, Sun, Eye, Sparkles, Waves, Circle, Maximize2, Minimize2, Download, Layers } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import SimulationLayout from '@/components/simulations/SimulationLayout';
-import InfoSection from '@/components/simulations/InfoSection';
-import QuizSection from '@/components/simulations/QuizSection';
-import OpticsBench3D from '@/components/optics/OpticsBench3D';
-import CyberLabHUD from '@/components/simulations/CyberLabHUD';
+import { Card } from '@/components/ui/card';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Sun,
+  Eye,
+  Sparkles,
+  Waves,
+  Circle,
+  Maximize2,
+  Minimize2,
+  Layers,
+  BookOpen,
+  HelpCircle,
+  RefreshCw,
+  Camera,
+} from 'lucide-react';
+import OpticsBench3D, { type OpticsMode } from '@/components/optics/OpticsBench3D';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
-import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
-import { labSound } from '@/utils/labAudio';
+import LabChallengeEngine, { type ChallengeDef } from '@/components/simulations/LabChallengeEngine';
 
-const AdvancedOpticsSimulation = () => {
-  const navigate = useNavigate();
+interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface QuizSlot {
+  bankIndex: number;
+  optionOrder: number[];
+}
+
+const DEFAULT_PRISM_ANGLE = 60;
+const DEFAULT_FOCAL_LENGTH = 100; // mm
+const DEFAULT_SLIT_DISTANCE = 50; // half-separation -> total d = 100 μm
+const DEFAULT_LENS_TYPE: 'convex' | 'concave' = 'convex';
+const DEFAULT_POLARIZER_ANGLE = 45;
+const QUIZ_ROUND_SIZE = 5;
+
+const OPTICS_QUIZ_BANK: QuizQuestion[] = [
+  {
+    id: 1,
+    question: 'لماذا ينكسر الضوء البنفسجي بزاوية أكبر من الضوء الأحمر عند مروره في المنشور الزجاجي؟',
+    options: ['لأنه أسرع في الزجاج', 'لأن معامل انكسار الزجاج له أكبر', 'لأن طوله الموجي أطول', 'لأنه أكثر سطوعاً'],
+    correctIndex: 1,
+    explanation: 'الضوء البنفسجي له طول موجي أقصر ومعامل انكسار أكبر في الزجاج (وفق علاقة كوشي)، لذلك ينحرف بزاوية أكبر نحو قاعدة المنشور.',
+  },
+  {
+    id: 2,
+    question: 'ما الذي يحدد نوع الصورة المتكونة في العدسة المحدبة (حقيقية أم تقديرية)؟',
+    options: ['لون الضوء الساقط فقط', 'موضع الجسم بالنسبة للبؤرة (F)', 'سمك حامل العدسة', 'درجة حرارة الغرفة'],
+    correctIndex: 1,
+    explanation: 'موضع الجسم بالنسبة للبؤرة يحدد ما إذا كانت الصورة حقيقية مقلوبة أم تقديرية معتدلة مكبّرة.',
+  },
+  {
+    id: 3,
+    question: 'متى يحدث التداخل البنّاء (هدب مضيء) في تجربة الشق المزدوج ليونغ؟',
+    options: ['عندما يكون فرق المسار = nλ', 'عندما يكون فرق المسار = (n + ½)λ', 'عندما ينعدم الطول الموجي', 'عندما يكون الضوء غير مترابط'],
+    correctIndex: 0,
+    explanation: 'يحدث التداخل البنّاء عندما يكون فرق المسار بين الموجتين مضاعفاً صحيحاً للطول الموجي (nλ).',
+  },
+  {
+    id: 4,
+    question: 'ماذا يحدث لشدة الضوء المستقطب خطياً عند مروره بمحلل يصنع زاوية 90° مع محور الاستقطاب؟',
+    options: ['تنعدم الشدة وتصبح صفراً (0%)', 'تتضاعف الشدة مرتين', 'تبقى الشدة ثابتة (100%)', 'تنخفض إلى النصف (50%)'],
+    correctIndex: 0,
+    explanation: 'وفق قانون مالوس I = I₀ cos²(90°) = 0، لا ينفذ الضوء المستقطب عبر محلل متعامد معه.',
+  },
+  {
+    id: 5,
+    question: 'ما صفات الصورة التي تكوّنها العدسة المقعرة المفرّقة دائماً لأي جسم حقيقي؟',
+    options: ['حقيقية ومقلوبة ومكبّرة', 'تقديرية ومعتدلة ومصغّرة', 'حقيقية ومعتدلة ومساوية', 'تقديرية ومقلوبة ومكبّرة'],
+    correctIndex: 1,
+    explanation: 'العدسة المقعرة تفرّق الأشعة دائماً، وتتقاطع امتداداتها لتكوين صورة تقديرية معتدلة مصغّرة في جهة الجسم نفسها.',
+  },
+  {
+    id: 6,
+    question: 'أي ظاهرة ضوئية تثبت بشكل قاطع أن الضوء موجة مستعرضة وليست طولية؟',
+    options: ['الانعكاس المنتظم', 'الاستقطاب الضوئي', 'الانتشار في خطوط مستقيمة', 'تأثير دوبلر'],
+    correctIndex: 1,
+    explanation: 'لا يحدث الاستقطاب إلا للموجات المستعرضة التي تهتز فيها المجالات عمودياً على اتجاه انتشار الموجة.',
+  },
+  {
+    id: 7,
+    question: 'متى يحدث التداخل الهدّام (هدب مظلم) في تجربة الشقين ليونغ؟',
+    options: ['عندما يكون فرق المسار = nλ', 'عندما يكون فرق المسار = (n + ½)λ', 'عندما يكون فرق الطور = 0', 'عندما يتساوى البعد البؤري'],
+    correctIndex: 1,
+    explanation: 'يحدث التداخل الهدّام عندما تلتقي قمة موجة مع قاع الأخرى، أي عند فرق مسار يساوي عدداً فردياً من أنصاف الطول الموجي.',
+  },
+  {
+    id: 8,
+    question: 'ما الشرط الأساسي للحصول على نمط تداخل ضوئي مستقر وواضح على الشاشة؟',
+    options: ['أن يكون المصدران مترابطين (لهما التردد نفسه وفرق طور ثابت)', 'أن يكون للمصدرين ألوان مختلفة', 'أن تكون الشاشة معدنية لامعة', 'أن يكون الضوء غير مستقطب'],
+    correctIndex: 0,
+    explanation: 'الترابط الموجي يضمن ثبات فرق الطور بين الموجتين وبالتالي استقرار مواضع الأهداب المضيئة والمظلمة.',
+  },
+  {
+    id: 9,
+    question: 'في تجربة الشقين ليونغ، كيف تتغير المسافة بين الأهداب المضيئة المتتالية عند تقليل المسافة بين الشقين (d)؟',
+    options: ['تزداد المسافة بين الأهداب', 'تقل المسافة بين الأهداب', 'تبقى المسافة ثابتة', 'تختفي الأهداب تماماً'],
+    correctIndex: 0,
+    explanation: 'وفق العلاقة Δy = (λL) / d، تتناسب المسافة بين الأهداب عكسياً مع المسافة بين الشقين d.',
+  },
+  {
+    id: 10,
+    question: 'إذا كانت عدسة مقعرة بعدها البؤري f = -100 مم، فكم تساوي قوتها الضوئية بوحدة الديوبتر؟',
+    options: ['+10 ديوبتر', '-10 ديوبتر', '+0.1 ديوبتر', '-0.1 ديوبتر'],
+    correctIndex: 1,
+    explanation: 'قوة العدسة P = 1 / f(بالمتر) = 1 / (-0.10 م) = -10 ديوبتر؛ الإشارة السالبة تميز العدسة المفرّقة.',
+  },
+  {
+    id: 11,
+    question: 'وفق قانون مالوس I = I₀ cos²(θ)، إذا مرّ ضوء مستقطب عبر محلل بزاوية θ = 60°، فكم تصبح الشدة النافذة؟',
+    options: ['50% من الشدة الأصلية', '25% من الشدة الأصلية', '75% من الشدة الأصلية', '0% من الشدة الأصلية'],
+    correctIndex: 1,
+    explanation: 'بما أن cos(60°) = 0.5 فإن cos²(60°) = 0.25، أي تنفذ 25% فقط من الشدة الأصلية.',
+  },
+  {
+    id: 12,
+    question: 'ماذا يحدث لشدة ضوء طبيعي غير مستقطب شدته I₀ عند مروره عبر مستقطب خطي مثالي واحد؟',
+    options: ['تنخفض شدته إلى النصف (50%) ويصبح مستقطباً خطياً', 'تنخفض شدته إلى الصفر فوراً', 'تبقى شدته 100% دون تغير', 'تتضاعف شدته إلى 200%'],
+    correctIndex: 0,
+    explanation: 'يمرّر المستقطب المثالي المركّبات الموازية لمحوره فقط، وبأخذ متوسط cos²(θ) تنفذ نصف الشدة الأصلية.',
+  },
+  {
+    id: 13,
+    question: 'إذا كان فرق المسار بين موجتين ضوئيتين مترابطتين يساوي نصف طول موجي (λ/2)، فكم يساوي فرق الطور بينهما؟',
+    options: ['0 راديان', 'π/2 راديان (90°)', 'π راديان (180°)', '2π راديان (360°)'],
+    correctIndex: 2,
+    explanation: 'يرتبط فرق الطور بفرق المسار بالعلاقة Δφ = (2π/λ) × Δr، وعند Δr = λ/2 يكون فرق الطور π راديان (180°).',
+  },
+  {
+    id: 14,
+    question: 'نحو أي جزء من المنشور الزجاجي ينحرف الشعاع الضوئي دائماً عند مروره من الهواء إلى الزجاج ثم إلى الهواء؟',
+    options: ['نحو قاعدة المنشور', 'نحو رأس المنشور (القمة)', 'لا ينحرف عن مساره أبداً', 'يرتد عمودياً إلى الخلف دائماً'],
+    correctIndex: 0,
+    explanation: 'بسبب انكسار الشعاع مقترباً من العمود عند الدخول ومبتعداً عنه عند الخروج، ينحرف الشعاع في المحصلة نحو قاعدة المنشور.',
+  },
+  {
+    id: 15,
+    question: 'ما التطبيق العملي الأشهر لمرشحات الاستقطاب في الحياة اليومية؟',
+    options: ['النظارات الشمسية المستقطبة لتقليل الوهج المنعكس أفقياً عن الماء والطرق', 'زيادة سرعة الضوء في الزجاج', 'تحويل الضوء المرئي إلى أشعة سينية', 'توليد الكهرباء من الظلام'],
+    correctIndex: 0,
+    explanation: 'الضوء المنعكس عن الأسطح الأفقية يكون مستقطباً أفقياً، فتحجب النظارات المستقطبة ذات المحور الرأسي هذا الوهج.',
+  },
+];
+
+function shuffleArray<T>(list: T[]): T[] {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildQuizRound(bank: QuizQuestion[], size: number, seenCounts: number[]): QuizSlot[] {
+  const pickedIndices = shuffleArray(bank.map((_, i) => i))
+    .sort((a, b) => (seenCounts[a] ?? 0) - (seenCounts[b] ?? 0))
+    .slice(0, Math.min(bank.length, size));
+
+  return pickedIndices.map((bankIndex) => ({
+    bankIndex,
+    optionOrder: shuffleArray(bank[bankIndex].options.map((_, i) => i)),
+  }));
+}
+
+const AdvancedOpticsSimulation: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<number>(0);
+  const seenQuestionsRef = useRef<number[]>([]);
+
   const [isPlaying, setIsPlaying] = useState(true);
-  const [simulationType, setSimulationType] = useState<'prism' | 'lens' | 'interference' | 'polarization'>('prism');
-  const [prismAngle, setPrismAngle] = useState(60);
-  const [focalLength, setFocalLength] = useState(100);
-  const [slitDistance, setSlitDistance] = useState(50);
-  const [lensType, setLensType] = useState<'convex' | 'concave'>('convex');
-  const [polarizerAngle, setPolarizerAngle] = useState(45);
+  const [simulationType, setSimulationType] = useState<OpticsMode>('prism');
+  const [prismAngle, setPrismAngle] = useState(DEFAULT_PRISM_ANGLE);
+  const [focalLength, setFocalLength] = useState(DEFAULT_FOCAL_LENGTH); // mm
+  const [slitDistance, setSlitDistance] = useState(DEFAULT_SLIT_DISTANCE); // half-distance -> total d = 2*slitDistance μm
+  const [lensType, setLensType] = useState<'convex' | 'concave'>(DEFAULT_LENS_TYPE);
+  const [polarizerAngle, setPolarizerAngle] = useState(DEFAULT_POLARIZER_ANGLE);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [cameraPreset, setCameraPreset] = useState<'bench' | 'prism' | 'screen' | 'top'>('bench');
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [time, setTime] = useState(0);
+
+  // Shuffled 15-question quiz state (5 fresh questions per round)
+  const [quizRoundNumber, setQuizRoundNumber] = useState(1);
+  const [quizSlots, setQuizSlots] = useState<QuizSlot[]>(() =>
+    buildQuizRound(OPTICS_QUIZ_BANK, QUIZ_ROUND_SIZE, [])
+  );
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+
+  const signedFocalLengthMm = lensType === 'convex' ? focalLength : -focalLength;
+  const lensPowerDiopters = 1000 / signedFocalLengthMm;
+  const slitSeparationUm = slitDistance * 2;
+  const transmittedIntensity = Math.pow(Math.cos((polarizerAngle * Math.PI) / 180), 2) * 100;
+
+  // Live ref for challenge checks without stale closures
+  const liveRef = useRef({
+    simulationType,
+    prismAngle,
+    lensType,
+    focalLength,
+    transmittedIntensity,
+  });
 
   useEffect(() => {
+    liveRef.current = {
+      simulationType,
+      prismAngle,
+      lensType,
+      focalLength,
+      transmittedIntensity,
+    };
+  }, [simulationType, prismAngle, lensType, focalLength, transmittedIntensity]);
+
+  // Sync fullscreen state with browser escape key
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // 2D Ray-Tracer Canvas Loop (runs via timeRef with zero 60fps React re-renders)
+  useEffect(() => {
+    if (viewMode !== '2d') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationId: number;
+    let animationId = 0;
+    let lastNow = performance.now();
 
-    const animate = () => {
-      // Clear with gradient background
-      const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      bgGradient.addColorStop(0, '#0c0a1d');
-      bgGradient.addColorStop(0.5, '#1a1035');
-      bgGradient.addColorStop(1, '#0c0a1d');
-      ctx.fillStyle = bgGradient;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Draw ambient stars
-      drawStars(ctx, canvas);
-
-      if (simulationType === 'prism') {
-        drawPrismSimulation(ctx, canvas);
-      } else if (simulationType === 'lens') {
-        drawLensSimulation(ctx, canvas);
-      } else if (simulationType === 'interference') {
-        drawInterferenceSimulation(ctx, canvas);
-      } else if (simulationType === 'polarization') {
-        drawPolarizationSimulation(ctx, canvas);
-      }
-
-      if (isPlaying) {
-        setTime(prev => prev + 0.02);
-      }
-
-      animationId = requestAnimationFrame(animate);
-    };
-
-    const drawStars = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      for (let i = 0; i < 60; i++) {
-        const x = (Math.sin(i * 123.456 + time * 0.005) * 0.5 + 0.5) * canvas.width;
-        const y = (Math.cos(i * 789.012 + time * 0.005) * 0.5 + 0.5) * canvas.height;
-        const opacity = Math.sin(time * 1.5 + i) * 0.2 + 0.3;
-        ctx.fillStyle = `rgba(255, 255, 255, ${opacity * 0.4})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-
-    const drawPrismSimulation = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      const centerX = canvas.width / 2;
-      const centerY = canvas.height / 2;
-      const prismSize = 140;
-
-      // 3D Prism effect
+    const drawPrismSimulation = (t: number) => {
+      const W = canvas.width;
+      const H = canvas.height;
+      const centerX = W / 2;
+      const centerY = H / 2;
+      const prismHeight = 170;
       const angleRad = (prismAngle * Math.PI) / 180;
-      const h = prismSize * Math.sin(angleRad / 2);
-      const depth = 40;
+      const halfBase = Math.max(48, prismHeight * Math.tan(angleRad / 2) * 0.72);
 
-      // Prism back face (darker)
-      ctx.fillStyle = 'rgba(100, 150, 200, 0.15)';
-      ctx.beginPath();
-      ctx.moveTo(centerX + depth * 0.3, centerY - h - depth * 0.3);
-      ctx.lineTo(centerX - prismSize / 2 + depth * 0.3, centerY + h / 2 - depth * 0.3);
-      ctx.lineTo(centerX + prismSize / 2 + depth * 0.3, centerY + h / 2 - depth * 0.3);
-      ctx.closePath();
-      ctx.fill();
-
-      // Prism side faces
-      ctx.fillStyle = 'rgba(150, 180, 220, 0.2)';
-      ctx.beginPath();
-      ctx.moveTo(centerX, centerY - h);
-      ctx.lineTo(centerX + depth * 0.3, centerY - h - depth * 0.3);
-      ctx.lineTo(centerX + prismSize / 2 + depth * 0.3, centerY + h / 2 - depth * 0.3);
-      ctx.lineTo(centerX + prismSize / 2, centerY + h / 2);
-      ctx.closePath();
-      ctx.fill();
-
-      // Prism front face with gradient
-      const prismGradient = ctx.createLinearGradient(centerX - prismSize / 2, centerY, centerX + prismSize / 2, centerY);
-      prismGradient.addColorStop(0, 'rgba(180, 200, 255, 0.25)');
-      prismGradient.addColorStop(0.5, 'rgba(220, 230, 255, 0.35)');
-      prismGradient.addColorStop(1, 'rgba(180, 200, 255, 0.25)');
-      ctx.fillStyle = prismGradient;
-      ctx.beginPath();
-      ctx.moveTo(centerX, centerY - h);
-      ctx.lineTo(centerX - prismSize / 2, centerY + h / 2);
-      ctx.lineTo(centerX + prismSize / 2, centerY + h / 2);
-      ctx.closePath();
-      ctx.fill();
-
-      // Prism edges with glow
-      ctx.shadowColor = 'rgba(147, 197, 253, 0.8)';
-      ctx.shadowBlur = 15;
-      ctx.strokeStyle = 'rgba(200, 220, 255, 0.9)';
+      // Prism glass body
+      const prismGrad = ctx.createLinearGradient(centerX - halfBase, centerY, centerX + halfBase, centerY);
+      prismGrad.addColorStop(0, 'rgba(180, 210, 255, 0.22)');
+      prismGrad.addColorStop(0.5, 'rgba(220, 238, 255, 0.34)');
+      prismGrad.addColorStop(1, 'rgba(180, 210, 255, 0.22)');
+      ctx.fillStyle = prismGrad;
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.9)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(centerX, centerY - h);
-      ctx.lineTo(centerX - prismSize / 2, centerY + h / 2);
-      ctx.lineTo(centerX + prismSize / 2, centerY + h / 2);
+      ctx.moveTo(centerX, centerY - prismHeight / 2);
+      ctx.lineTo(centerX - halfBase, centerY + prismHeight / 2);
+      ctx.lineTo(centerX + halfBase, centerY + prismHeight / 2);
       ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      // Light source with animated glow
-      const sourceX = 60;
-      const sourceY = centerY - 50;
-      const pulseSize = 18 + Math.sin(time * 3) * 3;
+      // Horizontal white light source -> left prism face
+      const sourceX = 65;
+      const entryY = centerY - 12;
+      const entryX = centerX - halfBase * 0.56;
+      const exitX = centerX + halfBase * 0.56;
 
-      // Outer glow
-      const sourceGlow = ctx.createRadialGradient(sourceX, sourceY, 0, sourceX, sourceY, 50);
-      sourceGlow.addColorStop(0, 'rgba(255, 255, 200, 0.6)');
-      sourceGlow.addColorStop(0.5, 'rgba(255, 255, 100, 0.2)');
-      sourceGlow.addColorStop(1, 'rgba(255, 200, 50, 0)');
-      ctx.fillStyle = sourceGlow;
+      ctx.fillStyle = '#fef9c3';
       ctx.beginPath();
-      ctx.arc(sourceX, sourceY, 50, 0, Math.PI * 2);
+      ctx.arc(sourceX, entryY, 16 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Light source center
-      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(sourceX, sourceY, pulseSize, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fffbe0';
-      ctx.beginPath();
-      ctx.arc(sourceX, sourceY, pulseSize * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Incoming white light beam with glow
-      const entryX = centerX - 45;
-      const entryY = centerY - h / 4;
-
-      ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
-      ctx.shadowBlur = 20;
-      
-      // Animated light particles along the beam
-      for (let i = 0; i < 8; i++) {
-        const progress = ((time * 0.5 + i * 0.125) % 1);
-        const px = sourceX + (entryX - sourceX) * progress;
-        const py = sourceY + (entryY - sourceY) * progress;
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.8 - progress * 0.6})`;
-        ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Main beam
-      const beamGradient = ctx.createLinearGradient(sourceX, sourceY, entryX, entryY);
-      beamGradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-      beamGradient.addColorStop(1, 'rgba(255, 255, 255, 0.7)');
-      ctx.strokeStyle = beamGradient;
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(sourceX, sourceY);
+      ctx.moveTo(sourceX + 16, entryY);
       ctx.lineTo(entryX, entryY);
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      // Spectrum colors with enhanced effects
-      const colors = [
-        { color: '#ff2020', name: 'أحمر', wavelength: '700nm', angle: 14 + (prismAngle - 60) * 0.1 },
-        { color: '#ff8800', name: 'برتقالي', wavelength: '620nm', angle: 17 + (prismAngle - 60) * 0.12 },
-        { color: '#ffee00', name: 'أصفر', wavelength: '580nm', angle: 20 + (prismAngle - 60) * 0.14 },
-        { color: '#22ff22', name: 'أخضر', wavelength: '530nm', angle: 23 + (prismAngle - 60) * 0.16 },
-        { color: '#0088ff', name: 'أزرق', wavelength: '470nm', angle: 26 + (prismAngle - 60) * 0.18 },
-        { color: '#4400ff', name: 'نيلي', wavelength: '440nm', angle: 29 + (prismAngle - 60) * 0.2 },
-        { color: '#9900ff', name: 'بنفسجي', wavelength: '400nm', angle: 32 + (prismAngle - 60) * 0.22 }
+      // 7 Dispersed rays bending DOWNWARD toward the prism base via Snell's law
+      const spectrum = [
+        { color: '#ef4444', name: 'أحمر', wl: '700 nm', n: 1.512 },
+        { color: '#f97316', name: 'برتقالي', wl: '620 nm', n: 1.516 },
+        { color: '#eab308', name: 'أصفر', wl: '580 nm', n: 1.520 },
+        { color: '#22c55e', name: 'أخضر', wl: '530 nm', n: 1.525 },
+        { color: '#06b6d4', name: 'سماوي', wl: '490 nm', n: 1.530 },
+        { color: '#3b82f6', name: 'أزرق', wl: '450 nm', n: 1.535 },
+        { color: '#a855f7', name: 'بنفسجي', wl: '400 nm', n: 1.542 },
       ];
 
-      const exitX = centerX + 25;
-      const exitY = centerY + 10;
+      spectrum.forEach((c, idx) => {
+        const theta1 = angleRad / 2;
+        const theta2 = Math.asin(Math.min(0.98, Math.sin(theta1) / c.n));
+        const theta3 = Math.max(0.05, angleRad - theta2);
+        const theta4 = Math.asin(Math.min(0.98, c.n * Math.sin(theta3)));
+        const deviation = Math.max(0.12, theta1 + theta4 - angleRad);
 
-      colors.forEach((c, i) => {
-        const angleOffset = (c.angle * Math.PI) / 180;
-        const rayLength = 220;
-        const endX = exitX + Math.cos(angleOffset) * rayLength;
-        const endY = exitY + Math.sin(angleOffset) * rayLength;
+        const insideY = entryY + Math.tan(Math.max(0, theta1 - theta2)) * (exitX - entryX) + idx * 1.4;
+        const rayLen = 230;
+        const endX = exitX + Math.cos(deviation) * rayLen;
+        const endY = insideY + Math.sin(deviation) * rayLen;
 
-        // Ray glow
-        ctx.shadowColor = c.color;
-        ctx.shadowBlur = 15;
-
-        // Animated particles along rays
-        for (let j = 0; j < 5; j++) {
-          const progress = ((time * 0.4 + j * 0.2 + i * 0.1) % 1);
-          const px = exitX + (endX - exitX) * progress;
-          const py = exitY + (endY - exitY) * progress;
-          ctx.fillStyle = c.color.replace(')', `, ${0.8 - progress * 0.6})`).replace('rgb', 'rgba').replace('#', 'rgba(').replace(/([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i, (m, r, g, b) => `${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)}`);
-          ctx.beginPath();
-          ctx.arc(px, py, 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Main ray with gradient
-        const rayGradient = ctx.createLinearGradient(exitX, exitY, endX, endY);
-        rayGradient.addColorStop(0, c.color);
-        rayGradient.addColorStop(1, c.color + '80');
-        ctx.strokeStyle = rayGradient;
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
+        ctx.strokeStyle = c.color;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(exitX, exitY);
+        ctx.moveTo(entryX, entryY);
+        ctx.lineTo(exitX, insideY);
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
-        // Labels with background
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-        ctx.font = '11px Arial';
-        const labelWidth = ctx.measureText(`${c.name} ${c.wavelength}`).width;
-        ctx.fillRect(endX + 8, endY - 8, labelWidth + 8, 16);
         ctx.fillStyle = c.color;
-        ctx.fillText(`${c.name} ${c.wavelength}`, endX + 12, endY + 4);
+        ctx.font = 'bold 11px Cairo, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${c.name} (${c.wl})`, Math.min(W - 95, endX + 6), endY + 4);
       });
 
-      ctx.shadowBlur = 0;
-
-      // Info panel
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      // RTL Info Box
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
       ctx.beginPath();
-      ctx.roundRect(canvas.width - 220, 15, 200, 90, 10);
+      ctx.roundRect(W - 225, 16, 210, 74, 10);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.3)';
-      ctx.lineWidth = 1;
       ctx.stroke();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px monospace';
+      ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillText(`زاوية المنشور: ${prismAngle}°`, canvas.width - 30, 40);
-      ctx.font = '13px Arial';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Cairo, sans-serif';
+      ctx.fillText(`زاوية رأس المنشور: ${prismAngle}°`, W - 26, 38);
       ctx.fillStyle = '#93c5fd';
-      ctx.fillText('n = c / v', canvas.width - 30, 60);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.font = '11px Arial';
-      ctx.fillText('معامل الانكسار يختلف حسب', canvas.width - 30, 80);
-      ctx.fillText('الطول الموجي للضوء', canvas.width - 30, 95);
+      ctx.font = '12px Cairo, sans-serif';
+      ctx.fillText('معامل الانكسار المتوسط: 1.52', W - 26, 58);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('تنحرف الأشعة نحو قاعدة المنشور', W - 26, 78);
+      ctx.restore();
     };
 
-    const drawLensSimulation = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      const centerX = canvas.width / 2;
-      const centerY = canvas.height / 2;
+    const drawLensSimulation = () => {
+      const W = canvas.width;
+      const H = canvas.height;
+      const centerX = W / 2;
+      const centerY = H / 2;
 
-      // Draw optical axis with gradient
-      const axisGradient = ctx.createLinearGradient(0, centerY, canvas.width, centerY);
-      axisGradient.addColorStop(0, 'rgba(255, 255, 255, 0.1)');
-      axisGradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.3)');
-      axisGradient.addColorStop(1, 'rgba(255, 255, 255, 0.1)');
-      ctx.strokeStyle = axisGradient;
-      ctx.setLineDash([8, 8]);
-      ctx.lineWidth = 2;
+      // Optical axis
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, centerY);
-      ctx.lineTo(canvas.width, centerY);
+      ctx.lineTo(W, centerY);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw lens with 3D effect
-      const lensHeight = 180;
-      const curvature = lensType === 'convex' ? 30 : -25;
-
-      // Lens glow
-      ctx.shadowColor = 'rgba(96, 165, 250, 0.6)';
-      ctx.shadowBlur = 25;
-
-      // Lens body with gradient
-      const lensGradient = ctx.createLinearGradient(centerX - 20, 0, centerX + 20, 0);
-      lensGradient.addColorStop(0, 'rgba(180, 220, 255, 0.15)');
-      lensGradient.addColorStop(0.5, 'rgba(220, 240, 255, 0.35)');
-      lensGradient.addColorStop(1, 'rgba(180, 220, 255, 0.15)');
-      ctx.fillStyle = lensGradient;
-
+      // Lens body
+      const lensHeight = 200;
+      const curvature = lensType === 'convex' ? 28 : -22;
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(centerX, centerY - lensHeight / 2);
       ctx.quadraticCurveTo(centerX + curvature, centerY, centerX, centerY + lensHeight / 2);
       ctx.quadraticCurveTo(centerX - curvature, centerY, centerX, centerY - lensHeight / 2);
       ctx.fill();
-
-      // Lens outline
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.9)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(centerX, centerY - lensHeight / 2);
-      ctx.quadraticCurveTo(centerX + curvature, centerY, centerX, centerY + lensHeight / 2);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(centerX, centerY - lensHeight / 2);
-      ctx.quadraticCurveTo(centerX - curvature, centerY, centerX, centerY + lensHeight / 2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      // Focal points with glow
-      const f = lensType === 'convex' ? focalLength : -focalLength;
+      // Scale: 1 px = 1 mm on optical axis; object placed at d_o = 240 mm (safely > max f = 200 mm -> no division by zero!)
+      const fSigned = lensType === 'convex' ? focalLength : -focalLength;
+      const objectDistance = 240; // mm
+      const objectX = centerX - objectDistance;
+      const objectHeight = 72;
 
-      [[-1, 'F'], [1, "F'"]].forEach(([dir, label]) => {
-        const fx = centerX + (dir as number) * Math.abs(f);
-        
-        ctx.shadowColor = 'rgba(250, 204, 21, 0.8)';
-        ctx.shadowBlur = 15;
+      // Focal points
+      [
+        { dir: -1, label: 'F' },
+        { dir: 1, label: "F'" },
+      ].forEach(({ dir, label }) => {
+        const fx = centerX + dir * focalLength;
         ctx.fillStyle = '#fcd34d';
         ctx.beginPath();
-        ctx.arc(fx, centerY, 8, 0, Math.PI * 2);
+        ctx.arc(fx, centerY, 6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 14px Arial';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 13px Cairo, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(label as string, fx, centerY + 28);
+        ctx.fillText(label, fx, centerY + 24);
       });
 
-      // Object (arrow) with glow
-      const objectX = centerX - 200;
-      const objectHeight = 70;
-
-      ctx.shadowColor = 'rgba(34, 197, 94, 0.8)';
-      ctx.shadowBlur = 15;
+      // Object arrow
       ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
+      ctx.fillStyle = '#22c55e';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(objectX, centerY);
       ctx.lineTo(objectX, centerY - objectHeight);
       ctx.stroke();
-
-      // Arrowhead
-      ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.moveTo(objectX, centerY - objectHeight - 10);
-      ctx.lineTo(objectX - 8, centerY - objectHeight + 5);
-      ctx.lineTo(objectX + 8, centerY - objectHeight + 5);
+      ctx.moveTo(objectX, centerY - objectHeight - 9);
+      ctx.lineTo(objectX - 7, centerY - objectHeight + 4);
+      ctx.lineTo(objectX + 7, centerY - objectHeight + 4);
       ctx.closePath();
       ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.font = 'bold 12px Cairo, sans-serif';
+      ctx.fillText('الجسم', objectX, centerY + 20);
 
-      ctx.fillStyle = '#22c55e';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('جسم', objectX, centerY + 20);
+      // Thin lens equation: 1/f = 1/do + 1/di => di = (f * do) / (do - f)
+      const denom = objectDistance - fSigned;
+      const isAtFocus = Math.abs(denom) < 1e-3;
+      const imageDistance = isAtFocus ? Infinity : (fSigned * objectDistance) / denom;
+      const magnification = isAtFocus ? Infinity : -imageDistance / objectDistance;
+      const imageHeight = isAtFocus ? 0 : objectHeight * magnification;
 
-      // Calculate image using lens equation
-      const objectDistance = centerX - objectX;
-      const imageDistance = lensType === 'convex' 
-        ? (f * objectDistance) / (objectDistance - f)
-        : (f * objectDistance) / (objectDistance + Math.abs(f));
-      const magnification = -imageDistance / objectDistance;
-      const imageHeight = objectHeight * magnification;
+      if (lensType === 'convex' && Number.isFinite(imageDistance)) {
+        const imgX = centerX + imageDistance;
+        const imgTipY = centerY - imageHeight;
 
-      // Draw principal rays with animation
-      const rays = [
-        { color: '#ef4444', name: 'شعاع موازي' },
-        { color: '#22c55e', name: 'شعاع مركزي' },
-        { color: '#3b82f6', name: 'شعاع بؤري' }
-      ];
-
-      rays.forEach((ray, idx) => {
-        ctx.strokeStyle = ray.color;
+        // 1. Parallel ray -> refracts through F' toward image
+        ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2;
-        ctx.shadowColor = ray.color;
-        ctx.shadowBlur = 10;
         ctx.beginPath();
+        ctx.moveTo(objectX, centerY - objectHeight);
+        ctx.lineTo(centerX, centerY - objectHeight);
+        ctx.lineTo(imgX, imgTipY);
+        ctx.stroke();
 
-        if (idx === 0) {
-          // Parallel ray
-          ctx.moveTo(objectX, centerY - objectHeight);
-          ctx.lineTo(centerX, centerY - objectHeight);
-          if (lensType === 'convex') {
-            ctx.lineTo(centerX + imageDistance, centerY - imageHeight);
-          } else {
-            // For concave lens, ray diverges
-            ctx.lineTo(canvas.width, centerY - objectHeight + (objectHeight * 2));
-          }
-        } else if (idx === 1) {
-          // Central ray
-          ctx.moveTo(objectX, centerY - objectHeight);
-          if (lensType === 'convex') {
-            ctx.lineTo(centerX + imageDistance, centerY - imageHeight);
-          } else {
-            ctx.lineTo(canvas.width, centerY + objectHeight);
-          }
-        } else {
-          // Focal ray
-          ctx.moveTo(objectX, centerY - objectHeight);
-          ctx.lineTo(centerX, centerY - (objectHeight * f) / (f - objectDistance));
-          if (lensType === 'convex') {
-            ctx.lineTo(centerX + imageDistance, centerY - imageHeight);
-          } else {
-            ctx.lineTo(canvas.width, centerY - (objectHeight * f) / (f - objectDistance));
-          }
+        // 2. Central ray -> straight through optical center
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(objectX, centerY - objectHeight);
+        ctx.lineTo(imgX, imgTipY);
+        ctx.stroke();
+
+        // 3. Focal ray -> through F then parallel
+        ctx.strokeStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.moveTo(objectX, centerY - objectHeight);
+        ctx.lineTo(centerX, imgTipY);
+        ctx.lineTo(imgX, imgTipY);
+        ctx.stroke();
+
+        // Real inverted image arrow
+        if (imgX > centerX + 10 && imgX < W - 15) {
+          ctx.strokeStyle = '#f97316';
+          ctx.fillStyle = '#f97316';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(imgX, centerY);
+          ctx.lineTo(imgX, imgTipY);
+          ctx.stroke();
+          const dir = imageHeight > 0 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(imgX, imgTipY + dir * 9);
+          ctx.lineTo(imgX - 7, imgTipY - dir * 4);
+          ctx.lineTo(imgX + 7, imgTipY - dir * 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = 'bold 12px Cairo, sans-serif';
+          ctx.fillText('صورة حقيقية', imgX, centerY - 12);
         }
-        ctx.stroke();
-      });
-      ctx.shadowBlur = 0;
+      } else if (lensType === 'concave' && Number.isFinite(imageDistance)) {
+        // Virtual image is on same side as object (imageDistance < 0)
+        const imgX = centerX + imageDistance;
+        const imgTipY = centerY - imageHeight;
 
-      // Draw image (inverted arrow for convex)
-      if (lensType === 'convex' && imageDistance > 0 && imageDistance < 400) {
-        ctx.shadowColor = 'rgba(249, 115, 22, 0.8)';
-        ctx.shadowBlur = 15;
-        ctx.strokeStyle = '#f97316';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(centerX + imageDistance, centerY);
-        ctx.lineTo(centerX + imageDistance, centerY - imageHeight);
-        ctx.stroke();
-
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        const arrowDir = imageHeight > 0 ? -1 : 1;
-        ctx.moveTo(centerX + imageDistance, centerY - imageHeight + arrowDir * 10);
-        ctx.lineTo(centerX + imageDistance - 8, centerY - imageHeight - arrowDir * 5);
-        ctx.lineTo(centerX + imageDistance + 8, centerY - imageHeight - arrowDir * 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = '#f97316';
-        ctx.font = '12px Arial';
-        ctx.fillText('صورة', centerX + imageDistance, centerY + 20);
-      }
-
-      // Virtual image for concave lens
-      if (lensType === 'concave') {
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(249, 115, 22, 0.5)';
+        // 1. Parallel ray -> diverges UPWARD away from virtual focus F at (centerX - focalLength, centerY)
+        const divergeSlope = -objectHeight / focalLength; // negative dy/dx => goes UP in canvas coords!
+        const rightX = W - 15;
+        const rightY = centerY - objectHeight + divergeSlope * (rightX - centerX);
+        ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(objectX, centerY - objectHeight);
+        ctx.lineTo(centerX, centerY - objectHeight);
+        ctx.lineTo(rightX, rightY);
+        ctx.stroke();
+
+        // Dashed virtual extension back to virtual focus F
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
         ctx.beginPath();
         ctx.moveTo(centerX, centerY - objectHeight);
-        ctx.lineTo(centerX - Math.abs(imageDistance), centerY - Math.abs(imageHeight) * 0.5);
+        ctx.lineTo(centerX - focalLength, centerY);
         ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.restore();
 
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.7)';
-        ctx.font = '12px Arial';
-        ctx.fillText('صورة وهمية', centerX - 80, centerY - 50);
+        // 2. Central ray -> straight through optical center
+        const centralSlope = objectHeight / objectDistance;
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(objectX, centerY - objectHeight);
+        ctx.lineTo(rightX, centerY + centralSlope * (rightX - centerX));
+        ctx.stroke();
+
+        // Virtual upright reduced image arrow
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(imgX, centerY);
+        ctx.lineTo(imgX, imgTipY);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#f97316';
+        ctx.font = 'bold 11px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('صورة تقديرية', imgX, imgTipY - 10);
       }
 
-      // Info panel
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      // RTL Info Box
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
       ctx.beginPath();
-      ctx.roundRect(15, 15, 200, 100, 10);
+      ctx.roundRect(16, 16, 225, 96, 10);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.3)';
       ctx.stroke();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px monospace';
+      ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillText(`البعد البؤري: ${focalLength} px`, 200, 40);
-      ctx.fillText(`نوع العدسة: ${lensType === 'convex' ? 'محدبة' : 'مقعرة'}`, 200, 60);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Cairo, sans-serif';
+      ctx.fillText(`البعد البؤري: ${signedFocalLengthMm > 0 ? '+' : ''}${signedFocalLengthMm} مم`, 228, 38);
       ctx.fillStyle = '#93c5fd';
-      ctx.font = '12px Arial';
-      ctx.fillText('1/f = 1/do + 1/di', 200, 80);
-      ctx.fillText(`التكبير: ${Math.abs(magnification).toFixed(2)}×`, 200, 100);
+      ctx.font = '12px Cairo, sans-serif';
+      ctx.fillText(`قوة العدسة: ${lensPowerDiopters > 0 ? '+' : ''}${lensPowerDiopters.toFixed(2)} ديوبتر`, 228, 58);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`بُعد الجسم: ${objectDistance} مم`, 228, 78);
+      ctx.fillText(
+        `التكبير: ${Number.isFinite(magnification) ? `${Math.abs(magnification).toFixed(2)}×` : '∞'}`,
+        228,
+        98
+      );
+      ctx.restore();
     };
 
-    const drawInterferenceSimulation = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      const screenX = canvas.width - 80;
-      const centerY = canvas.height / 2;
-      
-      // Barrier with slits
-      ctx.fillStyle = 'rgba(50, 50, 70, 0.95)';
-      ctx.fillRect(220, 0, 15, canvas.height);
-      
-      // Slit openings with glow
+    const drawInterferenceSimulation = (t: number) => {
+      const W = canvas.width;
+      const H = canvas.height;
+      const screenX = W - 85;
+      const centerY = H / 2;
+
+      // Barrier with two slits
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.95)';
+      ctx.fillRect(220, 0, 14, H);
+
       const slitY1 = centerY - slitDistance;
       const slitY2 = centerY + slitDistance;
-      
-      ctx.shadowColor = 'rgba(250, 204, 21, 0.8)';
-      ctx.shadowBlur = 15;
-      ctx.fillStyle = '#1a1035';
-      ctx.fillRect(220, slitY1 - 8, 15, 16);
-      ctx.fillRect(220, slitY2 - 8, 15, 16);
-      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0c0a1d';
+      ctx.fillRect(220, slitY1 - 7, 14, 14);
+      ctx.fillRect(220, slitY2 - 7, 14, 14);
 
-      // Light source with animated glow
-      const sourceGlow = ctx.createRadialGradient(50, centerY, 0, 50, centerY, 60);
-      sourceGlow.addColorStop(0, 'rgba(255, 255, 100, 0.9)');
-      sourceGlow.addColorStop(0.3, 'rgba(255, 220, 50, 0.5)');
-      sourceGlow.addColorStop(1, 'rgba(255, 200, 0, 0)');
-      ctx.fillStyle = sourceGlow;
+      // Source
+      ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(50, centerY, 60, 0, Math.PI * 2);
+      ctx.arc(55, centerY, 16 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(50, centerY, 20 + Math.sin(time * 3) * 2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Incoming waves
-      for (let i = 0; i < 6; i++) {
-        const radius = ((time * 40 + i * 35) % 180);
-        const opacity = 0.6 - radius / 300;
-        if (opacity > 0) {
-          ctx.strokeStyle = `rgba(255, 255, 100, ${opacity})`;
-          ctx.lineWidth = 3;
+      // Propagating arcs
+      const wavelengthPx = 26;
+      for (let i = 0; i < 8; i++) {
+        const r = (t * 28 + i * 32) % 280;
+        const opacity = Math.max(0, 0.45 - r / 580);
+        if (opacity > 0.02) {
+          ctx.strokeStyle = `rgba(34, 197, 94, ${opacity})`;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(50, centerY, radius, -0.4, 0.4);
+          ctx.arc(234, slitY1, r, -Math.PI / 2, Math.PI / 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(234, slitY2, r, -Math.PI / 2, Math.PI / 2);
           ctx.stroke();
         }
       }
 
-      // Waves from slits with interference
-      const wavelength = 25;
-      for (let i = 0; i < 10; i++) {
-        const radius = ((time * 25 + i * 25) % 300);
-        const opacity = 0.5 - radius / 600;
-        if (opacity > 0 && radius > 0) {
-          // Wave from slit 1
-          ctx.strokeStyle = `rgba(255, 100, 100, ${opacity})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(235, slitY1, radius, -Math.PI / 2, Math.PI / 2);
-          ctx.stroke();
-
-          // Wave from slit 2
-          ctx.strokeStyle = `rgba(100, 100, 255, ${opacity})`;
-          ctx.beginPath();
-          ctx.arc(235, slitY2, radius, -Math.PI / 2, Math.PI / 2);
-          ctx.stroke();
-        }
-      }
-
-      // Detection screen with gradient
-      const screenGradient = ctx.createLinearGradient(screenX, 0, screenX + 50, 0);
-      screenGradient.addColorStop(0, 'rgba(40, 40, 60, 0.9)');
-      screenGradient.addColorStop(1, 'rgba(30, 30, 50, 0.8)');
-      ctx.fillStyle = screenGradient;
-      ctx.fillRect(screenX, 0, 50, canvas.height);
-
-      // Interference pattern with enhanced visualization
-      for (let y = 0; y < canvas.height; y++) {
-        const d1 = Math.sqrt(Math.pow(screenX - 235, 2) + Math.pow(y - slitY1, 2));
-        const d2 = Math.sqrt(Math.pow(screenX - 235, 2) + Math.pow(y - slitY2, 2));
-        const pathDiff = Math.abs(d1 - d2);
-        const phase = (pathDiff / wavelength) * Math.PI * 2;
+      // Screen & interference fringes
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(screenX, 0, 48, H);
+      for (let y = 0; y < H; y += 2) {
+        const d1 = Math.hypot(screenX - 234, y - slitY1);
+        const d2 = Math.hypot(screenX - 234, y - slitY2);
+        const phase = (Math.abs(d1 - d2) / wavelengthPx) * Math.PI * 2;
         const intensity = Math.pow(Math.cos(phase / 2), 2);
-        
-        // Colored fringe pattern
-        const hue = 50 + intensity * 10;
-        ctx.fillStyle = `hsla(${hue}, 100%, ${50 + intensity * 30}%, ${intensity})`;
-        ctx.fillRect(screenX, y, 50, 1);
+        ctx.fillStyle = `rgba(34, 197, 94, ${intensity})`;
+        ctx.fillRect(screenX, y, 48, 2);
       }
 
-      // Show constructive/destructive interference indicators
-      ctx.font = '11px Arial';
-      ctx.textAlign = 'left';
-      for (let n = -3; n <= 3; n++) {
-        const y = centerY + n * (wavelength * (screenX - 235) / (2 * slitDistance));
-        if (y > 30 && y < canvas.height - 30) {
-          if (n === 0 || Math.abs(n) === 2) {
-            ctx.fillStyle = 'rgba(255, 255, 100, 0.9)';
-            ctx.fillText(n === 0 ? 'مركزي' : `n=${Math.abs(n)}`, screenX + 55, y + 4);
-          }
-        }
-      }
-
-      // Labels with better styling
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      // RTL Info Box
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
       ctx.beginPath();
-      ctx.roundRect(40, canvas.height - 45, 70, 25, 5);
+      ctx.roundRect(16, 16, 220, 76, 10);
       ctx.fill();
-      ctx.fillStyle = '#fcd34d';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('مصدر ضوء', 75, canvas.height - 27);
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-      ctx.beginPath();
-      ctx.roundRect(205, 10, 45, 25, 5);
-      ctx.fill();
-      ctx.fillStyle = '#a5b4fc';
-      ctx.fillText('شقين', 227, 27);
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-      ctx.beginPath();
-      ctx.roundRect(screenX + 5, 10, 40, 25, 5);
-      ctx.fill();
-      ctx.fillStyle = '#86efac';
-      ctx.fillText('شاشة', screenX + 25, 27);
-
-      // Info panel
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(15, 15, 180, 85, 10);
-      ctx.fill();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 13px monospace';
+      ctx.stroke();
+      ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillText(`المسافة بين الشقين: ${slitDistance * 2} px`, 180, 38);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Cairo, sans-serif';
+      ctx.fillText(`المسافة بين الشقين: ${slitSeparationUm} ميكرومتر`, 224, 38);
       ctx.fillStyle = '#86efac';
-      ctx.font = '12px Arial';
-      ctx.fillText('التداخل البناء: Δ = nλ', 180, 58);
-      ctx.fillStyle = '#f87171';
-      ctx.fillText('التداخل الهدام: Δ = (n+½)λ', 180, 78);
+      ctx.font = '12px Cairo, sans-serif';
+      ctx.fillText('التداخل البنّاء: Δ = nλ', 224, 58);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText('التداخل الهدّام: Δ = (n + ½)λ', 224, 78);
+      ctx.restore();
     };
 
-    const drawPolarizationSimulation = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      const centerY = canvas.height / 2;
-      
-      // Light source
-      const sourceGlow = ctx.createRadialGradient(50, centerY, 0, 50, centerY, 50);
-      sourceGlow.addColorStop(0, 'rgba(255, 255, 100, 0.9)');
-      sourceGlow.addColorStop(0.5, 'rgba(255, 220, 50, 0.4)');
-      sourceGlow.addColorStop(1, 'rgba(255, 200, 0, 0)');
-      ctx.fillStyle = sourceGlow;
+    const drawPolarizationSimulation = (t: number) => {
+      const W = canvas.width;
+      const H = canvas.height;
+      const centerY = H / 2;
+
+      // Controlled directly by user's polarizerAngle slider!
+      const analyzerAngleRad = (polarizerAngle * Math.PI) / 180;
+      const intensityRatio = Math.pow(Math.cos(analyzerAngleRad), 2);
+
+      // Source
+      ctx.fillStyle = '#fef9c3';
       ctx.beginPath();
-      ctx.arc(50, centerY, 50, 0, Math.PI * 2);
+      ctx.arc(55, centerY, 18, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#fffbe8';
-      ctx.beginPath();
-      ctx.arc(50, centerY, 22 + Math.sin(time * 2) * 2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Unpolarized light waves - multiple orientations with particles
-      const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#9b59b6', '#e17055'];
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI) / 6 + time * 0.5;
-        const amplitude = 25;
-        
-        ctx.strokeStyle = colors[i];
+      // Unpolarized waves
+      const waveColors = ['#f87171', '#fbbf24', '#4ade80', '#60a5fa'];
+      waveColors.forEach((col, i) => {
+        const planeAngle = (i * Math.PI) / 4;
+        ctx.strokeStyle = col;
         ctx.lineWidth = 2;
-        ctx.shadowColor = colors[i];
-        ctx.shadowBlur = 8;
         ctx.beginPath();
-        
-        for (let x = 80; x < 190; x += 3) {
-          const y = centerY + Math.sin((x - 80) * 0.12 + time * 3) * amplitude * Math.sin(angle);
+        for (let x = 80; x <= 200; x += 4) {
+          const y = centerY + Math.sin((x - 80) * 0.1 + t * 3) * 28 * Math.sin(planeAngle + 0.4);
           if (x === 80) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
+      });
 
-        // Particles along waves
-        for (let j = 0; j < 3; j++) {
-          const progress = ((time * 0.3 + j * 0.33 + i * 0.1) % 1);
-          const px = 80 + progress * 110;
-          const py = centerY + Math.sin((px - 80) * 0.12 + time * 3) * amplitude * Math.sin(angle);
-          ctx.fillStyle = colors[i];
-          ctx.beginPath();
-          ctx.arc(px, py, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.shadowBlur = 0;
-
-      // First polarizer with 3D effect
-      ctx.fillStyle = 'rgba(100, 100, 255, 0.4)';
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.8)';
+      // First polarizer (vertical 0°)
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(195, centerY - 90, 20, 180, 5);
+      ctx.roundRect(205, centerY - 85, 22, 170, 5);
       ctx.fill();
       ctx.stroke();
 
-      // Polarizer lines (vertical)
-      ctx.strokeStyle = 'rgba(200, 220, 255, 0.8)';
-      ctx.lineWidth = 2;
-      for (let y = centerY - 80; y < centerY + 80; y += 12) {
-        ctx.beginPath();
-        ctx.moveTo(198, y);
-        ctx.lineTo(212, y);
-        ctx.stroke();
-      }
-
-      // Polarized light (vertical orientation only)
-      ctx.shadowColor = 'rgba(34, 197, 94, 0.8)';
-      ctx.shadowBlur = 15;
+      // Polarized vertical wave
       ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      for (let x = 230; x < 380; x += 3) {
-        const y = centerY + Math.sin((x - 230) * 0.1 + time * 3) * 45;
-        if (x === 230) ctx.moveTo(x, y);
+      for (let x = 235; x <= 425; x += 4) {
+        const y = centerY + Math.sin((x - 235) * 0.1 + t * 3) * 44;
+        if (x === 235) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
-      // Particles along polarized light
-      for (let j = 0; j < 4; j++) {
-        const progress = ((time * 0.25 + j * 0.25) % 1);
-        const px = 230 + progress * 150;
-        const py = centerY + Math.sin((px - 230) * 0.1 + time * 3) * 45;
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(px, py, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.shadowBlur = 0;
-
-      // Second polarizer (analyzer) - rotating with 3D effect
-      const analyzerAngle = time * 0.4;
+      // Analyzer rotated to user's polarizerAngle
       ctx.save();
-      ctx.translate(400, centerY);
-      ctx.rotate(analyzerAngle);
-      
-      ctx.fillStyle = 'rgba(255, 100, 100, 0.4)';
-      ctx.strokeStyle = 'rgba(252, 165, 165, 0.8)';
+      ctx.translate(445, centerY);
+      ctx.rotate(analyzerAngleRad);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-10, -90, 20, 180, 5);
+      ctx.roundRect(-11, -85, 22, 170, 5);
       ctx.fill();
       ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 200, 200, 0.8)';
-      for (let y = -80; y < 80; y += 12) {
-        ctx.beginPath();
-        ctx.moveTo(-7, y);
-        ctx.lineTo(7, y);
-        ctx.stroke();
-      }
       ctx.restore();
 
-      // Light after analyzer
-      const transmittedIntensity = Math.pow(Math.cos(analyzerAngle), 2);
-      
-      if (transmittedIntensity > 0.05) {
-        ctx.shadowColor = `rgba(250, 204, 21, ${transmittedIntensity})`;
-        ctx.shadowBlur = 15 * transmittedIntensity;
-        ctx.strokeStyle = `rgba(250, 204, 21, ${transmittedIntensity})`;
-        ctx.lineWidth = 4 * transmittedIntensity;
+      // Transmitted wave after analyzer
+      if (intensityRatio > 0.01) {
+        ctx.strokeStyle = `rgba(250, 204, 21, ${Math.max(0.15, intensityRatio)})`;
+        ctx.lineWidth = Math.max(1.5, 4 * intensityRatio);
         ctx.beginPath();
-        for (let x = 430; x < 540; x += 3) {
-          const amplitude = 45 * transmittedIntensity;
-          const y = centerY + Math.sin((x - 430) * 0.1 + time * 3) * amplitude;
-          if (x === 430) ctx.moveTo(x, y);
+        for (let x = 475; x <= 645; x += 4) {
+          const y = centerY + Math.sin((x - 475) * 0.1 + t * 3) * (44 * intensityRatio);
+          if (x === 475) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-
-        // Particles
-        for (let j = 0; j < 3; j++) {
-          const progress = ((time * 0.2 + j * 0.33) % 1);
-          const px = 430 + progress * 110;
-          const amplitude = 45 * transmittedIntensity;
-          const py = centerY + Math.sin((px - 430) * 0.1 + time * 3) * amplitude;
-          ctx.fillStyle = `rgba(250, 204, 21, ${transmittedIntensity})`;
-          ctx.beginPath();
-          ctx.arc(px, py, 3 * transmittedIntensity + 1, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
-      ctx.shadowBlur = 0;
 
-      // Detector with dynamic brightness
-      const detectorBrightness = transmittedIntensity;
-      const detectorGlow = ctx.createRadialGradient(580, centerY, 0, 580, centerY, 40);
-      detectorGlow.addColorStop(0, `rgba(255, 255, ${Math.floor(detectorBrightness * 200)}, ${detectorBrightness})`);
-      detectorGlow.addColorStop(1, `rgba(255, 200, 0, 0)`);
-      ctx.fillStyle = detectorGlow;
+      // Detector
+      const brightness = Math.round(intensityRatio * 255);
+      ctx.fillStyle = `rgb(${brightness}, ${brightness}, ${Math.round(intensityRatio * 90)})`;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.4)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(580, centerY, 40, 0, Math.PI * 2);
+      ctx.arc(690, centerY, 28, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = `rgb(${Math.floor(detectorBrightness * 255)}, ${Math.floor(detectorBrightness * 255)}, ${Math.floor(detectorBrightness * 50)})`;
-      ctx.beginPath();
-      ctx.arc(580, centerY, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Labels
-      const labels = [
-        { text: 'ضوء غير مستقطب', x: 135, y: centerY + 110 },
-        { text: 'مستقطب', x: 205, y: centerY - 100 },
-        { text: 'ضوء مستقطب', x: 305, y: centerY + 75 },
-        { text: 'محلل', x: 400, y: centerY - 100 },
-        { text: 'كاشف', x: 580, y: centerY + 55 }
-      ];
-
-      labels.forEach(label => {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-        const textWidth = ctx.measureText(label.text).width;
-        ctx.beginPath();
-        ctx.roundRect(label.x - textWidth / 2 - 5, label.y - 10, textWidth + 10, 20, 3);
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '11px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText(label.text, label.x, label.y + 4);
-      });
-
-      // Info panel
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      // RTL Info Box
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
       ctx.beginPath();
-      ctx.roundRect(15, 15, 210, 90, 10);
+      ctx.roundRect(16, 16, 225, 76, 10);
       ctx.fill();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px monospace';
+      ctx.stroke();
+      ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillText("I = I₀ cos²θ (قانون مالوس)", 210, 38);
-      ctx.fillStyle = '#fcd34d';
-      ctx.font = '13px Arial';
-      ctx.fillText(`الشدة النافذة: ${(transmittedIntensity * 100).toFixed(0)}%`, 210, 60);
-      ctx.fillStyle = '#f87171';
-      ctx.fillText(`زاوية المحلل: ${((analyzerAngle * 180 / Math.PI) % 360).toFixed(0)}°`, 210, 82);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Cairo, sans-serif';
+      ctx.fillText('قانون مالوس: I = I₀ cos²θ', 228, 38);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '12px Cairo, sans-serif';
+      ctx.fillText(`الشدة النافذة: ${(intensityRatio * 100).toFixed(1)}%`, 228, 58);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(`زاوية المحلّل: ${polarizerAngle}°`, 228, 78);
+      ctx.restore();
     };
 
-    animate();
+    const renderFrame = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      if (isPlaying && !document.hidden) {
+        timeRef.current += dt * 2;
+      }
 
+      const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGradient.addColorStop(0, '#070b18');
+      bgGradient.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bgGradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (simulationType === 'prism') drawPrismSimulation(timeRef.current);
+      else if (simulationType === 'lens') drawLensSimulation();
+      else if (simulationType === 'interference') drawInterferenceSimulation(timeRef.current);
+      else drawPolarizationSimulation(timeRef.current);
+
+      if (isPlaying) {
+        animationId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    animationId = requestAnimationFrame(renderFrame);
     return () => cancelAnimationFrame(animationId);
-  }, [isPlaying, simulationType, prismAngle, focalLength, slitDistance, lensType, time]);
+  }, [
+    viewMode,
+    isPlaying,
+    simulationType,
+    prismAngle,
+    focalLength,
+    slitDistance,
+    slitSeparationUm,
+    lensType,
+    polarizerAngle,
+    signedFocalLengthMm,
+    lensPowerDiopters,
+  ]);
 
   const resetSimulation = () => {
-    setTime(0);
+    timeRef.current = 0;
+    setPrismAngle(DEFAULT_PRISM_ANGLE);
+    setFocalLength(DEFAULT_FOCAL_LENGTH);
+    setSlitDistance(DEFAULT_SLIT_DISTANCE);
+    setLensType(DEFAULT_LENS_TYPE);
+    setPolarizerAngle(DEFAULT_POLARIZER_ANGLE);
+    setCameraPreset('bench');
     setIsPlaying(true);
   };
 
-  const simulationTypes = [
-    { id: 'prism', label: 'المنشور', icon: Sparkles },
-    { id: 'lens', label: 'العدسات', icon: Eye },
-    { id: 'interference', label: 'التداخل', icon: Waves },
-    { id: 'polarization', label: 'الاستقطاب', icon: Circle }
-  ];
-
-  const quizQuestions = [
-    {
-      question: "لماذا ينكسر الضوء البنفسجي أكثر من الأحمر في المنشور؟",
-      options: ["لأنه أسرع", "لأن معامل انكساره أكبر", "لأن طوله الموجي أطول", "لأنه أكثر سطوعاً"],
-      correctIndex: 1,
-      explanation: "الضوء البنفسجي له طول موجي أقصر ومعامل انكسار أكبر، لذلك ينحرف بزاوية أكبر"
-    },
-    {
-      question: "ما الذي يحدد نوع الصورة في العدسة المحدبة؟",
-      options: ["لون الضوء", "موضع الجسم بالنسبة للبؤرة", "حجم العدسة", "درجة الحرارة"],
-      correctIndex: 1,
-      explanation: "موضع الجسم بالنسبة للبؤرة يحدد إذا كانت الصورة حقيقية أو وهمية، مكبرة أو مصغرة"
-    },
-    {
-      question: "متى يحدث التداخل البناء في تجربة الشق المزدوج؟",
-      options: ["عندما فرق المسار = nλ", "عندما فرق المسار = (n+½)λ", "عندما الشقين متساويين", "عندما المصدر قريب"],
-      correctIndex: 0,
-      explanation: "التداخل البناء يحدث عندما يكون فرق المسار مضاعفاً صحيحاً للطول الموجي"
-    },
-    {
-      question: "ماذا يحدث لشدة الضوء عندما تكون زاوية المحلل 90°؟",
-      options: ["تصبح صفر", "تتضاعف", "تبقى ثابتة", "تزيد قليلاً"],
-      correctIndex: 0,
-      explanation: "حسب قانون مالوس I = I₀cos²(90°) = 0، الضوء المستقطب لا يمر عبر محلل متعامد"
-    },
-    {
-      question: "ما نوع الصورة التي تكونها العدسة المقعرة؟",
-      options: ["حقيقية مقلوبة", "وهمية معتدلة مصغرة", "حقيقية معتدلة", "وهمية مقلوبة"],
-      correctIndex: 1,
-      explanation: "العدسة المقعرة تكون دائماً صورة وهمية معتدلة مصغرة لأن الأشعة تتفرق"
-    },
-    {
-      question: "أي ظاهرة ضوئية تثبت بشكل قاطع أن الضوء موجة كهرومغناطيسية مستعرضة وليست طولية؟",
-      options: ["الانعكاس المنتظم", "الاستقطاب (Polarization)", "الانتشار في خطوط مستقيمة", "تأثير دوبلر"],
-      correctIndex: 1,
-      explanation: "لا يحدث الاستقطاب إلا للموجات المستعرضة التي تهتز فيها المجالات عمودياً على اتجاه انتشار الموجة."
-    },
-    {
-      question: "متى يحدث التداخل الهدّام (هدب مظلم) في تجربة الشقين ليونغ؟",
-      options: ["عندما يكون فرق المسار = nλ", "عندما يكون فرق المسار = (n + ½)λ", "عندما يكون فرق الطور = 0", "عندما يكون الطول الموجي صفراً"],
-      correctIndex: 1,
-      explanation: "يحدث التداخل الهدّام عندما تلتقي قمة موجة مع قاع الموجة الأخرى، أي عندما يكون فرق المسار عدداً فردياً من أنصاف الطول الموجي (n + ½)λ."
-    },
-    {
-      question: "ما الشرط الأساسي للحصول على نمط تداخل ضوئي مستقر وواضح على الشاشة؟",
-      options: ["أن يكون المصدران مترابطين (لهما نفس التردد وفرق طور ثابت)", "أن يكون للمصدرين ألوان مختلفة تماماً", "أن تكون الشاشة سوداء ومعتمة فقط", "أن يكون الضوء غير مستقطب"],
-      correctIndex: 0,
-      explanation: "الترابط (Coherence) يعني تساوي التردد وثبات فرق الطور بين الموجتين، وهو شرط ضروري لثبات مواضع الأهداب المضيئة والمظلمة."
-    },
-    {
-      question: "في تجربة الشقين ليونغ، كيف تتغير المسافة بين الأهداب المضيئة المتتالية عند تقليل المسافة بين الشقين (d)؟",
-      options: ["تزداد المسافة بين الأهداب", "تقل المسافة بين الأهداب", "تبقى المسافة ثابتة", "تختفي الأهداب تماماً"],
-      correctIndex: 0,
-      explanation: "وفق العلاقة Δy = (λL) / d، تتناسب المسافة بين الأهداب عكسياً مع المسافة بين الشقين d، فتقليل d يوسّع التباعد بين الأهداب."
-    },
-    {
-      question: "إذا كان فرق المسار بين موجتين ضوئيتين مترابطتين يساوي نصف طول موجي (λ/2)، فكم يساوي فرق الطور بينهما؟",
-      options: ["0 راديان", "π/2 راديان (90°)", "π راديان (180°)", "2π راديان (360°)"],
-      correctIndex: 2,
-      explanation: "فرق الطور يرتبط بفرق المسار بالعلاقة Δφ = (2π/λ) × Δr، وعند Δr = λ/2 يكون فرق الطور π راديان (180°)."
-    },
-    {
-      question: "كيف يتأثر وضوح ظاهرة حيود الضوء عند مروره عبر شق ضيق؟",
-      options: ["يزداد الحيود كلما زاد الطول الموجي وقلّ عرض الشق", "يزداد الحيود كلما قلّ الطول الموجي وزاد عرض الشق", "لا يعتمد الحيود على عرض الشق أبداً", "يحدث الحيود للضوء البنفسجي فقط"],
-      correctIndex: 0,
-      explanation: "يصبح الحيود أوضح وأوسع زاويةً كلما ازدادت النسبة (λ / a)، أي بزيادة الطول الموجي أو تضييق عرض الشق."
-    },
-    {
-      question: "كيف يبدو الهدب المركزي المضيء في نمط حيود الشق الواحد مقارنةً بالأهداب المضيئة الجانبية؟",
-      options: ["أضيق وأقل سطوعاً من الأهداب الجانبية", "أعرض بمرتين وأشد سطوعاً من الأهداب الجانبية", "مساوٍ لها تماماً في العرض والسطوع", "يكون مظلماً دائماً"],
-      correctIndex: 1,
-      explanation: "في حيود الشق الواحد يتركز معظم الضوء في الهدب المركزي المضيء، ويكون عرضه ضعف عرض أي هدب مضيء ثانوي."
-    },
-    {
-      question: "ما الميزة الرئيسية لاستخدام محزوز الحيود (Diffraction Grating) بدلاً من الشق المزدوج في تحليل الأطياف الضوئية؟",
-      options: ["ينتج أهداباً مضيئة أكثر حدة وسطوعاً وتباعداً مما يسهّل قياس الأطوال الموجية بدقة", "يلغي ظاهرة الحيود تماماً", "يسمح بمرور اللون الأحمر فقط", "يجعل جميع الأهداب متلاصقة وغير واضحة"],
-      correctIndex: 0,
-      explanation: "يحتوي محزوز الحيود على آلاف الشقوق المتقاربة المنتظمة، فتتداخل الموجات لتنتج قمماً مضيئة حادة وضيقة ومفصولة بوضوح."
-    },
-    {
-      question: "وفق قانون مالوس I = I₀ cos²(θ)، إذا مرّ ضوء مستقطب شدته I₀ عبر محلل يصنع زاوية θ = 60° مع محور الاستقطاب، فكم تصبح الشدة النافذة؟",
-      options: ["I₀ / 2", "I₀ / 4", "3I₀ / 4", "صفر"],
-      correctIndex: 1,
-      explanation: "بما أن cos(60°) = 0.5 فإن cos²(60°) = 0.25، وبالتالي تصبح الشدة النافذة ربع الشدة الأصلية (I = I₀ / 4)."
-    },
-    {
-      question: "ماذا يحدث لشدة ضوء طبيعي غير مستقطب شدته I₀ عند مروره عبر مرشح استقطاب مثالي واحد؟",
-      options: ["تنخفض شدته إلى النصف (I₀ / 2) ويصبح مستقطباً خطياً", "تنخفض شدته إلى الصفر فوراً", "تبقى شدته كما هي (I₀) دون أي تغير", "تتضاعف شدته إلى 2I₀"],
-      correctIndex: 0,
-      explanation: "يمرر المستقطب المثالي المركّبات الموازية لمحور نفاذه فقط، وبأخذ متوسط cos²(θ) لجميع الاتجاهات العشوائية تنفذ نصف الشدة الأصلية."
-    },
-    {
-      question: "ما الفرق الرئيسي بين ظاهرتي التداخل والحيود في البصريات الموجية؟",
-      options: ["التداخل ينشأ عن تراكب موجات من مصدرين أو شقين منفصلين، بينما الحيود هو انحناء الموجة وانتشارها عند الحواف أو الشقوق الضيقة", "الحيود يحدث للضوء فقط بينما التداخل للصوت فقط", "التداخل يغير لون الضوء بينما الحيود يغيّر سرعته", "لا توجد علاقة بينهما وبين الطول الموجي"],
-      correctIndex: 0,
-      explanation: "التداخل تراكب لموجات مترابطة من مصادر متعددة، أما الحيود فهو انحراف الموجة عن مسارها المستقيم عند مرورها بفتحة ضيقة أو حول حاجز."
-    },
-    {
-      question: "ما التطبيق العملي الأشهر لمرشحات الاستقطاب في الحياة اليومية؟",
-      options: ["النظارات الشمسية المستقطبة لتقليل الوهج المنعكس أفقياً عن سطح الماء والطرق", "زيادة سرعة الضوء داخل الزجاج", "تحويل الضوء المرئي إلى أشعة سينية", "توليد الكهرباء من الظلام"],
-      correctIndex: 0,
-      explanation: "الضوء المنعكس عن الأسطح الأفقية يكون مستقطباً أفقياً بدرجة كبيرة، فتقوم النظارات المستقطبة ذات المحور الرأسي بحجب هذا الوهج المزعج."
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      void containerRef.current?.requestFullscreen();
+    } else {
+      void document.exitFullscreen();
     }
+  };
+
+  const simulationTypes: { id: OpticsMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'prism', label: 'المنشور والتشتت', icon: Sparkles },
+    { id: 'lens', label: 'العدسات الرقيقة', icon: Eye },
+    { id: 'interference', label: 'تداخل الشق المزدوج', icon: Waves },
+    { id: 'polarization', label: 'الاستقطاب ومالوس', icon: Circle },
   ];
 
-  const formulas = [
-    { name: "قانون سنل", formula: "n₁ sin θ₁ = n₂ sin θ₂", description: "العلاقة بين زوايا السقوط والانكسار" },
-    { name: "معادلة العدسة", formula: "1/f = 1/do + 1/di", description: "العلاقة بين البعد البؤري وبعدي الجسم والصورة" },
-    { name: "قانون مالوس", formula: "I = I₀ cos²θ", description: "شدة الضوء المستقطب بعد المحلل" }
-  ];
+  // Properly typed challenges for LabChallengeEngine
+  const challenges: ChallengeDef[] = useMemo(
+    () => [
+      {
+        id: 'prism_dispersion',
+        title: 'تشتت المنشور الزجاجي القياسي',
+        description: 'اختر محاكاة «المنشور والتشتت» واضبط زاوية رأس المنشور عند 60° لرصد تشتت ألوان الطيف السبعة بوضوح.',
+        targetDescription: 'زاوية رأس المنشور = 60° (± 2°)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 3,
+        points: 110,
+        checkSuccess: () =>
+          liveRef.current.simulationType === 'prism' &&
+          Math.abs(liveRef.current.prismAngle - 60) <= 2,
+      },
+      {
+        id: 'lens_focal',
+        title: 'ضبط البعد البؤري للعدسة المحدبة',
+        description: 'اختر محاكاة «العدسات الرقيقة» مع عدسة محدبة واضبط البعد البؤري عند 120 مم لتجميع الأشعة المتوازية.',
+        targetDescription: 'عدسة محدبة ببعد بؤري = +120 مم (± 5 مم)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        points: 120,
+        checkSuccess: () =>
+          liveRef.current.simulationType === 'lens' &&
+          liveRef.current.lensType === 'convex' &&
+          Math.abs(liveRef.current.focalLength - 120) <= 5,
+      },
+      {
+        id: 'malus_extinction',
+        title: 'الإخماد الضوئي التام بقانون مالوس',
+        description: 'اختر محاكاة «الاستقطاب ومالوس» واضبط زاوية المحلّل عند 90° لإخماد شدة الضوء النافذ تماماً إلى 0%.',
+        targetDescription: 'الشدة النافذة ≤ 1% (عند زاوية المحلّل 90°)',
+        durationSeconds: 60,
+        requiredHoldSeconds: 2,
+        points: 130,
+        checkSuccess: () =>
+          liveRef.current.simulationType === 'polarization' &&
+          liveRef.current.transmittedIntensity <= 1.5,
+      },
+    ],
+    []
+  );
 
-  const facts = [
-    "سرعة الضوء في الفراغ تساوي 299,792,458 م/ث بالضبط",
-    "عين الإنسان تستطيع تمييز حوالي 10 مليون لون مختلف",
-    "قوس قزح يتكون من تشتت ضوء الشمس في قطرات المطر",
-    "بعض الحيوانات مثل النحل ترى الضوء فوق البنفسجي"
-  ];
-
-  const transmittedIntensity = Math.pow(Math.cos((polarizerAngle * Math.PI) / 180), 2) * 100;
-
-  const hudMetrics = useMemo(() => {
+  // Telemetry strip cards (pure design tokens, every value has its unit, pure Arabic)
+  const telemetryCards = useMemo(() => {
     if (simulationType === 'prism') {
       return [
-        { id: 'angle', label: 'زاوية رأس المنشور (Apex A)', value: prismAngle, unit: '°', status: 'nominal' as const, min: 30, max: 90 },
-        { id: 'ior', label: 'معامل الانكسار (Glass IOR)', value: 1.52, unit: '', status: 'nominal' as const, min: 1.0, max: 2.0 },
-        { id: 'colors', label: 'ألوان الطيف المنفصلة', value: 7, unit: 'bands', status: 'nominal' as const, min: 1, max: 7 },
+        { label: 'زاوية رأس المنشور', value: `${prismAngle}°`, sub: 'نطاق الضبط: 30° إلى 90°' },
+        { label: 'معامل انكسار الزجاج', value: '1.52', sub: 'زجاج تاجي قياسي (بلا وحدة)' },
+        { label: 'حزم الطيف المنفصلة', value: '7 ألوان', sub: 'من الأحمر 700 nm إلى البنفسجي 400 nm' },
+        { label: 'اتجاه الانحراف', value: 'نحو القاعدة', sub: 'وفق قانون سنل وعلاقة كوشي' },
       ];
     }
     if (simulationType === 'lens') {
       return [
-        { id: 'focal', label: 'البعد البؤري (Focal Length)', value: focalLength, unit: 'mm', status: 'nominal' as const, min: 50, max: 200 },
-        { id: 'power', label: 'قوة العدسة (Diopters)', value: Number((1000 / focalLength).toFixed(2)), unit: 'D', status: 'nominal' as const, min: 5, max: 20 },
-        { id: 'type', label: 'طبيعة الصورة', value: lensType === 'convex' ? 1 : -1, unit: lensType === 'convex' ? 'حقيقية' : 'تقديرية', status: 'nominal' as const, min: -1, max: 1 },
+        {
+          label: 'البعد البؤري (f)',
+          value: `${signedFocalLengthMm > 0 ? '+' : ''}${signedFocalLengthMm} مم`,
+          sub: lensType === 'convex' ? 'عدسة محدبة مجمّعة' : 'عدسة مقعرة مفرّقة',
+        },
+        {
+          label: 'قوة العدسة (P)',
+          value: `${lensPowerDiopters > 0 ? '+' : ''}${lensPowerDiopters.toFixed(2)} ديوبتر`,
+          sub: 'P = 1000 / f(مم)',
+        },
+        {
+          label: 'طبيعة الصورة',
+          value: lensType === 'convex' ? 'حقيقية مقلوبة' : 'تقديرية معتدلة',
+          sub: 'بُعد الجسم المرجعي: 240 مم',
+        },
+        {
+          label: 'حالة العرض',
+          value: viewMode === '3d' ? 'ثلاثي الأبعاد' : 'ثنائي الأبعاد',
+          sub: isPlaying ? 'الحركة نشطة' : 'متوقف مؤقتاً',
+        },
       ];
     }
     if (simulationType === 'interference') {
       return [
-        { id: 'slit_d', label: 'المسافة بين الشقين (d)', value: slitDistance * 2, unit: 'μm', status: 'nominal' as const, min: 40, max: 200 },
-        { id: 'fringes', label: 'رتبة الهدب المركزي', value: 0, unit: 'm=0', status: 'nominal' as const, min: 0, max: 5 },
+        { label: 'المسافة بين الشقين (d)', value: `${slitSeparationUm} ميكرومتر`, sub: 'كلما زادت d تقاربت الأهداب' },
+        { label: 'الهدب المركزي', value: 'رتبة m = 0', sub: 'تداخل بنّاء أعظمي' },
+        { label: 'شرط التداخل البنّاء', value: 'Δ = nλ', sub: 'أهداب مضيئة' },
+        { label: 'شرط التداخل الهدّام', value: 'Δ = (n + ½)λ', sub: 'أهداب مظلمة' },
       ];
     }
     return [
-      { id: 'theta', label: 'زاوية المحلل (Analyzer θ)', value: polarizerAngle, unit: '°', status: 'nominal' as const, min: 0, max: 180 },
-      { id: 'intensity', label: 'الشدة النافذة (I/I₀)', value: Number(transmittedIntensity.toFixed(1)), unit: '%', status: transmittedIntensity < 5 ? ('danger' as const) : ('nominal' as const), min: 0, max: 100 },
+      { label: 'زاوية المحلّل (θ)', value: `${polarizerAngle}°`, sub: 'بالنسبة لمحور المستقطِب (0°)' },
+      { label: 'الشدة النافذة (I/I₀)', value: `${transmittedIntensity.toFixed(1)}%`, sub: 'وفق قانون مالوس I = I₀ cos²θ' },
+      {
+        label: 'حالة الإخماد',
+        value: transmittedIntensity < 2 ? 'إخماد تام' : transmittedIntensity > 98 ? 'نفاذ كامل' : 'نفاذ جزئي',
+        sub: 'عند 90° تنعدم الشدة تماماً',
+      },
+      { label: 'نوع الاستقطاب', value: 'استقطاب خطي', sub: 'يثبت الطبيعة المستعرضة للضوء' },
     ];
-  }, [simulationType, prismAngle, focalLength, lensType, slitDistance, polarizerAngle, transmittedIntensity]);
+  }, [
+    simulationType,
+    prismAngle,
+    signedFocalLengthMm,
+    lensType,
+    lensPowerDiopters,
+    viewMode,
+    isPlaying,
+    slitSeparationUm,
+    polarizerAngle,
+    transmittedIntensity,
+  ]);
 
-  const challenges: Challenge[] = useMemo(() => {
-    return [
-      {
-        id: 'prism_dispersion',
-        title: 'تشتت المنشور النيوتوني (Newtonian Dispersion)',
-        description: 'اضبط زاوية المنشور الزجاجي إلى 60° لمشاهدة الانفصال الطيفي المتناسق لألوان قوس قزح السبعة.',
-        targetMetric: 'زاوية المنشور',
-        targetValue: 60,
-        unit: '°',
-        currentValue: simulationType === 'prism' ? prismAngle : 0,
-        holdTimeRequired: 3,
-        tolerance: 2,
-        isCompleted: false,
-        hint: 'اختر محاكاة المنشور واضبط الزاوية عند 60 درجة.',
-      },
-      {
-        id: 'lens_focal',
-        title: 'البعد البؤري القياسي للعدسة المحدبة (Focal Point)',
-        description: 'اختر العدسة المحدبة واضبط بعدها البؤري إلى 120 mm لتجميع حزمة الأشعة الضوئية المتوازية بدقة.',
-        targetMetric: 'البعد البؤري',
-        targetValue: 120,
-        unit: 'px',
-        currentValue: simulationType === 'lens' && lensType === 'convex' ? focalLength : 0,
-        holdTimeRequired: 2,
-        tolerance: 5,
-        isCompleted: false,
-        hint: 'اختر محاكاة العدسة واضبط البعد البؤري على 120.',
-      },
-      {
-        id: 'malus_extinction',
-        title: 'إخماد الضوء التام بقانون مالوس (Malus Extinction I = 0%)',
-        description: 'اضبط زاوية مرشح الاستقطاب المحلل إلى 90° لتعامد محاور النفاذ وإخماد شدة الضوء النافذ تماماً إلى 0%.',
-        targetMetric: 'الشدة النافذة',
-        targetValue: 0.0,
-        unit: '%',
-        currentValue: simulationType === 'polarization' ? Number(transmittedIntensity.toFixed(1)) : 100,
-        holdTimeRequired: 2,
-        tolerance: 3,
-        isCompleted: false,
-        hint: 'اختر الاستقطاب واضبط زاوية المحلل إلى 90 درجة.',
-      },
-    ];
-  }, [simulationType, prismAngle, lensType, focalLength, transmittedIntensity]);
+  // Quiz round logic
+  const activeQuizQuestions = useMemo(() => {
+    return quizSlots.map(({ bankIndex, optionOrder }) => {
+      const q = OPTICS_QUIZ_BANK[bankIndex];
+      return {
+        ...q,
+        options: optionOrder.map((o) => q.options[o]),
+        correctIndex: optionOrder.indexOf(q.correctIndex),
+      };
+    });
+  }, [quizSlots]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
-    }
+  const answeredCount = activeQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
+  const quizScore = activeQuizQuestions.reduce(
+    (acc, q) => (quizAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+    0
+  );
+
+  const handleNewQuizRound = () => {
+    quizSlots.forEach((slot) => {
+      seenQuestionsRef.current[slot.bankIndex] = (seenQuestionsRef.current[slot.bankIndex] ?? 0) + 1;
+    });
+    setQuizSlots(buildQuizRound(OPTICS_QUIZ_BANK, QUIZ_ROUND_SIZE, seenQuestionsRef.current));
+    setQuizRoundNumber((prev) => prev + 1);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
   };
 
+  const canvas2DElement = (
+    <canvas
+      ref={canvasRef}
+      width={760}
+      height={440}
+      aria-label="مخطط مسارات الأشعة الضوئية ثنائي الأبعاد"
+      className="w-full h-full block object-contain bg-[#070b18]"
+    />
+  );
+
   return (
-    <SimulationLayout 
-      title="مختبر البصريات المتقدمة ثلاثي الأبعاد (3D Pro)"
-      titleGradient="from-yellow-400 via-orange-400 to-red-400"
-      backgroundGradient="from-orange-900/20 via-red-900/30 to-yellow-900/20"
-    >
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Canvas Section */}
-        <div className="lg:col-span-2 space-y-4">
-          <motion.div 
-            ref={containerRef}
-            className="bg-gradient-to-br from-slate-900/90 to-slate-950 rounded-2xl overflow-hidden border border-orange-500/20 shadow-2xl relative"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+    <PageShell>
+      <PageHeader
+        title="مختبر البصريات المتقدمة ثلاثي الأبعاد"
+        description="استكشف تشتت الضوء في المنشور، وانكسار الأشعة في العدسات الرقيقة، وتداخل الشق المزدوج ليونغ، والاستقطاب وفق قانون مالوس."
+        icon={Sun}
+        crumbs={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'التجارب والمختبرات', to: '/experiments' },
+          { label: 'مختبر البصريات المتقدمة' },
+        ]}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={resetSimulation}
+            className="min-h-[40px] rounded-xl gap-1.5 border-border bg-card text-foreground hover:bg-accent"
+            aria-label="إعادة ضبط جميع معاملات المختبر"
           >
-            {/* Header controls inside simulation box */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900/80 border-b border-slate-800">
-              <div className="flex items-center gap-2">
+            <RotateCcw className="w-4 h-4" />
+            <span>إعادة ضبط التجربة</span>
+          </Button>
+        }
+      />
+
+      {/* Live Telemetry Strip (never clipped inside overflow-hidden) */}
+      <section aria-label="القراءات البصرية اللحظية" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        {telemetryCards.map((card) => (
+          <div key={card.label} className="rounded-2xl border border-border bg-card p-3.5 shadow-sm min-w-0">
+            <div className="text-[11px] text-muted-foreground">{card.label}</div>
+            <div className="mt-1 text-sm sm:text-base font-bold text-primary break-words">{card.value}</div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground leading-snug break-words">{card.sub}</div>
+          </div>
+        ))}
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Viewport & Challenges Column */}
+        <div className="lg:col-span-2 space-y-5 min-w-0">
+          <Card
+            ref={containerRef}
+            className="rounded-3xl border border-border bg-card p-3.5 sm:p-5 shadow-sm space-y-3.5"
+          >
+            {/* Wrapping Top Toolbar (zero overflow on 375px) */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant={viewMode === '3d' ? 'default' : 'outline'}
                   onClick={() => setViewMode('3d')}
-                  className={`text-xs h-7 ${viewMode === '3d' ? 'bg-orange-600 hover:bg-orange-500 text-white' : 'border-slate-700 text-slate-300'}`}
+                  className="min-h-[40px] text-xs rounded-xl gap-1.5 px-3"
                 >
-                  <Eye className="w-3.5 h-3.5 ml-1" />
-                  المختبر ثلاثي الأبعاد (3D Bench)
+                  <Eye className="w-4 h-4" />
+                  <span>المختبر ثلاثي الأبعاد</span>
                 </Button>
                 <Button
                   size="sm"
                   variant={viewMode === '2d' ? 'default' : 'outline'}
                   onClick={() => setViewMode('2d')}
-                  className={`text-xs h-7 ${viewMode === '2d' ? 'bg-orange-600 hover:bg-orange-500 text-white' : 'border-slate-700 text-slate-300'}`}
+                  className="min-h-[40px] text-xs rounded-xl gap-1.5 px-3"
                 >
-                  <Layers className="w-3.5 h-3.5 ml-1" />
-                  مخطط المسارات (2D Ray Tracer)
+                  <Layers className="w-4 h-4" />
+                  <span>مخطط المسارات ثنائي الأبعاد</span>
                 </Button>
               </div>
 
-              <button
+              <Button
+                size="icon"
+                variant="outline"
                 onClick={toggleFullscreen}
-                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
-                title="ملء الشاشة"
+                className="min-h-[40px] min-w-[40px] rounded-xl border-border bg-background text-foreground hover:bg-accent"
+                title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'عرض المختبر بملء الشاشة'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              </button>
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </Button>
             </div>
 
-            {/* Display Mode: 3D or 2D */}
-            {viewMode === '3d' ? (
-              <div className="h-[480px] bg-slate-950 relative">
-                <OpticsBench3D
-                  mode={simulationType}
-                  prismAngle={prismAngle}
-                  focalLength={focalLength}
-                  lensType={lensType}
-                  slitDistance={slitDistance}
-                  polarizerAngle={polarizerAngle}
-                  isPlaying={isPlaying}
-                  cameraPreset={cameraPreset}
-                />
-
-                {/* CyberLabHUD overlay */}
-                <CyberLabHUD
-                  title="مقعد البصريات التجريبي"
-                  metrics={hudMetrics}
-                  waveformMode="sine"
-                  status="nominal"
-                />
-
-                {/* Camera Angle Presets */}
-                <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-20">
-                  <button
-                    onClick={() => setCameraPreset('bench')}
-                    className={`px-2 py-1 rounded-lg transition-all ${cameraPreset === 'bench' ? 'bg-orange-500/20 text-orange-300 font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}`}
+            {/* Camera Preset Strip for 3D Mode */}
+            {viewMode === '3d' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1 ml-1">
+                  <Camera className="w-3.5 h-3.5 text-primary" />
+                  <span>زاوية الكاميرا:</span>
+                </span>
+                {(
+                  [
+                    { id: 'bench', label: 'المنظور العام' },
+                    { id: 'prism', label: 'العنصر البصري' },
+                    { id: 'screen', label: 'شاشة الرصد' },
+                    { id: 'top', label: 'منظور علوي' },
+                  ] as const
+                ).map((preset) => (
+                  <Button
+                    key={preset.id}
+                    size="sm"
+                    variant={cameraPreset === preset.id ? 'default' : 'outline'}
+                    onClick={() => setCameraPreset(preset.id)}
+                    className="min-h-[36px] text-xs px-3 rounded-xl"
                   >
-                    المنظور العام
-                  </button>
-                  <button
-                    onClick={() => setCameraPreset('prism')}
-                    className={`px-2 py-1 rounded-lg transition-all ${cameraPreset === 'prism' ? 'bg-orange-500/20 text-orange-300 font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}`}
-                  >
-                    العنصر البصري
-                  </button>
-                  <button
-                    onClick={() => setCameraPreset('screen')}
-                    className={`px-2 py-1 rounded-lg transition-all ${cameraPreset === 'screen' ? 'bg-orange-500/20 text-orange-300 font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}`}
-                  >
-                    شاشة الرصد
-                  </button>
-                  <button
-                    onClick={() => setCameraPreset('top')}
-                    className={`px-2 py-1 rounded-lg transition-all ${cameraPreset === 'top' ? 'bg-orange-500/20 text-orange-300 font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}`}
-                  >
-                    علوي
-                  </button>
-                </div>
+                    {preset.label}
+                  </Button>
+                ))}
               </div>
-            ) : (
-              <canvas
-                ref={canvasRef}
-                width={800}
-                height={500}
-                className="w-full rounded-b-xl"
-              />
             )}
-          </motion.div>
 
-          {/* Cyber Challenges Engine */}
+            {/* Optical Bench Viewport (Protected by SimQualityGate + data-preserve-dark) */}
+            <div
+              data-preserve-dark="true"
+              className="relative w-full h-[300px] sm:h-[440px] rounded-2xl overflow-hidden border border-border bg-[#070b18]"
+            >
+              {viewMode === '3d' ? (
+                <SimQualityGate fallback={canvas2DElement}>
+                  <OpticsBench3D
+                    mode={simulationType}
+                    prismAngle={prismAngle}
+                    focalLength={focalLength}
+                    lensType={lensType}
+                    slitDistance={slitDistance}
+                    polarizerAngle={polarizerAngle}
+                    isPlaying={isPlaying}
+                    cameraPreset={cameraPreset}
+                  />
+                </SimQualityGate>
+              ) : (
+                canvas2DElement
+              )}
+            </div>
+          </Card>
+
+          {/* Working Challenge Engine */}
           <LabChallengeEngine challenges={challenges} />
 
-          {/* Info Section */}
-          <motion.div 
-            className="mt-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <InfoSection 
-              formulas={formulas}
-              facts={facts}
-              explanation="البصريات تدرس سلوك الضوء وتفاعله مع المادة، من الانكسار والانعكاس إلى التداخل والاستقطاب"
-            />
-          </motion.div>
+          {/* Educational Formulas & Facts (Pure Design Tokens) */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-primary shrink-0" />
+              <h2 className="text-sm font-bold text-foreground">القوانين البصرية وحقائق فيزياء الضوء</h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">قانون سنل للانكسار</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  n₁ sin θ₁ = n₂ sin θ₂
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  يحدد مسار انكسار الأشعة داخل المنشور وتشتتها نحو القاعدة بحسب الطول الموجي.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">معادلة العدسة الرقيقة</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  1/f = 1/dₒ + 1/dᵢ • P = 1000/f(mm)
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  تكون قوة العدسة موجبة (+ ديوبتر) للمحدبة وسالبة (− ديوبتر) للمقعرة.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">تداخل الشق المزدوج ليونغ</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  d · sin θ = mλ • Δy = λL / d
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  تتناسب المسافة بين الأهداب المضيئة عكسياً مع المسافة بين الشقين d.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1">
+                <div className="text-xs font-bold text-foreground">قانون مالوس للاستقطاب</div>
+                <div className="font-mono text-xs text-primary font-bold" dir="ltr">
+                  I = I₀ · cos²(θ)
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  تبلغ الشدة النافذة 100% عند θ = 0° وتنعدم تماماً (0%) عند θ = 90°.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-background p-3.5 space-y-1.5">
+              <h3 className="text-xs font-bold text-foreground">حقائق علمية</h3>
+              <ul className="text-xs text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
+                <li>تبلغ سرعة الضوء في الفراغ 299,792,458 م/ث بالضبط.</li>
+                <li>تستطيع العين البشرية التمييز بين نحو 10 ملايين تدرّج لوني مختلف.</li>
+                <li>يتكوّن قوس قزح نتيجة انكسار وتشتت وانعكاس ضوء الشمس داخل قطرات المطر.</li>
+              </ul>
+            </div>
+          </Card>
         </div>
 
-        {/* Controls Section */}
-        <div className="space-y-4">
-          {/* Simulation Type - Vertical */}
-          <motion.div 
-            className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-          >
-            <h3 className="font-semibold mb-3 flex items-center gap-2 text-orange-300">
-              <Sun className="h-5 w-5" />
-              نوع المحاكاة
-            </h3>
-            <div className="flex flex-col gap-2">
+        {/* Controls, CoPilot & Shuffled Quiz Column */}
+        <div className="space-y-5 min-w-0">
+          {/* Simulation Mode Selector */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-3">
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Sun className="w-4 h-4 text-primary shrink-0" />
+              <span>اختر الظاهرة البصرية</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
               {simulationTypes.map((type) => (
                 <Button
                   key={type.id}
-                  variant={simulationType === type.id ? "default" : "outline"}
-                  onClick={() => { setSimulationType(type.id as any); resetSimulation(); }}
-                  className={`w-full justify-start gap-2 ${
-                    simulationType === type.id 
-                      ? 'bg-gradient-to-r from-orange-600 to-yellow-600 border-orange-400' 
-                      : 'border-orange-500/30 hover:border-orange-400/50'
-                  }`}
+                  variant={simulationType === type.id ? 'default' : 'outline'}
+                  onClick={() => setSimulationType(type.id)}
+                  className="min-h-[44px] w-full justify-start gap-2.5 rounded-xl text-xs sm:text-sm"
                 >
-                  <type.icon className="h-4 w-4" />
-                  {type.label}
+                  <type.icon className="w-4 h-4 shrink-0" />
+                  <span>{type.label}</span>
                 </Button>
               ))}
             </div>
-          </motion.div>
+          </Card>
 
-          {/* Parameters */}
-          {simulationType === 'prism' && (
-            <motion.div 
-              className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <label className="text-sm font-medium flex items-center gap-2 text-yellow-300">
-                <Sparkles className="h-4 w-4" />
-                زاوية المنشور: {prismAngle}°
-              </label>
-              <Slider
-                value={[prismAngle]}
-                onValueChange={([v]) => setPrismAngle(v)}
-                min={30}
-                max={90}
-                step={1}
-                className="mt-2"
-              />
-            </motion.div>
-          )}
-
-          {simulationType === 'lens' && (
-            <motion.div 
-              className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm space-y-4"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <div>
-                <label className="text-sm font-medium flex items-center gap-2 text-blue-300">
-                  <Eye className="h-4 w-4" />
-                  البعد البؤري: {focalLength} px
-                </label>
+          {/* Parameter Controls */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            {simulationType === 'prism' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    <span>زاوية رأس المنشور</span>
+                  </span>
+                  <span className="font-mono font-bold text-primary">{prismAngle}°</span>
+                </div>
                 <Slider
-                  value={[focalLength]}
-                  onValueChange={([v]) => setFocalLength(v)}
-                  min={50}
-                  max={200}
-                  step={5}
-                  className="mt-2"
+                  value={[prismAngle]}
+                  onValueChange={([v]) => setPrismAngle(v)}
+                  min={30}
+                  max={90}
+                  step={1}
+                  aria-label="زاوية رأس المنشور بالدرجات"
                 />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-purple-300 block mb-2">نوع العدسة</label>
-                <div className="flex gap-2">
-                  <Button
-                    variant={lensType === 'convex' ? "default" : "outline"}
-                    onClick={() => setLensType('convex')}
-                    className={`flex-1 ${lensType === 'convex' ? 'bg-green-600' : 'border-green-500/30'}`}
-                    size="sm"
-                  >
-                    محدبة
-                  </Button>
-                  <Button
-                    variant={lensType === 'concave' ? "default" : "outline"}
-                    onClick={() => setLensType('concave')}
-                    className={`flex-1 ${lensType === 'concave' ? 'bg-red-600' : 'border-red-500/30'}`}
-                    size="sm"
-                  >
-                    مقعرة
-                  </Button>
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>30°</span>
+                  <span>60° (قياسي)</span>
+                  <span>90°</span>
                 </div>
               </div>
-            </motion.div>
-          )}
+            )}
 
-          {simulationType === 'interference' && (
-            <motion.div 
-              className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <label className="text-sm font-medium flex items-center gap-2 text-green-300">
-                <Waves className="h-4 w-4" />
-                المسافة بين الشقين: {slitDistance * 2} px
-              </label>
-              <Slider
-                value={[slitDistance]}
-                onValueChange={([v]) => setSlitDistance(v)}
-                min={20}
-                max={100}
-                step={5}
-                className="mt-2"
-              />
-            </motion.div>
-          )}
+            {simulationType === 'lens' && (
+              <div className="space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-foreground flex items-center gap-1.5">
+                      <Eye className="w-4 h-4 text-primary" />
+                      <span>البعد البؤري</span>
+                    </span>
+                    <span className="font-mono font-bold text-primary">
+                      {signedFocalLengthMm > 0 ? '+' : ''}
+                      {signedFocalLengthMm} مم
+                    </span>
+                  </div>
+                  <Slider
+                    value={[focalLength]}
+                    onValueChange={([v]) => setFocalLength(v)}
+                    min={50}
+                    max={200}
+                    step={5}
+                    aria-label="البعد البؤري للعدسة بالمليمتر"
+                  />
+                  <div className="flex justify-between text-[11px] text-muted-foreground">
+                    <span>50 مم</span>
+                    <span>120 مم</span>
+                    <span>200 مم</span>
+                  </div>
+                </div>
 
-          {simulationType === 'polarization' && (
-            <motion.div 
-              className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <label className="text-sm font-medium flex items-center justify-between text-amber-300">
-                <span className="flex items-center gap-2">
-                  <Sun className="h-4 w-4" />
-                  زاوية المحلل (θ):
-                </span>
-                <span className="font-mono font-bold">{polarizerAngle}° (I = {transmittedIntensity.toFixed(1)}%)</span>
-              </label>
-              <Slider
-                value={[polarizerAngle]}
-                onValueChange={([v]) => setPolarizerAngle(v)}
-                min={0}
-                max={180}
-                step={1}
-                className="mt-2"
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                <span>0° (نفاذ كامل)</span>
-                <span>90° (إخماد تام)</span>
-                <span>180°</span>
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-foreground block">نوع العدسة</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={lensType === 'convex' ? 'default' : 'outline'}
+                      onClick={() => setLensType('convex')}
+                      className="min-h-[42px] rounded-xl text-xs"
+                    >
+                      عدسة محدبة (+)
+                    </Button>
+                    <Button
+                      variant={lensType === 'concave' ? 'default' : 'outline'}
+                      onClick={() => setLensType('concave')}
+                      className="min-h-[42px] rounded-xl text-xs"
+                    >
+                      عدسة مقعرة (−)
+                    </Button>
+                  </div>
+                </div>
               </div>
-            </motion.div>
-          )}
+            )}
 
-          {/* Playback Controls */}
-          <motion.div 
-            className="flex gap-2"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <Button 
-              onClick={() => setIsPlaying(!isPlaying)} 
-              className="flex-1 bg-gradient-to-r from-orange-600 to-yellow-600 hover:from-orange-500 hover:to-yellow-500"
-            >
-              {isPlaying ? <Pause className="h-4 w-4 ml-2" /> : <Play className="h-4 w-4 ml-2" />}
-              {isPlaying ? 'إيقاف' : 'تشغيل'}
-            </Button>
-            <Button variant="outline" onClick={resetSimulation} className="border-orange-500/30 hover:border-orange-400/50">
-              <RotateCcw className="h-4 w-4" />
-            </Button>
-          </motion.div>
+            {simulationType === 'interference' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Waves className="w-4 h-4 text-primary" />
+                    <span>المسافة بين الشقين (d)</span>
+                  </span>
+                  <span className="font-mono font-bold text-primary">{slitSeparationUm} ميكرومتر</span>
+                </div>
+                <Slider
+                  value={[slitDistance]}
+                  onValueChange={([v]) => setSlitDistance(v)}
+                  min={20}
+                  max={100}
+                  step={5}
+                  aria-label="المسافة بين الشقين بالميكرومتر"
+                />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>40 ميكرومتر</span>
+                  <span>100 ميكرومتر</span>
+                  <span>200 ميكرومتر</span>
+                </div>
+              </div>
+            )}
 
-          {/* Concepts */}
-          <motion.div 
-            className="bg-gradient-to-br from-slate-900/80 to-orange-900/40 rounded-2xl p-4 border border-orange-500/20 backdrop-blur-sm"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <h3 className="font-semibold mb-2 flex items-center gap-2 text-orange-300">
-              <Sun className="h-5 w-5" />
-              المفاهيم الفيزيائية
-            </h3>
-            <div className="text-sm text-muted-foreground space-y-2">
-              {simulationType === 'prism' && (
-                <>
-                  <p>• <span className="text-violet-400 font-medium">التشتت:</span> فصل الضوء إلى ألوانه</p>
-                  <p>• معامل الانكسار يعتمد على الطول الموجي</p>
-                  <p>• <span className="text-red-400">الأحمر</span> ينكسر أقل من <span className="text-violet-400">البنفسجي</span></p>
-                </>
-              )}
-              {simulationType === 'lens' && (
-                <>
-                  <p>• <span className="text-green-400 font-medium">المحدبة:</span> تجمع الأشعة في البؤرة</p>
-                  <p>• <span className="text-red-400 font-medium">المقعرة:</span> تفرق الأشعة</p>
-                  <p>• التكبير = بُعد الصورة / بُعد الجسم</p>
-                </>
-              )}
-              {simulationType === 'interference' && (
-                <>
-                  <p>• <span className="text-yellow-400 font-medium">تجربة يونغ</span> للشق المزدوج</p>
-                  <p>• <span className="text-green-400">بناء</span> عند Δ = nλ</p>
-                  <p>• <span className="text-red-400">هدام</span> عند Δ = (n+½)λ</p>
-                </>
-              )}
-              {simulationType === 'polarization' && (
-                <>
-                  <p>• الضوء غير المستقطب يهتز في كل الاتجاهات</p>
-                  <p>• <span className="text-blue-400 font-medium">المستقطب</span> يسمح باتجاه واحد</p>
-                  <p>• الشدة تتبع قانون مالوس: I = I₀cos²θ</p>
-                </>
-              )}
+            {simulationType === 'polarization' && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between text-xs gap-1.5">
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Sun className="w-4 h-4 text-primary" />
+                    <span>زاوية المحلّل (θ)</span>
+                  </span>
+                  <span className="font-mono font-bold text-primary">
+                    {polarizerAngle}° • النفاذ {transmittedIntensity.toFixed(1)}%
+                  </span>
+                </div>
+                <Slider
+                  value={[polarizerAngle]}
+                  onValueChange={([v]) => setPolarizerAngle(v)}
+                  min={0}
+                  max={180}
+                  step={1}
+                  aria-label="زاوية مرشح المحلل بالدرجات"
+                />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>0° (نفاذ كامل)</span>
+                  <span>90° (إخماد تام)</span>
+                  <span>180°</span>
+                </div>
+              </div>
+            )}
+
+            {/* Playback & Reset Buttons */}
+            <div className="flex gap-2 pt-1">
+              <Button
+                onClick={() => setIsPlaying((prev) => !prev)}
+                className="flex-1 min-h-[42px] rounded-xl gap-2 text-xs font-semibold"
+                aria-label={isPlaying ? 'إيقاف حركة المحاكاة' : 'تشغيل حركة المحاكاة'}
+              >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                <span>{isPlaying ? 'إيقاف الحركة' : 'تشغيل الحركة'}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={resetSimulation}
+                className="min-h-[42px] min-w-[42px] rounded-xl border-border bg-background text-foreground hover:bg-accent"
+                title="إعادة ضبط المعاملات"
+                aria-label="إعادة ضبط المعاملات الافتراضية"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </Button>
             </div>
-          </motion.div>
+          </Card>
 
           {/* Live AI Lab CoPilot */}
           <LiveAILabCoPilot
             experimentName="البصريات الهندسية والموجية"
             currentMetrics={{
-              type: simulationType,
-              prismAngle: simulationType === 'prism' ? prismAngle : undefined,
-              focalLength: simulationType === 'lens' ? focalLength : undefined,
-              lensType: simulationType === 'lens' ? lensType : undefined,
-              slitDistance: simulationType === 'interference' ? slitDistance * 2 : undefined,
-              polarizerAngle: simulationType === 'polarization' ? polarizerAngle : undefined,
-              transmittedIntensity: simulationType === 'polarization' ? Number(transmittedIntensity.toFixed(1)) : undefined,
+              الظاهرة: simulationTypes.find((t) => t.id === simulationType)?.label ?? simulationType,
+              'زاوية المنشور': simulationType === 'prism' ? `${prismAngle}°` : undefined,
+              'البعد البؤري': simulationType === 'lens' ? `${signedFocalLengthMm} مم` : undefined,
+              'قوة العدسة': simulationType === 'lens' ? `${lensPowerDiopters.toFixed(2)} ديوبتر` : undefined,
+              'المسافة بين الشقين': simulationType === 'interference' ? `${slitSeparationUm} ميكرومتر` : undefined,
+              'زاوية المحلّل': simulationType === 'polarization' ? `${polarizerAngle}°` : undefined,
+              'الشدة النافذة': simulationType === 'polarization' ? `${transmittedIntensity.toFixed(1)}%` : undefined,
             }}
             hint={
               simulationType === 'prism'
-                ? 'تحقق من انكسار الضوء الأبيض وتشتته إلى أطيافه السبعة عبر قانون سنل ومعادلة كوشي.'
+                ? 'راقب انحراف الألوان السبعة نحو قاعدة المنشور بسبب اختلاف معامل الانكسار مع الطول الموجي.'
                 : simulationType === 'lens'
-                ? 'غيّر البعد البؤري لمراقبة نقطة تجمع الأشعة وتطابقها مع معادلة صانعي العدسات.'
+                ? 'غيّر البعد البؤري ونوع العدسة لمقارنة العدسة المجمّعة الموجبة بالمفرّقة السالبة.'
                 : simulationType === 'interference'
-                ? 'راقب تشكل الأهداب المضيئة والمعتمة وفقاً لفرق المسار بين الشقين.'
-                : 'اضبط زاوية المحلل إلى 90 درجة للتحقق من قانون مالوس وانعدام الشدة كلياً.'
+                ? 'غيّر المسافة بين الشقين ولاحظ كيف يتغيّر تباعد الأهداب المضيئة على الشاشة عكسياً.'
+                : 'اضبط زاوية المحلّل عند 90° للتحقق من قانون مالوس وانعدام الشدة النافذة.'
             }
           />
 
-          {/* Quiz Section */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <QuizSection questions={quizQuestions} title="اختبر معلوماتك" />
-          </motion.div>
+          {/* Shuffled 15-Question Quiz Card (100% Design Tokens) */}
+          <Card className="rounded-3xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                <div>
+                  <h2 className="text-sm font-bold text-foreground">اختبار الفهم</h2>
+                  <p className="text-[11px] text-muted-foreground">
+                    الجولة {quizRoundNumber} • {activeQuizQuestions.length} أسئلة من أصل {OPTICS_QUIZ_BANK.length} سؤالاً
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleNewQuizRound}
+                className="min-h-[38px] text-xs gap-1.5 rounded-xl shrink-0"
+                aria-label="توليد جولة جديدة بأسئلة مختلفة"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>أسئلة جديدة</span>
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              {activeQuizQuestions.map((q, index) => (
+                <div
+                  key={`${quizRoundNumber}-${q.id}`}
+                  className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5"
+                >
+                  <h3 className="text-xs font-bold text-foreground leading-relaxed">
+                    {index + 1}. {q.question}
+                  </h3>
+                  <div className="space-y-1.5">
+                    {q.options.map((opt, oIdx) => {
+                      const isSelected = quizAnswers[q.id] === oIdx;
+                      const isCorrect = q.correctIndex === oIdx;
+                      let btnStyle =
+                        'bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground';
+                      if (quizSubmitted) {
+                        if (isCorrect) {
+                          btnStyle = 'bg-success/10 border-success text-foreground font-semibold';
+                        } else if (isSelected) {
+                          btnStyle = 'bg-destructive/10 border-destructive text-foreground';
+                        } else {
+                          btnStyle = 'bg-card border-border text-muted-foreground opacity-80';
+                        }
+                      } else if (isSelected) {
+                        btnStyle = 'bg-primary text-primary-foreground border-primary font-semibold';
+                      }
+
+                      return (
+                        <button
+                          key={oIdx}
+                          type="button"
+                          disabled={quizSubmitted}
+                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
+                          className={`w-full min-h-[44px] text-right px-3 py-2.5 text-xs rounded-xl border transition-colors leading-relaxed ${btnStyle}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {quizSubmitted && (
+                    <div className="p-2.5 rounded-xl bg-card border border-border text-[11px] text-muted-foreground leading-relaxed">
+                      <span className="font-bold text-primary">التفسير العلمي: </span>
+                      {q.explanation}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {!quizSubmitted ? (
+              <Button
+                onClick={() => setQuizSubmitted(true)}
+                disabled={answeredCount < activeQuizQuestions.length}
+                className="w-full min-h-[44px] text-xs font-bold rounded-xl"
+              >
+                {answeredCount < activeQuizQuestions.length
+                  ? `أجب عن جميع الأسئلة أولاً (${answeredCount}/${activeQuizQuestions.length})`
+                  : 'تسليم الإجابات وتقييم الفهم'}
+              </Button>
+            ) : (
+              <div className="rounded-2xl border border-primary/40 bg-background p-4 text-center space-y-3">
+                <div className="text-sm font-bold text-foreground">
+                  النتيجة: {quizScore} من {activeQuizQuestions.length}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {quizScore === activeQuizQuestions.length
+                    ? 'أداء ممتاز! أتقنت مبادئ البصريات الهندسية والموجية.'
+                    : 'راجع التفسيرات العلمية أعلاه ثم جرّب جولة جديدة بأسئلة مختلفة.'}
+                </p>
+                <Button onClick={handleNewQuizRound} className="w-full min-h-[42px] text-xs font-bold rounded-xl gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>إعادة المحاولة بأسئلة جديدة</span>
+                </Button>
+              </div>
+            )}
+          </Card>
         </div>
       </div>
-    </SimulationLayout>
+    </PageShell>
   );
 };
 

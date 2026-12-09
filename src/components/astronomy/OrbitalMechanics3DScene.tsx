@@ -1,6 +1,6 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface Orbital3DProps {
@@ -35,24 +35,18 @@ export default function OrbitalMechanics3DScene({
 
   // Orbit path vertices
   const orbitPoints = useMemo(() => {
-    const pts = [];
+    const pts: [number, number, number][] = [];
     const pKm = semiMajorAxisKm * (1 - eccentricity * eccentricity);
     for (let angle = 0; angle <= Math.PI * 2 + 0.05; angle += 0.05) {
       const r = pKm / (1 + eccentricity * Math.cos(angle));
       const r3D = scaleDistance(r);
-      pts.push(new THREE.Vector3(Math.cos(angle) * r3D, 0, Math.sin(angle) * r3D));
+      pts.push([Math.cos(angle) * r3D, 0, Math.sin(angle) * r3D]);
     }
     return pts;
   }, [semiMajorAxisKm, eccentricity]);
 
-  const orbitLineGeometry = useMemo(() => {
-    return new THREE.BufferGeometry().setFromPoints(orbitPoints);
-  }, [orbitPoints]);
-
   useFrame(() => {
-    if (!isPlaying) return;
-
-    if (earthRef.current) {
+    if (isPlaying && earthRef.current) {
       earthRef.current.rotation.y += 0.003;
     }
 
@@ -103,24 +97,18 @@ export default function OrbitalMechanics3DScene({
 
       {/* 2. EQUATORIAL REFERENCE PLANE & GEO RING */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[scaleDistance(35786) - 0.02, scaleDistance(35786) + 0.02, 64]} />
-        <meshBasicMaterial color="#6366f1" opacity={0.3} transparent side={THREE.DoubleSide} />
+        <ringGeometry args={[scaleDistance(6371 + 35786) - 0.02, scaleDistance(6371 + 35786) + 0.02, 64]} />
+        <meshBasicMaterial color="#6366f1" opacity={0.35} transparent side={THREE.DoubleSide} />
       </mesh>
 
       {/* 3. DYNAMIC KEPLERIAN ORBIT PATH */}
-      {(() => {
-        const OrbitLine = 'line' as any;
-        return (
-          <OrbitLine geometry={orbitLineGeometry}>
-            <lineBasicMaterial
-              color={eccentricity > 0.4 ? '#f59e0b' : '#38bdf8'}
-              linewidth={2}
-              transparent
-              opacity={0.8}
-            />
-          </OrbitLine>
-        );
-      })()}
+      <Line
+        points={orbitPoints}
+        color={eccentricity > 0.4 ? '#f59e0b' : '#38bdf8'}
+        lineWidth={2}
+        transparent
+        opacity={0.8}
+      />
 
       {/* 4. PERIGEE & APOGEE MARKERS */}
       {/* Perigee Marker (Closest point to Earth) */}

@@ -3,11 +3,11 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ArrowLeft, Rocket, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle, 
-  Activity, BookOpen, Globe2, Maximize2, Minimize2, 
-  Volume2, VolumeX, Download, Lightbulb, Target, CheckSquare, Zap,
-  Trophy, ChevronLeft, Sparkles
+import {
+  ArrowLeft, Rocket, Play, Pause, RotateCcw, Award, CheckCircle2, XCircle, HelpCircle,
+  Activity, BookOpen, Globe2, Maximize2, Minimize2,
+  Volume2, VolumeX, Download, Target,
+  Trophy, ChevronLeft, Sparkles, Layers
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ import OrbitalMechanics3DScene from '@/components/astronomy/OrbitalMechanics3DSc
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
 import LiveAILabCoPilot from '@/components/simulations/LiveAILabCoPilot';
 import LabChallengeEngine, { Challenge } from '@/components/simulations/LabChallengeEngine';
+import { SimQualityGate, detectWebGL } from '@/components/sim3d';
 
 const MU_EARTH = 3.986004418e14; // m³/s² (G * M_earth)
 const R_EARTH_KM = 6371; // Earth radius in km
@@ -43,38 +44,119 @@ const PRESETS: OrbitPreset[] = [
   { id: 'molniya', nameAr: 'مدار مولنيا عالي الإهليلجية', nameEn: 'Molniya', perigeeAltKm: 600, apogeeAltKm: 39800, description: 'مدار روسي لتغطية المناطق القطبية الشمالية' },
 ];
 
-const orbitalChallenges: Challenge[] = [
-  {
-    id: 'leo_orbit',
-    title: 'تحقيق المدار الأرضي المنخفض (LEO)',
-    description: 'اضبط مداراً دائرياً منخفضاً (الارتفاع ≤ 500 km والإهليلجية e ≤ 0.05) بسرعة v ≈ 7.66 km/s واثبت 3 ثوانٍ.',
-    targetMetric: 'الارتفاع LEO',
-    targetValue: 500,
-    unit: 'km',
-    holdDuration: 3,
-    check: (m) => (m.perigeeAltKm ?? 0) <= 500 && (m.apogeeAltKm ?? 0) <= 500 && (m.eccentricity ?? 0) <= 0.05,
-  },
-  {
-    id: 'gto_transfer',
-    title: 'مسار هوهمان الانتقالي (GTO)',
-    description: 'أنشئ مدار نقل إهليلجي بحضيض LEO (≤ 600 km) وأوج GEO (≥ 34000 km) واثبت 3 ثوانٍ.',
-    targetMetric: 'أوج GTO',
-    targetValue: 34000,
-    unit: 'km',
-    holdDuration: 3,
-    check: (m) => (m.perigeeAltKm ?? 0) <= 600 && (m.apogeeAltKm ?? 0) >= 34000,
-  },
-  {
-    id: 'geo_orbit',
-    title: 'المدار الجغرافي المتزامن (GEO)',
-    description: 'اضبط ارتفاع المدار على 35786 km (بفارق أقل من 1000 km) ليتزامن زمن الدورة مع 24 ساعة أرضية.',
-    targetMetric: 'ارتفاع GEO',
-    targetValue: 35786,
-    unit: 'km',
-    holdDuration: 3,
-    check: (m) => Math.abs((m.perigeeAltKm ?? 0) - 35786) < 1000 && Math.abs((m.apogeeAltKm ?? 0) - 35786) < 1000,
-  },
-];
+/** Lightweight interactive 2D Keplerian orbit renderer (WebGL fallback & 2D mode). */
+const OrbitalFallback2D: React.FC<{
+  semiMajorAxisKm: number;
+  eccentricity: number;
+  trueAnomalyRad: number;
+  currentR_Km: number;
+  currentVelocityKms: number;
+  perigeeAltKm: number;
+  apogeeAltKm: number;
+  webglUnavailable?: boolean;
+}> = ({
+  semiMajorAxisKm,
+  eccentricity,
+  trueAnomalyRad,
+  currentR_Km,
+  currentVelocityKms,
+  perigeeAltKm,
+  apogeeAltKm,
+  webglUnavailable = false,
+}) => {
+  const cx = 320;
+  const cy = 220;
+  const scaleR = (km: number) => 28 + (km / 48000) * 165;
+
+  const pKm = semiMajorAxisKm * (1 - eccentricity * eccentricity);
+  const pathD = useMemo(() => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 120; i++) {
+      const ang = (i / 120) * Math.PI * 2;
+      const r = pKm / (1 + eccentricity * Math.cos(ang));
+      const rPx = scaleR(r);
+      const x = cx + Math.cos(ang) * rPx;
+      const y = cy + Math.sin(ang) * rPx;
+      pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+    return `${pts.join(' ')} Z`;
+  }, [pKm, eccentricity]);
+
+  const satR = scaleR(currentR_Km);
+  const satX = cx + Math.cos(trueAnomalyRad) * satR;
+  const satY = cy + Math.sin(trueAnomalyRad) * satR;
+  const perigeeX = cx + scaleR(R_EARTH_KM + perigeeAltKm);
+  const apogeeX = cx - scaleR(R_EARTH_KM + apogeeAltKm);
+  const geoR = scaleR(R_EARTH_KM + 35786);
+
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-950 relative p-2">
+      {webglUnavailable && (
+        <div className="absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 z-10 px-3 py-1.5 rounded-lg bg-amber-950/90 border border-amber-500/40 text-amber-200 text-[11px] text-center">
+          تم تفعيل العرض ثنائي الأبعاد الخفيف تلقائياً لعدم توفر WebGL على هذا الجهاز.
+        </div>
+      )}
+      <svg viewBox="0 0 640 440" className="w-full h-full max-h-[500px]">
+        <defs>
+          <radialGradient id="earthGrad2d" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="55%" stopColor="#0284c7" />
+            <stop offset="100%" stopColor="#0c4a6e" />
+          </radialGradient>
+        </defs>
+
+        {/* GEO reference ring */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={geoR}
+          fill="none"
+          stroke="#6366f1"
+          strokeWidth="1.2"
+          strokeDasharray="6 5"
+          opacity="0.45"
+        />
+
+        {/* Keplerian orbit path */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke={eccentricity > 0.4 ? '#f59e0b' : '#38bdf8'}
+          strokeWidth="2.5"
+          opacity="0.9"
+        />
+
+        {/* Earth */}
+        <circle cx={cx} cy={cy} r="28" fill="url(#earthGrad2d)" stroke="#7dd3fc" strokeWidth="1.5" />
+        <text x={cx} y={cy + 4} textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="bold">
+          الأرض
+        </text>
+
+        {/* Perigee marker */}
+        <circle cx={perigeeX} cy={cy} r="4.5" fill="#10b981" />
+        <text x={perigeeX} y={cy + 18} textAnchor="middle" fill="#6ee7b7" fontSize="10">
+          الحضيض ({perigeeAltKm} km)
+        </text>
+
+        {/* Apogee marker */}
+        <circle cx={apogeeX} cy={cy} r="4.5" fill="#ef4444" />
+        <text x={apogeeX} y={cy + 18} textAnchor="middle" fill="#fca5a5" fontSize="10">
+          الأوج ({apogeeAltKm} km)
+        </text>
+
+        {/* Satellite */}
+        <g transform={`translate(${satX.toFixed(1)}, ${satY.toFixed(1)})`}>
+          <circle r="10" fill="#38bdf8" opacity="0.22" />
+          <rect x="-12" y="-2.5" width="24" height="5" rx="1.5" fill="#0284c7" stroke="#7dd3fc" strokeWidth="0.8" />
+          <circle r="4.5" fill="#f8fafc" stroke="#38bdf8" strokeWidth="1.2" />
+          <text y="-12" textAnchor="middle" fill="#67e8f9" fontSize="10" fontWeight="bold">
+            v = {currentVelocityKms.toFixed(2)} km/s
+          </text>
+        </g>
+      </svg>
+    </div>
+  );
+};
 
 interface OrbitalQuizQuestion {
   id: number;
@@ -302,15 +384,18 @@ const pickNextQuizRound = (seenIds: number[], lastRoundIds: number[]) => {
 
 export default function OrbitalMechanicsSimulation() {
   const navigate = useNavigate();
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const webglSupported = useMemo(() => detectWebGL(), []);
 
   // States
-  const [selectedPreset, setSelectedPreset] = useState<OrbitPreset>(PRESETS[0]);
+  const [selectedPreset, setSelectedPreset] = useState<OrbitPreset | null>(PRESETS[0]);
   const [perigeeAltKm, setPerigeeAltKm] = useState<number>(420);
   const [apogeeAltKm, setApogeeAltKm] = useState<number>(420);
+  const [simSpeed, setSimSpeed] = useState<number>(1);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('simulation');
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>(() => (webglSupported ? '3d' : '2d'));
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [trueAnomalyDeg, setTrueAnomalyDeg] = useState<number>(0);
@@ -358,37 +443,166 @@ export default function OrbitalMechanicsSimulation() {
   const currentVelocityMs = Math.sqrt(MU_EARTH * (2 / currentR_M - 1 / semiMajorAxisM));
   const currentVelocityKms = +(currentVelocityMs / 1000).toFixed(2);
 
-  // Hohmann Transfer delta-v (LEO to GEO)
-  const deltaV_LEO_to_GTO = useMemo(() => {
-    const r1 = (R_EARTH_KM + 420) * 1000;
-    const r2 = (R_EARTH_KM + 35786) * 1000;
-    const vLEO = Math.sqrt(MU_EARTH / r1);
-    const vTransferPerigee = Math.sqrt(MU_EARTH * (2 / r1 - 2 / (r1 + r2)));
-    return +((vTransferPerigee - vLEO) / 1000).toFixed(2);
-  }, []);
+  // Dynamic Hohmann Transfer Δv between current perigee & apogee (or LEO→GEO reference when circular)
+  const hohmannMetrics = useMemo(() => {
+    const isCircular = Math.abs(apogeeAltKm - perigeeAltKm) < 1;
+    const h1 = isCircular ? 420 : perigeeAltKm;
+    const h2 = isCircular ? 35786 : apogeeAltKm;
+    const r1 = (R_EARTH_KM + h1) * 1000;
+    const r2 = (R_EARTH_KM + h2) * 1000;
+    const vC1 = Math.sqrt(MU_EARTH / r1);
+    const vC2 = Math.sqrt(MU_EARTH / r2);
+    const vT1 = Math.sqrt(MU_EARTH * (2 / r1 - 2 / (r1 + r2)));
+    const vT2 = Math.sqrt(MU_EARTH * (2 / r2 - 2 / (r1 + r2)));
+    const dv1 = +(Math.abs(vT1 - vC1) / 1000).toFixed(2);
+    const dv2 = +(Math.abs(vC2 - vT2) / 1000).toFixed(2);
+    return {
+      dv1,
+      dv2,
+      total: +(dv1 + dv2).toFixed(2),
+      isReference: isCircular,
+    };
+  }, [perigeeAltKm, apogeeAltKm]);
 
-  const deltaV_GTO_to_GEO = useMemo(() => {
-    const r1 = (R_EARTH_KM + 420) * 1000;
-    const r2 = (R_EARTH_KM + 35786) * 1000;
-    const vGEO = Math.sqrt(MU_EARTH / r2);
-    const vTransferApogee = Math.sqrt(MU_EARTH * (2 / r2 - 2 / (r1 + r2)));
-    return +((vGEO - vTransferApogee) / 1000).toFixed(2);
+  const deltaV_LEO_to_GTO = hohmannMetrics.dv1;
+  const deltaV_GTO_to_GEO = hohmannMetrics.dv2;
+
+  // Keep latest orbital telemetry in a ref so LabChallengeEngine checkSuccess stays fresh without resetting timers
+  const challengeStateRef = useRef({
+    perigeeAltKm,
+    apogeeAltKm,
+    eccentricity,
+    currentVelocityKms,
+  });
+  challengeStateRef.current = {
+    perigeeAltKm,
+    apogeeAltKm,
+    eccentricity,
+    currentVelocityKms,
+  };
+
+  const orbitalChallenges: Challenge[] = useMemo(
+    () => [
+      {
+        id: 'leo_orbit',
+        title: 'تحقيق المدار الأرضي المنخفض (LEO)',
+        description: 'اضبط مداراً دائرياً منخفضاً (الارتفاع ≤ 500 km والإهليلجية e ≤ 0.05) بسرعة v ≈ 7.66 km/s واثبت 3 ثوانٍ.',
+        targetDescription: 'ضبط الحضيض والأوج ≤ 500 km مع إهليلجية e ≤ 0.05 لمدة 3 ثوانٍ متواصلة.',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 500,
+        targetMetric: 'الارتفاع LEO',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return s.perigeeAltKm <= 500 && s.apogeeAltKm <= 500 && s.eccentricity <= 0.05;
+        },
+      },
+      {
+        id: 'gto_transfer',
+        title: 'مسار هوهمان الانتقالي (GTO)',
+        description: 'أنشئ مدار نقل إهليلجي بحضيض LEO (≤ 600 km) وأوج GEO (≥ 34,000 km) واثبت 3 ثوانٍ.',
+        targetDescription: 'ضبط الحضيض ≤ 600 km والأوج ≥ 34,000 km لمدة 3 ثوانٍ متواصلة.',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 550,
+        targetMetric: 'أوج GTO',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return s.perigeeAltKm <= 600 && s.apogeeAltKm >= 34000;
+        },
+      },
+      {
+        id: 'geo_orbit',
+        title: 'المدار الجغرافي المتزامن (GEO)',
+        description: 'اضبط ارتفاع المدار على 35,786 km (بفارق أقل من 1,000 km) ليتزامن زمن الدورة مع 24 ساعة أرضية.',
+        targetDescription: 'ضبط الحضيض والأوج عند 35,786 ± 1,000 km لمدة 3 ثوانٍ متواصلة.',
+        durationSeconds: 45,
+        requiredHoldSeconds: 3,
+        points: 600,
+        targetMetric: 'ارتفاع GEO',
+        checkSuccess: () => {
+          const s = challengeStateRef.current;
+          return Math.abs(s.perigeeAltKm - 35786) < 1000 && Math.abs(s.apogeeAltKm - 35786) < 1000;
+        },
+      },
+    ],
+    []
+  );
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
-      const meanMotionDegPerSec = (360 / (orbitalPeriodMin * 60)) * 40;
-      setTrueAnomalyDeg((a) => (a + meanMotionDegPerSec) % 360);
+      setTrueAnomalyDeg((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        const rKm = (semiMajorAxisKm * (1 - eccentricity * eccentricity)) / (1 + eccentricity * Math.cos(rad));
+        // Kepler's 2nd law: angular speed ∝ (a / r)^2 (faster at perigee, slower at apogee)
+        const baseStep = Math.max(0.45, (360 / (orbitalPeriodMin * 60)) * 45) * simSpeed;
+        const keplerFactor = Math.min(4.5, Math.max(0.25, (semiMajorAxisKm / rKm) ** 2));
+        return (deg + baseStep * keplerFactor) % 360;
+      });
     }, 50);
 
     return () => clearInterval(interval);
-  }, [isPlaying, orbitalPeriodMin]);
+  }, [isPlaying, orbitalPeriodMin, semiMajorAxisKm, eccentricity, simSpeed]);
+
+  const syncPresetMatch = (pAlt: number, aAlt: number) => {
+    const matched = PRESETS.find((p) => p.perigeeAltKm === pAlt && p.apogeeAltKm === aAlt) ?? null;
+    setSelectedPreset(matched);
+  };
+
+  const handlePerigeeChange = (nextPerigee: number) => {
+    const nextApogee = Math.max(apogeeAltKm, nextPerigee);
+    setPerigeeAltKm(nextPerigee);
+    if (nextApogee !== apogeeAltKm) {
+      setApogeeAltKm(nextApogee);
+    }
+    syncPresetMatch(nextPerigee, nextApogee);
+  };
+
+  const handleApogeeChange = (nextApogee: number) => {
+    const nextPerigee = Math.min(perigeeAltKm, nextApogee);
+    setApogeeAltKm(nextApogee);
+    if (nextPerigee !== perigeeAltKm) {
+      setPerigeeAltKm(nextPerigee);
+    }
+    syncPresetMatch(nextPerigee, nextApogee);
+  };
 
   const handleApplyPreset = (p: OrbitPreset) => {
     setSelectedPreset(p);
     setPerigeeAltKm(p.perigeeAltKm);
     setApogeeAltKm(p.apogeeAltKm);
+    labSound.playRocketBurst();
+  };
+
+  // Real Hohmann orbital maneuvers
+  const handleHohmannBurn1 = () => {
+    const targetApogee = Math.max(35786, apogeeAltKm);
+    setApogeeAltKm(targetApogee);
+    setTrueAnomalyDeg(0);
+    syncPresetMatch(perigeeAltKm, targetApogee);
+    labSound.playRocketBurst();
+  };
+
+  const handleCircularizeAtApogee = () => {
+    const targetAlt = Math.min(36000, apogeeAltKm);
+    setPerigeeAltKm(targetAlt);
+    setApogeeAltKm(targetAlt);
+    setTrueAnomalyDeg(180);
+    syncPresetMatch(targetAlt, targetAlt);
+    labSound.playRocketBurst();
+  };
+
+  const handleCircularizeAtPerigee = () => {
+    setApogeeAltKm(perigeeAltKm);
+    setTrueAnomalyDeg(0);
+    syncPresetMatch(perigeeAltKm, perigeeAltKm);
     labSound.playRocketBurst();
   };
 
@@ -402,8 +616,11 @@ export default function OrbitalMechanicsSimulation() {
       controls.object.position.set(0, 13.0, 0.1);
       controls.target.set(0, 0, 0);
     } else if (view === 'satellite') {
-      controls.object.position.set(2.5, 1.5, 3.5);
-      controls.target.set(0, 0, 0);
+      const r3D = 1.4 + (currentR_Km / 42000) * 4.5;
+      const sx = Math.cos(trueAnomalyRad) * r3D;
+      const sz = Math.sin(trueAnomalyRad) * r3D;
+      controls.object.position.set(sx + 1.8, 1.4, sz + 2.2);
+      controls.target.set(sx, 0, sz);
     } else if (view === 'earth') {
       controls.object.position.set(0, 1.0, 3.2);
       controls.target.set(0, 0, 0);
@@ -418,24 +635,25 @@ export default function OrbitalMechanicsSimulation() {
   };
 
   const handleExportDataCSV = () => {
+    const orbitLabel = selectedPreset?.nameEn ?? 'Custom';
+    const orbitId = selectedPreset?.id ?? 'custom';
     const headers = 'Orbit,PerigeeAlt(km),ApogeeAlt(km),Eccentricity,Period(min),CurrentAlt(km),Velocity(km/s),DeltaV_Hohmann1(km/s),DeltaV_Hohmann2(km/s)\n';
-    const row = `${selectedPreset.nameEn},${perigeeAltKm},${apogeeAltKm},${eccentricity.toFixed(3)},${orbitalPeriodMin},${currentAltKm},${currentVelocityKms},${deltaV_LEO_to_GTO},${deltaV_GTO_to_GEO}\n`;
+    const row = `${orbitLabel},${perigeeAltKm},${apogeeAltKm},${eccentricity.toFixed(3)},${orbitalPeriodMin},${currentAltKm},${currentVelocityKms},${deltaV_LEO_to_GTO},${deltaV_GTO_to_GEO}\n`;
     const blob = new Blob([headers + row], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `orbital_telemetry_${selectedPreset.id}.csv`;
+    link.download = `orbital_telemetry_${orbitId}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     labSound.playSuccessChime();
   };
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
+      containerRef.current?.requestFullscreen?.().catch(() => {});
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      document.exitFullscreen?.().catch(() => {});
     }
   };
 
@@ -489,32 +707,34 @@ export default function OrbitalMechanicsSimulation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-      <StarField />
+    <div className="min-h-screen bg-background text-foreground flex flex-col" dir="rtl">
+      <div className="hidden dark:block">
+        <StarField />
+      </div>
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 pt-24 pb-16 relative z-10">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-4 pt-24 pb-16 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 sm:mb-8">
           <div>
             <Button
               variant="ghost"
               onClick={() => navigate('/experiments')}
-              className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
+              className="text-muted-foreground hover:text-foreground mb-2 p-0 h-auto font-normal flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4 ml-1" />
               العودة إلى مختبر التجارب العلمية
             </Button>
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 rounded-2xl shadow-lg shadow-blue-500/20">
-                <Rocket className="w-8 h-8 text-white" />
+              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 rounded-2xl shadow-lg shadow-blue-500/20 shrink-0">
+                <Rocket className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-blue-300 via-sky-200 to-indigo-300 bg-clip-text text-transparent">
+                <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 dark:from-blue-300 dark:via-sky-200 dark:to-indigo-300 bg-clip-text text-transparent">
                   ميكانيكا المدارات الفضائية ومناورات هوهمان ثلاثية الأبعاد (3D Pro)
                 </h1>
-                <p className="text-sm text-slate-400">
-                  حسابات كبلر، مناورات الدفع الصاروخي \(\Delta v\)، والانتقال بين المدارات الأرضية LEO و GEO
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  حسابات كبلر، مناورات الدفع الصاروخي Δv، والانتقال بين المدارات الأرضية LEO و GEO
                 </p>
               </div>
             </div>
@@ -526,233 +746,301 @@ export default function OrbitalMechanicsSimulation() {
               variant="outline"
               size="sm"
               onClick={toggleSound}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="border-border bg-card hover:bg-muted text-foreground"
             >
-              {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+              {isMuted ? <VolumeX className="w-4 h-4 text-red-500 dark:text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setViewMode((m) => (m === '3d' ? '2d' : '3d'))}
+              className="border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
+            >
+              <Layers className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+              {viewMode === '3d' ? 'عرض 2D خفيف' : 'عرض 3D'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportDataCSV}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1.5"
+              className="border-border bg-card hover:bg-muted text-foreground text-xs flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
-              تصدير البيانات (CSV)
+              <Download className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+              تصدير CSV
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="border-border bg-card hover:bg-muted text-foreground text-xs"
             >
-              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-400" />}
+              {isPlaying ? <Pause className="w-4 h-4 ml-1 text-amber-500 dark:text-amber-400" /> : <Play className="w-4 h-4 ml-1 text-emerald-600 dark:text-emerald-400" />}
               {isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCameraView('default')}
-              className="border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200"
+              className="border-border bg-card hover:bg-muted text-foreground text-xs"
             >
-              <RotateCcw className="w-4 h-4 ml-1 text-sky-400" />
+              <RotateCcw className="w-4 h-4 ml-1 text-sky-500 dark:text-sky-400" />
               إعادة الكاميرا
             </Button>
           </div>
         </div>
 
         {/* Live Flight Telemetry */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Card className="bg-slate-900/70 border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mb-6">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">السرعة المدارية الحالية (v)</span>
-              <p className="text-lg font-bold text-emerald-400 font-mono">{currentVelocityKms} km/s</p>
-              <span className="text-[10px] text-slate-500 font-mono">{(currentVelocityKms * 3600).toFixed(0)} km/h</span>
+              <span className="text-[11px] sm:text-xs text-muted-foreground">السرعة المدارية (v)</span>
+              <p className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">{currentVelocityKms} km/s</p>
+              <span className="text-[10px] text-muted-foreground font-mono">{(currentVelocityKms * 3600).toFixed(0)} km/h</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">الارتفاع المداري اللحظي</span>
-              <p className="text-lg font-bold text-sky-400 font-mono">{currentAltKm.toLocaleString()} km</p>
-              <span className="text-[10px] text-slate-500">فوق سطح الأرض</span>
+              <span className="text-[11px] sm:text-xs text-muted-foreground">الارتفاع اللحظي</span>
+              <p className="text-base sm:text-lg font-bold text-sky-600 dark:text-sky-400 font-mono">{currentAltKm.toLocaleString()} km</p>
+              <span className="text-[10px] text-muted-foreground">فوق سطح الأرض</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">زمن الدورة الكاملة (T)</span>
-              <p className="text-lg font-bold text-amber-400 font-mono">
+              <span className="text-[11px] sm:text-xs text-muted-foreground">زمن الدورة (T)</span>
+              <p className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 font-mono">
                 {orbitalPeriodHours >= 2 ? `${orbitalPeriodHours} h` : `${orbitalPeriodMin} m`}
               </p>
-              <span className="text-[10px] text-slate-500">قانون كبلر الثالث</span>
+              <span className="text-[10px] text-muted-foreground">قانون كبلر الثالث</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">معامل الإهليلجية (e)</span>
-              <p className="text-lg font-bold text-purple-400 font-mono">{eccentricity.toFixed(3)}</p>
-              <span className="text-[10px] text-slate-500">{eccentricity < 0.01 ? 'دائري' : 'إهليلجي'}</span>
+              <span className="text-[11px] sm:text-xs text-muted-foreground">الإهليلجية (e)</span>
+              <p className="text-base sm:text-lg font-bold text-purple-600 dark:text-purple-400 font-mono">{eccentricity.toFixed(3)}</p>
+              <span className="text-[10px] text-muted-foreground">{eccentricity < 0.01 ? 'دائري' : 'إهليلجي'}</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">نصف المحور الأكبر (a)</span>
-              <p className="text-lg font-bold text-slate-200 font-mono">{semiMajorAxisKm.toLocaleString()} km</p>
-              <span className="text-[10px] text-slate-500">من مركز الأرض</span>
+              <span className="text-[11px] sm:text-xs text-muted-foreground">نصف المحور الأكبر (a)</span>
+              <p className="text-base sm:text-lg font-bold text-foreground font-mono">{semiMajorAxisKm.toLocaleString()} km</p>
+              <span className="text-[10px] text-muted-foreground">من مركز الأرض</span>
             </CardContent>
           </Card>
-          <Card className="bg-slate-900/70 border-slate-800">
+          <Card className="bg-card border-border">
             <CardContent className="p-3 text-center">
-              <span className="text-xs text-slate-400">دفع النقل هوهمان Δv</span>
-              <p className="text-lg font-bold text-cyan-400 font-mono">{(deltaV_LEO_to_GTO + deltaV_GTO_to_GEO).toFixed(2)} km/s</p>
-              <span className="text-[10px] text-slate-500">إجمالي نقل LEO→GEO</span>
+              <span className="text-[11px] sm:text-xs text-muted-foreground">دفع هوهمان Δv</span>
+              <p className="text-base sm:text-lg font-bold text-cyan-600 dark:text-cyan-400 font-mono">{hohmannMetrics.total.toFixed(2)} km/s</p>
+              <span className="text-[10px] text-muted-foreground">
+                {hohmannMetrics.isReference ? 'مرجع LEO→GEO' : `Δv₁ ${deltaV_LEO_to_GTO} + Δv₂ ${deltaV_GTO_to_GEO}`}
+              </span>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-slate-900/90 border border-slate-800 p-1 mb-6 rounded-xl">
-            <TabsTrigger value="simulation" className="flex items-center gap-2 data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-300">
-              <Activity className="w-4 h-4" />
-              المدار الفضائي ثلاثي الأبعاد (3D Space Arena)
+          <TabsList className="grid grid-cols-2 sm:grid-cols-4 h-auto bg-muted/80 border border-border p-1 mb-6 rounded-xl gap-1 w-full">
+            <TabsTrigger value="simulation" className="flex items-center justify-center gap-1.5 text-xs py-2">
+              <Activity className="w-3.5 h-3.5 shrink-0" />
+              <span>المدار الفضائي 3D</span>
             </TabsTrigger>
-            <TabsTrigger value="challenges" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Target className="w-4 h-4" />
-              تحديات الميكانيكا المدارية
+            <TabsTrigger value="challenges" className="flex items-center justify-center gap-1.5 text-xs py-2">
+              <Target className="w-3.5 h-3.5 shrink-0" />
+              <span>التحديات المدارية</span>
             </TabsTrigger>
-            <TabsTrigger value="theory" className="flex items-center gap-2 data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-300">
-              <BookOpen className="w-4 h-4" />
-              قوانين كبلر ومعادلة فيس-فيفا
+            <TabsTrigger value="theory" className="flex items-center justify-center gap-1.5 text-xs py-2">
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>كبلر وفيس-فيفا</span>
             </TabsTrigger>
-            <TabsTrigger value="quiz" className="flex items-center gap-2 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300">
-              <Award className="w-4 h-4" />
-              اختبار الفهم
+            <TabsTrigger value="quiz" className="flex items-center justify-center gap-1.5 text-xs py-2">
+              <Award className="w-3.5 h-3.5 shrink-0" />
+              <span>اختبار الفهم</span>
             </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: 3D Simulation */}
           <TabsContent value="simulation" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 3D WebGL Canvas + HUD */}
+              {/* 3D WebGL Canvas + Lightweight 2D Fallback + HUD */}
               <div className="lg:col-span-2 space-y-3" ref={containerRef}>
-                <Card className="bg-slate-900/90 border-slate-800 overflow-hidden shadow-2xl relative">
-                  <CardHeader className="py-3 px-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-200">
-                      <Globe2 className="w-4 h-4 text-blue-400" />
-                      المسار المداري حول كوكب الأرض (Keplerian Orbit 3D)
+                <Card className="bg-card border-border overflow-hidden shadow-xl relative">
+                  <CardHeader className="py-3 px-4 bg-muted/40 border-b border-border flex flex-row items-center justify-between gap-2">
+                    <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 text-foreground">
+                      <Globe2 className="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0" />
+                      <span>المسار المداري حول الأرض (Keplerian Orbit)</span>
                     </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-blue-500/50 text-blue-300 bg-blue-500/10">
-                        {selectedPreset.nameEn}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant="outline" className="border-blue-500/40 text-blue-600 dark:text-blue-300 bg-blue-500/10">
+                        {selectedPreset?.nameEn ?? 'Custom'}
                       </Badge>
                       <button
+                        type="button"
                         onClick={toggleFullscreen}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
+                        className="p-1.5 rounded-lg bg-muted hover:bg-muted/80 text-foreground transition-all"
                         title="ملء الشاشة"
                       >
                         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0 h-[520px] bg-slate-950 relative">
-                    <Canvas camera={{ position: [0, 6.0, 10.0], fov: 45 }}>
-                      <ambientLight intensity={0.5} />
-                      <directionalLight position={[10, 10, 10]} intensity={1.5} />
-                      <directionalLight position={[-10, -5, -10]} intensity={0.3} color="#38bdf8" />
-                      <OrbitalMechanics3DScene
-                        currentR_Km={currentR_Km}
+                  <CardContent data-preserve-dark className="p-0 h-[340px] sm:h-[440px] lg:h-[520px] bg-slate-950 relative">
+                    {viewMode === '2d' ? (
+                      <OrbitalFallback2D
                         semiMajorAxisKm={semiMajorAxisKm}
                         eccentricity={eccentricity}
                         trueAnomalyRad={trueAnomalyRad}
+                        currentR_Km={currentR_Km}
                         currentVelocityKms={currentVelocityKms}
                         perigeeAltKm={perigeeAltKm}
                         apogeeAltKm={apogeeAltKm}
-                        isPlaying={isPlaying}
                       />
-                      <OrbitControls
-                        ref={controlsRef}
-                        enablePan={true}
-                        enableZoom={true}
-                        minDistance={3.5}
-                        maxDistance={22}
-                      />
-                    </Canvas>
+                    ) : (
+                      <SimQualityGate
+                        fallback={
+                          <OrbitalFallback2D
+                            semiMajorAxisKm={semiMajorAxisKm}
+                            eccentricity={eccentricity}
+                            trueAnomalyRad={trueAnomalyRad}
+                            currentR_Km={currentR_Km}
+                            currentVelocityKms={currentVelocityKms}
+                            perigeeAltKm={perigeeAltKm}
+                            apogeeAltKm={apogeeAltKm}
+                            webglUnavailable
+                          />
+                        }
+                      >
+                        <Canvas camera={{ position: [0, 6.0, 10.0], fov: 45 }}>
+                          <ambientLight intensity={0.5} />
+                          <directionalLight position={[10, 10, 10]} intensity={1.5} />
+                          <directionalLight position={[-10, -5, -10]} intensity={0.3} color="#38bdf8" />
+                          <OrbitalMechanics3DScene
+                            currentR_Km={currentR_Km}
+                            semiMajorAxisKm={semiMajorAxisKm}
+                            eccentricity={eccentricity}
+                            trueAnomalyRad={trueAnomalyRad}
+                            currentVelocityKms={currentVelocityKms}
+                            perigeeAltKm={perigeeAltKm}
+                            apogeeAltKm={apogeeAltKm}
+                            isPlaying={isPlaying}
+                          />
+                          <OrbitControls
+                            ref={controlsRef}
+                            enablePan={true}
+                            enableZoom={true}
+                            minDistance={3.5}
+                            maxDistance={22}
+                          />
+                        </Canvas>
+                      </SimQualityGate>
+                    )}
 
-                    {/* CyberLab HUD */}
-                    <div className="absolute top-3 left-3 pointer-events-none">
-                      <CyberLabHUD
-                        metrics={[
-                          { label: 'السرعة v', value: currentVelocityKms, unit: 'km/s', color: '#10b981' },
-                          { label: 'الارتفاع h', value: currentAltKm, unit: 'km', color: '#38bdf8' },
-                          { label: 'زمن الدورة T', value: `${orbitalPeriodMin} m`, color: '#f59e0b' },
-                          { label: 'الإهليلجية e', value: eccentricity.toFixed(3), color: '#c084fc' },
-                        ]}
-                        status={isPlaying ? 'ACTIVE' : 'IDLE'}
-                        waveformData={[
-                          (currentVelocityKms * 5) % 35,
-                          (currentAltKm / 1000) % 30,
-                          eccentricity * 35,
-                          20,
-                        ]}
-                      />
-                    </div>
-
-                    {/* Camera Angle Presets */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-10">
-                      <button
-                        onClick={() => setCameraView('default')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        المنظور العام
-                      </button>
-                      <button
-                        onClick={() => setCameraView('satellite')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        القمر الصناعي
-                      </button>
-                      <button
-                        onClick={() => setCameraView('earth')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        الأرض
-                      </button>
-                      <button
-                        onClick={() => setCameraView('top')}
-                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        علوي
-                      </button>
-                    </div>
+                    {/* Camera Angle Presets (3D only) */}
+                    {viewMode === '3d' && (
+                      <div className="absolute top-3 right-3 flex flex-wrap items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[11px] z-10">
+                        <button
+                          type="button"
+                          onClick={() => setCameraView('default')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          المنظور العام
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCameraView('satellite')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          القمر الصناعي
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCameraView('earth')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          الأرض
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCameraView('top')}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        >
+                          علوي
+                        </button>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
+
+                {/* CyberLab HUD — placed cleanly outside fixed-height Canvas so it is never clipped or overlapping */}
+                <CyberLabHUD
+                  title={`القياس المداري المباشر • ${selectedPreset?.nameEn ?? 'مدار مخصص'}`}
+                  statusBadge={isPlaying ? `نشط (${simSpeed}×)` : 'متوقف مؤقتاً'}
+                  waveformColor="#38bdf8"
+                  waveformSpeed={isPlaying ? simSpeed : 0}
+                  oscilloscopeWaveform={isPlaying ? 'sine' : 'flat'}
+                  metrics={[
+                    {
+                      id: 'velocity',
+                      label: 'السرعة المدارية v',
+                      value: currentVelocityKms,
+                      unit: 'km/s',
+                      color: 'text-emerald-600 dark:text-emerald-400',
+                      progressPercent: Math.min(100, Math.round((currentVelocityKms / 11.2) * 100)),
+                    },
+                    {
+                      id: 'altitude',
+                      label: 'الارتفاع اللحظي h',
+                      value: currentAltKm.toLocaleString(),
+                      unit: 'km',
+                      color: 'text-sky-600 dark:text-sky-400',
+                      progressPercent: Math.min(100, Math.round((currentAltKm / 40000) * 100)),
+                    },
+                    {
+                      id: 'period',
+                      label: 'زمن الدورة T',
+                      value: orbitalPeriodHours >= 2 ? `${orbitalPeriodHours} h` : `${orbitalPeriodMin} m`,
+                      color: 'text-amber-600 dark:text-amber-400',
+                      progressPercent: Math.min(100, Math.round((orbitalPeriodHours / 24) * 100)),
+                    },
+                    {
+                      id: 'eccentricity',
+                      label: 'الإهليلجية e',
+                      value: eccentricity.toFixed(3),
+                      color: 'text-purple-600 dark:text-purple-400',
+                      progressPercent: Math.min(100, Math.round(eccentricity * 100)),
+                    },
+                  ]}
+                />
               </div>
 
               {/* Controls Column */}
               <div className="space-y-4">
-                <Card className="bg-slate-900/90 border-slate-800 shadow-xl">
-                  <CardHeader className="py-3 px-4 border-b border-slate-800">
-                    <CardTitle className="text-base font-bold text-slate-200 flex items-center gap-2">
-                      <Rocket className="w-4 h-4 text-blue-400" />
+                <Card className="bg-card border-border shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Rocket className="w-4 h-4 text-blue-500 dark:text-blue-400" />
                       إعدادات المدار ومناورات الدفع
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4 space-y-5">
                     {/* Orbit Presets */}
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-2">اختر مداراً قياسياً</label>
+                      <label className="text-xs font-semibold text-foreground block mb-2">اختر مداراً قياسياً</label>
                       <div className="space-y-1.5">
                         {PRESETS.map((p) => (
                           <button
                             key={p.id}
+                            type="button"
                             onClick={() => handleApplyPreset(p)}
                             className={`w-full p-2.5 rounded-xl text-xs font-medium border transition-all text-right ${
-                              selectedPreset.id === p.id
-                                ? 'bg-blue-500/20 border-blue-500 text-blue-300 shadow-lg shadow-blue-500/10'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:bg-slate-800'
+                              selectedPreset?.id === p.id
+                                ? 'bg-primary/15 border-primary text-primary'
+                                : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted'
                             }`}
                           >
-                            <div className="font-bold text-slate-200">{p.nameAr}</div>
-                            <div className="text-[10px] opacity-75">{p.perigeeAltKm}x{p.apogeeAltKm} كم • {p.description}</div>
+                            <div className="font-bold text-foreground">{p.nameAr}</div>
+                            <div className="text-[10px] opacity-80">{p.perigeeAltKm}×{p.apogeeAltKm} كم • {p.description}</div>
                           </button>
                         ))}
                       </div>
@@ -761,15 +1049,15 @@ export default function OrbitalMechanicsSimulation() {
                     {/* Perigee Slider */}
                     <div>
                       <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">ارتفاع نقطة الحضيض (Perigee Alt)</label>
-                        <span className="text-xs font-mono text-cyan-400 font-bold">{perigeeAltKm.toLocaleString()} km</span>
+                        <label className="text-xs font-semibold text-foreground">ارتفاع نقطة الحضيض (Perigee)</label>
+                        <span className="text-xs font-mono text-cyan-600 dark:text-cyan-400 font-bold">{perigeeAltKm.toLocaleString()} km</span>
                       </div>
                       <Slider
                         value={[perigeeAltKm]}
                         min={200}
                         max={36000}
                         step={100}
-                        onValueChange={(val) => setPerigeeAltKm(Math.min(val[0], apogeeAltKm))}
+                        onValueChange={(val) => handlePerigeeChange(val[0])}
                         className="py-1"
                       />
                     </div>
@@ -777,17 +1065,76 @@ export default function OrbitalMechanicsSimulation() {
                     {/* Apogee Slider */}
                     <div>
                       <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-slate-300">ارتفاع نقطة الأوج (Apogee Alt)</label>
-                        <span className="text-xs font-mono text-amber-400 font-bold">{apogeeAltKm.toLocaleString()} km</span>
+                        <label className="text-xs font-semibold text-foreground">ارتفاع نقطة الأوج (Apogee)</label>
+                        <span className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">{apogeeAltKm.toLocaleString()} km</span>
                       </div>
                       <Slider
                         value={[apogeeAltKm]}
                         min={200}
                         max={40000}
                         step={100}
-                        onValueChange={(val) => setApogeeAltKm(Math.max(val[0], perigeeAltKm))}
+                        onValueChange={(val) => handleApogeeChange(val[0])}
                         className="py-1"
                       />
+                    </div>
+
+                    {/* Hohmann Orbital Maneuvers */}
+                    <div className="pt-2 border-t border-border space-y-2">
+                      <label className="text-xs font-semibold text-foreground block">مناورات الدفع الصاروخي (Hohmann Δv)</label>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={handleHohmannBurn1}
+                          className="justify-between text-xs h-auto py-2 border-border"
+                        >
+                          <span>الدفعة الأولى Δv₁ (رفع الأوج إلى GEO)</span>
+                          <span className="font-mono text-cyan-600 dark:text-cyan-400">+{deltaV_LEO_to_GTO} km/s</span>
+                        </Button>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={handleCircularizeAtApogee}
+                            className="text-[11px] h-auto py-1.5 border-border"
+                          >
+                            تدوير عند الأوج (Δv₂)
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={handleCircularizeAtPerigee}
+                            className="text-[11px] h-auto py-1.5 border-border"
+                          >
+                            كبح وتدوير بالحضيض
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Simulation Speed */}
+                    <div className="pt-2 border-t border-border">
+                      <div className="flex justify-between items-center mb-1.5">
+                        <label className="text-xs font-semibold text-foreground">سرعة المحاكاة</label>
+                        <span className="text-xs font-mono text-primary font-bold">{simSpeed}×</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[0.5, 1, 2, 4].map((spd) => (
+                          <Button
+                            key={spd}
+                            type="button"
+                            size="sm"
+                            variant={simSpeed === spd ? 'default' : 'outline'}
+                            onClick={() => setSimSpeed(spd)}
+                            className="h-7 text-xs font-mono"
+                          >
+                            {spd}×
+                          </Button>
+                        ))}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -796,7 +1143,7 @@ export default function OrbitalMechanicsSimulation() {
                 <LiveAILabCoPilot
                   experimentName="الميكانيكا المدارية والفلكية"
                   currentMetrics={{
-                    orbit: selectedPreset.nameEn,
+                    orbit: selectedPreset?.nameEn ?? 'Custom',
                     perigeeKm: perigeeAltKm,
                     apogeeKm: apogeeAltKm,
                     eccentricity: Number(eccentricity.toFixed(3)),
@@ -812,15 +1159,71 @@ export default function OrbitalMechanicsSimulation() {
 
           {/* TAB 2: Challenges Engine */}
           <TabsContent value="challenges" className="space-y-4">
-            <LabChallengeEngine
-              challenges={orbitalChallenges}
-              currentMetrics={{
-                perigeeAltKm: perigeeAltKm,
-                apogeeAltKm: apogeeAltKm,
-                eccentricity: eccentricity,
-                currentVelocityKms: currentVelocityKms,
-              }}
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <LabChallengeEngine
+                challenges={orbitalChallenges}
+                currentMetrics={{
+                  perigeeAltKm,
+                  apogeeAltKm,
+                  eccentricity,
+                  currentVelocityKms,
+                }}
+              />
+              <Card className="bg-card border-border shadow-sm">
+                <CardHeader className="py-3 px-4 border-b border-border">
+                  <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Rocket className="w-4 h-4 text-blue-500 dark:text-blue-400" />
+                    ضبط المدار أثناء التحدي
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    {PRESETS.map((p) => (
+                      <Button
+                        key={p.id}
+                        type="button"
+                        size="sm"
+                        variant={selectedPreset?.id === p.id ? 'default' : 'outline'}
+                        onClick={() => handleApplyPreset(p)}
+                        className="text-xs h-auto py-2"
+                      >
+                        {p.nameEn}
+                      </Button>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-semibold text-foreground">الحضيض (Perigee)</label>
+                      <span className="text-xs font-mono text-cyan-600 dark:text-cyan-400 font-bold">{perigeeAltKm.toLocaleString()} km</span>
+                    </div>
+                    <Slider
+                      value={[perigeeAltKm]}
+                      min={200}
+                      max={36000}
+                      step={100}
+                      onValueChange={(val) => handlePerigeeChange(val[0])}
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-semibold text-foreground">الأوج (Apogee)</label>
+                      <span className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">{apogeeAltKm.toLocaleString()} km</span>
+                    </div>
+                    <Slider
+                      value={[apogeeAltKm]}
+                      min={200}
+                      max={40000}
+                      step={100}
+                      onValueChange={(val) => handleApogeeChange(val[0])}
+                    />
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/50 border border-border text-xs flex flex-wrap justify-between gap-2">
+                    <span>الإهليلجية e: <strong className="font-mono text-primary">{eccentricity.toFixed(3)}</strong></span>
+                    <span>السرعة v: <strong className="font-mono text-emerald-600 dark:text-emerald-400">{currentVelocityKms} km/s</strong></span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* TAB 3: Theory */}

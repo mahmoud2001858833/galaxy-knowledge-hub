@@ -1,14 +1,14 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import SimulationLayout from '@/components/simulations/SimulationLayout';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Play, Pause, RotateCcw, Eye, Layers, Atom, Sparkles, Compass, ShieldAlert, Cpu } from 'lucide-react';
+import { Play, Pause, RotateCcw, Eye, Atom, Compass, MonitorOff } from 'lucide-react';
 import InfoSection from '@/components/simulations/InfoSection';
 import QuizSection from '@/components/simulations/QuizSection';
+import { detectWebGL } from '@/components/sim3d';
 
 // Core Framework
 import CyberLabHUD from '@/components/simulations/CyberLabHUD';
@@ -487,7 +487,466 @@ const MolecularEngine3D: React.FC<{
   );
 };
 
+const QUIZ_QUESTIONS = [
+  {
+    question: 'ما هو التهجين المداري لذرات الكربون في جزيء البنزين العطري (C₆H₆)؟',
+    options: ['sp³', 'sp²', 'sp', 'dsp²'],
+    correctIndex: 1,
+    explanation: 'ذرات الكربون الست في البنزين ذات تهجين sp² مستوٍ بزاوية 120°، وتشارك إلكترون p المتبقي لتكوين سحابة رنينية غير متمركزة (delocalized).',
+  },
+  {
+    question: 'لماذا لا يمكن للجزيئات ذات الروابط المزدوجة الدوران بحرية حول محور الرابطة كالألكانات؟',
+    options: [
+      'بسبب كبر كتلة ذرة الكربون',
+      'بسبب تداخل الرابطة باي (π) الجانبي الذي ينكسر عند الالتواء',
+      'بسبب التنافر مع الأكسجين',
+      'بسبب انخفاض درجة الحرارة دائماً',
+    ],
+    correctIndex: 1,
+    explanation: 'الرابطة باي تنتج من تداخل جانبي بين مدارات p المتوازية؛ وأي دوران يؤدي لكسر هذا التداخل مما يتطلب طاقة هائلة (~265 kJ/mol).',
+  },
+  {
+    question: 'ما الشرط الأساسي لامتلاك الجزيء العضوي خاصية الكايرالية (Chirality) والنشاط الضوئي؟',
+    options: [
+      'احتوائه على رابطة ثلاثية فقط',
+      'اتصال ذرة كربون مركزية بأربع مجموعات كيميائية مختلفة تماماً',
+      'أن يكون وزنه المولي أكثر من 200 g/mol',
+      'احتوائه على حلقة سداسية مغلقة',
+    ],
+    correctIndex: 1,
+    explanation: 'مركز الكايرالية يتطلب كربوناً غير متناظر (Asymmetric Carbon) مرتبطاً بأربع مجموعات مختلفة بحيث لا ينطبق الجزيء على صورته في المرآة.',
+  },
+  {
+    question: 'ما المجموعة الوظيفية المميزة في الكحولات؟',
+    options: ['-COOH كربوكسيل', '-OH هيدروكسيل', '-NH₂ أمين', '-CHO ألدهيد'],
+    correctIndex: 1,
+    explanation: 'مجموعة الهيدروكسيل (-OH) هي المجموعة الوظيفية المميزة لكافة الكحولات مثل الميثانول والإيثانول.',
+  },
+  {
+    question: 'ما الشكل الهندسي الفراغي وزاوية الرابطة المتوقعة في جزيء الميثان (CH₄)؟',
+    options: [
+      'خطي بزاوية 180°',
+      'مثلثي مستوٍ بزاوية 120°',
+      'رباعي الأوجه منتظم بزاوية 109.5°',
+      'منحنٍ بزاوية 104.5°',
+    ],
+    correctIndex: 2,
+    explanation: 'في الميثان يكون تهجين الكربون sp³ وترتبط أربع ذرات هيدروجين به لتشكّل رباعي أوجه منتظم (Tetrahedral) بزاوية 109.5° لتقليل التنافر الإلكتروني.',
+  },
+  {
+    question: 'ما نوع التهجين والهندسة الجزيئية لذرتي الكربون في الأسيتيلين / الإيثاين (C₂H₂)؟',
+    options: [
+      'تهجين sp وهندسة خطية بزاوية 180°',
+      'تهجين sp² وهندسة مثلثية مستوية بزاوية 120°',
+      'تهجين sp³ وهندسة رباعية الأوجه',
+      'تهجين sp² وهندسة حلقية سداسية',
+    ],
+    correctIndex: 0,
+    explanation: 'الرابطة الثلاثية بين ذرتي الكربون في الإيثاين تفرض تهجيناً من نوع sp وهندسة خطية متناظرة بزاوية رابطة تبلغ 180°.',
+  },
+  {
+    question: 'ممّ تتكون الرابطة التساهمية الثلاثية بين ذرتي الكربون في جزيء الإيثاين (C₂H₂)؟',
+    options: [
+      'ثلاث روابط سيجما (σ)',
+      'ثلاث روابط باي (π)',
+      'رابطة سيجما (σ) واحدة ورابطتي باي (π) متعامدتين',
+      'رابطتي سيجما (σ) ورابطة باي (π) واحدة',
+    ],
+    correctIndex: 2,
+    explanation: 'الرابطة الثلاثية تتكون دائماً من رابطة سيجما محورية واحدة ورابطتي باي جانبيتين متعامدتين، مما يمنحها قوة عالية وطولاً قصيراً.',
+  },
+  {
+    question: 'لماذا يمتلك الإيثانول (C₂H₅OH) عزم ثنائي قطب مرتفعاً (1.69 D) ويذوب تماماً في الماء؟',
+    options: [
+      'لأنه مركب متناظر تماماً كالميثان',
+      'لوجود مجموعة الهيدروكسيل (-OH) القطبية القادرة على تكوين روابط هيدروجينية',
+      'لأنه يحتوي على حلقة بنزين أروماتية',
+      'لأن كتلته المولية أقل من كتلة الميثان',
+    ],
+    correctIndex: 1,
+    explanation: 'الفرق الكبير في السالبية الكهربائية بين الأكسجين والهيدروجين في مجموعة (-OH) يكسب الإيثانول قطبية واضحة ويسمح له بتكوين روابط هيدروجينية مع جزيئات الماء.',
+  },
+  {
+    question: 'ما المجموعتان المرتبطتان بذرة الكربون الوظيفية في حمض الخليك (CH₃COOH)؟',
+    options: [
+      'مجموعة أمين (-NH₂) ومجموعة ميثيل (-CH₃)',
+      'مجموعة كربونيل (C=O) ومجموعة هيدروكسيل (-OH)',
+      'رابطة ثلاثية (C≡C) وذرة كلور (-Cl)',
+      'مجموعتا هيدروكسيل فقط دون رابطة مزدوجة',
+    ],
+    correctIndex: 1,
+    explanation: 'مجموعة الكربوكسيل (-COOH) في الأحماض الكربوكسيلية تجمع بين مجموعة كربونيل (C=O) ومجموعة هيدروكسيل (-OH) على ذرة الكربون نفسها.',
+  },
+  {
+    question: 'ما السبب الرئيس وراء الثبات الكيميائي الاستثنائي لحلقة البنزين (طاقة رنين ~152 kJ/mol)؟',
+    options: [
+      'احتواؤه على روابط أحادية فقط دون إلكترونات باي',
+      'عدم تمركز 6 إلكترونات باي (π) في سحابة رنينية مشتركة فوق وتحت الحلقة',
+      'امتلاكه عزم ثنائي قطب عالٍ جداً',
+      'كونه جزيئاً غير مستوٍ شديد الالتواء',
+    ],
+    correctIndex: 1,
+    explanation: 'تتوزع إلكترونات باي الست بالتساوي حول ذرات الكربون الست في حلقة البنزين، مما يخفض طاقة الجزيء ويمنحه استقراراً أروماتياً فائقاً.',
+  },
+  {
+    question: 'كيف يوصف المتشاكلان المرآويان (L-Alanine و D-Alanine) لحمض الألانين؟',
+    options: [
+      'لهما صيغتان جزيئيتان مختلفتان تماماً',
+      'يمثل كل منهما صورة مرآوية للآخر ولا ينطبقان فراغياً (Enantiomers)',
+      'ينطبقان تماماً عند تدوير أحدهما بزاوية 180°',
+      'يختلفان في عدد ذرات الكربون والأكسجين',
+    ],
+    correctIndex: 1,
+    explanation: 'الإنانتيومرات (Enantiomers) زوج من المتشاكلات الفراغية يمثل كل منهما صورة مرآوية غير منطبقة للآخر حول مركز كايرالي.',
+  },
+  {
+    question: 'لماذا يساوي عزم ثنائي القطب الكلي صفراً (0.0 D) في كل من الميثان والإيثين والبنزين؟',
+    options: [
+      'لأنها لا تحتوي على ذرات هيدروجين',
+      'بسبب التناظر الهندسي للجزيء بحيث تلغي عزوم الروابط بعضها بعضاً',
+      'لأنها جميعاً مركبات أيونية صلبة',
+      'لأن درجة حرارتها ثابتة عند 25°C',
+    ],
+    correctIndex: 1,
+    explanation: 'التوزيع الفراغي المتناظر للروابط في الميثان (رباعي أوجه) والإيثين (مستوٍ متناظر) والبنزين (سداسي منتظم) يجعل المحصلة المتجهية لعزوم الروابط تساوي صفراً.',
+  },
+  {
+    question: 'في مطيافية الأشعة تحت الحمراء (IR)، ما الرابطة المسؤولة عن الامتصاص القوي بالقرب من 1715 cm⁻¹ في حمض الخليك؟',
+    options: [
+      'الرابطة الأحادية C-C',
+      'الرابطة المزدوجة للكربونيل C=O',
+      'الرابطة الثلاثية C≡C',
+      'الرابطة C-H الألكانية فقط',
+    ],
+    correctIndex: 1,
+    explanation: 'تُعد حزمة الامتصاص القوية والحادة حول 1700–1725 cm⁻¹ بصمة طيفية مميزة لتمدد رابطة الكربونيل (C=O) في الأحماض الكربوكسيلية والكيتونات.',
+  },
+  {
+    question: 'ما الظاهرة الفراغية التي تنشأ مباشرة بسبب منع الدوران الحر حول الرابطة المزدوجة في الألكينات؟',
+    options: [
+      'التماكب الهندسي (Cis / Trans Isomerism)',
+      'تحول الألكين تلقائياً إلى ألكان مشبع',
+      'انعدام الكتلة المولية للجزيء',
+      'اختفاء الرابطة سيجما تماماً',
+    ],
+    correctIndex: 0,
+    explanation: 'تقييد الدوران حول الرابطة المزدوجة (C=C) يثبت مواقع المجموعات المرتبطة في الفراغ، مما ينتج متشاكلات هندسية من نوع سيس (Cis) وترانس (Trans).',
+  },
+  {
+    question: 'ما الميزة الأساسية لطراز العرض «فان دير فالس» (Space-Filling) مقارنة بطراز «العصي والكرات»؟',
+    options: [
+      'يُظهر الحجم الفراغي الحقيقي الذي تشغله السحب الإلكترونية للذرات والإعاقة الفراغية',
+      'يخفي الذرات ويُظهر الروابط الكيميائية فقط',
+      'يغير الصيغة الكيميائية للجزيء إلى مركب آخر',
+      'يُستخدم فقط مع الجزيئات الخطية مثل الإيثاين',
+    ],
+    correctIndex: 0,
+    explanation: 'نموذج ملء الفراغ (فان دير فالس) يعكس أنصاف الأقطار الحقيقية للذرات وحجم السحابة الإلكترونية، مما يساعد في فهم الإعاقة الفراغية والتلاؤم مع المستقبلات الحيوية.',
+  },
+];
+
+// Error boundary to gracefully fall back to 2D if WebGL throws during Canvas init
+class WebGLErrorBoundary extends React.Component<
+  { onError: () => void; fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { onError: () => void; fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+// Interactive 2D Canvas Molecular Viewer (WebGL fallback)
+const MolecularFallback2D: React.FC<{
+  molecule: MoleculeConfig;
+  renderMode: 'ballStick' | 'spaceFill' | 'wireframe';
+  showLabels: boolean;
+  isChiralFlipped: boolean;
+  temperature: number;
+  isPlaying: boolean;
+  reason?: string;
+}> = ({ molecule, renderMode, showLabels, isChiralFlipped, temperature, isPlaying, reason }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rotationRef = useRef({ y: 0.4, x: 0.25 });
+  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    let lastTime = performance.now();
+
+    const project = (x: number, y: number, z: number, w: number, h: number) => {
+      const cosY = Math.cos(rotationRef.current.y);
+      const sinY = Math.sin(rotationRef.current.y);
+      const cosX = Math.cos(rotationRef.current.x);
+      const sinX = Math.sin(rotationRef.current.x);
+
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y1 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 5.5;
+      const depth = fov / Math.max(1.5, fov - z2);
+      const scale = Math.min(w, h) * 0.145 * depth;
+
+      return {
+        sx: w / 2 + x1 * scale,
+        sy: h / 2 - y1 * scale,
+        z: z2,
+        scale,
+      };
+    };
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (isPlaying && !dragRef.current.active) {
+        const rotSpeed = 0.35 + (temperature / 100) * 0.4;
+        rotationRef.current.y += dt * rotSpeed;
+        rotationRef.current.x = 0.25 + Math.sin(now * 0.0008) * 0.15;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.max(300, Math.round(rect.width * dpr));
+      const targetH = Math.max(300, Math.round(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const w = rect.width || 640;
+      const h = rect.height || 480;
+
+      // Dark radial lab backdrop
+      const bg = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, Math.max(w, h) * 0.7);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(1, '#020617');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Transform atoms
+      const projected = molecule.atoms.map((atom, idx) => {
+        const zVal = isChiralFlipped ? -atom.pos[2] : atom.pos[2];
+        const p = project(atom.pos[0], atom.pos[1], zVal, w, h);
+        return { atom, idx, ...p };
+      });
+
+      // Benzene pi-resonance rings (projected ellipse)
+      if (molecule.id === 'benzene') {
+        [-0.45, 0.45].forEach((zRing) => {
+          ctx.strokeStyle = 'rgba(6, 182, 212, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const ang = (i / 48) * Math.PI * 2;
+            const pt = project(1.35 * Math.cos(ang), 1.35 * Math.sin(ang), zRing, w, h);
+            if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+            else ctx.lineTo(pt.sx, pt.sy);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        });
+      }
+
+      // Build depth-sorted draw list (bonds + atoms)
+      type DrawItem =
+        | { kind: 'bond'; z: number; from: (typeof projected)[number]; to: (typeof projected)[number]; type?: 'single' | 'double' | 'triple' }
+        | { kind: 'atom'; z: number; item: (typeof projected)[number] };
+
+      const items: DrawItem[] = [];
+
+      if (renderMode !== 'spaceFill') {
+        molecule.bonds.forEach((bond) => {
+          const from = projected[bond.from];
+          const to = projected[bond.to];
+          if (!from || !to) return;
+          items.push({ kind: 'bond', z: (from.z + to.z) / 2, from, to, type: bond.type });
+        });
+      }
+
+      projected.forEach((p) => {
+        items.push({ kind: 'atom', z: p.z, item: p });
+      });
+
+      items.sort((a, b) => a.z - b.z);
+
+      items.forEach((entry) => {
+        if (entry.kind === 'bond') {
+          const { from, to, type } = entry;
+          const dx = to.sx - from.sx;
+          const dy = to.sy - from.sy;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = (-dy / len) * 4.5;
+          const ny = (dx / len) * 4.5;
+
+          ctx.strokeStyle = renderMode === 'wireframe' ? '#38bdf8' : '#94a3b8';
+          ctx.lineCap = 'round';
+
+          const drawLine = (ox: number, oy: number, width: number) => {
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(from.sx + ox, from.sy + oy);
+            ctx.lineTo(to.sx + ox, to.sy + oy);
+            ctx.stroke();
+          };
+
+          if (type === 'double') {
+            drawLine(nx, ny, 3.2);
+            drawLine(-nx, -ny, 3.2);
+          } else if (type === 'triple') {
+            drawLine(0, 0, 2.8);
+            drawLine(nx * 1.25, ny * 1.25, 2.8);
+            drawLine(-nx * 1.25, -ny * 1.25, 2.8);
+          } else {
+            drawLine(0, 0, 4.5);
+          }
+        } else {
+          const { atom, sx, sy, scale } = entry.item;
+          const props = ATOM_PROPS[atom.element];
+          const baseRadius = renderMode === 'spaceFill' ? props.radiusSpace : props.radiusStick;
+          const r = Math.max(8, baseRadius * scale * 0.72);
+
+          if (renderMode === 'wireframe') {
+            ctx.strokeStyle = props.glow;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, r, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            // Soft halo
+            const halo = ctx.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 1.4);
+            halo.addColorStop(0, `${props.glow}44`);
+            halo.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Shaded 3D-like sphere
+            const grad = ctx.createRadialGradient(sx - r * 0.32, sy - r * 0.32, r * 0.08, sx, sy, r);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.32, props.glow);
+            grad.addColorStop(0.75, props.color);
+            grad.addColorStop(1, '#020617');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (showLabels) {
+            const label = atom.name || props.label;
+            ctx.font = 'bold 11px monospace';
+            const tw = ctx.measureText(label).width + 10;
+            const lx = sx - tw / 2;
+            const ly = sy - r - 20;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.7)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(lx, ly, tw, 17, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, sx, ly + 8.5);
+          }
+        }
+      });
+
+      ctx.restore();
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(animId);
+  }, [molecule, renderMode, showLabels, isChiralFlipped, temperature, isPlaying]);
+
+  return (
+    <div className="relative w-full h-full">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full block cursor-grab active:cursor-grabbing"
+        onPointerDown={(e) => {
+          dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          if (!dragRef.current.active) return;
+          const dx = e.clientX - dragRef.current.lastX;
+          const dy = e.clientY - dragRef.current.lastY;
+          rotationRef.current.y += dx * 0.01;
+          rotationRef.current.x = Math.max(-1.4, Math.min(1.4, rotationRef.current.x + dy * 0.01));
+          dragRef.current.lastX = e.clientX;
+          dragRef.current.lastY = e.clientY;
+        }}
+        onPointerUp={() => {
+          dragRef.current.active = false;
+        }}
+        onPointerLeave={() => {
+          dragRef.current.active = false;
+        }}
+      />
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-amber-950/85 text-amber-200 border border-amber-500/40 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] max-w-[260px]">
+        <MonitorOff className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+        <span>{reason || 'وضع العرض التفاعلي 2D (WebGL غير متاح على هذا الجهاز — اسحب لتدوير الجزيء)'}</span>
+      </div>
+    </div>
+  );
+};
+
 export const OrganicChemistrySimulation: React.FC = () => {
+  const webglSupported = useMemo(() => detectWebGL(), []);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [webglReason, setWebglReason] = useState<string | undefined>(undefined);
   const [selectedMoleculeIdx, setSelectedMoleculeIdx] = useState(0);
   const [renderMode, setRenderMode] = useState<'ballStick' | 'spaceFill' | 'wireframe'>('ballStick');
   const [isPlaying, setIsPlaying] = useState(true);
@@ -496,46 +955,46 @@ export const OrganicChemistrySimulation: React.FC = () => {
   const [isChiralFlipped, setIsChiralFlipped] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
 
+  const canUseWebGL = webglSupported && !webglFailed;
   const currentMolecule = MOLECULES[selectedMoleculeIdx];
 
-  // Dynamic telemetry metrics for HUD
+  // Dynamic telemetry metrics for HUD (aligned with CyberLabHUD's progressPercent & color props)
   const hudMetrics = useMemo(() => {
+    const clampPct = (val: number, min: number, max: number) =>
+      Math.round(Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)));
+
     return [
       {
         id: 'angle',
         label: 'زاوية الروابط',
         value: currentMolecule.bondAngle,
         unit: '°',
-        status: 'normal' as const,
-        min: 90,
-        max: 180,
+        color: 'text-emerald-600 dark:text-emerald-400',
+        progressPercent: clampPct(currentMolecule.bondAngle, 90, 180),
       },
       {
         id: 'dipole',
         label: 'عزم ثنائي القطب',
         value: currentMolecule.dipoleMoment,
         unit: 'Debye',
-        status: currentMolecule.dipoleMoment > 1.5 ? ('warning' as const) : ('normal' as const),
-        min: 0,
-        max: 3.5,
+        color: currentMolecule.dipoleMoment > 1.5 ? 'text-amber-600 dark:text-amber-400' : 'text-cyan-600 dark:text-cyan-400',
+        progressPercent: clampPct(currentMolecule.dipoleMoment, 0, 3.0),
       },
       {
         id: 'molweight',
         label: 'الكتلة المولية',
         value: currentMolecule.molWeight,
         unit: 'g/mol',
-        status: 'normal' as const,
-        min: 10,
-        max: 100,
+        color: 'text-sky-600 dark:text-sky-400',
+        progressPercent: clampPct(currentMolecule.molWeight, 10, 100),
       },
       {
         id: 'torsion',
         label: 'طاقة الالتواء والتهجين',
         value: currentMolecule.torsionEnergy,
         unit: 'kJ/mol',
-        status: currentMolecule.torsionEnergy > 200 ? ('critical' as const) : ('normal' as const),
-        min: 0,
-        max: 400,
+        color: currentMolecule.torsionEnergy > 200 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400',
+        progressPercent: clampPct(currentMolecule.torsionEnergy, 0, 400),
       },
     ];
   }, [currentMolecule]);
@@ -576,42 +1035,17 @@ export const OrganicChemistrySimulation: React.FC = () => {
     ];
   }, [currentMolecule, isChiralFlipped]);
 
-  const quizQuestions = [
-    {
-      question: 'ما هو التهجين المداري لذرات الكربون في جزيء البنزين العطري؟',
-      options: ['sp³', 'sp²', 'sp', 'dsp²'],
-      correctIndex: 1,
-      explanation: 'ذرات الكربون الست في البنزين ذات تهجين sp² مستوٍ بزاوية 120°، وتشارك إلكترون p المتبقي لتكوين سحابة رنينية delocalized.',
-    },
-    {
-      question: 'لماذا لا يمكن للجزيئات ذات الروابط المزدوجة الدوران بحرية حول محور الرابطة كالألكانات؟',
-      options: [
-        'بسبب كبر كتلة ذرة الكربون',
-        'بسبب تداخل الرابطة باي (π) الجانبي الذي ينكسر عند الالتواء',
-        'بسبب التنافر مع الأكسجين',
-        'بسبب انخفاض درجة الحرارة دائماً',
-      ],
-      correctIndex: 1,
-      explanation: 'الرابطة باي تنتج من تداخل جانبي بين مدارات p المتوازية؛ وأي دوران يؤدي لكسر هذا التداخل مما يتطلب طاقة هائلة (~265 kJ/mol).',
-    },
-    {
-      question: 'ما الشرط الأساسي لامتلاك الجزيء العضوي خاصية الكايرالية (Chirality) والنشاط الضوئي؟',
-      options: [
-        'احتوائه على رابطة ثلاثية فقط',
-        'اتصال ذرة كربون مركزية بأربع مجموعات كيميائية مختلفة تماماً',
-        'أن يكون وزنه المولي أكثر من 200 g/mol',
-        'احتوائه على حلقة سداسية مغلقة',
-      ],
-      correctIndex: 1,
-      explanation: 'مركز الكايرالية يتطلب كربون غير متناظر (Asymmetric Carbon) مرتبط بأربع مجموعات مختلفة بحيث لا ينطبق الجزيء على صورته في المرآة.',
-    },
-    {
-      question: 'ما المجموعة الوظيفية المميزة في الكحولات؟',
-      options: ['-COOH كربوكسيل', '-OH هيدروكسيل', '-NH₂ أمين', '-CHO ألدهيد'],
-      correctIndex: 1,
-      explanation: 'مجموعة الهيدروكسيل (-OH) هي المجموعة الوظيفية المميزة لكافة الكحولات مثل الميثانول والإيثانول.',
-    },
-  ];
+  const fallbackViewport = (
+    <MolecularFallback2D
+      molecule={currentMolecule}
+      renderMode={renderMode}
+      showLabels={showLabels}
+      isChiralFlipped={isChiralFlipped}
+      temperature={temperature}
+      isPlaying={isPlaying}
+      reason={webglReason}
+    />
+  );
 
   return (
     <SimulationLayout
@@ -626,81 +1060,96 @@ export const OrganicChemistrySimulation: React.FC = () => {
             data-preserve-dark
             className="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-border bg-slate-950 shadow-xl"
           >
-            {/* Real-time 3D Scene */}
-            <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
-              <ambientLight intensity={0.7} />
-              <pointLight position={[10, 10, 10]} intensity={1.2} />
-              <pointLight position={[-10, -10, -5]} intensity={0.6} color="#34d399" />
-              <directionalLight position={[0, 8, 4]} intensity={0.8} />
-
-              <CinematicCameraController preset={cameraPreset} />
-
-              <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.3}>
-                <MolecularEngine3D
-                  molecule={currentMolecule}
-                  renderMode={renderMode}
-                  showLabels={showLabels}
-                  isChiralFlipped={isChiralFlipped}
-                  temperature={temperature}
-                  isPlaying={isPlaying}
-                />
-              </Float>
-
-              <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
-            </Canvas>
-
-            {/* CyberLab HUD Overlay */}
-            <CyberLabHUD
-              metrics={hudMetrics}
-              title={`${currentMolecule.arabicName} • ${currentMolecule.hybridization}`}
-              status="active"
-              oscilloscopeWaveform="sine"
-              oscilloscopeFrequency={currentMolecule.irFrequency / 500}
-            />
-
-            {/* Live Camera Presets Floating Pill */}
-            <div className="absolute top-4 left-4 z-20 flex gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg">
-              <Button
-                size="sm"
-                variant={cameraPreset === 'overview' ? 'default' : 'ghost'}
-                onClick={() => setCameraPreset('overview')}
-                className="h-7 text-xs px-2.5 text-emerald-300"
+            {/* Real-time 3D Scene with automatic WebGL fallback */}
+            {canUseWebGL ? (
+              <WebGLErrorBoundary
+                fallback={fallbackViewport}
+                onError={() => {
+                  setWebglFailed(true);
+                  setWebglReason('تعذّر تشغيل WebGL؛ تم التحويل تلقائياً إلى العرض التفاعلي 2D.');
+                }}
               >
-                شامل
-              </Button>
-              <Button
-                size="sm"
-                variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'}
-                onClick={() => setCameraPreset('microscopic')}
-                className="h-7 text-xs px-2.5 text-emerald-300"
-              >
-                ذري دقيق
-              </Button>
-              <Button
-                size="sm"
-                variant={cameraPreset === 'flow' ? 'default' : 'ghost'}
-                onClick={() => setCameraPreset('flow')}
-                className="h-7 text-xs px-2.5 text-emerald-300"
-              >
-                محور الرابطة
-              </Button>
-              <Button
-                size="sm"
-                variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'}
-                onClick={() => setCameraPreset('orbit360')}
-                className="h-7 text-xs px-2.5 text-emerald-300"
-              >
-                دوران 360°
-              </Button>
-            </div>
+                <Canvas
+                  camera={{ position: [0, 1.5, 6], fov: 45 }}
+                  onCreated={({ gl }) => {
+                    gl.domElement.addEventListener('webglcontextlost', (e) => {
+                      e.preventDefault();
+                      setWebglFailed(true);
+                      setWebglReason('فُقد سياق WebGL؛ تم التحويل تلقائياً إلى العرض التفاعلي 2D.');
+                    });
+                  }}
+                >
+                  <ambientLight intensity={0.7} />
+                  <pointLight position={[10, 10, 10]} intensity={1.2} />
+                  <pointLight position={[-10, -10, -5]} intensity={0.6} color="#34d399" />
+                  <directionalLight position={[0, 8, 4]} intensity={0.8} />
+
+                  <CinematicCameraController preset={cameraPreset} />
+
+                  <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.3}>
+                    <MolecularEngine3D
+                      molecule={currentMolecule}
+                      renderMode={renderMode}
+                      showLabels={showLabels}
+                      isChiralFlipped={isChiralFlipped}
+                      temperature={temperature}
+                      isPlaying={isPlaying}
+                    />
+                  </Float>
+
+                  <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
+                </Canvas>
+              </WebGLErrorBoundary>
+            ) : (
+              fallbackViewport
+            )}
+
+            {/* Live Camera Presets Floating Pill (3D mode) */}
+            {canUseWebGL && (
+              <div className="absolute top-4 left-4 z-20 flex flex-wrap gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg">
+                <Button
+                  size="sm"
+                  variant={cameraPreset === 'overview' ? 'default' : 'ghost'}
+                  onClick={() => setCameraPreset('overview')}
+                  className="h-7 text-xs px-2.5 text-emerald-300"
+                >
+                  شامل
+                </Button>
+                <Button
+                  size="sm"
+                  variant={cameraPreset === 'microscopic' ? 'default' : 'ghost'}
+                  onClick={() => setCameraPreset('microscopic')}
+                  className="h-7 text-xs px-2.5 text-emerald-300"
+                >
+                  ذري دقيق
+                </Button>
+                <Button
+                  size="sm"
+                  variant={cameraPreset === 'flow' ? 'default' : 'ghost'}
+                  onClick={() => setCameraPreset('flow')}
+                  className="h-7 text-xs px-2.5 text-emerald-300"
+                >
+                  محور الرابطة
+                </Button>
+                <Button
+                  size="sm"
+                  variant={cameraPreset === 'orbit360' ? 'default' : 'ghost'}
+                  onClick={() => setCameraPreset('orbit360')}
+                  className="h-7 text-xs px-2.5 text-emerald-300"
+                >
+                  دوران 360°
+                </Button>
+              </div>
+            )}
 
             {/* Quick Render Modes & Playback Overlay */}
-            <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/80">
+            <div className="absolute bottom-4 left-4 right-4 sm:right-auto z-20 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/80">
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setIsPlaying(!isPlaying)}
                 className="h-8 w-8 p-0 text-emerald-400 hover:text-emerald-300"
+                title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               </Button>
@@ -723,7 +1172,11 @@ export const OrganicChemistrySimulation: React.FC = () => {
                   size="sm"
                   variant={renderMode === 'ballStick' ? 'default' : 'ghost'}
                   onClick={() => setRenderMode('ballStick')}
-                  className="h-7 text-xs px-2 bg-emerald-600/40 text-emerald-300 hover:bg-emerald-600/60"
+                  className={`h-7 text-xs px-2 ${
+                    renderMode === 'ballStick'
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                      : 'text-emerald-300 hover:bg-emerald-600/30'
+                  }`}
                 >
                   عصي وكرات
                 </Button>
@@ -731,7 +1184,11 @@ export const OrganicChemistrySimulation: React.FC = () => {
                   size="sm"
                   variant={renderMode === 'spaceFill' ? 'default' : 'ghost'}
                   onClick={() => setRenderMode('spaceFill')}
-                  className="h-7 text-xs px-2 text-cyan-300 hover:bg-cyan-600/30"
+                  className={`h-7 text-xs px-2 ${
+                    renderMode === 'spaceFill'
+                      ? 'bg-cyan-600 text-white hover:bg-cyan-500'
+                      : 'text-cyan-300 hover:bg-cyan-600/30'
+                  }`}
                 >
                   فان دير فالس
                 </Button>
@@ -739,13 +1196,27 @@ export const OrganicChemistrySimulation: React.FC = () => {
                   size="sm"
                   variant={renderMode === 'wireframe' ? 'default' : 'ghost'}
                   onClick={() => setRenderMode('wireframe')}
-                  className="h-7 text-xs px-2 text-blue-300 hover:bg-blue-600/30"
+                  className={`h-7 text-xs px-2 ${
+                    renderMode === 'wireframe'
+                      ? 'bg-blue-600 text-white hover:bg-blue-500'
+                      : 'text-blue-300 hover:bg-blue-600/30'
+                  }`}
                 >
                   هيكل شبكي
                 </Button>
               </div>
             </div>
           </div>
+
+          {/* CyberLab HUD — placed cleanly outside fixed-height Canvas container so it is never clipped */}
+          <CyberLabHUD
+            metrics={hudMetrics}
+            title={`${currentMolecule.arabicName} • ${currentMolecule.hybridization}`}
+            statusBadge={isPlaying ? 'رصد طيفي مباشر' : 'متوقف مؤقتاً'}
+            waveformColor="#10b981"
+            waveformSpeed={isPlaying ? Math.max(0.5, currentMolecule.irFrequency / 1500) : 0}
+            oscilloscopeWaveform={isPlaying ? 'sine' : 'flat'}
+          />
 
           {/* Molecule Selection Cards Bar */}
           <div className="p-4 rounded-2xl border border-border bg-card shadow-sm space-y-3">
@@ -879,7 +1350,7 @@ export const OrganicChemistrySimulation: React.FC = () => {
           />
 
           {/* Conceptual Quiz Section */}
-          <QuizSection questions={quizQuestions} />
+          <QuizSection questions={QUIZ_QUESTIONS} />
         </div>
       </div>
     </SimulationLayout>

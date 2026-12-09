@@ -42,6 +42,7 @@ export interface RocketStats {
   // launch
   massFlow: number; // kg/s
   propellant: number; // kg
+  effectiveBurnTime: number; // s
   deltaV: number; // m/s
   twr: number; // thrust to weight ratio
   massRatio: number;
@@ -52,9 +53,11 @@ export interface RocketStats {
   burnoutAlt: number; // m
   reachesOrbit: boolean;
   // orbit
-  orbitRadius: number; // m
-  orbitSpeed: number; // m/s
-  period: number; // s
+  orbitRadius: number; // m (periapsis radius)
+  semiMajorAxis: number; // m (a = (r_p + r_a) / 2)
+  orbitSpeed: number; // m/s (vis-viva speed at periapsis)
+  apoapsisSpeed: number; // m/s (vis-viva speed at apoapsis)
+  period: number; // s (Kepler's 3rd law using semi-major axis a)
   escapeSpeed: number; // m/s
   apoapsis: number; // m
   periapsis: number; // m
@@ -83,14 +86,19 @@ export interface FlightSample {
   mass: number; // kg
   q: number; // Pa
   accel: number; // m/s²
+  burning: boolean;
+  thrustN: number; // N
+  gravityN: number; // N
 }
 
-/** Integrate a 2D powered ascent with drag and gravity losses. */
+/** Integrate a 2D powered ascent with drag, gravity losses, and F = ṁ · Isp · g₀ coupling. */
 export function simulateAscent(p: RocketParams): FlightSample[] {
   const dt = 0.25;
-  const propellant = Math.max(p.wetMass - p.dryMass, 1);
-  const massFlow = propellant / Math.max(p.burnTime, 1);
-  const thrustN = p.thrust * 1000;
+  const dryMass = Math.max(Math.min(p.dryMass, p.wetMass - 1), 1);
+  const thrustN = Math.max(p.thrust, 0) * 1000;
+  const isp = Math.max(p.isp, 1);
+  // Fundamental rocket thrust equation: F = ṁ * Isp * g0  =>  ṁ = F / (Isp * g0)
+  const massFlow = thrustN / (isp * G0);
   const pitch = (p.pitch * Math.PI) / 180;
 
   let t = 0;
@@ -102,13 +110,13 @@ export function simulateAscent(p: RocketParams): FlightSample[] {
   const out: FlightSample[] = [];
 
   for (let i = 0; i < 4000; i++) {
-    const burning = t < p.burnTime && mass > p.dryMass;
+    const burning = t < p.burnTime && mass > dryMass + 1e-3 && thrustN > 0;
     const speed = Math.hypot(vx, vy);
     const rho = airDensity(y);
     const q = 0.5 * rho * speed * speed;
     const drag = q * p.dragCoeff * p.area;
 
-    // thrust direction: vertical at start, tilting to `pitch` after 10 s
+    // Thrust direction: vertical at start, tilting smoothly to `pitch` after 8 s
     const tilt = burning ? pitch * clamp((t - 8) / 25, 0, 1) : 0;
     let dirX = Math.sin(tilt);
     let dirY = Math.cos(tilt);
@@ -119,11 +127,18 @@ export function simulateAscent(p: RocketParams): FlightSample[] {
 
     const gLocal = MU / (R_EARTH + Math.max(y, 0)) ** 2;
     const T = burning ? thrustN : 0;
+    const gravityN = mass * gLocal;
     const dragX = speed > 0.01 ? (-drag * vx) / speed : 0;
     const dragY = speed > 0.01 ? (-drag * vy) / speed : 0;
 
-    const ax = (T * dirX + dragX) / mass;
-    const ay = (T * dirY + dragY) / mass - gLocal;
+    let ax = (T * dirX + dragX) / mass;
+    let ay = (T * dirY + dragY) / mass - gLocal;
+
+    // Stay on launch pad if TWR < 1 at liftoff
+    if (y <= 0 && vy <= 0 && ay < 0) {
+      ax = 0;
+      ay = 0;
+    }
 
     out.push({
       t: +t.toFixed(2),
@@ -133,13 +148,20 @@ export function simulateAscent(p: RocketParams): FlightSample[] {
       mass,
       q,
       accel: Math.hypot(ax, ay),
+      burning,
+      thrustN: T,
+      gravityN,
     });
 
     vx += ax * dt;
     vy += ay * dt;
     x += vx * dt;
     y += vy * dt;
-    if (burning) mass = Math.max(p.dryMass, mass - massFlow * dt);
+    if (y < 0 && t <= 2) {
+      y = 0;
+      vy = Math.max(vy, 0);
+    }
+    if (burning) mass = Math.max(dryMass, mass - massFlow * dt);
     t += dt;
 
     if (y < 0 && t > 2) break;
@@ -149,11 +171,18 @@ export function simulateAscent(p: RocketParams): FlightSample[] {
 }
 
 export function computeRocket(p: RocketParams, flight: FlightSample[]): RocketStats {
-  const propellant = Math.max(p.wetMass - p.dryMass, 1);
-  const massFlow = propellant / Math.max(p.burnTime, 1);
-  const massRatio = p.wetMass / Math.max(p.dryMass, 1);
-  const deltaV = p.isp * G0 * Math.log(massRatio);
-  const twr = (p.thrust * 1000) / (p.wetMass * G0);
+  const dryMass = Math.max(Math.min(p.dryMass, p.wetMass - 1), 1);
+  const propellant = Math.max(p.wetMass - dryMass, 1);
+  const thrustN = Math.max(p.thrust, 0) * 1000;
+  const isp = Math.max(p.isp, 1);
+  const massFlow = thrustN / (isp * G0);
+  const propellantBurnTime = massFlow > 0 ? propellant / massFlow : 0;
+  const effectiveBurnTime = Math.min(Math.max(p.burnTime, 0), propellantBurnTime);
+  const burnedPropellant = Math.min(propellant, massFlow * effectiveBurnTime);
+  const finalMass = Math.max(dryMass, p.wetMass - burnedPropellant);
+  const massRatio = p.wetMass / Math.max(finalMass, 1);
+  const deltaV = isp * G0 * Math.log(massRatio);
+  const twr = thrustN / (p.wetMass * G0);
 
   let apogee = 0;
   let maxSpeed = 0;
@@ -167,33 +196,56 @@ export function computeRocket(p: RocketParams, flight: FlightSample[]): RocketSt
       maxQ = s.q;
       maxQAlt = s.altitude;
     }
-    if (s.t <= p.burnTime) burnoutAlt = s.altitude;
+    if (s.burning) burnoutAlt = s.altitude;
   }
 
-  const orbitRadius = R_EARTH + p.altitude * 1000;
-  const orbitSpeed = Math.sqrt(MU / orbitRadius);
-  const period = 2 * Math.PI * Math.sqrt(orbitRadius ** 3 / MU);
-  const escapeSpeed = Math.sqrt((2 * MU) / orbitRadius);
+  // Elliptical Keplerian orbit calculations using semi-major axis a = (r_p + r_a) / 2
   const e = clamp(p.eccentricity, 0, 0.85);
-  const a = orbitRadius / (1 - e); // treat the given radius as periapsis
-  const apoapsis = a * (1 + e);
-  const periapsis = orbitRadius;
-  const specificEnergy = -MU / (2 * a);
+  const periapsis = R_EARTH + Math.max(p.altitude, 100) * 1000;
+  const semiMajorAxis = periapsis / (1 - e);
+  const apoapsis = semiMajorAxis * (1 + e);
+  const orbitRadius = periapsis;
+  // Vis-Viva equation: v(r) = sqrt(MU * (2/r - 1/a))
+  const orbitSpeed = Math.sqrt(Math.max(MU * (2 / periapsis - 1 / semiMajorAxis), 0));
+  const apoapsisSpeed = Math.sqrt(Math.max(MU * (2 / apoapsis - 1 / semiMajorAxis), 0));
+  // Kepler's 3rd Law: T = 2π * sqrt(a³ / MU)
+  const period = 2 * Math.PI * Math.sqrt(Math.pow(semiMajorAxis, 3) / MU);
+  const escapeSpeed = Math.sqrt((2 * MU) / periapsis);
+  const specificEnergy = -MU / (2 * semiMajorAxis);
 
-  const decel = Math.max((p.thrust * 1000 * p.throttle) / Math.max(p.dryMass, 1) - G0, 0.1);
-  const suicideBurnAlt = (p.landSpeed * p.landSpeed) / (2 * decel);
-  const remaining = p.landAltitude - suicideBurnAlt;
-  const impactSpeedSq =
-    remaining >= 0
-      ? p.landSpeed * p.landSpeed + 2 * G0 * remaining - 2 * decel * suicideBurnAlt
-      : p.landSpeed * p.landSpeed - 2 * decel * p.landAltitude;
-  const touchdownSpeed = Math.sqrt(Math.max(impactSpeedSq, 0));
-  const burnDuration = p.landSpeed / decel;
-  const landingFuel = (massFlow * p.throttle * burnDuration);
+  const thrustAccel = (thrustN * p.throttle) / dryMass;
+  const rawDecel = thrustAccel - G0;
+  let suicideBurnAlt: number;
+  let touchdownSpeed: number;
+  let burnDuration: number;
+
+  if (rawDecel > 0) {
+    // Account for gravitational acceleration during free fall from landAltitude to suicideBurnAlt:
+    // v_b^2 = v0^2 + 2*g0*(H - h_b) = 2*(a_T - g0)*h_b  =>  h_b = (v0^2 + 2*g0*H) / (2*a_T)
+    const idealBurnAlt = (p.landSpeed * p.landSpeed + 2 * G0 * p.landAltitude) / (2 * thrustAccel);
+    const burnStartAlt = Math.min(idealBurnAlt, p.landAltitude);
+    const vAtBurnSq = p.landSpeed * p.landSpeed + 2 * G0 * (p.landAltitude - burnStartAlt);
+    const impactSpeedSq = Math.max(vAtBurnSq - 2 * rawDecel * burnStartAlt, 0);
+    suicideBurnAlt = idealBurnAlt;
+    touchdownSpeed = Math.sqrt(impactSpeedSq);
+    burnDuration = (Math.sqrt(Math.max(vAtBurnSq, 0)) - touchdownSpeed) / rawDecel;
+  } else {
+    // Insufficient thrust to overcome gravity: rocket accelerates downward even at full burn
+    const netDownAccel = -rawDecel;
+    suicideBurnAlt = p.landAltitude;
+    touchdownSpeed = Math.sqrt(Math.max(p.landSpeed * p.landSpeed + 2 * netDownAccel * p.landAltitude, 0));
+    burnDuration =
+      netDownAccel > 1e-6
+        ? (touchdownSpeed - p.landSpeed) / netDownAccel
+        : p.landAltitude / Math.max(p.landSpeed, 0.1);
+  }
+
+  const landingFuel = massFlow * p.throttle * Math.max(burnDuration, 0);
 
   return {
     massFlow,
     propellant,
+    effectiveBurnTime,
     deltaV,
     twr,
     massRatio,
@@ -204,17 +256,19 @@ export function computeRocket(p: RocketParams, flight: FlightSample[]): RocketSt
     burnoutAlt,
     reachesOrbit: deltaV > 9400 && twr > 1.2,
     orbitRadius,
+    semiMajorAxis,
     orbitSpeed,
+    apoapsisSpeed,
     period,
     escapeSpeed,
     apoapsis,
     periapsis,
     specificEnergy,
     suicideBurnAlt,
-    landingDecel: decel,
+    landingDecel: rawDecel,
     touchdownSpeed,
     landingFuel,
-    safeLanding: touchdownSpeed < 6 && suicideBurnAlt < p.landAltitude,
+    safeLanding: rawDecel > 0 && touchdownSpeed < 6,
   };
 }
 
@@ -248,15 +302,19 @@ export function loadsCurve(flight: FlightSample[]) {
   return out;
 }
 
-/** Orbital speed and period versus altitude. */
-export function orbitSweep() {
+/** Orbital periapsis speed and period versus periapsis altitude for given eccentricity. */
+export function orbitSweep(eccentricity = 0) {
+  const e = clamp(eccentricity, 0, 0.85);
   const out: { altitude: number; 'السرعة (km/s)': number; 'الزمن الدوري (دقيقة)': number }[] = [];
   for (let h = 100; h <= 36000; h += h < 2000 ? 100 : 1000) {
-    const r = R_EARTH + h * 1000;
+    const rp = R_EARTH + h * 1000;
+    const a = rp / (1 - e);
+    const vp = Math.sqrt(Math.max(MU * (2 / rp - 1 / a), 0));
+    const T = 2 * Math.PI * Math.sqrt(Math.pow(a, 3) / MU);
     out.push({
       altitude: h,
-      'السرعة (km/s)': +(Math.sqrt(MU / r) / 1000).toFixed(3),
-      'الزمن الدوري (دقيقة)': +((2 * Math.PI * Math.sqrt(r ** 3 / MU)) / 60).toFixed(1),
+      'السرعة (km/s)': +(vp / 1000).toFixed(3),
+      'الزمن الدوري (دقيقة)': +(T / 60).toFixed(1),
     });
   }
   return out;
@@ -265,15 +323,16 @@ export function orbitSweep() {
 /** Landing profile: speed versus altitude with the suicide burn. */
 export function landingProfile(p: RocketParams, s: RocketStats) {
   const out: { altitude: number; 'السرعة (m/s)': number }[] = [];
-  for (let h = p.landAltitude; h >= 0; h -= p.landAltitude / 60) {
+  const burnStart = Math.min(s.suicideBurnAlt, p.landAltitude);
+  const vAtBurnSq = Math.max(p.landSpeed ** 2 + 2 * G0 * (p.landAltitude - burnStart), 0);
+  const steps = 60;
+  for (let i = 0; i <= steps; i++) {
+    const h = p.landAltitude * (1 - i / steps);
     let v: number;
-    if (h > s.suicideBurnAlt) {
+    if (h > burnStart) {
       v = Math.sqrt(Math.max(p.landSpeed ** 2 + 2 * G0 * (p.landAltitude - h), 0));
     } else {
-      const vAtBurn = Math.sqrt(
-        Math.max(p.landSpeed ** 2 + 2 * G0 * (p.landAltitude - s.suicideBurnAlt), 0)
-      );
-      v = Math.sqrt(Math.max(vAtBurn ** 2 - 2 * s.landingDecel * (s.suicideBurnAlt - h), 0));
+      v = Math.sqrt(Math.max(vAtBurnSq - 2 * s.landingDecel * (burnStart - h), 0));
     }
     out.push({ altitude: +h.toFixed(0), 'السرعة (m/s)': +v.toFixed(1) });
   }
