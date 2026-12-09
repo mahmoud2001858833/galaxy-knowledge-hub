@@ -207,11 +207,11 @@ export interface ConnectedPlatform {
 export const CONNECTED_SUBDOMAINS_LIVE = false;
 
 export const CONNECTED_PLATFORMS: ConnectedPlatform[] = [
-  { id: 'future', title: 'مستقبل الطلاب', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.afaqalilm.com', icon: GraduationCap },
-  { id: 'mudam', title: 'مُدام', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
+  { id: 'future', title: 'الطلاب والمستقبل', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.afaqalilm.com', icon: GraduationCap },
+  { id: 'mudam', title: 'مُدام (MUDAM)', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
   { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://www.afaqalilm.com/khuta/', currentUrl: '/khuta/', icon: HandHeart },
   { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://bayan.afaqalilm.com', icon: PenTool },
-  { id: 'story', title: 'الحكاية الأردنية', description: 'حكاية الأردن: تاريخه وتراثه وأماكنه بأسلوب قصصي', url: 'https://story.afaqalilm.com', icon: Landmark },
+  { id: 'story', title: 'السردية الأردنية', description: 'حكاية الأردن: تاريخه وتراثه وأماكنه بأسلوب قصصي', url: 'https://story.afaqalilm.com', icon: Landmark },
 ];
 
 /** The four platforms on the home page «thread», in this order. */

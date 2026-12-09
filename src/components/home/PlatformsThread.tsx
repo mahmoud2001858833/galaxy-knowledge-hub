@@ -9,7 +9,6 @@ import {
 import { useReveal } from '@/lib/useReveal';
 import { usePerfTier } from '@/contexts/PerfTierContext';
 import { cn } from '@/lib/utils';
-import { PlatformArt } from './PlatformArt';
 
 /**
  * «منصاتنا»: a golden thread runs down the middle of the page and branches to the four sister
@@ -35,10 +34,25 @@ const ThreadCard: React.FC<{ p: ConnectedPlatform; index: number }> = ({ p, inde
 
   const body = (
     <>
-      <div className="relative aspect-[16/9] overflow-hidden bg-paper">
-        <div aria-hidden className="afaq-mosaic absolute inset-0 opacity-60" />
-        <PlatformArt id={p.id} className="relative h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
-        <span className="absolute left-4 top-3 font-brand text-3xl font-bold text-foreground/10" aria-hidden dir="ltr">
+      <div className="relative aspect-[5/4] overflow-hidden bg-paper">
+        <img
+          src={`/brand/platforms/${p.id}-800.webp`}
+          srcSet={`/brand/platforms/${p.id}-440.webp 440w, /brand/platforms/${p.id}-800.webp 800w`}
+          sizes="(min-width: 1024px) 560px, 90vw"
+          width={800}
+          height={640}
+          loading="lazy"
+          decoding="async"
+          alt={`${p.title}: ${p.description}`}
+          className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.05]"
+        />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-card/90 to-transparent" />
+        <span
+          className="absolute left-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl bg-card/85 font-brand text-lg font-bold shadow-sm backdrop-blur"
+          style={{ color: accent }}
+          aria-hidden
+          dir="ltr"
+        >
           0{index + 1}
         </span>
       </div>
