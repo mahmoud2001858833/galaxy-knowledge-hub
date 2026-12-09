@@ -2,7 +2,7 @@
 
 | المنصة | النطاق | المستودع | الفرع |
 |---|---|---|---|
-| مستقبل الطلاب | future.afaqalilm.com | omaralrabbaa515/students-future | `feat/althrow-sso-platform-ai` (غير مدفوع) |
+| الطلاب والمستقبل | future.afaqalilm.com (اليوم students-future.vercel.app، حساب Vercel تبع عمر) | omaralrabbaa515/students-future | PR #1 `feat/althrow-sso-platform-ai` مفتوح، ينتظر عمر |
 | مُدام | mudam.afaqalilm.com | mahmoud2001858833/smart-upcycling-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |
 | خطى التطوع | khuta.afaqalilm.com (اليوم www.afaqalilm.com/khuta/) | محلي فقط `~/zarwa-projects/khuta-alhussein` | patch جاهز، لم يُطبّق |
 | بيان | bayan.afaqalilm.com | mahmoud2001858833/bayan-platform | `feat/althrow-sso-platform-ai` (غير مدفوع) |

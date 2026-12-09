@@ -3,13 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { SEO } from '@/components/SEO';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { FcGoogle } from 'react-icons/fc';
-import { Mail, Lock, Sparkles, Rocket, ArrowRight, ShieldCheck, GraduationCap } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, ShieldCheck, KeyRound, FlaskConical, Sprout } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+
+type AuthErr = { message?: string; error_description?: string };
+const errText = (e: unknown, fallback: string) => {
+  const x = e as AuthErr;
+  return x?.error_description || x?.message || fallback;
+};
 
 const Auth = () => {
   const isGJUMode = sessionStorage.getItem('gju_mode') === 'true';
@@ -23,17 +29,14 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [, setSession] = useState<any>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
       if (session) navigate(redirectPath);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
       if (session) navigate(redirectPath);
     });
     return () => subscription.unsubscribe();
@@ -66,9 +69,9 @@ const Auth = () => {
         }
       }
       navigate(redirectPath);
-    } catch (error: any) {
-      setAuthError(error.message || 'خطأ في تسجيل الدخول');
-      toast({ title: "خطأ في تسجيل الدخول", description: error.message || 'يرجى التحقق من بيانات الدخول والمحاولة مرة أخرى', variant: "destructive" });
+    } catch (error) {
+      setAuthError(errText(error, 'خطأ في تسجيل الدخول'));
+      toast({ title: "خطأ في تسجيل الدخول", description: errText(error, 'يرجى التحقق من بيانات الدخول والمحاولة مرة أخرى'), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -93,9 +96,9 @@ const Auth = () => {
       if (error) throw error;
       toast({ title: "تم إنشاء الحساب بنجاح", description: "يرجى تسجيل الدخول للمتابعة" });
       setIsSignUp(false);
-    } catch (error: any) {
-      setAuthError(error.error_description || error.message || 'خطأ في إنشاء الحساب');
-      toast({ title: "خطأ في إنشاء الحساب", description: error.error_description || error.message || 'يرجى المحاولة مرة أخرى', variant: "destructive" });
+    } catch (error) {
+      setAuthError(errText(error, 'خطأ في إنشاء الحساب'));
+      toast({ title: "خطأ في إنشاء الحساب", description: errText(error, 'يرجى المحاولة مرة أخرى'), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -109,116 +112,151 @@ const Auth = () => {
         options: { redirectTo: `${window.location.origin}${redirectPath}` }
       });
       if (error) throw error;
-    } catch (error: any) {
-      setAuthError(error.error_description || error.message || 'خطأ في تسجيل الدخول بواسطة جوجل');
-      toast({ title: "خطأ في تسجيل الدخول", description: error.error_description || error.message, variant: "destructive" });
+    } catch (error) {
+      setAuthError(errText(error, 'خطأ في تسجيل الدخول بواسطة جوجل'));
+      toast({ title: "خطأ في تسجيل الدخول", description: errText(error, ''), variant: "destructive" });
       setLoading(false);
     }
   };
 
+  const field =
+    'h-12 rounded-xl border-border bg-background pr-10 text-right text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:border-primary';
+  const switchMode = (signUp: boolean) => {
+    setIsSignUp(signUp);
+    setAuthError(null);
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#060818] text-slate-900 dark:text-white relative overflow-hidden font-sans transition-colors duration-300" dir="rtl">
+    <div className="relative flex min-h-screen flex-col bg-background text-foreground" dir="rtl">
+      <SEO
+        title={isSignUp ? 'إنشاء حساب' : 'تسجيل الدخول'}
+        description="سجّل الدخول إلى منصة آفاق العلم أو أنشئ حساباً جديداً: حساب واحد للمنصة ومنصاتها الشقيقة."
+        noindex
+      />
       <Navbar />
 
-      {/* Subtle Ambient Background */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-blue-500/10 dark:bg-blue-600/15 rounded-full blur-[120px]" />
-        <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-indigo-500/10 dark:bg-violet-600/15 rounded-full blur-[120px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-40" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_65%)]">
+        <div className="afaq-mosaic h-full w-full" />
       </div>
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8 relative z-10">
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
         <motion.div
-          className="w-full max-w-md"
-          initial={{ opacity: 0, y: 20 }}
+          className="grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl lg:grid-cols-[1fr_1.05fr]"
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
         >
-          <div className="bg-white dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-200/70 dark:shadow-black/50 border border-slate-200/90 dark:border-slate-800">
-            {/* Institutional Header */}
-            <div className="flex flex-col items-center text-center mb-6">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-600 flex items-center justify-center shadow-lg shadow-blue-600/25 mb-3">
-                {isGJUMode ? <Rocket className="w-7 h-7 text-white" /> : <GraduationCap className="w-7 h-7 text-white" />}
+          {/* brand side */}
+          <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-from to-brand-to p-10 text-white lg:flex">
+            <div aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]">
+              <div className="afaq-mosaic afaq-mosaic-light h-full w-full" />
+            </div>
+            <div className="relative">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/85">
+                <span className="h-1.5 w-1.5 rotate-45 bg-gold" aria-hidden />
+                {isGJUMode ? 'GJU 3030 · مسابقة الابتكار التقني' : 'وزارة التربية والتعليم · مدرسة عنبه الثانوية الشاملة للبنين'}
+              </span>
+            </div>
+            <div className="relative flex flex-col items-center text-center">
+              <div className="mb-6 rounded-[2rem] bg-paper p-4 shadow-2xl">
+                <img src="/brand/afaq/logo-flat.webp" width={180} height={224} alt="شعار آفاق العلم" className="h-48 w-auto" />
               </div>
+              <p className="font-brand text-6xl leading-tight">{isGJUMode ? 'مستقبل التكنولوجيا' : 'آفاق العلم'}</p>
+              <p className="mt-2 text-xs font-semibold tracking-[0.35em] text-white/70" dir="ltr">AFAQ AL-ILM</p>
+            </div>
+            <ul className="relative space-y-3 text-sm">
+              {[
+                { Icon: KeyRound, t: 'حساب واحد للمنصة ومنصاتها الشقيقة' },
+                { Icon: FlaskConical, t: 'مختبرات وتحديات حسب صفك وكتابك' },
+                { Icon: Sprout, t: 'ملف نموّ يتابع تقدّمك خطوة بخطوة' },
+              ].map(({ Icon, t }) => (
+                <li key={t} className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                    <Icon className="h-4 w-4" aria-hidden />
+                  </span>
+                  <span className="text-white/90">{t}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
 
-              <Badge variant="outline" className="mb-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[11px] font-bold">
-                {isGJUMode ? 'GJU 3030 • مسابقة الابتكار التقني' : 'وزارة التربية والتعليم • مدرسة عنبه الثانوية للبنين'}
-              </Badge>
-
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                {isGJUMode ? 'مستقبل التكنولوجيا' : 'منصة آفاق العلم 2.0'}
-              </h1>
-
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {isSignUp
-                  ? 'أنشئ حسابك الأكاديمي للوصول لكافة المختبرات والأدوات الذكية'
-                  : 'سجّل الدخول إلى حسابك الأكاديمي لمتابعة رحلتك العلمية'}
+          {/* form side */}
+          <section className="p-6 sm:p-10">
+            <div className="mb-6 flex flex-col items-center text-center lg:hidden">
+              <img src="/brand/afaq/logo-nav@2x.webp" width={72} height={90} alt="" className="mb-3 h-[72px] w-auto rounded-2xl bg-paper p-1.5" />
+              <p className="font-brand bg-gradient-to-l from-brand-from to-brand-to bg-clip-text text-4xl text-transparent">
+                {isGJUMode ? 'مستقبل التكنولوجيا' : 'آفاق العلم'}
               </p>
+            </div>
+
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              {isSignUp ? 'أنشئ حسابك' : 'أهلاً بعودتك'}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {isSignUp ? 'حساب واحد يفتح لك المختبرات والأدوات الذكية والمنصات الشقيقة.' : 'سجّل الدخول وكمّل رحلتك العلمية من حيث وقفت.'}
+            </p>
+
+            {/* mode switch */}
+            <div role="tablist" aria-label="نوع الدخول" className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+              {[
+                { on: !isSignUp, label: 'تسجيل الدخول', go: () => switchMode(false) },
+                { on: isSignUp, label: 'حساب جديد', go: () => switchMode(true) },
+              ].map(({ on, label, go }) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={go}
+                  className={`rounded-xl py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             {authError && (
               <motion.div
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 p-3.5 rounded-2xl mb-5 text-right text-xs font-semibold"
+                role="alert"
+                className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/10 p-3.5 text-right text-sm font-semibold text-destructive"
               >
                 {authError}
               </motion.div>
             )}
 
-            <form onSubmit={isSignUp ? handleSignUp : handleSignIn} className="space-y-4">
+            <form onSubmit={isSignUp ? handleSignUp : handleSignIn} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="email" className="block text-slate-700 dark:text-slate-200 text-right mb-1.5 text-xs font-bold">
-                  البريد الإلكتروني الأكاديمي أو الشخصي
+                <label htmlFor="email" className="mb-1.5 block text-right text-sm font-bold">
+                  البريد الإلكتروني
                 </label>
                 <div className="relative">
-                  <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="example@domain.com"
-                    required
-                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 text-right pr-10 h-11 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                  />
+                  <Mail className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="example@domain.com" required dir="ltr" className={field} />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-slate-700 dark:text-slate-200 text-right mb-1.5 text-xs font-bold">
+                <label htmlFor="password" className="mb-1.5 block text-right text-sm font-bold">
                   كلمة المرور
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 text-right pr-10 h-11 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                  />
+                  <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input id="password" type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required className={field} />
                 </div>
               </div>
 
               {isSignUp && (
                 <div>
-                  <label htmlFor="confirm-password" className="block text-slate-700 dark:text-slate-200 text-right mb-1.5 text-xs font-bold">
+                  <label htmlFor="confirm-password" className="mb-1.5 block text-right text-sm font-bold">
                     تأكيد كلمة المرور
                   </label>
                   <div className="relative">
-                    <Lock className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <Input
-                      id="confirm-password"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={e => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••"
-                      required
-                      className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 text-right pr-10 h-11 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    />
+                    <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" required className={field} />
                   </div>
                 </div>
               )}
@@ -226,15 +264,14 @@ const Auth = () => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-700 hover:via-indigo-700 hover:to-cyan-700 text-white font-bold shadow-md shadow-blue-600/20 transition-all text-xs sm:text-sm"
+                className="h-12 w-full rounded-xl bg-gradient-to-l from-brand-from to-brand-to text-sm font-bold text-white shadow-md transition hover:opacity-95"
               >
                 {loading ? (
-                  <span>جاري التحقق والدخول...</span>
+                  <span>جاري التحقق…</span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    <Sparkles className="w-4 h-4" />
-                    <span>{isSignUp ? 'إنشاء حساب جديد' : 'تسجيل الدخول للمنصة'}</span>
-                    <ArrowRight className="w-4 h-4 rotate-180" />
+                    {isSignUp ? 'إنشاء الحساب' : 'دخول'}
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
                   </span>
                 )}
               </Button>
@@ -242,10 +279,14 @@ const Auth = () => {
 
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200 dark:border-slate-800"></span>
+                <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white dark:bg-slate-900 text-slate-400 font-semibold">أو المتابعة السريعة عبر</span>
+                <span className="flex items-center gap-2 bg-card px-3 font-semibold text-muted-foreground">
+                  <span className="h-1.5 w-1.5 rotate-45 bg-gold" aria-hidden />
+                  أو
+                  <span className="h-1.5 w-1.5 rotate-45 bg-gold" aria-hidden />
+                </span>
               </div>
             </div>
 
@@ -254,30 +295,17 @@ const Auth = () => {
               variant="outline"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="w-full h-11 rounded-xl border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold flex items-center justify-center gap-2.5 text-xs sm:text-sm transition-all"
+              className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border-border bg-background text-sm font-bold text-foreground hover:bg-muted"
             >
-              <FcGoogle className="text-xl" />
-              <span>تسجيل الدخول باستخدام Google</span>
+              <FcGoogle className="text-xl" aria-hidden />
+              <span>المتابعة بحساب Google</span>
             </Button>
 
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 text-center">
-              <button
-                type="button"
-                onClick={() => setIsSignUp(!isSignUp)}
-                className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
-              >
-                {isSignUp ? 'لديك حساب بالفعل؟ ' : 'ليس لديك حساب بعد؟ '}
-                <span className="text-blue-600 dark:text-blue-400 font-bold underline underline-offset-4">
-                  {isSignUp ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>اتصال مشفر ومحمي وفق معايير الأمان السيبراني للمنصات التعليمية</span>
-          </div>
+            <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
+              اتصال مشفّر، وبياناتك ما بتنشارك مع أي جهة.
+            </p>
+          </section>
         </motion.div>
       </main>
 

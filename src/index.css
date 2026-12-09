@@ -234,6 +234,21 @@ body, html, main {
   color: hsl(var(--muted-foreground)) !important;
 }
 
+/* Brand surfaces (logo green → blue gradient) stay white-on-colour in light mode too. */
+.light [class*='from-brand-from'] :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+.light [class*='from-brand-from'].text-white,
+.light [class*='from-brand-from'] .text-white {
+  color: #fff !important;
+}
+.light [class*='from-brand-from'] :is(.text-white\/90, .text-white\/85, .text-white\/80) {
+  color: rgb(255 255 255 / 0.88) !important;
+}
+.light [class*='from-brand-from'] :is(.text-white\/75, .text-white\/70, .text-white\/60) {
+  color: rgb(255 255 255 / 0.74) !important;
+}
+
 /* Crisp subtle borders in light mode */
 .light .border-slate-800,
 .light .border-slate-700,

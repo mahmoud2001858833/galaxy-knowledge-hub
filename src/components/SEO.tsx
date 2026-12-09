@@ -1,96 +1,70 @@
 import { Helmet } from 'react-helmet-async';
 
+/**
+ * Per-page head tags. The site's canonical host is https://www.afaqalilm.com (the bare domain 308s there).
+ * - canonical / og:url are always www + path, without query or hash, so every page has one URL.
+ * - index.html carries the same tags with data-rh="true", so Helmet replaces them instead of adding
+ *   a second canonical/description next to the static ones.
+ * - Site-wide structured data (WebSite + EducationalOrganization) lives in index.html only.
+ */
+
+export const SITE_URL = 'https://www.afaqalilm.com';
+export const SITE_NAME = 'آفاق العلم';
+const DEFAULT_IMAGE = `${SITE_URL}/brand/afaq/og-image.jpg`;
+
 interface SEOProps {
   title: string;
   description: string;
   keywords?: string;
+  /** Path ("/labs") or full URL; defaults to the current path. */
   canonicalUrl?: string;
   ogImage?: string;
-  author?: string;
   type?: string;
-  locale?: string;
-  siteName?: string;
+  /** Keep the page out of search results (sign-in, personal dashboards). */
+  noindex?: boolean;
 }
 
-export const SEO = ({ 
-  title, 
-  description, 
-  keywords = "آفاق العلم, تعليم, منصة تعليمية",
+const absolute = (u: string) => (u.startsWith('http') ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`);
+
+export const SEO = ({
+  title,
+  description,
+  keywords = 'آفاق العلم, افاق العلم, منصة آفاق العلم, منصة تعليمية أردنية, المنهاج الأردني',
   canonicalUrl,
-  ogImage = "/brand/afaq/og-image.jpg",
-  author = "منصة آفاق العلم",
-  type = "website",
-  locale = "ar_SA",
-  siteName = "آفاق العلم - منصة تعليمية تفاعلية"
+  ogImage = DEFAULT_IMAGE,
+  type = 'website',
+  noindex = false,
 }: SEOProps) => {
-  const fullTitle = title.includes("آفاق العلم") ? title : `${title} | منصة آفاق العلم`;
-  const currentUrl = canonicalUrl || window.location.href;
-  const siteUrl = window.location.origin;
-  
+  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const url = absolute(canonicalUrl ?? path).replace(/[?#].*$/, '');
+  const image = absolute(ogImage);
+
   return (
     <Helmet>
-      {/* Basic Meta Tags */}
       <html lang="ar" dir="rtl" />
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <meta name="keywords" content={keywords} />
-      <meta name="author" content={author} />
-      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-      <link rel="canonical" href={currentUrl} />
-      
-      {/* Open Graph / Facebook */}
+      <meta
+        name="robots"
+        content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
+      />
+      <link rel="canonical" href={url} />
+
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={currentUrl} />
+      <meta property="og:url" content={url} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={ogImage} />
+      <meta property="og:image" content={image} />
       <meta property="og:image:alt" content={title} />
-      <meta property="og:site_name" content={siteName} />
-      <meta property="og:locale" content={locale} />
-      
-      {/* Twitter */}
+      <meta property="og:site_name" content={SITE_NAME} />
+      <meta property="og:locale" content="ar_JO" />
+
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:url" content={currentUrl} />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={ogImage} />
-      <meta name="twitter:image:alt" content={title} />
-      
-      {/* Additional SEO */}
-      <meta name="theme-color" content="#1e40af" />
-      <meta name="application-name" content="آفاق العلم" />
-      <meta name="apple-mobile-web-app-title" content="آفاق العلم" />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="mobile-web-app-capable" content="yes" />
-      
-      {/* Structured Data - Organization */}
-      <script type="application/ld+json">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "EducationalOrganization",
-          "name": "آفاق العلم",
-          "alternateName": "Peak Science Platform",
-          "url": siteUrl,
-          "logo": ogImage,
-          "description": "منصة تعليمية تفاعلية شاملة لتعلم العلوم والرياضيات واللغات مع مساعد ذكي وأدوات تعليمية متطورة",
-          "sameAs": [],
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer support",
-            "availableLanguage": ["ar", "en"]
-          }
-        })}
-      </script>
-      
-      {/* Structured Data - WebSite */}
-      <script type="application/ld+json">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "آفاق العلم",
-          "url": siteUrl
-        })}
-      </script>
+      <meta name="twitter:image" content={image} />
     </Helmet>
   );
 };
