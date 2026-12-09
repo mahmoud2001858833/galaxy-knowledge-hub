@@ -188,169 +188,519 @@ const MechanicalEngineeringSimulation = () => {
     return gearRatio;
   }, [mode, leverArm, numPulleys, gearRatio]);
 
+  const ma = getMechanicalAdvantage();
+  const appliedForce = effortForce;
+  const loadForce = appliedForce * ma;
+
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const W = canvas.width / 2, H = canvas.height / 2;
-    ctx.clearRect(0, 0, W * 2, H * 2);
+    const dpr = Math.min(window.devicePixelRatio || 2, 2);
+    const W = canvas.width / dpr;
+    const H = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
     ctx.save();
 
-    const cx = W / 2, cy = H / 2;
+    const cx = W / 2;
+    const cy = H / 2;
     const angle = angleRef.current;
 
+    const drawArrow = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      color: string,
+      lineWidth = 3,
+      headLen = 10
+    ) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const a = Math.atan2(dy, dx);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(a - Math.PI / 6), y2 - headLen * Math.sin(a - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(a + Math.PI / 6), y2 - headLen * Math.sin(a + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const drawSummaryBox = (lines: { text: string; color: string }[]) => {
+      const boxH = lines.length * 22 + 16;
+      const boxW = Math.min(W - 32, 460);
+      const bx = cx - boxW / 2;
+      const by = H - boxH - 12;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((line, idx) => {
+        ctx.fillStyle = line.color;
+        ctx.fillText(line.text, cx, by + 18 + idx * 22);
+      });
+    };
+
     if (mode === 'lever') {
-      const beamLen = 300;
-      const fulcrumX = cx, fulcrumY = cy + 50;
+      const beamLen = Math.min(W - 120, 340);
+      const fulcrumX = cx;
+      const fulcrumY = cy - 10;
       const ratio = leverArm / (leverArm + 1);
-      const effortX = fulcrumX - beamLen * ratio;
-      const loadX = fulcrumX + beamLen * (1 - ratio);
-      const tilt = Math.sin(angle) * 0.1;
+      const leftArmPx = beamLen * ratio;
+      const rightArmPx = beamLen * (1 - ratio);
+      const tilt = Math.sin(angle) * 0.08;
+
+      // Ground line
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - beamLen * 0.65, fulcrumY + 34);
+      ctx.lineTo(cx + beamLen * 0.65, fulcrumY + 34);
+      ctx.stroke();
 
       // Fulcrum triangle
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath();
-      ctx.moveTo(fulcrumX, fulcrumY);
-      ctx.lineTo(fulcrumX - 20, fulcrumY + 30);
-      ctx.lineTo(fulcrumX + 20, fulcrumY + 30);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(fulcrumX, fulcrumY + 2);
+      ctx.lineTo(fulcrumX - 22, fulcrumY + 34);
+      ctx.lineTo(fulcrumX + 22, fulcrumY + 34);
+      ctx.closePath();
+      ctx.fill();
 
-      // Beam
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('نقطة الارتكاز', fulcrumX, fulcrumY + 50);
+
+      // Beam & forces
       ctx.save();
       ctx.translate(fulcrumX, fulcrumY);
       ctx.rotate(tilt);
-      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 6;
+
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-beamLen * ratio, 0);
-      ctx.lineTo(beamLen * (1 - ratio), 0);
+      ctx.moveTo(-leftArmPx, 0);
+      ctx.lineTo(rightArmPx, 0);
       ctx.stroke();
 
-      // Effort arrow
-      const ey = -effortForce * 0.5;
+      // Arm length annotations (d1 and d2)
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`d₁ = ${leverArm}`, -leftArmPx / 2, -14);
+      ctx.fillText('d₂ = 1', rightArmPx / 2, -14);
+
+      // Effort arrow (pushing DOWN on left end to balance load on right)
+      const effortArrowLen = 36 + (appliedForce / 200) * 60;
+      drawArrow(-leftArmPx, -effortArrowLen - 10, -leftArmPx, -8, '#4ade80', 3, 10);
       ctx.fillStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.moveTo(-beamLen * ratio, 0);
-      ctx.lineTo(-beamLen * ratio, ey);
-      ctx.lineTo(-beamLen * ratio - 8, ey + 15);
-      ctx.moveTo(-beamLen * ratio, ey);
-      ctx.lineTo(-beamLen * ratio + 8, ey + 15);
-      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#4ade80'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${effortForce}N`, -beamLen * ratio, ey - 10);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`القوة المطبقة (F₁): ${appliedForce}N`, -leftArmPx, -effortArrowLen - 22);
 
-      // Load arrow
-      const loadForce = effortForce * leverArm;
-      const ly = loadForce * 0.3;
-      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3;
+      // Load block & downward gravity arrow on right end
+      const loadBoxSize = 28;
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.25)';
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(beamLen * (1 - ratio), 0);
-      ctx.lineTo(beamLen * (1 - ratio), ly);
-      ctx.lineTo(beamLen * (1 - ratio) - 8, ly - 15);
-      ctx.moveTo(beamLen * (1 - ratio), ly);
-      ctx.lineTo(beamLen * (1 - ratio) + 8, ly - 15);
+      ctx.roundRect(rightArmPx - loadBoxSize / 2, -loadBoxSize - 4, loadBoxSize, loadBoxSize, 4);
+      ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#f87171'; ctx.font = '12px sans-serif';
-      ctx.fillText(`${loadForce.toFixed(0)}N`, beamLen * (1 - ratio), ly + 20);
 
-      // Labels
-      ctx.fillStyle = '#fff'; ctx.font = '11px sans-serif';
-      ctx.fillText('القوة', -beamLen * ratio, 20);
-      ctx.fillText('الحمل', beamLen * (1 - ratio), 20);
+      const loadArrowLen = 36 + (Math.min(loadForce, 1000) / 1000) * 75;
+      drawArrow(rightArmPx, 8, rightArmPx, 8 + loadArrowLen, '#f87171', 3, 10);
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`الحمل (F₂): ${loadForce.toFixed(0)}N`, rightArmPx, 24 + loadArrowLen);
+
       ctx.restore();
 
+      drawSummaryBox([
+        {
+          text: `القوة المطبقة (F₁): ${appliedForce}N  |  الحمل (F₂): ${loadForce.toFixed(0)}N`,
+          color: '#e2e8f0',
+        },
+        {
+          text: `قانون الرافعة: F₁ × d₁ = F₂ × d₂  ←  ${appliedForce} × ${leverArm} = ${loadForce.toFixed(0)} × 1`,
+          color: '#fbbf24',
+        },
+      ]);
     } else if (mode === 'pulley') {
-      const pR = 25;
-      const startY = 60;
-      const spacing = 70;
+      const ceilingY = 30;
+      const beamW = Math.min(W - 80, 320);
 
-      for (let i = 0; i < numPulleys; i++) {
-        const py = startY + i * spacing;
-        const px = cx + (i % 2 === 0 ? 0 : 30);
-        // Wheel
-        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 3;
+      // Ceiling support beam
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cx - beamW / 2, ceilingY - 8, beamW, 10);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - beamW / 2, ceilingY + 2);
+      ctx.lineTo(cx + beamW / 2, ceilingY + 2);
+      ctx.stroke();
+
+      const drawSheave = (px: number, py: number, r: number, rotDir: number) => {
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
         ctx.beginPath();
-        ctx.arc(px, py, pR, 0, Math.PI * 2);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.stroke();
-        // Axle
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-        // Spoke rotation
-        ctx.strokeStyle = 'rgba(100,150,255,0.4)'; ctx.lineWidth = 1;
+
+        // Spokes
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.5)';
+        ctx.lineWidth = 1.5;
         for (let s = 0; s < 4; s++) {
-          const sa = angle * (i % 2 === 0 ? 1 : -1) + s * Math.PI / 2;
+          const sa = angle * rotDir + (s * Math.PI) / 2;
           ctx.beginPath();
           ctx.moveTo(px, py);
-          ctx.lineTo(px + pR * Math.cos(sa), py + pR * Math.sin(sa));
+          ctx.lineTo(px + (r - 3) * Math.cos(sa), py + (r - 3) * Math.sin(sa));
           ctx.stroke();
         }
-        // Rope
-        if (i < numPulleys - 1) {
-          const nx = cx + ((i+1) % 2 === 0 ? 0 : 30);
-          const ny = startY + (i + 1) * spacing;
-          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+
+        // Axle
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const lift = Math.sin(angle) * 14;
+      const pullShift = lift * Math.min(numPulleys, 3) * 0.55;
+
+      if (numPulleys === 1) {
+        // Single fixed pulley (MA = 1, changes force direction only)
+        const r = 26;
+        const px = cx;
+        const py = 96;
+
+        // Ceiling bracket
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px, ceilingY + 2);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Ropes
+        const loadY = 250 - lift;
+        const effortY = 235 + lift;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - r, py);
+        ctx.lineTo(px - r, loadY);
+        ctx.moveTo(px + r, py);
+        ctx.lineTo(px + r, effortY);
+        ctx.stroke();
+
+        // Rope over top of wheel
+        ctx.beginPath();
+        ctx.arc(px, py, r + 1, Math.PI, 0, false);
+        ctx.stroke();
+
+        drawSheave(px, py, r, 1);
+
+        // Load box (left)
+        const boxW = 76;
+        const boxH = 44;
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.22)';
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(px - r - boxW / 2, loadY, boxW, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('الحمل (F₂)', px - r, loadY + 18);
+        ctx.fillText(`${loadForce}N`, px - r, loadY + 35);
+
+        drawArrow(px - r, loadY + boxH + 4, px - r, loadY + boxH + 34, '#f87171', 3, 9);
+
+        // Effort pull arrow (right)
+        drawArrow(px + r, effortY, px + r, effortY + 46, '#4ade80', 3, 10);
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('القوة المطبقة (F₁)', px + r + 52, effortY + 18);
+        ctx.fillText(`${appliedForce}N`, px + r + 52, effortY + 36);
+      } else {
+        // Multi-pulley block-and-tackle system with `numPulleys` supporting rope strands
+        const r = 19;
+        const upperCount = Math.ceil(numPulleys / 2);
+        const lowerCount = Math.floor(numPulleys / 2);
+        const gapX = 46;
+        const upperY = 92;
+        const lowerY = 212 - lift;
+        const blockCenterX = cx - 28;
+
+        const upperXs = Array.from(
+          { length: upperCount },
+          (_, i) => blockCenterX + (i - (upperCount - 1) / 2) * gapX
+        );
+        const lowerXs = Array.from(
+          { length: lowerCount },
+          (_, i) => blockCenterX + (i - (lowerCount - 1) / 2) * gapX
+        );
+
+        // Ceiling mounts for upper block
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        upperXs.forEach((ux) => {
           ctx.beginPath();
-          ctx.moveTo(px + pR, py); ctx.lineTo(nx + pR, ny);
+          ctx.moveTo(ux, ceilingY + 2);
+          ctx.lineTo(ux, upperY);
           ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(px - pR, py); ctx.lineTo(nx - pR, ny);
-          ctx.stroke();
+        });
+
+        // Draw supporting rope strands (exact count = numPulleys)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        let strandsDrawn = 0;
+        for (let i = 0; i < upperCount; i++) {
+          const ux = upperXs[i];
+          const lx = lowerXs[Math.min(i, lowerCount - 1)];
+
+          // Left-side strand from upper to lower
+          if (strandsDrawn < numPulleys) {
+            ctx.beginPath();
+            ctx.moveTo(ux - r, upperY);
+            ctx.lineTo(lx - r, lowerY);
+            ctx.stroke();
+            strandsDrawn++;
+          }
+
+          // Right-side strand from lower back to upper (or next upper)
+          if (strandsDrawn < numPulleys) {
+            const nextUx = i + 1 < upperCount ? upperXs[i + 1] : ux;
+            ctx.beginPath();
+            ctx.moveTo(lx + r, lowerY);
+            ctx.lineTo(nextUx + (i + 1 < upperCount ? -r : r), upperY);
+            ctx.stroke();
+            strandsDrawn++;
+          }
         }
+
+        // Effort pull rope off rightmost upper pulley
+        const pullStartX = upperXs[upperCount - 1] + r;
+        const pullX = pullStartX + 44;
+        const pullEndY = 205 + pullShift;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pullStartX, upperY);
+        ctx.lineTo(pullX, pullEndY);
+        ctx.stroke();
+
+        // Draw upper & lower sheaves
+        upperXs.forEach((ux, i) => drawSheave(ux, upperY, r, i % 2 === 0 ? 1 : -1));
+        lowerXs.forEach((lx, i) => drawSheave(lx, lowerY, r, i % 2 === 0 ? -1 : 1));
+
+        // Lower movable block bar connecting lower sheaves to Load
+        const barLeft = lowerXs[0] - 10;
+        const barRight = lowerXs[lowerCount - 1] + 10;
+        const barY = lowerY + r + 8;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        lowerXs.forEach((lx) => {
+          ctx.beginPath();
+          ctx.moveTo(lx, lowerY);
+          ctx.lineTo(lx, barY);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(barLeft, barY);
+        ctx.lineTo(barRight, barY);
+        ctx.stroke();
+
+        // Load box hanging below lower block
+        const loadBoxW = 98;
+        const loadBoxH = 44;
+        const loadBoxY = barY + 12;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(blockCenterX, barY);
+        ctx.lineTo(blockCenterX, loadBoxY);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.22)';
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(blockCenterX - loadBoxW / 2, loadBoxY, loadBoxW, loadBoxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('الحمل (F₂)', blockCenterX, loadBoxY + 17);
+        ctx.fillText(`${loadForce}N`, blockCenterX, loadBoxY + 34);
+
+        drawArrow(
+          blockCenterX,
+          loadBoxY + loadBoxH + 4,
+          blockCenterX,
+          loadBoxY + loadBoxH + 30,
+          '#f87171',
+          3,
+          9
+        );
+
+        // Effort force arrow on pull rope
+        drawArrow(pullX, pullEndY, pullX, pullEndY + 42, '#4ade80', 3, 10);
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('القوة المطبقة (F₁)', pullX, pullEndY + 60);
+        ctx.fillText(`${appliedForce}N`, pullX, pullEndY + 77);
       }
 
-      // Labels
-      ctx.fillStyle = '#4ade80'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`القوة المطبقة: ${(effortForce / numPulleys).toFixed(1)}N`, cx, startY + numPulleys * spacing + 30);
-      ctx.fillStyle = '#f87171';
-      ctx.fillText(`الحمل: ${effortForce}N`, cx, startY + numPulleys * spacing + 55);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`الميزة الميكانيكية: ${numPulleys}`, cx, startY + numPulleys * spacing + 80);
-
+      drawSummaryBox([
+        {
+          text: `القوة المطبقة (F₁): ${appliedForce}N  |  الحمل (F₂): ${loadForce}N`,
+          color: '#e2e8f0',
+        },
+        {
+          text: `الميزة الميكانيكية (MA) = عدد البكرات = ${numPulleys}`,
+          color: '#fbbf24',
+        },
+        {
+          text: `F₂ = F₁ × MA  ←  ${appliedForce} × ${numPulleys} = ${loadForce}N   (أو F₁ = F₂ / ${numPulleys})`,
+          color: '#4ade80',
+        },
+      ]);
     } else {
-      // Gears
-      const gearR1 = 60;
-      const gearR2 = gearR1 / gearRatio;
-      const g1x = cx - gearR1 - 10, g1y = cy;
-      const g2x = cx + gearR2 + 10, g2y = cy;
-      const teeth1 = 20, teeth2 = Math.round(teeth1 / gearRatio);
+      // Gears: Small gear (Driver, N1) drives Large gear (Driven, N2) -> MA = N2 / N1 = gearRatio
+      const teethDriver = 8;
+      const teethDriven = teethDriver * gearRatio;
+      const totalR = Math.min(W * 0.34, 160);
+      const rDriver = Math.max(22, totalR / (gearRatio + 1));
+      const rDriven = rDriver * gearRatio;
+      const toothDepth = Math.max(5, Math.min(10, rDriver * 0.22));
+      const dist = rDriver + rDriven - toothDepth * 0.35;
 
-      const drawGear = (gx: number, gy: number, r: number, teeth: number, ang: number, color: string) => {
-        ctx.strokeStyle = color; ctx.lineWidth = 2;
+      const driverX = cx - dist / 2 + (rDriven - rDriver) * 0.15;
+      const drivenX = driverX + dist;
+      const gearY = cy - 28;
+
+      const drawGear = (
+        gx: number,
+        gy: number,
+        r: number,
+        teeth: number,
+        ang: number,
+        color: string
+      ) => {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = `${color}22`;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         for (let i = 0; i < teeth * 2; i++) {
           const a = ang + (i / (teeth * 2)) * Math.PI * 2;
-          const rr = i % 2 === 0 ? r : r - 8;
+          const rr = i % 2 === 0 ? r : r - toothDepth;
           const px = gx + rr * Math.cos(a);
           const py = gy + rr * Math.sin(a);
-          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
         }
-        ctx.closePath(); ctx.stroke();
-        // Center
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner ring & spoke to show rotation clearly
+        ctx.strokeStyle = `${color}88`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.lineTo(gx + (r - toothDepth - 2) * Math.cos(ang), gy + (r - toothDepth - 2) * Math.sin(ang));
+        ctx.stroke();
+
+        // Center axle
         ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(gx, gy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(gx, gy, 5, 0, Math.PI * 2);
+        ctx.fill();
       };
 
-      drawGear(g1x, g1y, gearR1, teeth1, angle, '#60a5fa');
-      drawGear(g2x, g2y, gearR2, teeth2, -angle * gearRatio, '#f87171');
+      const driverAngle = angle * gearRatio;
+      const drivenAngle = -angle + Math.PI / teethDriven;
 
-      ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`ترس كبير (${teeth1} سن)`, g1x, g1y + gearR1 + 25);
-      ctx.fillText(`ترس صغير (${teeth2} سن)`, g2x, g2y + gearR2 + 25);
-      ctx.fillStyle = '#fbbf24'; ctx.font = '14px sans-serif';
-      ctx.fillText(`نسبة التروس: 1:${gearRatio}`, cx, cy + Math.max(gearR1, gearR2) + 55);
-      ctx.fillText(`السرعة الزاوية للصغير: ${gearRatio}x`, cx, cy + Math.max(gearR1, gearR2) + 80);
+      drawGear(driverX, gearY, rDriver, teethDriver, driverAngle, '#4ade80');
+      drawGear(drivenX, gearY, rDriven, teethDriven, drivenAngle, '#60a5fa');
+
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`الترس القائد (${teethDriver} سن)`, driverX, gearY + rDriver + 22);
+      ctx.fillText(`السرعة: ${gearRatio}x`, driverX, gearY + rDriver + 39);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText(`الترس المُقاد (${teethDriven} سن)`, drivenX, gearY + rDriven + 22);
+      ctx.fillText('السرعة: 1x', drivenX, gearY + rDriven + 39);
+
+      drawSummaryBox([
+        {
+          text: `القوة المطبقة (F₁): ${appliedForce}N  |  القوة الناتجة (F₂): ${loadForce}N`,
+          color: '#e2e8f0',
+        },
+        {
+          text: `نسبة التروس (MA) = N₂ / N₁ = ${teethDriven} / ${teethDriver} = ${gearRatio}:1`,
+          color: '#fbbf24',
+        },
+        {
+          text: `نسبة السرعة الزاوية: ω₁ / ω₂ = ${gearRatio}:1  (يدور الصغير أسرع ${gearRatio} مرات)`,
+          color: '#4ade80',
+        },
+      ]);
     }
 
     ctx.restore();
-  }, [mode, effortForce, leverArm, numPulleys, gearRatio]);
+  }, [mode, appliedForce, loadForce, leverArm, numPulleys, gearRatio]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.offsetWidth * 2;
-    canvas.height = canvas.offsetHeight * 2;
-    const ctx = canvas.getContext('2d');
-    if (ctx) ctx.scale(2, 2);
+
+    const updateSize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 2, 2);
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+    };
+
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
   }, []);
 
   useEffect(() => {
@@ -363,7 +713,53 @@ const MechanicalEngineeringSimulation = () => {
     return () => cancelAnimationFrame(animRef.current);
   }, [isPlaying, draw]);
 
-  const ma = getMechanicalAdvantage();
+  const infoData = [
+    {
+      label: 'الميزة الميكانيكية (MA)',
+      value: Number.isInteger(ma) ? `${ma}` : ma.toFixed(1),
+      color: 'text-amber-300',
+    },
+    {
+      label: 'القوة المطبقة (F₁)',
+      value: `${appliedForce}`,
+      unit: 'N',
+      color: 'text-green-300',
+    },
+    {
+      label: 'الحمل / القوة الناتجة (F₂)',
+      value: Number.isInteger(loadForce) ? `${loadForce}` : loadForce.toFixed(1),
+      unit: 'N',
+      color: 'text-red-300',
+    },
+    ...(mode === 'pulley'
+      ? [
+          {
+            label: 'عدد الحبال الحاملة',
+            value: `${numPulleys}`,
+            color: 'text-sky-300',
+          },
+          {
+            label: 'العلاقة الرياضية',
+            value: `F₂ = F₁ × ${numPulleys}`,
+            color: 'text-amber-200',
+          },
+        ]
+      : mode === 'lever'
+        ? [
+            {
+              label: 'نسبة الذراع (d₁ : d₂)',
+              value: `${leverArm}:1`,
+              color: 'text-sky-300',
+            },
+          ]
+        : [
+            {
+              label: 'نسبة السرعة (القائد : المُقاد)',
+              value: `${gearRatio}:1`,
+              color: 'text-sky-300',
+            },
+          ]),
+  ];
 
   return (
     <SimulationLayout title="الهندسة الميكانيكية" titleGradient="from-amber-400 to-orange-400" backgroundGradient="from-slate-900 via-amber-900 to-slate-900">
@@ -389,35 +785,31 @@ const MechanicalEngineeringSimulation = () => {
           <div className="p-4 bg-slate-800/60 rounded-xl border border-amber-500/30">
             <h3 className="text-sm font-bold text-amber-300 mb-3">أدوات التحكم</h3>
             <div className="space-y-3">
-              <div><label className="text-xs text-slate-400">القوة: {effortForce}N</label>
+              <div><label className="text-xs text-slate-400">القوة المطبقة (F₁): {effortForce}N</label>
                 <Slider value={[effortForce]} onValueChange={v => setEffortForce(v[0])} min={10} max={200} step={5} className="mt-1" /></div>
               {mode === 'lever' && (
                 <div><label className="text-xs text-slate-400">نسبة الذراع: {leverArm}:1</label>
                   <Slider value={[leverArm]} onValueChange={v => setLeverArm(v[0])} min={1} max={5} step={0.5} className="mt-1" /></div>
               )}
               {mode === 'pulley' && (
-                <div><label className="text-xs text-slate-400">عدد البكرات: {numPulleys}</label>
+                <div><label className="text-xs text-slate-400">عدد البكرات (الحبال الحاملة): {numPulleys}</label>
                   <Slider value={[numPulleys]} onValueChange={v => setNumPulleys(v[0])} min={1} max={6} step={1} className="mt-1" /></div>
               )}
               {mode === 'gears' && (
-                <div><label className="text-xs text-slate-400">نسبة التروس: 1:{gearRatio}</label>
+                <div><label className="text-xs text-slate-400">نسبة التروس: {gearRatio}:1</label>
                   <Slider value={[gearRatio]} onValueChange={v => setGearRatio(v[0])} min={1} max={6} step={1} className="mt-1" /></div>
               )}
             </div>
           </div>
           <InfoSection
-            data={[
-              { label: 'الميزة الميكانيكية', value: ma, color: 'text-amber-300' },
-              { label: 'القوة المطبقة', value: effortForce, unit: 'N', color: 'text-green-300' },
-              { label: 'القوة الناتجة', value: effortForce * ma, unit: 'N', color: 'text-red-300' },
-            ]}
-            explanation="الآلات البسيطة تُضاعف القوة أو تغير اتجاهها. الميزة الميكانيكية تعني أنك تبذل قوة أقل لكن على مسافة أطول - الشغل المبذول يبقى ثابتاً (حفظ الطاقة)."
+            data={infoData}
+            explanation="الآلات البسيطة تُضاعف القوة أو تغير اتجاهها. الميزة الميكانيكية (MA) تساوي نسبة الحمل (F₂) إلى القوة المطبقة (F₁)، أي أن F₂ = F₁ × MA؛ فبذل قوة أصغر يتطلب مسافة سحب أكبر ليظل الشغل المبذول ثابتاً (حفظ الطاقة)."
             formulas={[
-              { name: 'الميزة الميكانيكية', formula: 'MA = الحمل / القوة', description: 'نسبة تضخيم القوة' },
-              { name: 'الرافعة', formula: 'F₁ × d₁ = F₂ × d₂', description: 'قانون العزم: القوة × ذراعها' },
-              { name: 'البكرات', formula: 'MA = عدد الحبال الحاملة', description: 'كل حبل يتحمل جزءاً من الحمل' },
-              { name: 'التروس', formula: 'ω₁/ω₂ = N₂/N₁', description: 'نسبة السرعات عكس نسبة الأسنان' },
-              { name: 'حفظ الشغل', formula: 'W = F × d = ثابت', description: 'الآلة لا تخلق طاقة بل تحولها' },
+              { name: 'الميزة الميكانيكية', formula: 'MA = F₂ / F₁ = الحمل / القوة المطبقة', description: 'نسبة تضخيم القوة: F₂ = F₁ × MA' },
+              { name: 'الرافعة', formula: 'F₁ × d₁ = F₂ × d₂', description: 'قانون العزم: القوة المطبقة × ذراعها = الحمل × ذراعه' },
+              { name: 'البكرات', formula: 'MA = عدد البكرات = عدد الحبال الحاملة', description: 'الحمل F₂ = F₁ × MA، والقوة اللازمة F₁ = F₂ / MA' },
+              { name: 'التروس', formula: 'ω₁ / ω₂ = N₂ / N₁ = MA', description: 'نسبة السرعة الزاوية عكس نسبة عدد الأسنان' },
+              { name: 'حفظ الشغل', formula: 'W = F₁ × d₁ = F₂ × d₂ = ثابت', description: 'الآلة لا تخلق طاقة بل تحول القوة والمسافة' },
             ]}
             facts={[
               'أرخميدس قال: "أعطني رافعة طويلة كفاية ونقطة ارتكاز وسأحرك الأرض"',
