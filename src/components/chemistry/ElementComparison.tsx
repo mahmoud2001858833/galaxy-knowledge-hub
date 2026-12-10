@@ -113,23 +113,23 @@ const ElementComparison = () => {
 
   return (
     <div className="space-y-8">
-      <Card className="bg-white/5 backdrop-blur-2xl border-white/20 shadow-2xl rounded-2xl overflow-hidden">
-        <CardHeader className="bg-gradient-to-r from-cyan-500/20 to-blue-600/20 backdrop-blur-lg">
-          <CardTitle className="text-white flex items-center gap-3 text-2xl">
-            <Target className="h-7 w-7 text-cyan-400" />
+      <Card className="bg-card border-border shadow-sm rounded-3xl overflow-hidden">
+        <CardHeader className="bg-secondary/60 border-b border-border">
+          <CardTitle className="text-card-foreground flex items-center gap-3 text-2xl">
+            <Target className="h-7 w-7 text-primary" />
             مقارنة العناصر المتقدمة
           </CardTitle>
-          <p className="text-white/80 mt-2">قارن بين خصائص العناصر الكيميائية المختلفة</p>
+          <p className="text-muted-foreground mt-2">قارن بين خصائص العناصر الكيميائية المختلفة</p>
         </CardHeader>
-        <CardContent className="space-y-8 p-8">
+        <CardContent className="space-y-8 p-6 sm:p-8">
           {/* اختيار الخاصية للمقارنة */}
           <div>
-            <label className="text-white/80 text-lg mb-3 block font-semibold">اختر الخاصية للمقارنة</label>
+            <label className="text-foreground text-lg mb-3 block font-semibold">اختر الخاصية للمقارنة</label>
             <Select value={comparisonProperty} onValueChange={setComparisonProperty}>
-              <SelectTrigger className="bg-white/10 border-white/30 text-white backdrop-blur-lg text-lg p-6">
+              <SelectTrigger className="bg-background border-border text-foreground text-lg p-6 rounded-2xl">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-blue-900/90 border-cyan-500/30 backdrop-blur-xl">
+              <SelectContent className="bg-popover border-border text-popover-foreground">
                 <SelectItem value="electronegativity">السالبية الكهربائية</SelectItem>
                 <SelectItem value="ionization_energy">طاقة التأين</SelectItem>
                 <SelectItem value="electron_affinity">الألفة الإلكترونية</SelectItem>
@@ -146,32 +146,32 @@ const ElementComparison = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
             {/* العنصر الأول */}
             <div className="space-y-4">
-              <label className="text-white/80 text-lg font-semibold">العنصر الأول</label>
+              <label className="text-foreground text-lg font-semibold">العنصر الأول</label>
               <div className="relative">
                 <Input
                   placeholder="ابحث عن عنصر..."
                   value={searchTerm1}
                   onChange={(e) => setSearchTerm1(e.target.value)}
-                  className="bg-white/10 border-white/30 text-white pl-12 text-lg p-6 backdrop-blur-lg"
+                  className="bg-background border-border text-foreground pl-12 text-lg p-6 rounded-2xl"
                 />
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-cyan-400" />
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-primary" />
               </div>
               
               {searchTerm1 && filteredElements1.length > 0 && (
-                <div className="space-y-2 max-h-40 overflow-y-auto bg-white/5 rounded-xl p-2 backdrop-blur-lg">
+                <div className="space-y-2 max-h-40 overflow-y-auto bg-secondary border border-border rounded-2xl p-2">
                   {filteredElements1.map((el) => (
                     <Button
                       key={el.symbol}
                       variant="ghost"
-                      className="w-full justify-start text-white hover:bg-white/20 p-4 rounded-lg"
+                      className="w-full justify-start text-foreground hover:bg-accent p-4 rounded-xl"
                       onClick={() => {
                         setElement1(el);
                         setSearchTerm1('');
                       }}
                     >
-                      <span className="font-bold mr-3 text-cyan-400">{el.symbol}</span>
+                      <span className="font-bold ml-3 text-primary">{el.symbol}</span>
                       <span>{el.name}</span>
-                      <span className="text-white/60 mr-auto">#{el.atomic_number}</span>
+                      <span className="text-muted-foreground mr-auto">#{el.atomic_number}</span>
                     </Button>
                   ))}
                 </div>
@@ -181,13 +181,17 @@ const ElementComparison = () => {
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="p-6 bg-gradient-to-br from-cyan-500/20 to-blue-600/20 rounded-2xl border border-cyan-500/30 backdrop-blur-lg"
+                  className="p-6 rounded-2xl border"
+                  style={{
+                    backgroundColor: 'hsl(var(--chart-1) / 0.12)',
+                    borderColor: 'hsl(var(--chart-1) / 0.4)',
+                  }}
                 >
                   <div className="text-center">
-                    <div className="text-4xl font-bold text-white mb-2">{element1.symbol}</div>
-                    <div className="text-cyan-300 text-xl font-semibold">{element1.name}</div>
-                    <div className="text-white/70 text-lg mt-1">العدد الذري: {element1.atomic_number}</div>
-                    <div className="text-white/60 text-sm mt-2">المجموعة {element1.group} • الدورة {element1.period}</div>
+                    <div className="text-4xl font-bold text-foreground mb-2">{element1.symbol}</div>
+                    <div className="text-primary text-xl font-semibold">{element1.name}</div>
+                    <div className="text-muted-foreground text-lg mt-1">العدد الذري: {element1.atomic_number}</div>
+                    <div className="text-muted-foreground text-sm mt-2">المجموعة {element1.group} • الدورة {element1.period}</div>
                   </div>
                 </motion.div>
               )}
@@ -195,27 +199,27 @@ const ElementComparison = () => {
 
             {/* السهم والنتيجة */}
             <div className="flex flex-col items-center justify-center space-y-6">
-              <div className="flex items-center space-x-4">
-                <ArrowRight className="h-8 w-8 text-cyan-400" />
-                <div className="text-2xl">VS</div>
-                <ArrowRight className="h-8 w-8 text-cyan-400 rotate-180" />
+              <div className="flex items-center gap-4">
+                <ArrowRight className="h-8 w-8 text-primary" />
+                <div className="text-2xl font-bold text-foreground">VS</div>
+                <ArrowRight className="h-8 w-8 text-primary rotate-180" />
               </div>
               
               {comparison && (
                 <motion.div
                   initial={{ scale: 0, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="text-center p-6 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-2xl border border-green-500/30 backdrop-blur-lg min-w-[280px]"
+                  className="text-center p-6 bg-success/10 rounded-2xl border border-success/30 min-w-[280px]"
                 >
-                  <div className="flex items-center justify-center mb-3">
+                  <div className="flex items-center justify-center mb-3 text-success">
                     {getPropertyIcon(comparisonProperty)}
-                    <span className="text-white font-bold mr-3 text-lg">{comparison.result}</span>
+                    <span className="text-foreground font-bold mr-3 text-lg">{comparison.result}</span>
                   </div>
-                  <div className="text-sm text-white/80 space-y-1">
+                  <div className="text-sm text-foreground space-y-1">
                     <div>{element1?.name}: <span className="font-semibold">{comparison.value1} {getPropertyUnit(comparisonProperty)}</span></div>
                     <div>{element2?.name}: <span className="font-semibold">{comparison.value2} {getPropertyUnit(comparisonProperty)}</span></div>
                   </div>
-                  <div className="text-xs text-green-300 mt-3 italic">
+                  <div className="text-xs text-success mt-3 italic">
                     {comparison.description}
                   </div>
                 </motion.div>
@@ -224,32 +228,32 @@ const ElementComparison = () => {
 
             {/* العنصر الثاني */}
             <div className="space-y-4">
-              <label className="text-white/80 text-lg font-semibold">العنصر الثاني</label>
+              <label className="text-foreground text-lg font-semibold">العنصر الثاني</label>
               <div className="relative">
                 <Input
                   placeholder="ابحث عن عنصر..."
                   value={searchTerm2}
                   onChange={(e) => setSearchTerm2(e.target.value)}
-                  className="bg-white/10 border-white/30 text-white pl-12 text-lg p-6 backdrop-blur-lg"
+                  className="bg-background border-border text-foreground pl-12 text-lg p-6 rounded-2xl"
                 />
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-cyan-400" />
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-primary" />
               </div>
               
               {searchTerm2 && filteredElements2.length > 0 && (
-                <div className="space-y-2 max-h-40 overflow-y-auto bg-white/5 rounded-xl p-2 backdrop-blur-lg">
+                <div className="space-y-2 max-h-40 overflow-y-auto bg-secondary border border-border rounded-2xl p-2">
                   {filteredElements2.map((el) => (
                     <Button
                       key={el.symbol}
                       variant="ghost"
-                      className="w-full justify-start text-white hover:bg-white/20 p-4 rounded-lg"
+                      className="w-full justify-start text-foreground hover:bg-accent p-4 rounded-xl"
                       onClick={() => {
                         setElement2(el);
                         setSearchTerm2('');
                       }}
                     >
-                      <span className="font-bold mr-3 text-purple-400">{el.symbol}</span>
+                      <span className="font-bold ml-3" style={{ color: 'hsl(var(--chart-4))' }}>{el.symbol}</span>
                       <span>{el.name}</span>
-                      <span className="text-white/60 mr-auto">#{el.atomic_number}</span>
+                      <span className="text-muted-foreground mr-auto">#{el.atomic_number}</span>
                     </Button>
                   ))}
                 </div>
@@ -259,13 +263,17 @@ const ElementComparison = () => {
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="p-6 bg-gradient-to-br from-purple-500/20 to-indigo-600/20 rounded-2xl border border-purple-500/30 backdrop-blur-lg"
+                  className="p-6 rounded-2xl border"
+                  style={{
+                    backgroundColor: 'hsl(var(--chart-4) / 0.12)',
+                    borderColor: 'hsl(var(--chart-4) / 0.4)',
+                  }}
                 >
                   <div className="text-center">
-                    <div className="text-4xl font-bold text-white mb-2">{element2.symbol}</div>
-                    <div className="text-purple-300 text-xl font-semibold">{element2.name}</div>
-                    <div className="text-white/70 text-lg mt-1">العدد الذري: {element2.atomic_number}</div>
-                    <div className="text-white/60 text-sm mt-2">المجموعة {element2.group} • الدورة {element2.period}</div>
+                    <div className="text-4xl font-bold text-foreground mb-2">{element2.symbol}</div>
+                    <div className="text-xl font-semibold" style={{ color: 'hsl(var(--chart-4))' }}>{element2.name}</div>
+                    <div className="text-muted-foreground text-lg mt-1">العدد الذري: {element2.atomic_number}</div>
+                    <div className="text-muted-foreground text-sm mt-2">المجموعة {element2.group} • الدورة {element2.period}</div>
                   </div>
                 </motion.div>
               )}
@@ -273,8 +281,8 @@ const ElementComparison = () => {
           </div>
 
           {/* معلومات إضافية عن الخاصية المختارة */}
-          <div className="mt-8 p-6 bg-white/5 rounded-2xl backdrop-blur-lg border border-white/10">
-            <h3 className="text-white font-bold text-lg mb-3 flex items-center">
+          <div className="mt-8 p-6 bg-secondary rounded-2xl border border-border">
+            <h3 className="text-foreground font-bold text-lg mb-3 flex items-center">
               {getPropertyIcon(comparisonProperty)}
               <span className="mr-2">معلومات عن {comparisonProperty === 'electronegativity' ? 'السالبية الكهربائية' : 
                 comparisonProperty === 'ionization_energy' ? 'طاقة التأين' :
@@ -285,7 +293,7 @@ const ElementComparison = () => {
                 comparisonProperty === 'density' ? 'الكثافة' :
                 comparisonProperty === 'atomic_mass' ? 'الكتلة الذرية' : 'الخاصية'}</span>
             </h3>
-            <p className="text-white/80 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {comparisonProperty === 'electronegativity' && 'السالبية الكهربائية تقيس قدرة الذرة على جذب الإلكترونات في الرابطة الكيميائية. تزيد عبر الدورة وتقل أسفل المجموعة.'}
               {comparisonProperty === 'ionization_energy' && 'طاقة التأين هي الطاقة المطلوبة لإزالة إلكترون من الذرة في حالتها الغازية. تزيد عبر الدورة وتقل أسفل المجموعة.'}
               {comparisonProperty === 'atomic_radius' && 'نصف القطر الذري يقيس حجم الذرة. يقل عبر الدورة بسبب زيادة الشحنة النووية ويزيد أسفل المجموعة بسبب إضافة مستويات طاقة جديدة.'}

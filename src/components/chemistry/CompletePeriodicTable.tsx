@@ -50,10 +50,87 @@ const CompletePeriodicTable = () => {
     setFilteredElements(completePeriodicElements);
   };
 
-  // الحصول على لون الخلفية حسب نوع العنصر
-  const getElementColor = (type: ElementType) => {
-    const group = elementGroups.find(g => g.type === type);
-    return group?.color || 'bg-gray-400/70';
+  // الحصول على ألوان الخلفية والحدود حسب نوع العنصر باستخدام رموز التصميم
+  const getElementStyle = (type: ElementType) => {
+    switch (type) {
+      case 'alkali-metal':
+        return {
+          tileBg: 'hsl(var(--chart-5) / 0.24)',
+          tileBorder: 'hsl(var(--chart-5) / 0.7)',
+          dotBg: 'hsl(var(--chart-5))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-5)), hsl(var(--chart-5) / 0.78))',
+        };
+      case 'alkaline-earth-metal':
+        return {
+          tileBg: 'hsl(var(--gold) / 0.28)',
+          tileBorder: 'hsl(var(--gold) / 0.75)',
+          dotBg: 'hsl(var(--gold))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--gold)), hsl(var(--chart-5) / 0.75))',
+        };
+      case 'transition-metal':
+        return {
+          tileBg: 'hsl(var(--chart-3) / 0.16)',
+          tileBorder: 'hsl(var(--chart-3) / 0.5)',
+          dotBg: 'hsl(var(--chart-3) / 0.85)',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-3)), hsl(var(--gold) / 0.75))',
+        };
+      case 'post-transition-metal':
+        return {
+          tileBg: 'hsl(var(--chart-2) / 0.18)',
+          tileBorder: 'hsl(var(--chart-2) / 0.55)',
+          dotBg: 'hsl(var(--chart-2))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-2)), hsl(var(--brand-from) / 0.8))',
+        };
+      case 'metalloid':
+        return {
+          tileBg: 'hsl(var(--brand-from) / 0.28)',
+          tileBorder: 'hsl(var(--brand-from) / 0.75)',
+          dotBg: 'hsl(var(--brand-from))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--chart-2)))',
+        };
+      case 'nonmetal':
+        return {
+          tileBg: 'hsl(var(--chart-1) / 0.22)',
+          tileBorder: 'hsl(var(--chart-1) / 0.65)',
+          dotBg: 'hsl(var(--chart-1))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-1)), hsl(var(--brand-to)))',
+        };
+      case 'halogen':
+        return {
+          tileBg: 'hsl(var(--brand-to) / 0.3)',
+          tileBorder: 'hsl(var(--brand-to) / 0.8)',
+          dotBg: 'hsl(var(--brand-to))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--brand-to)), hsl(var(--chart-1)))',
+        };
+      case 'noble-gas':
+        return {
+          tileBg: 'hsl(var(--chart-4) / 0.26)',
+          tileBorder: 'hsl(var(--chart-4) / 0.75)',
+          dotBg: 'hsl(var(--chart-4))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-4)), hsl(var(--brand-to)))',
+        };
+      case 'lanthanide':
+        return {
+          tileBg: 'hsl(var(--chart-4) / 0.14)',
+          tileBorder: 'hsl(var(--chart-4) / 0.45)',
+          dotBg: 'hsl(var(--chart-4) / 0.65)',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-4) / 0.85), hsl(var(--chart-5) / 0.75))',
+        };
+      case 'actinide':
+        return {
+          tileBg: 'hsl(var(--muted))',
+          tileBorder: 'hsl(var(--chart-5) / 0.45)',
+          dotBg: 'hsl(var(--chart-5) / 0.55)',
+          headerBg: 'linear-gradient(135deg, hsl(var(--chart-5) / 0.85), hsl(var(--chart-4) / 0.8))',
+        };
+      default:
+        return {
+          tileBg: 'hsl(var(--muted))',
+          tileBorder: 'hsl(var(--border))',
+          dotBg: 'hsl(var(--muted-foreground))',
+          headerBg: 'linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)))',
+        };
+    }
   };
 
   // ترتيب العناصر في شبكة الجدول الدوري
@@ -105,37 +182,47 @@ const CompletePeriodicTable = () => {
       {/* شريط البحث والفلاتر */}
       <div className="mb-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1">
+          <div className="relative flex-1 w-full">
             <Input
               type="text"
               placeholder="ابحث عن عنصر..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/10 border-white/30 text-white backdrop-blur-lg"
+              className="pl-10 bg-background border-border text-foreground rounded-2xl"
             />
-            <Search className="absolute left-3 top-2.5 h-5 w-5 text-cyan-400" />
+            <Search className="absolute left-3 top-2.5 h-5 w-5 text-primary" />
           </div>
           
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-                <Filter className="h-4 w-4 mr-2" />
+              <Button variant="outline" className="bg-card border-border text-foreground hover:bg-secondary rounded-xl">
+                <Filter className="h-4 w-4 ml-2" />
                 فلترة حسب النوع
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 bg-blue-900/90 border-cyan-500/30 backdrop-blur-xl">
+            <PopoverContent className="w-64 p-4 bg-popover border-border text-popover-foreground rounded-2xl shadow-lg">
               <div className="space-y-2">
-                {elementGroups.map((group) => (
-                  <Button
-                    key={group.type}
-                    variant={filterType === group.type ? "default" : "outline"}
-                    className={`w-full justify-start ${filterType === group.type ? 'bg-cyan-600' : 'bg-blue-800/50 border-cyan-500/30'}`}
-                    onClick={() => setFilterType(group.type as ElementType)}
-                  >
-                    <div className={`w-3 h-3 rounded-full ${group.color} mr-2`}></div>
-                    {group.name}
-                  </Button>
-                ))}
+                {elementGroups.map((group) => {
+                  const style = getElementStyle(group.type);
+                  return (
+                    <Button
+                      key={group.type}
+                      variant={filterType === group.type ? "default" : "outline"}
+                      className={`w-full justify-start rounded-xl ${
+                        filterType === group.type
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-background border-border text-foreground hover:bg-secondary'
+                      }`}
+                      onClick={() => setFilterType(group.type as ElementType)}
+                    >
+                      <div
+                        className="w-3 h-3 rounded-full ml-2 shrink-0"
+                        style={{ backgroundColor: style.dotBg }}
+                      />
+                      {group.name}
+                    </Button>
+                  );
+                })}
               </div>
             </PopoverContent>
           </Popover>
@@ -143,7 +230,7 @@ const CompletePeriodicTable = () => {
           <Button 
             variant="ghost" 
             onClick={resetFilters}
-            className="text-cyan-400 hover:text-cyan-300 hover:bg-blue-800/30"
+            className="text-primary hover:bg-secondary rounded-xl"
           >
             <FilterX className="h-5 w-5" />
           </Button>
@@ -151,16 +238,27 @@ const CompletePeriodicTable = () => {
 
         {/* مفتاح الألوان */}
         <div className="flex flex-wrap gap-2 justify-center">
-          {elementGroups.map((group) => (
-            <div 
-              key={group.type} 
-              className="flex items-center text-sm cursor-pointer px-3 py-1 rounded-full hover:bg-blue-900/30 transition-colors" 
-              onClick={() => setFilterType(group.type as ElementType)}
-            >
-              <div className={`w-3 h-3 rounded-full ${group.color} ml-2`}></div>
-              <span className="text-white/80 text-xs">{group.name}</span>
-            </div>
-          ))}
+          {elementGroups.map((group) => {
+            const style = getElementStyle(group.type);
+            const active = filterType === group.type;
+            return (
+              <div 
+                key={group.type} 
+                className={`flex items-center text-sm cursor-pointer px-3 py-1 rounded-full border transition-colors ${
+                  active
+                    ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                    : 'border-border bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground'
+                }`}
+                onClick={() => setFilterType(group.type as ElementType)}
+              >
+                <div
+                  className="w-3 h-3 rounded-full ml-2 shrink-0"
+                  style={{ backgroundColor: style.dotBg }}
+                />
+                <span className="text-xs">{group.name}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -191,10 +289,16 @@ const CompletePeriodicTable = () => {
                   );
                 }
 
+                const elStyle = getElementStyle(element.type);
+
                 return (
                   <motion.div
                     key={element.symbol}
-                    className={`w-16 h-16 rounded-lg cursor-pointer p-1 ${getElementColor(element.type)} backdrop-blur-sm relative border border-white/20 hover:border-white/40 hover:shadow-lg transition-all duration-200`}
+                    className="w-16 h-16 rounded-lg cursor-pointer p-1 relative border hover:shadow-md transition-all duration-200"
+                    style={{
+                      backgroundColor: elStyle.tileBg,
+                      borderColor: elStyle.tileBorder,
+                    }}
                     onClick={() => setSelectedElement(element)}
                     onMouseEnter={() => setHoverElement(element)}
                     onMouseLeave={() => setHoverElement(null)}
@@ -204,14 +308,14 @@ const CompletePeriodicTable = () => {
                     transition={{ duration: 0.3 }}
                   >
                     {/* العدد الذري */}
-                    <div className="absolute top-0.5 left-0.5 text-[8px] font-medium text-white/90">
+                    <div className="absolute top-0.5 left-0.5 text-[8px] font-semibold text-muted-foreground">
                       {element.atomic_number}
                     </div>
                     
                     {/* رمز العنصر */}
-                    <div className="h-full flex flex-col items-center justify-center text-white">
+                    <div className="h-full flex flex-col items-center justify-center text-foreground">
                       <div className="text-lg font-bold leading-none">{element.symbol}</div>
-                      <div className="text-[8px] mt-0.5 text-white/80 text-center truncate w-full leading-none">
+                      <div className="text-[8px] mt-0.5 text-muted-foreground text-center truncate w-full leading-none">
                         {element.name}
                       </div>
                     </div>
@@ -221,14 +325,14 @@ const CompletePeriodicTable = () => {
                       <motion.div 
                         initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="absolute z-20 p-3 rounded-lg min-w-[150px] text-sm -top-16 left-1/2 transform -translate-x-1/2 bg-blue-900/95 text-white border border-cyan-500/30 shadow-xl backdrop-blur-lg"
+                        className="absolute z-20 p-3 rounded-xl min-w-[150px] text-sm -top-16 left-1/2 transform -translate-x-1/2 bg-popover text-popover-foreground border border-border shadow-xl"
                       >
-                        <div className="font-bold text-cyan-300">{element.name}</div>
+                        <div className="font-bold text-primary">{element.name}</div>
                         <div className="text-xs">{element.symbol} - العدد الذري: {element.atomic_number}</div>
-                        <div className="text-xs text-white/80 mt-1">
+                        <div className="text-xs text-muted-foreground mt-1">
                           المجموعة {element.group} • الدورة {element.period}
                         </div>
-                        <div className="text-[10px] text-cyan-300 mt-1">انقر للتفاصيل</div>
+                        <div className="text-[10px] text-primary mt-1">انقر للتفاصيل</div>
                       </motion.div>
                     )}
                   </motion.div>
@@ -238,7 +342,7 @@ const CompletePeriodicTable = () => {
           </div>
 
           {/* عنواين الصفوف السفلية */}
-          <div className="mt-4 text-center text-white/60 space-y-1">
+          <div className="mt-4 text-center text-muted-foreground space-y-1">
             <div className="text-sm">اللانثانيدات</div>
             <div className="text-sm">الأكتينيدات</div>
           </div>
@@ -255,48 +359,51 @@ const CompletePeriodicTable = () => {
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={() => setSelectedElement(null)}
           >
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+            <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
             <motion.div
-              className="relative max-w-lg w-full rounded-2xl overflow-hidden bg-blue-900/95 backdrop-blur-xl shadow-2xl border border-cyan-500/30"
+              className="relative max-w-lg w-full rounded-3xl overflow-hidden bg-card shadow-2xl border border-border"
               onClick={(e) => e.stopPropagation()}
               initial={{ scale: 0.9 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.9 }}
             >
               {/* Header with element info */}
-              <div className={`p-6 ${getElementColor(selectedElement.type)}`}>
+              <div
+                className="afaq-on-color p-6 text-white"
+                style={{ background: getElementStyle(selectedElement.type).headerBg }}
+              >
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="text-white/80 text-sm">العدد الذري: {selectedElement.atomic_number}</div>
+                    <div className="text-white/85 text-sm">العدد الذري: {selectedElement.atomic_number}</div>
                     <h3 className="text-3xl font-bold text-white mb-1">{selectedElement.name}</h3>
                     <div className="text-white/90 text-lg">
                       {elementGroups.find(g => g.type === selectedElement.type)?.name}
                     </div>
                   </div>
-                  <div className="text-6xl font-bold text-white/90 bg-white/10 w-20 h-20 flex items-center justify-center rounded-xl backdrop-blur-sm">
+                  <div className="text-6xl font-bold text-white/95 bg-card/20 w-20 h-20 flex items-center justify-center rounded-2xl backdrop-blur-sm">
                     {selectedElement.symbol}
                   </div>
                 </div>
               </div>
               
               {/* Content */}
-              <div className="p-6 text-white space-y-4">
+              <div className="p-6 text-foreground space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <div className="text-sm text-white/70">المجموعة</div>
-                    <div className="font-medium text-cyan-300">{selectedElement.group}</div>
+                    <div className="text-sm text-muted-foreground">المجموعة</div>
+                    <div className="font-medium text-primary">{selectedElement.group}</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-sm text-white/70">الدورة</div>
-                    <div className="font-medium text-cyan-300">{selectedElement.period}</div>
+                    <div className="text-sm text-muted-foreground">الدورة</div>
+                    <div className="font-medium text-primary">{selectedElement.period}</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-sm text-white/70">الكتلة الذرية</div>
-                    <div className="font-medium text-cyan-300">{selectedElement.atomic_mass?.toFixed(2)} u</div>
+                    <div className="text-sm text-muted-foreground">الكتلة الذرية</div>
+                    <div className="font-medium text-primary">{selectedElement.atomic_mass?.toFixed(2)} u</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-sm text-white/70">الحالة الفيزيائية</div>
-                    <div className="font-medium text-cyan-300">
+                    <div className="text-sm text-muted-foreground">الحالة الفيزيائية</div>
+                    <div className="font-medium text-primary">
                       {selectedElement.state_at_room_temp === 'solid' && 'صلب'}
                       {selectedElement.state_at_room_temp === 'liquid' && 'سائل'}
                       {selectedElement.state_at_room_temp === 'gas' && 'غاز'}
@@ -306,25 +413,25 @@ const CompletePeriodicTable = () => {
 
                 {/* خصائص إضافية */}
                 {(selectedElement.electronegativity || selectedElement.melting_point || selectedElement.boiling_point) && (
-                  <div className="space-y-3 border-t border-white/20 pt-4">
-                    <h4 className="font-semibold text-cyan-300">الخصائص الفيزيائية والكيميائية</h4>
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <h4 className="font-semibold text-primary">الخصائص الفيزيائية والكيميائية</h4>
                     <div className="grid grid-cols-1 gap-2 text-sm">
                       {selectedElement.electronegativity && (
                         <div className="flex justify-between">
-                          <span className="text-white/70">السالبية الكهربائية:</span>
-                          <span className="text-cyan-300">{selectedElement.electronegativity}</span>
+                          <span className="text-muted-foreground">السالبية الكهربائية:</span>
+                          <span className="text-foreground font-semibold">{selectedElement.electronegativity}</span>
                         </div>
                       )}
                       {selectedElement.melting_point && (
                         <div className="flex justify-between">
-                          <span className="text-white/70">نقطة الانصهار:</span>
-                          <span className="text-cyan-300">{selectedElement.melting_point}°C</span>
+                          <span className="text-muted-foreground">نقطة الانصهار:</span>
+                          <span className="text-foreground font-semibold">{selectedElement.melting_point}°C</span>
                         </div>
                       )}
                       {selectedElement.boiling_point && (
                         <div className="flex justify-between">
-                          <span className="text-white/70">نقطة الغليان:</span>
-                          <span className="text-cyan-300">{selectedElement.boiling_point}°C</span>
+                          <span className="text-muted-foreground">نقطة الغليان:</span>
+                          <span className="text-foreground font-semibold">{selectedElement.boiling_point}°C</span>
                         </div>
                       )}
                     </div>
@@ -332,16 +439,16 @@ const CompletePeriodicTable = () => {
                 )}
                 
                 {/* الاستخدامات */}
-                <div className="space-y-2 border-t border-white/20 pt-4">
-                  <div className="text-sm text-white/70">الاستخدامات</div>
-                  <p className="text-sm leading-relaxed">{selectedElement.usage}</p>
+                <div className="space-y-2 border-t border-border pt-4">
+                  <div className="text-sm text-muted-foreground">الاستخدامات</div>
+                  <p className="text-sm leading-relaxed text-foreground">{selectedElement.usage}</p>
                 </div>
                 
                 <div className="flex justify-end pt-4">
                   <Button 
                     variant="outline" 
                     onClick={() => setSelectedElement(null)}
-                    className="border-cyan-500/30 hover:bg-blue-800/50 text-white"
+                    className="border-border hover:bg-secondary text-foreground rounded-xl"
                   >
                     إغلاق
                   </Button>
@@ -353,9 +460,9 @@ const CompletePeriodicTable = () => {
       </AnimatePresence>
 
       {/* معلومات حول الجدول */}
-      <div className="mt-6 p-4 rounded-lg border border-cyan-500/20 bg-blue-900/30 flex items-start gap-3">
-        <Info className="h-5 w-5 mt-0.5 flex-shrink-0 text-cyan-400" />
-        <p className="text-sm text-white/80">
+      <div className="mt-6 p-4 rounded-2xl border border-border bg-secondary flex items-start gap-3">
+        <Info className="h-5 w-5 mt-0.5 flex-shrink-0 text-primary" />
+        <p className="text-sm text-muted-foreground">
           يحتوي هذا الجدول الدوري على جميع العناصر الـ 118 المعروفة، مرتبة حسب أعدادها الذرية وموزعة في 18 مجموعة و 7 دورات. 
           اللانثانيدات والأكتينيدات معروضة في الصفوف السفلية. انقر على أي عنصر لعرض تفاصيله الكاملة.
         </p>

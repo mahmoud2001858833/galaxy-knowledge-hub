@@ -364,7 +364,7 @@ export const FourierSeriesSimulation: React.FC = () => {
         <div className="flex items-center justify-between mb-6">
           <Button
             variant="ghost"
-            onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
+            onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/labs'); }}
             className="gap-2"
           >
             <ArrowLeft className="w-4 h-4" />

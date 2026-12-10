@@ -68,7 +68,7 @@ export const SmartAssistant: React.FC<SmartAssistantProps> = ({
     
     // تنقل فوري للمحاكاة
     if (lowerQuery.includes('محاكاة') || lowerQuery.includes('simulation') || lowerQuery === 'محاكاة') {
-      navigate('/scientific-simulations');
+      navigate('/labs');
       setQuery('');
       return true;
     }

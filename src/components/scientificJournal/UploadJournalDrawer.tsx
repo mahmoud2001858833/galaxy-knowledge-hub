@@ -14,10 +14,10 @@ const UploadJournalDrawer = () => {
   return (
     <Button 
       onClick={handleOpenFullPage}
-      className="group bg-purple-500 hover:bg-purple-600"
+      className="group gap-2 rounded-2xl bg-primary font-bold text-primary-foreground hover:bg-primary/90"
     >
-      <Upload className="mr-2 h-4 w-4" />
-      رفع مجلة علمية (حجم لا محدود - يدعم ملفات ضخمة)
+      <Upload className="h-4 w-4" />
+      انشر بحثك أو مجلّتك
     </Button>
   );
 };

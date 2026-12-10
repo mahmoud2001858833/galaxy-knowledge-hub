@@ -323,7 +323,7 @@ function EmptyState({ self }: { self: boolean }) {
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button asChild><Link to="/subject-puzzles">حلّ لغزاً</Link></Button>
             <Button asChild variant="outline"><Link to="/join">ادخل امتحاناً</Link></Button>
-            <Button asChild variant="outline"><Link to="/experiments-section">جرّب محاكاة</Link></Button>
+            <Button asChild variant="outline"><Link to="/labs">جرّب محاكاة</Link></Button>
           </div>
         </>
       )}

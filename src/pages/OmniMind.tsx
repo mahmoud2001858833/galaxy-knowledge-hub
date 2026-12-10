@@ -8,6 +8,7 @@ import {
   History, Plus, X, Paperclip, FileText, Table2, Workflow, ClipboardCheck, Layers, RotateCcw,
 } from 'lucide-react';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { AfaqAiIntro } from '@/components/omniMind/AfaqAiIntro';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useIsPlatformAdmin } from '@/hooks/useIsPlatformAdmin';
@@ -231,18 +232,8 @@ function toTurns(msgs: HistoryMessage[], nextId: () => number): Turn[] {
 
 export default function OmniMind() {
   const { isAdmin, loading } = useIsPlatformAdmin();
-  if (loading) return <GateShell><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></GateShell>;
-  if (!isAdmin) return <GateShell><p className="text-muted-foreground">هذه الصفحة لمدير المنصة فقط حالياً.</p></GateShell>;
+  if (loading || !isAdmin) return <AfaqAiIntro loading={loading} />;
   return <OmniMindChat />;
-}
-
-function GateShell({ children }: { children: React.ReactNode }) {
-  return (
-    <PageShell>
-      <PageHeader title="العقل الموسوعي" description="مساعد ذكاء اصطناعي موحّد" icon={Sparkles} />
-      <div className="grid place-items-center rounded-3xl border border-border bg-card p-10">{children}</div>
-    </PageShell>
-  );
 }
 
 function OmniMindChat() {
@@ -849,8 +840,8 @@ function OmniMindChat() {
   return (
     <PageShell className="max-w-[1600px] py-5 sm:py-6">
       <PageHeader
-        title="العقل الموسوعي"
-        description="إجابات من الكتب المرفوعة، خرائط ذهنية، بطاقات تعليمية، اختبارات، جداول، صور، وتجارب تفاعلية — للمدير فقط الآن."
+        title="ذكاء آفاق العلم"
+        description="إجابات من الكتب المرفوعة، خرائط ذهنية، بطاقات تعليمية، اختبارات، جداول، صور، وتجارب تفاعلية — متاح للمدير الآن، وقريباً لكل الطلبة."
         icon={Sparkles}
         actions={
           <>

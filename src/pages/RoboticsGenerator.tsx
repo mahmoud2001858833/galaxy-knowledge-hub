@@ -1,18 +1,19 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { PageShell } from "@/components/layout/PageShell";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import GJUFooter from "@/components/gju/GJUFooter";
 import {
   Bot,
   Sparkles,
-  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
   Loader2,
   Cpu,
   Cog,
@@ -62,12 +63,44 @@ const examples = [
   "روبوت تنظيف منزلي يتجنب العقبات",
   "روبوت يتعرف على الوجوه ويرحّب بالضيوف",
   "روبوت طائر صغير لمراقبة المزروعات",
+  "روبوت يتبع الخط لمسابقة المدرسة",
+  "ذراع آلية تفرز القطع حسب اللون",
+  "روبوت يساعد الكفيف ينبّهه للعوائق بالاهتزاز",
+  "روبوت يقيس جودة الهواء بالصف ويعرضها على شاشة",
 ];
+
+/** Choices that turn a one-line idea into a buildable brief (sent as extra lines of the idea). */
+const LEVELS = ["مبتدئ", "متوسط", "متقدم"] as const;
+const BOARDS = ["Arduino Uno", "ESP32", "Raspberry Pi", "micro:bit", "اختاره إنت"] as const;
+const BUDGETS = ["حتى 20 دينار", "حتى 50 دينار", "حتى 100 دينار", "بدون حد"] as const;
+const HISTORY_KEY = "robotGen:history";
+type Saved = { at: number; idea: string; spec: RobotSpec };
+const loadHistory = (): Saved[] => {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
+};
+
+const Choice: React.FC<{ label: string; options: readonly string[]; value: string; onChange: (v: string) => void; disabled?: boolean }> = ({ label, options, value, onChange, disabled }) => (
+  <div>
+    <p className="mb-1.5 text-xs font-bold text-muted-foreground">{label}</p>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o} type="button" role="radio" aria-checked={value === o} disabled={disabled} onClick={() => onChange(o)}
+          className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${value === o ? "bg-primary text-primary-foreground" : "border border-border bg-secondary text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
+          {o}
+        </button>
+      ))}
+    </div>
+  </div>
+);
 
 const RoboticsGenerator: React.FC = () => {
   const [idea, setIdea] = useState("");
   const [loading, setLoading] = useState(false);
   const [spec, setSpec] = useState<RobotSpec | null>(null);
+  const [level, setLevel] = useState<string>(LEVELS[0]);
+  const [board, setBoard] = useState<string>(BOARDS[0]);
+  const [budget, setBudget] = useState<string>(BUDGETS[1]);
+  const [history, setHistory] = useState<Saved[]>(loadHistory);
   const { toast } = useToast();
 
   const generate = async () => {
@@ -84,16 +117,26 @@ const RoboticsGenerator: React.FC = () => {
     try {
       const { data, error } = await supabase.functions.invoke(
         "robotics-generator",
-        { body: { idea } }
+        {
+          body: {
+            idea: `${idea.trim()}\n\nمستوى الطالب: ${level}. لوحة التحكم: ${board === "اختاره إنت" ? "اختر الأنسب" : board}. الميزانية: ${budget}${budget === "بدون حد" ? "" : " أردني"}. اكتب الشرح بالعربي المبسّط وخلي القطع متوفرة بالأردن قدر الإمكان.`,
+          },
+        }
       );
       if (error) throw error;
-      if ((data as any)?.error) throw new Error((data as any).error);
-      setSpec(data as RobotSpec);
+      const payload = data as (RobotSpec & { error?: string }) | null;
+      if (payload?.error) throw new Error(payload.error);
+      setSpec(payload);
+      if (payload) {
+        const next = [{ at: Date.now(), idea: idea.trim(), spec: payload }, ...history.filter((h) => h.spec.robotName !== payload.robotName)].slice(0, 6);
+        setHistory(next);
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* storage full: keep in memory */ }
+      }
       toast({ title: "تم توليد الروبوت بنجاح ✨" });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({
         title: "تعذّر التوليد",
-        description: e?.message || "حاول لاحقاً",
+        description: e instanceof Error ? e.message : "حاول لاحقاً",
         variant: "destructive",
       });
     } finally {
@@ -132,82 +175,110 @@ const RoboticsGenerator: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#04020e] text-white relative overflow-hidden" dir="rtl">
-      <Helmet>
-        <title>مولّد الروبوتات بالذكاء الاصطناعي | مستقبل التكنولوجيا</title>
-        <meta name="description" content="صف فكرة الروبوت بالعربية واحصل على مخططات كاملة، كود Arduino، وقائمة مكونات بأسعار حقيقية." />
-      </Helmet>
-
-      {/* Animated background */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(139,92,246,0.15),transparent_50%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(34,211,238,0.12),transparent_50%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(139,92,246,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(139,92,246,0.04)_1px,transparent_1px)] bg-[size:60px_60px]" />
-      </div>
-
-      {/* Header */}
-      <header className="relative z-10 border-b border-white/5 backdrop-blur-xl bg-black/30">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/gju-competition">
-            <Button variant="ghost" className="text-white/80 hover:text-white">
-              <ArrowLeft className="ml-2 h-4 w-4" />
-              مستقبل التكنولوجيا
-            </Button>
-          </Link>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500">
-              <Bot className="h-5 w-5" />
-            </div>
-            <span className="font-bold">Robotics AI</span>
-          </div>
-        </div>
-      </header>
+    <PageShell>
+      <SEO
+        title="مولّد الروبوتات بالذكاء الاصطناعي | آفاق العلم"
+        description="صف فكرة الروبوت بالعربية واحصل على مخططات كاملة، كود Arduino، وقائمة مكونات بأسعار حقيقية."
+        canonicalUrl="/robotics/generator"
+      />
 
       {/* Hero */}
-      <section className="relative z-10 pt-16 pb-10 px-4">
-        <div className="container mx-auto max-w-4xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet-500/10 border border-violet-500/30 mb-6"
+      <section
+        className="afaq-on-color relative mb-10 overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: "linear-gradient(120deg, hsl(var(--gold)), hsl(var(--chart-5)))" }}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]"
+        >
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <Bot
+          aria-hidden
+          className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72"
+        />
+        <div className="relative max-w-3xl">
+          <nav
+            aria-label="مسار الصفحة"
+            className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80"
           >
-            <Sparkles className="h-4 w-4 text-violet-400" />
-            <span className="text-sm text-violet-300">مدعوم بـ Gemini 2.5 Pro</span>
-          </motion.div>
+            <Link to="/" className="hover:text-white transition-colors">
+              الرئيسية
+            </Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/ai" className="hover:text-white transition-colors">
+              الذكاء الاصطناعي
+            </Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/robotics" className="hover:text-white transition-colors">
+              الروبوتات
+            </Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white font-semibold">مولّد الروبوتات</span>
+          </nav>
+
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <span
+              className="grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+              style={{ backgroundColor: "hsl(0 0% 100% / 0.2)" }}
+            >
+              <Bot className="h-7 w-7" aria-hidden />
+            </span>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 ring-1 ring-white/30 backdrop-blur-sm"
+              style={{ backgroundColor: "hsl(0 0% 100% / 0.16)" }}
+            >
+              <Sparkles className="h-4 w-4 text-white" aria-hidden />
+              <span className="text-xs font-bold text-white">مدعوم بـ Gemini 2.5 Pro</span>
+            </motion.div>
+          </div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-4xl md:text-6xl font-black mb-6 bg-gradient-to-r from-violet-300 via-cyan-300 to-fuchsia-300 bg-clip-text text-transparent leading-tight"
+            transition={{ delay: 0.08 }}
+            className="text-3xl font-black leading-tight sm:text-5xl"
           >
             مولّد الروبوتات بالذكاء الاصطناعي
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-lg md:text-xl text-white/70 max-w-2xl mx-auto"
+            transition={{ delay: 0.16 }}
+            className="mt-3 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg"
           >
             صف فكرة روبوتك بالعربية واحصل على مخططات هندسية كاملة، كود Arduino قابل للتنفيذ،
             وقائمة مكونات بأسعار حقيقية وروابط شراء.
           </motion.p>
+
+          <div className="mt-5">
+            <Link
+              to="/robotics"
+              className="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:opacity-90"
+              style={{ backgroundColor: "hsl(0 0% 100% / 0.16)" }}
+            >
+              <ArrowRight className="h-4 w-4" aria-hidden />
+              <span>العودة إلى الروبوتات</span>
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* Input */}
-      <section className="relative z-10 px-4 pb-12">
-        <div className="container mx-auto max-w-3xl">
-          <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-            <label className="block text-sm font-medium mb-3 text-white/80">
+      <section className="mb-10">
+        <div className="mx-auto max-w-3xl">
+          <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+            <label className="mb-3 block text-sm font-bold text-foreground">
               صف فكرة الروبوت بالتفصيل
             </label>
             <Textarea
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
               placeholder="مثال: روبوت ذكي يتجول في المنزل ويتعرف على الوجوه، وعند رؤية شخص غريب يرسل تنبيهاً للهاتف..."
-              className="min-h-[140px] bg-black/30 border-white/10 text-white placeholder:text-white/40 text-base resize-none"
+              className="min-h-[140px] rounded-2xl border-border bg-secondary text-base text-foreground placeholder:text-muted-foreground resize-none"
               disabled={loading}
             />
 
@@ -215,20 +286,27 @@ const RoboticsGenerator: React.FC = () => {
               {examples.map((ex) => (
                 <button
                   key={ex}
+                  type="button"
                   onClick={() => setIdea(ex)}
                   disabled={loading}
-                  className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white transition"
+                  className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-primary/40 hover:bg-accent hover:text-foreground"
                 >
                   {ex}
                 </button>
               ))}
             </div>
 
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              <Choice label="مستواك" options={LEVELS} value={level} onChange={setLevel} disabled={loading} />
+              <Choice label="لوحة التحكم" options={BOARDS} value={board} onChange={setBoard} disabled={loading} />
+              <Choice label="الميزانية" options={BUDGETS} value={budget} onChange={setBudget} disabled={loading} />
+            </div>
+
             <Button
               onClick={generate}
               disabled={loading}
               size="lg"
-              className="w-full mt-6 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-bold text-base h-14"
+              className="mt-6 h-14 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
             >
               {loading ? (
                 <>
@@ -243,6 +321,20 @@ const RoboticsGenerator: React.FC = () => {
               )}
             </Button>
           </Card>
+
+          {history.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-2 text-sm font-black text-foreground">تصاميمي السابقة</p>
+              <div className="flex flex-wrap gap-2">
+                {history.map((h) => (
+                  <button key={h.at} type="button" onClick={() => { setSpec(h.spec); setIdea(h.idea); }}
+                    className={`inline-flex items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-bold transition ${spec?.robotName === h.spec.robotName ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40"}`}>
+                    <Bot className="h-3.5 w-3.5" />{h.spec.robotName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -252,28 +344,54 @@ const RoboticsGenerator: React.FC = () => {
           <motion.section
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative z-10 px-4 pb-20"
+            className="pb-6"
           >
-            <div className="container mx-auto max-w-6xl space-y-6">
+            <div className="mx-auto max-w-6xl space-y-6">
               {/* Title card */}
-              <Card className="bg-gradient-to-br from-violet-900/40 to-cyan-900/40 border-violet-500/30 p-8 backdrop-blur-xl">
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="flex-1 min-w-[260px]">
-                    <h2 className="text-3xl md:text-4xl font-black mb-2 bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">
+              <Card className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-brand-from to-brand-to"
+                />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-[260px] flex-1">
+                    <h2 className="mb-2 text-2xl font-black text-foreground sm:text-4xl">
                       {spec.robotName}
                     </h2>
-                    <p className="text-white/80 text-lg mb-4">{spec.summary}</p>
+                    <p className="mb-4 text-base text-muted-foreground sm:text-lg">
+                      {spec.summary}
+                    </p>
                     <div className="flex flex-wrap gap-2">
-                      <Badge className="bg-violet-500/20 text-violet-200 border-violet-500/30">
+                      <Badge
+                        variant="outline"
+                        style={{
+                          backgroundColor: "hsl(var(--chart-4) / 0.12)",
+                          borderColor: "hsl(var(--chart-4) / 0.3)",
+                          color: "hsl(var(--chart-4))",
+                        }}
+                      >
                         {spec.category}
                       </Badge>
-                      <Badge className="bg-cyan-500/20 text-cyan-200 border-cyan-500/30">
+                      <Badge
+                        variant="outline"
+                        style={{
+                          backgroundColor: "hsl(var(--chart-1) / 0.12)",
+                          borderColor: "hsl(var(--chart-1) / 0.3)",
+                          color: "hsl(var(--chart-1))",
+                        }}
+                      >
                         {spec.difficulty}
                       </Badge>
-                      <Badge className="bg-emerald-500/20 text-emerald-200 border-emerald-500/30">
+                      <Badge
+                        variant="outline"
+                        className="border-success/30 bg-success/10 text-success"
+                      >
                         💰 {spec.estimatedCost}
                       </Badge>
-                      <Badge className="bg-amber-500/20 text-amber-200 border-amber-500/30">
+                      <Badge
+                        variant="outline"
+                        className="border-warning/30 bg-warning/10 text-warning"
+                      >
                         ⏱ {spec.buildTime}
                       </Badge>
                     </div>
@@ -281,7 +399,7 @@ const RoboticsGenerator: React.FC = () => {
                   <Button
                     onClick={downloadFullSpec}
                     variant="outline"
-                    className="border-white/20 text-white hover:bg-white/10"
+                    className="rounded-xl border-border text-foreground hover:bg-secondary"
                   >
                     <Download className="ml-2 h-4 w-4" />
                     تنزيل المواصفات
@@ -290,67 +408,75 @@ const RoboticsGenerator: React.FC = () => {
               </Card>
 
               {/* Mechanical Design */}
-              <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Cog className="h-6 w-6 text-cyan-400" />
-                  <h3 className="text-xl font-bold">التصميم الميكانيكي</h3>
+              <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <Cog className="h-6 w-6 text-primary" />
+                  <h3 className="text-xl font-bold text-foreground">التصميم الميكانيكي</h3>
                 </div>
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid gap-4 md:grid-cols-2">
                   {[
                     { label: "الهيكل", val: spec.mechanicalDesign.frame, icon: Wrench },
                     { label: "المحركات", val: spec.mechanicalDesign.actuators, icon: Cog },
                     { label: "الحساسات", val: spec.mechanicalDesign.sensors, icon: Cpu },
                     { label: "نظام الطاقة", val: spec.mechanicalDesign.powerSystem, icon: Zap },
                   ].map((item) => (
-                    <div key={item.label} className="bg-black/20 border border-white/5 rounded-xl p-4">
-                      <div className="flex items-center gap-2 mb-2 text-cyan-300">
+                    <div
+                      key={item.label}
+                      className="rounded-2xl border border-border bg-secondary p-4"
+                    >
+                      <div className="mb-2 flex items-center gap-2 text-primary">
                         <item.icon className="h-4 w-4" />
-                        <span className="font-semibold text-sm">{item.label}</span>
+                        <span className="text-sm font-semibold">{item.label}</span>
                       </div>
-                      <p className="text-white/80 text-sm leading-relaxed">{item.val}</p>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{item.val}</p>
                     </div>
                   ))}
                 </div>
               </Card>
 
               {/* Electrical schema */}
-              <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Zap className="h-6 w-6 text-amber-400" />
-                  <h3 className="text-xl font-bold">المخطط الكهربائي</h3>
+              <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <Zap className="h-6 w-6 text-warning" />
+                  <h3 className="text-xl font-bold text-foreground">المخطط الكهربائي</h3>
                 </div>
-                <div className="bg-black/30 border border-amber-500/20 rounded-xl p-5 text-white/85 text-sm leading-loose whitespace-pre-line">
+                <div className="whitespace-pre-line rounded-2xl border border-border bg-secondary p-5 text-sm leading-loose text-foreground">
                   {spec.electricalSchema}
                 </div>
               </Card>
 
               {/* Components */}
-              <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <ShoppingCart className="h-6 w-6 text-emerald-400" />
-                  <h3 className="text-xl font-bold">قائمة المكونات ({spec.components.length})</h3>
+              <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <ShoppingCart className="h-6 w-6 text-success" />
+                  <h3 className="text-xl font-bold text-foreground">
+                    قائمة المكونات ({spec.components.length})
+                  </h3>
                 </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {spec.components.map((c, i) => (
                     <div
                       key={i}
-                      className="bg-black/20 border border-white/5 rounded-xl p-4 hover:border-emerald-500/30 transition"
+                      className="rounded-2xl border border-border bg-secondary p-4 transition hover:border-primary/40"
                     >
-                      <div className="flex justify-between items-start mb-2">
-                        <h4 className="font-bold text-white">{c.name}</h4>
-                        <Badge variant="outline" className="border-emerald-500/30 text-emerald-300">
+                      <div className="mb-2 flex items-start justify-between gap-2">
+                        <h4 className="font-bold text-foreground">{c.name}</h4>
+                        <Badge
+                          variant="outline"
+                          className="border-success/30 bg-success/10 text-success"
+                        >
                           ×{c.quantity}
                         </Badge>
                       </div>
-                      <p className="text-white/60 text-xs mb-2">{c.purpose}</p>
-                      <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                        <span className="text-emerald-300 font-semibold text-sm">{c.price}</span>
+                      <p className="mb-2 text-xs text-muted-foreground">{c.purpose}</p>
+                      <div className="flex items-center justify-between border-t border-border pt-2">
+                        <span className="text-sm font-semibold text-success">{c.price}</span>
                         {c.shopUrl && (
                           <a
                             href={c.shopUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-cyan-300 hover:text-cyan-200 flex items-center gap-1"
+                            className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
                             شراء <ExternalLink className="h-3 w-3" />
                           </a>
@@ -362,74 +488,90 @@ const RoboticsGenerator: React.FC = () => {
               </Card>
 
               {/* Code */}
-              <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-                <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+              <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <Code2 className="h-6 w-6 text-fuchsia-400" />
+                    <Code2 className="h-6 w-6" style={{ color: "hsl(var(--chart-4))" }} />
                     <div>
-                      <h3 className="text-xl font-bold">{spec.code.filename}</h3>
-                      <p className="text-xs text-white/50">{spec.code.language}</p>
+                      <h3 className="text-xl font-bold text-foreground">{spec.code.filename}</h3>
+                      <p className="text-xs text-muted-foreground">{spec.code.language}</p>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={copyCode} className="border-white/20 text-white hover:bg-white/10">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={copyCode}
+                      className="rounded-xl border-border text-foreground hover:bg-secondary"
+                    >
                       <Copy className="ml-1 h-3 w-3" /> نسخ
                     </Button>
-                    <Button size="sm" variant="outline" onClick={downloadCode} className="border-white/20 text-white hover:bg-white/10">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={downloadCode}
+                      className="rounded-xl border-border text-foreground hover:bg-secondary"
+                    >
                       <Download className="ml-1 h-3 w-3" /> تنزيل
                     </Button>
                   </div>
                 </div>
-                <pre dir="ltr" className="bg-black/50 border border-fuchsia-500/20 rounded-xl p-5 overflow-x-auto text-sm text-green-300 font-mono leading-relaxed max-h-[500px] overflow-y-auto">
+                <pre
+                  dir="ltr"
+                  className="max-h-[500px] overflow-x-auto overflow-y-auto rounded-2xl border border-border bg-secondary p-5 font-mono text-sm leading-relaxed text-foreground"
+                >
                   <code>{spec.code.content}</code>
                 </pre>
               </Card>
 
               {/* Assembly */}
-              <Card className="bg-white/5 border-white/10 backdrop-blur-xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <ListChecks className="h-6 w-6 text-blue-400" />
-                  <h3 className="text-xl font-bold">خطوات التجميع</h3>
+              <Card className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <ListChecks className="h-6 w-6 text-primary" />
+                  <h3 className="text-xl font-bold text-foreground">خطوات التجميع</h3>
                 </div>
                 <ol className="space-y-3">
                   {spec.assemblySteps.map((s, i) => (
-                    <li key={i} className="flex gap-3 bg-black/20 border border-white/5 rounded-xl p-3">
-                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-blue-500/20 border border-blue-500/40 text-blue-300 text-sm font-bold flex items-center justify-center">
+                    <li
+                      key={i}
+                      className="flex gap-3 rounded-2xl border border-border bg-secondary p-3.5"
+                    >
+                      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                         {i + 1}
                       </span>
-                      <span className="text-white/85 text-sm leading-relaxed">{s}</span>
+                      <span className="text-sm leading-relaxed text-foreground">{s}</span>
                     </li>
                   ))}
                 </ol>
               </Card>
 
               {/* Safety + Future */}
-              <div className="grid md:grid-cols-2 gap-6">
-                <Card className="bg-rose-950/20 border-rose-500/20 backdrop-blur-xl p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <ShieldAlert className="h-6 w-6 text-rose-400" />
-                    <h3 className="text-xl font-bold">نصائح الأمان</h3>
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card className="rounded-3xl border border-destructive/30 bg-card p-6 shadow-sm">
+                  <div className="mb-4 flex items-center gap-3">
+                    <ShieldAlert className="h-6 w-6 text-destructive" />
+                    <h3 className="text-xl font-bold text-foreground">نصائح الأمان</h3>
                   </div>
                   <ul className="space-y-2">
                     {spec.safetyTips.map((t, i) => (
-                      <li key={i} className="text-white/80 text-sm flex gap-2">
-                        <span className="text-rose-400">⚠</span>
-                        {t}
+                      <li key={i} className="flex gap-2 text-sm text-foreground">
+                        <span className="text-destructive">⚠</span>
+                        <span>{t}</span>
                       </li>
                     ))}
                   </ul>
                 </Card>
 
-                <Card className="bg-emerald-950/20 border-emerald-500/20 backdrop-blur-xl p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Rocket className="h-6 w-6 text-emerald-400" />
-                    <h3 className="text-xl font-bold">ترقيات مستقبلية</h3>
+                <Card className="rounded-3xl border border-success/30 bg-card p-6 shadow-sm">
+                  <div className="mb-4 flex items-center gap-3">
+                    <Rocket className="h-6 w-6 text-success" />
+                    <h3 className="text-xl font-bold text-foreground">ترقيات مستقبلية</h3>
                   </div>
                   <ul className="space-y-2">
                     {spec.futureUpgrades.map((u, i) => (
-                      <li key={i} className="text-white/80 text-sm flex gap-2">
-                        <span className="text-emerald-400">🚀</span>
-                        {u}
+                      <li key={i} className="flex gap-2 text-sm text-foreground">
+                        <span className="text-success">🚀</span>
+                        <span>{u}</span>
                       </li>
                     ))}
                   </ul>
@@ -439,9 +581,7 @@ const RoboticsGenerator: React.FC = () => {
           </motion.section>
         )}
       </AnimatePresence>
-
-      <GJUFooter />
-    </div>
+    </PageShell>
   );
 };
 

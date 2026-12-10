@@ -22,7 +22,7 @@ const CAPABILITIES = [
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('ar-JO', { day: 'numeric', month: 'short' });
 
-/** Admin entry point for «العقل الموسوعي»: open it, jump back into recent work, and get the vision PDF. */
+/** Admin entry point for «ذكاء آفاق العلم»: open it, jump back into recent work, and get the vision PDF. */
 export default function OmniMindAdminPanel() {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [maps, setMaps] = useState<MapRow[] | null>(null);
@@ -42,13 +42,13 @@ export default function OmniMindAdminPanel() {
             </span>
             <div>
               <p className="text-xs font-semibold opacity-80">للأدمن فقط الآن</p>
-              <h2 className="text-2xl font-black sm:text-3xl">العقل الموسوعي</h2>
+              <h2 className="text-2xl font-black sm:text-3xl">ذكاء آفاق العلم</h2>
               <p className="mt-1 max-w-xl text-sm leading-relaxed opacity-90">مساعد تعليمي موحّد يجيب من كتب المنهاج المرفوعة، ويبني الخرائط والجداول والصور والاختبارات والامتحانات.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/omni-mind" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-primary shadow hover:bg-white/90">
-              افتح العقل الموسوعي <ArrowUpLeft className="h-4 w-4" />
+              افتح ذكاء آفاق العلم <ArrowUpLeft className="h-4 w-4" />
             </Link>
             <Link to="/omni-mind/maps" className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25">
               <GitBranch className="h-4 w-4" /> خرائطي

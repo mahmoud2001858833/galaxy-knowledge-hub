@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Trophy, Upload, Sparkles, CheckCircle, Loader2, Clock, RotateCcw, Palette, Brush, Eraser, Download } from "lucide-react";
+import { Trophy, Upload, Sparkles, CheckCircle, Loader2, Clock, RotateCcw, Brush, Eraser } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,14 +33,14 @@ const ArtChallenge = () => {
 
   // In-browser Canvas Drawer
   const [showCanvas, setShowCanvas] = useState(false);
-  const [brushColor, setBrushColor] = useState("#3b82f6");
+  const [brushColor, setBrushColor] = useState("rgb(59 130 246)");
   const [brushSize, setBrushSize] = useState(5);
   const [isErasing, setIsErasing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
   useEffect(() => {
-    let interval: any = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     if (isTimerRunning && timeLeft > 0) {
       interval = setInterval(() => {
         setTimeLeft((prev) => prev - 1);
@@ -49,7 +49,9 @@ const ArtChallenge = () => {
       setIsTimerRunning(false);
       toast.info("انتهى وقت التحدي! حان وقت رفع وتقييم عملك الإبداعي.");
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [isTimerRunning, timeLeft]);
 
   // Canvas drawing handlers
@@ -83,7 +85,7 @@ const ArtChallenge = () => {
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    ctx.strokeStyle = isErasing ? "#ffffff" : brushColor;
+    ctx.strokeStyle = isErasing ? "rgb(255 255 255)" : brushColor;
     ctx.lineWidth = brushSize;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -100,7 +102,7 @@ const ArtChallenge = () => {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "rgb(255 255 255)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   };
 
@@ -123,9 +125,9 @@ const ArtChallenge = () => {
     try {
       // Background attempt to fetch fresh dynamic AI prompt if possible
       const fetchPromise = supabase.functions.invoke("art-service", { body: { action: "challenge-prompt" } });
-      const timeoutPromise = new Promise<{ data?: any }>((resolve) => setTimeout(() => resolve({}), 1800));
+      const timeoutPromise = new Promise<{ data?: { prompt?: string } }>((resolve) => setTimeout(() => resolve({}), 1800));
       
-      const { data } = await Promise.race([fetchPromise, timeoutPromise]) as any;
+      const { data } = (await Promise.race([fetchPromise, timeoutPromise])) as { data?: { prompt?: string } };
       if (data && data.prompt) {
         setChallengePrompt(data.prompt);
       } else {
@@ -206,7 +208,7 @@ const ArtChallenge = () => {
 
       setEvaluation(evalResult);
       toast.success("تم تقييم عملك الفني بنجاح!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error evaluating:", error);
       toast.error("فشل تقييم العمل الفني");
     } finally {
@@ -237,9 +239,9 @@ const ArtChallenge = () => {
         className="space-y-6"
         dir="rtl"
       >
-        <Card className="bg-card/70 dark:bg-slate-900/80 backdrop-blur-xl border border-blue-500/30 shadow-xl rounded-2xl overflow-hidden">
+        <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
           <CardHeader className="text-center border-b border-border/60 pb-6">
-            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/25">
+            <div className="afaq-on-color w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-brand-from to-brand-to flex items-center justify-center text-white shadow-sm">
               <Trophy className="w-7 h-7" />
             </div>
             <CardTitle className="text-2xl md:text-3xl font-black text-foreground">
@@ -252,9 +254,9 @@ const ArtChallenge = () => {
 
           <CardContent className="space-y-8 pt-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              <Card className="border border-border/80 bg-card/50 hover:border-blue-500/40 transition-all rounded-xl">
+              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
                 <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                     <Sparkles className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-foreground mb-1">1. فكرة إبداعية فورية</h3>
@@ -262,9 +264,9 @@ const ArtChallenge = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border border-border/80 bg-card/50 hover:border-cyan-500/40 transition-all rounded-xl">
+              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
                 <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-500">
+                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-accent flex items-center justify-center text-accent-foreground">
                     <Upload className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-foreground mb-1">2. ارسم أو ارفع عملك</h3>
@@ -272,9 +274,9 @@ const ArtChallenge = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border border-border/80 bg-card/50 hover:border-indigo-500/40 transition-all rounded-xl">
+              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
                 <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-500">
+                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-success/10 flex items-center justify-center text-success">
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-foreground mb-1">3. تقييم ونقد فني</h3>
@@ -283,13 +285,13 @@ const ArtChallenge = () => {
               </Card>
             </div>
 
-            {/* Target Blue Button: "إبداع تحدي" */}
+            {/* Target Start Button: "إبداع تحدي" */}
             <div className="text-center pt-2 pb-4">
               <Button
                 size="lg"
                 onClick={startChallenge}
                 disabled={isGettingPrompt}
-                className="h-14 px-10 text-base font-extrabold rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-700 hover:via-indigo-700 hover:to-cyan-700 text-white shadow-xl shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-105 transition-all gap-3 cursor-pointer"
+                className="afaq-on-color h-14 px-10 text-base font-extrabold rounded-2xl bg-gradient-to-r from-brand-from to-brand-to hover:opacity-95 text-white shadow-md hover:scale-105 transition-all gap-3 cursor-pointer"
               >
                 {isGettingPrompt ? (
                   <>
@@ -317,16 +319,16 @@ const ArtChallenge = () => {
       className="space-y-6"
       dir="rtl"
     >
-      <Card className="bg-card/70 dark:bg-slate-900/80 backdrop-blur-xl border border-blue-500/30 shadow-xl rounded-2xl overflow-hidden">
+      <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
         <CardHeader className="border-b border-border/60 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2.5 text-xl font-black text-foreground">
-              <Trophy className="w-6 h-6 text-blue-500" />
+              <Trophy className="w-6 h-6 text-primary" />
               <span>تحديك الفني الحالي</span>
             </CardTitle>
             
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 font-mono font-bold text-sm">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary font-mono font-bold text-sm">
                 <Clock className="w-4 h-4" />
                 <span>{formatTime(timeLeft)}</span>
               </div>
@@ -345,8 +347,8 @@ const ArtChallenge = () => {
 
         <CardContent className="space-y-6 pt-6">
           {/* Active Prompt Banner */}
-          <div className="p-6 rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-cyan-600/10 border-2 border-blue-500/40 text-center relative overflow-hidden">
-            <span className="text-xs font-bold text-blue-500 uppercase tracking-wider block mb-2">
+          <div className="p-6 rounded-2xl bg-primary/10 border border-primary/30 text-center relative overflow-hidden">
+            <span className="text-xs font-bold text-primary uppercase tracking-wider block mb-2">
               موضوع التحدي المطلوب منك
             </span>
             <p className="text-lg md:text-2xl font-black text-foreground leading-snug">
@@ -368,7 +370,7 @@ const ArtChallenge = () => {
                       setTimeout(() => clearCanvas(), 50);
                     }}
                     variant={showCanvas ? "default" : "outline"}
-                    className="gap-2 h-11 px-5 rounded-xl border-blue-500/40 font-bold"
+                    className="gap-2 h-11 px-5 rounded-xl border-border hover:border-primary/40 font-bold"
                   >
                     <Brush className="w-4 h-4" />
                     <span>الرسم التفاعلي المباشر على الشاشة</span>
@@ -383,7 +385,7 @@ const ArtChallenge = () => {
                     id="art-upload"
                   />
                   <label htmlFor="art-upload">
-                    <Button asChild variant="outline" disabled={isUploading} className="gap-2 h-11 px-5 rounded-xl border-cyan-500/40 font-bold cursor-pointer">
+                    <Button asChild variant="outline" disabled={isUploading} className="gap-2 h-11 px-5 rounded-xl border-border hover:border-primary/40 font-bold cursor-pointer">
                       <span>
                         {isUploading ? (
                           <>
@@ -404,17 +406,18 @@ const ArtChallenge = () => {
 
               {/* Digital Drawing Canvas */}
               {showCanvas && (
-                <div className="bg-card dark:bg-slate-950 p-4 rounded-2xl border border-blue-500/30 max-w-2xl mx-auto shadow-inner">
+                <div className="bg-secondary/40 p-4 rounded-2xl border border-border max-w-2xl mx-auto">
                   {/* Tools Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-3 pb-3 border-b border-border">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-muted-foreground">اللون:</span>
-                      {["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#111827"].map((col) => (
+                      {["rgb(59 130 246)", "rgb(239 68 68)", "rgb(16 185 129)", "rgb(245 158 11)", "rgb(139 92 246)", "rgb(236 72 153)", "rgb(17 24 39)"].map((col) => (
                         <button
                           key={col}
+                          type="button"
                           onClick={() => { setBrushColor(col); setIsErasing(false); }}
                           style={{ backgroundColor: col }}
-                          className={`w-6 h-6 rounded-full border-2 transition-all ${brushColor === col && !isErasing ? "scale-125 border-white shadow" : "border-transparent"}`}
+                          className={`w-6 h-6 rounded-full border-2 transition-all ${brushColor === col && !isErasing ? "scale-125 border-foreground ring-2 ring-primary shadow" : "border-transparent"}`}
                         />
                       ))}
                     </div>
@@ -442,7 +445,7 @@ const ArtChallenge = () => {
                         size="sm"
                         variant="ghost"
                         onClick={clearCanvas}
-                        className="h-8 px-2.5 text-xs text-rose-500 hover:text-rose-600"
+                        className="h-8 px-2.5 text-xs text-destructive hover:text-destructive/80"
                       >
                         مسح الكل
                       </Button>
@@ -450,7 +453,10 @@ const ArtChallenge = () => {
                   </div>
 
                   {/* Canvas Board */}
-                  <div className="flex justify-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-white shadow-sm">
+                  <div
+                    className="flex justify-center overflow-hidden rounded-xl border border-border shadow-sm"
+                    style={{ backgroundColor: "rgb(255 255 255)" }}
+                  >
                     <canvas
                       ref={canvasRef}
                       width={600}
@@ -469,7 +475,7 @@ const ArtChallenge = () => {
                   <div className="mt-3 flex justify-end">
                     <Button
                       onClick={saveCanvasArtwork}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs gap-2"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl text-xs gap-2"
                     >
                       <CheckCircle className="w-4 h-4" />
                       <span>اعتماد هذه الرسمة للتحدي</span>
@@ -481,7 +487,7 @@ const ArtChallenge = () => {
           ) : !evaluation ? (
             /* Uploaded Preview & Evaluation Trigger */
             <div className="space-y-6 text-center">
-              <div className="max-w-md mx-auto rounded-2xl overflow-hidden border-2 border-blue-500/40 shadow-xl bg-black/20 p-2">
+              <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-border shadow-sm bg-secondary/40 p-2">
                 <img
                   src={uploadedImage}
                   alt="عملك الفني"
@@ -494,7 +500,7 @@ const ArtChallenge = () => {
                   onClick={evaluateArt}
                   disabled={isEvaluating}
                   size="lg"
-                  className="h-12 px-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-lg shadow-blue-500/25 gap-2"
+                  className="h-12 px-8 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm gap-2"
                 >
                   {isEvaluating ? (
                     <>
@@ -523,7 +529,7 @@ const ArtChallenge = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-1">
-                  <div className="rounded-2xl overflow-hidden border border-border shadow-lg bg-card p-2">
+                  <div className="rounded-2xl overflow-hidden border border-border shadow-sm bg-card p-2">
                     <img
                       src={uploadedImage}
                       alt="عملك الفني"
@@ -534,10 +540,10 @@ const ArtChallenge = () => {
                 </div>
 
                 <div className="md:col-span-2">
-                  <Card className="bg-card/90 dark:bg-slate-900 border-2 border-primary/30 rounded-2xl shadow-lg">
+                  <Card className="bg-card border border-primary/30 rounded-3xl shadow-sm">
                     <CardHeader className="border-b border-border/50 pb-3">
                       <CardTitle className="text-lg font-black text-foreground flex items-center gap-2">
-                        <Trophy className="w-5 h-5 text-yellow-500" />
+                        <Trophy className="w-5 h-5 text-warning" />
                         <span>نتائج التقييم والنقد الفني</span>
                       </CardTitle>
                     </CardHeader>
@@ -552,7 +558,7 @@ const ArtChallenge = () => {
                 <Button
                   onClick={resetChallenge}
                   size="lg"
-                  className="rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-extrabold px-8 shadow-md"
+                  className="afaq-on-color rounded-xl bg-gradient-to-r from-brand-from to-brand-to hover:opacity-95 text-white font-extrabold px-8 shadow-sm"
                 >
                   <Sparkles className="w-4 h-4 ml-2" />
                   <span>بدء تحدٍ فني جديد</span>

@@ -842,7 +842,7 @@ const ExperimentsSection = () => {
       description: 'برمجة ذراع روبوتية وعربة ذاتية القيادة لتفادي العوائق وتتبع المسارات بالخوارزميات والحساسات الذكية', 
       icon: <Bot className="w-6 h-6" />, 
       color: 'from-cyan-500 to-blue-500', 
-      route: '/simulation/robotics', 
+      route: '/robotics/simulation', 
       features: ['حساسات المسافة والأشعة تحت الحمراء', 'برمجة مسار الحركة بالبلوكات', 'التحكم التناسبي التكاملي PID'], 
       category: 'engineering',
       grade: 'الأول ثانوي (11)',

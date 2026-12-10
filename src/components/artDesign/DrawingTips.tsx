@@ -252,11 +252,14 @@ const DrawingTips = () => {
       className="space-y-6"
       dir="rtl"
     >
-      <Card className="bg-card/70 dark:bg-slate-900/80 backdrop-blur-xl border border-primary/20 shadow-xl rounded-2xl overflow-hidden">
+      <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
         <CardHeader className="border-b border-border/60 pb-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-600 flex items-center justify-center text-white shadow-lg shadow-amber-500/25">
+              <div
+                className="afaq-on-color w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm"
+                style={{ background: "linear-gradient(135deg, hsl(var(--chart-5)), hsl(var(--gold)))" }}
+              >
                 <Lightbulb className="w-6 h-6" />
               </div>
               <div>
@@ -284,7 +287,7 @@ const DrawingTips = () => {
           {/* Quick Search and Category Filter */}
           <div className="space-y-4">
             <div className="relative">
-              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute inset-y-0 right-3.5 my-auto w-4 h-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -332,8 +335,8 @@ const DrawingTips = () => {
                     <Card
                       className={`border transition-all rounded-xl overflow-hidden ${
                         isOpen
-                          ? "border-primary/50 bg-card dark:bg-slate-900 shadow-md"
-                          : "border-border/70 hover:border-primary/30 bg-card/40 hover:bg-card/70"
+                          ? "border-primary/50 bg-card shadow-sm"
+                          : "border-border/70 hover:border-primary/30 bg-card/60 hover:bg-card"
                       }`}
                     >
                       <CollapsibleTrigger className="w-full text-right p-4 cursor-pointer">

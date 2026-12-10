@@ -56,6 +56,8 @@ const Challenges = wrap(lazy(() => import("./pages/Challenges")));
 import NotFound from "./pages/NotFound";
 const SectionHubPage = wrap(lazy(() => import("./pages/sections/SectionHubPage")));
 const LabsPage = wrap(lazy(() => import("./features/labs/LabsPage")));
+const HomeSectionPage = wrap(lazy(() => import("./pages/HomeSectionPage")));
+const ForgettingCurve = wrap(lazy(() => import("./pages/ForgettingCurve")));
 const SubjectHub = wrap(lazy(() => import("./features/subjects/SubjectHub")));
 const IdeaCompetition = wrap(lazy(() => import("./pages/IdeaCompetition")));
 const AnatomyMirror = wrap(lazy(() => import("./pages/AnatomyMirror")));
@@ -72,6 +74,7 @@ const MathAIAssistantPage = wrap(lazy(() => import("./pages/MathAIAssistantPage"
 const Biology = wrap(lazy(() => import("./pages/Biology")));
 const SubjectPuzzles = wrap(lazy(() => import("./pages/SubjectPuzzles")));
 const VisualLibrary = wrap(lazy(() => import("./pages/VisualLibrary")));
+const VisualLibraryHome = wrap(lazy(() => import("./pages/VisualLibraryHome")));
 const UploadImagePage = wrap(lazy(() => import("./pages/UploadImagePage")));
 const ScientificJournal = wrap(lazy(() => import("./pages/ScientificJournal")));
 const UploadJournalPage = wrap(lazy(() => import("./pages/UploadJournalPage")));
@@ -93,6 +96,10 @@ const HijriEventsExplorer = wrap(lazy(() => import("./pages/HijriEventsExplorer"
 const IslamicHistoricalEras = wrap(lazy(() => import("./pages/IslamicHistoricalEras")));
 const BTEC = wrap(lazy(() => import("./pages/BTEC")));
 const BTECInformationTechnology = wrap(lazy(() => import("./pages/BTECInformationTechnology")));
+const BTECArt = wrap(lazy(() => import("./pages/BTECArt")));
+const DamijIntro = wrap(lazy(() => import("./pages/projects/DamijIntro")));
+const DadIntro = wrap(lazy(() => import("./pages/projects/DadIntro")));
+const AboutPage = wrap(lazy(() => import("./pages/AboutPage")));
 const TechCodingPlatform = wrap(lazy(() => import("./pages/TechCodingPlatform")));
 const AIPlatformBuilderPro = wrap(lazy(() => import("./pages/AIPlatformBuilderPro")));
 const Complaints = wrap(lazy(() => import("./pages/Complaints")));
@@ -101,9 +108,6 @@ const CodeFixerSection = wrap(lazy(() => import("./components/btec/CodeFixerSect
 const DevelopmentTipsSection = wrap(lazy(() => import("./components/btec/DevelopmentTipsSection")));
 const BuildPlatformSection = wrap(lazy(() => import("./components/btec/BuildPlatformSection")));
 const EnglishLanguage = wrap(lazy(() => import("./pages/EnglishLanguage")));
-const ScientificSimulations = wrap(lazy(() => import("./pages/ScientificSimulations")));
-const ScientificSimulationsHub = wrap(lazy(() => import("./pages/ScientificSimulationsHub")));
-const ExperimentsSection = wrap(lazy(() => import("./pages/ExperimentsSection")));
 const BlackbodyRadiationSimulation = wrap(lazy(() => import("./pages/BlackbodyRadiationSimulation")));
 const BuildAtomSimulation = wrap(lazy(() => import("./pages/BuildAtomSimulation")));
 const LHCSimulation = wrap(lazy(() => import("./pages/LHCSimulation")));
@@ -183,7 +187,6 @@ const RecyclingProjectAdvisor = wrap(lazy(() => import("./pages/RecyclingProject
 const EcoPredictDashboard = wrap(lazy(() => import("./pages/EcoPredictDashboard")));
 const MedicalAssistant = wrap(lazy(() => import("./pages/MedicalAssistant")));
 const AdministratorsTeachers = wrap(lazy(() => import("./pages/AdministratorsTeachers")));
-const ArtDesign = wrap(lazy(() => import("./pages/ArtDesign")));
 const DrawingChallengeRoom = wrap(lazy(() => import("./pages/DrawingChallengeRoom")));
 const BridgeHome = wrap(lazy(() => import("./pages/bridge/BridgeHome")));
 const BridgeJoin = wrap(lazy(() => import("./pages/bridge/BridgeJoin")));
@@ -226,6 +229,7 @@ const FacePayAI = wrap(lazy(() => import("./pages/FacePayAI")));
 const AIFutureStore = wrap(lazy(() => import("./pages/AIFutureStore")));
 const RoboticsGenerator = wrap(lazy(() => import("./pages/RoboticsGenerator")));
 const RoboticsSection = wrap(lazy(() => import("./pages/RoboticsSection")));
+const RoboticsHub = wrap(lazy(() => import("./pages/RoboticsHub")));
 const JordanDigitalTwin = wrap(lazy(() => import("./pages/JordanDigitalTwin")));
 const CancerDetection = wrap(lazy(() => import("./pages/CancerDetection")));
 
@@ -493,7 +497,23 @@ const router = createBrowserRouter([
       },
       {
         path: 'tools',
-        element: <PublicRoute><SectionHubPage sectionId="tools" /></PublicRoute>,
+        element: <Navigate to="/organize" replace />,
+      },
+      {
+        path: 'organize',
+        element: <PublicRoute><HomeSectionPage sectionId="organize" /></PublicRoute>,
+      },
+      {
+        path: 'connect',
+        element: <PublicRoute><HomeSectionPage sectionId="bridge" /></PublicRoute>,
+      },
+      {
+        path: 'ai',
+        element: <PublicRoute><HomeSectionPage sectionId="ai" /></PublicRoute>,
+      },
+      {
+        path: 'forgetting-curve',
+        element: <PublicRoute><ForgettingCurve /></PublicRoute>,
       },
       {
         path: 'school',
@@ -567,6 +587,22 @@ const router = createBrowserRouter([
       {
         path: 'btec/information-technology',
         element: <PublicRoute><BTECInformationTechnology /></PublicRoute>,
+      },
+      {
+        path: 'btec/art',
+        element: <PublicRoute><BTECArt /></PublicRoute>,
+      },
+      {
+        path: 'projects/damij',
+        element: <PublicRoute><DamijIntro /></PublicRoute>,
+      },
+      {
+        path: 'projects/dad',
+        element: <PublicRoute><DadIntro /></PublicRoute>,
+      },
+      {
+        path: 'about',
+        element: <PublicRoute><AboutPage /></PublicRoute>,
       },
       {
         path: 'btec/it/programming',
@@ -691,6 +727,10 @@ const router = createBrowserRouter([
       },
       {
         path: 'visual-library',
+        element: <PublicRoute><VisualLibraryHome /></PublicRoute>,
+      },
+      {
+        path: 'visual-library/explore',
         element: <PublicRoute><VisualLibrary /></PublicRoute>,
       },
       {
@@ -795,11 +835,11 @@ const router = createBrowserRouter([
       },
       {
         path: 'scientific-simulations',
-        element: <AuthGuard><ScientificSimulations /></AuthGuard>,
+        element: <Navigate to="/labs" replace />,
       },
       {
         path: 'scientific-simulations-hub',
-        element: <PublicRoute><ScientificSimulationsHub /></PublicRoute>,
+        element: <Navigate to="/labs" replace />,
       },
       {
         path: 'anatomy-mirror',
@@ -807,15 +847,15 @@ const router = createBrowserRouter([
       },
       {
         path: 'experiments-section',
-        element: <PublicRoute><ExperimentsSection /></PublicRoute>,
+        element: <Navigate to="/labs" replace />,
       },
       {
         path: 'experiments',
-        element: <PublicRoute><ExperimentsSection /></PublicRoute>,
+        element: <Navigate to="/labs" replace />,
       },
       {
         path: 'simulations',
-        element: <PublicRoute><ExperimentsSection /></PublicRoute>,
+        element: <Navigate to="/labs" replace />,
       },
       {
         path: 'simulation/blackbody-radiation',
@@ -1041,7 +1081,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/robotics',
-        element: <PublicRoute><RoboticsSimulation /></PublicRoute>,
+        element: <Navigate to="/robotics/simulation" replace />,
       },
       {
         path: 'simulation/mechanical-engineering',
@@ -1286,7 +1326,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'art-design',
-        element: <PublicRoute><ArtDesign /></PublicRoute>,
+        element: <Navigate to="/btec/art" replace />,
       },
       {
         path: 'drawing-challenge/:roomId',
@@ -1294,7 +1334,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'communication-bridge',
-        element: <AuthGuard><BridgeHome /></AuthGuard>,
+        element: <PublicRoute><BridgeHome /></PublicRoute>,
       },
       {
         path: 'teacher-registration',
@@ -1521,15 +1561,27 @@ const router = createBrowserRouter([
       },
       {
         path: 'gju/robotics-generator',
-        element: <PublicRoute><RoboticsGenerator /></PublicRoute>,
+        element: <Navigate to="/robotics/generator" replace />,
       },
       {
         path: 'robotics-section',
-        element: <PublicRoute><RoboticsSection /></PublicRoute>,
+        element: <Navigate to="/robotics/world" replace />,
       },
       {
         path: 'robotics',
+        element: <PublicRoute><RoboticsHub /></PublicRoute>,
+      },
+      {
+        path: 'robotics/world',
         element: <PublicRoute><RoboticsSection /></PublicRoute>,
+      },
+      {
+        path: 'robotics/simulation',
+        element: <PublicRoute><RoboticsSimulation /></PublicRoute>,
+      },
+      {
+        path: 'robotics/generator',
+        element: <PublicRoute><RoboticsGenerator /></PublicRoute>,
       },
       {
         path: 'gju/jordan-digital-twin',

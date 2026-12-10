@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * «أدوات المنصة»: a bento grid. Challenges and puzzles share one large card;
- * the image library, journals and general tools sit beside it. Data: PLATFORM_TOOLS.
+ * the image library and journals sit beside it. Data: PLATFORM_TOOLS.
  */
 
 const byPath = (path: string) => PLATFORM_TOOLS.find((t) => t.path === path) as PlatformPage;
@@ -98,9 +98,8 @@ export const PlatformTools: React.FC = () => {
       </div>
       <div ref={ref} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
         <ChallengesCard shown={shown} />
-        <ToolCard tool={byPath('/visual-library')} shown={shown} delay={90} />
-        <ToolCard tool={byPath('/scientific-journal')} shown={shown} delay={180} />
-        <ToolCard tool={byPath('/tools')} shown={shown} delay={270} className="sm:col-span-2" />
+        <ToolCard tool={byPath('/visual-library')} shown={shown} delay={90} className="lg:col-span-2" />
+        <ToolCard tool={byPath('/scientific-journal')} shown={shown} delay={180} className="lg:col-span-2" />
       </div>
     </section>
   );

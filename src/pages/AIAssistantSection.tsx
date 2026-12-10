@@ -36,7 +36,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { resilientStreamingService } from '@/services/resilientStreamingService';
-import { SIMULATION_REGISTRY } from '@/components/PlatformGuideAssistant';
+import { labGuideIndex, searchGuide, staticGuideIndex } from '@/features/guide/guideIndex';
 
 interface AIAssistantCard {
   id: string;
@@ -64,7 +64,7 @@ export const AIAssistantSection: React.FC = () => {
   const [answeredTopic, setAnsweredTopic] = useState<string | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [thoughtStep, setThoughtStep] = useState<string | null>(null);
-  const [matchedSimulation, setMatchedSimulation] = useState<any | null>(null);
+  const [matchedSimulation, setMatchedSimulation] = useState<{ title: string; description: string; route: string } | null>(null);
 
   let dir = 'rtl';
   try {
@@ -168,7 +168,7 @@ export const AIAssistantSection: React.FC = () => {
       gradient: "from-amber-500/20 via-orange-500/10 to-transparent",
       bgLight: "bg-card",
       borderColor: "border-border",
-      link: "/robotics-section",
+      link: "/robotics",
       features: [
         "توليد ومراجعة نصوص برمجية للـ ROS2 وبايثون",
         "حساب المصفوفات الحركية المعقدة للأذرع 6-DOF",
@@ -261,12 +261,9 @@ export const AIAssistantSection: React.FC = () => {
     setThoughtStep('استيعاب السؤال وتحديد الإطار الأكاديمي والمنهجي...');
 
     // Detect matched simulation from platform catalog
-    const lower = textToAsk.toLowerCase();
-    const foundSim = SIMULATION_REGISTRY.find(sim =>
-      sim.tags?.some(tag => lower.includes(tag.toLowerCase())) ||
-      lower.includes(sim.title.toLowerCase())
-    );
-    setMatchedSimulation(foundSim || null);
+    // Related page from the platform's real map (sections + published experiments)
+    const [foundSim] = searchGuide(textToAsk, [...(await labGuideIndex()), ...staticGuideIndex()], 1);
+    setMatchedSimulation(foundSim ? { title: foundSim.title, description: foundSim.description, route: foundSim.path } : null);
 
     const systemInstruction = `أنت "المرشد الذكي الشامل" (Omniscient Academic Mentor) في منصة "آفاق العلم 2.0" بمدرسة عنبه الثانوية الشاملة للبنين (وزارة التربية والتعليم، الأردن).
 قواعد التفكير والإجابة الصارمة:

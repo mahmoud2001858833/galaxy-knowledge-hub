@@ -297,8 +297,13 @@ const SubjectGradePage: React.FC<{ subject: SubjectConfig; grade: number }> = ({
   );
 };
 
+/** The science platforms keep their own pages (the user asked for them back as they were). */
+const OWN_PAGE: Record<string, string> = { physics: '/physics', chemistry: '/chemistry', biology: '/biology', math: '/mathematics', english: '/english-language', islamic: '/islamic-education', arabic: '/literary-platforms' };
+
 const SubjectHub: React.FC = () => {
   const { subject: key, grade: gradeParam } = useParams();
+  const own = key ? OWN_PAGE[key] : undefined;
+  if (own) return <Navigate to={own} replace />;
   if (!key) return <SubjectsIndex />;
   const subject = findSubject(key);
   if (!subject) return <Navigate to="/subjects" replace />;

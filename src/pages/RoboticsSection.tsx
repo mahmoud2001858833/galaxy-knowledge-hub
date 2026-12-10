@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { Link } from 'react-router-dom';
+import { PageShell } from '@/components/layout/PageShell';
 import { SEO } from '@/components/SEO';
 import {
+  ArrowRight,
   Bot,
+  ChevronLeft,
   Cpu,
   Layers,
   Code2,
@@ -50,6 +53,21 @@ interface Obstacle {
   h: number;
   label: string;
 }
+
+const tokenHsl = (varName: string, alpha?: number): string => {
+  if (typeof window === 'undefined') {
+    return alpha !== undefined ? `hsl(var(${varName}) / ${alpha})` : `hsl(var(${varName}))`;
+  }
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  if (!raw) return alpha !== undefined ? `hsl(204 52% 35% / ${alpha})` : 'hsl(204 52% 35%)';
+  return alpha !== undefined ? `hsl(${raw} / ${alpha})` : `hsl(${raw})`;
+};
+
+const tokenBadgeStyle = (varName: string): React.CSSProperties => ({
+  backgroundColor: `hsl(var(${varName}) / 0.12)`,
+  borderColor: `hsl(var(${varName}) / 0.3)`,
+  color: `hsl(var(${varName}))`,
+});
 
 export const RoboticsSection: React.FC = () => {
   const { toast } = useToast();
@@ -160,7 +178,7 @@ export const RoboticsSection: React.FC = () => {
     const baseOriginY = canvas.height - 70;
 
     // Floor Grid
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+    ctx.strokeStyle = tokenHsl('--muted-foreground', 0.22);
     ctx.lineWidth = 1;
     for (let x = 0; x < canvas.width; x += 30) {
       ctx.beginPath();
@@ -170,16 +188,16 @@ export const RoboticsSection: React.FC = () => {
     }
 
     // Pedestal Base
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = tokenHsl('--foreground', 0.9);
     ctx.beginPath();
     ctx.roundRect(baseOriginX - 55, baseOriginY, 110, 25, 8);
     ctx.fill();
-    ctx.strokeStyle = '#06b6d4';
+    ctx.strokeStyle = tokenHsl('--brand-to');
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
     // Turret
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = tokenHsl('--foreground', 0.72);
     ctx.beginPath();
     ctx.arc(baseOriginX, baseOriginY, 24, Math.PI, 0);
     ctx.fill();
@@ -204,15 +222,15 @@ export const RoboticsSection: React.FC = () => {
     const binH = 50;
 
     // Draw Target Bin
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-    ctx.strokeStyle = '#10b981';
+    ctx.fillStyle = tokenHsl('--success', 0.15);
+    ctx.strokeStyle = tokenHsl('--success');
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(binX, binY, binW, binH, 8);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = tokenHsl('--success');
     ctx.font = '10px Cairo, sans-serif';
     ctx.fillText('حاوية الفرز 🎯', binX + 12, binY + 28);
 
@@ -261,8 +279,8 @@ export const RoboticsSection: React.FC = () => {
 
     // Draw Workpiece
     ctx.save();
-    ctx.fillStyle = workpiece.isGrasped ? '#f59e0b' : '#38bdf8';
-    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = workpiece.isGrasped ? tokenHsl('--gold') : tokenHsl('--chart-1');
+    ctx.strokeStyle = tokenHsl('--card');
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(currentCubeX - 12, currentCubeY - 12, 24, 24, 4);
@@ -270,13 +288,13 @@ export const RoboticsSection: React.FC = () => {
     ctx.stroke();
 
     // Workpiece label
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = 'hsl(0 0% 100%)';
     ctx.font = 'bold 9px Cairo, sans-serif';
     ctx.fillText('RFID', currentCubeX - 10, currentCubeY + 3);
     ctx.restore();
 
     // Link 1 (Upper Arm)
-    ctx.strokeStyle = '#2563eb';
+    ctx.strokeStyle = tokenHsl('--brand-to');
     ctx.lineWidth = 16;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -284,7 +302,7 @@ export const RoboticsSection: React.FC = () => {
     ctx.lineTo(j2x, j2y);
     ctx.stroke();
 
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = tokenHsl('--chart-1', 0.6);
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(j1x, j1y);
@@ -292,16 +310,16 @@ export const RoboticsSection: React.FC = () => {
     ctx.stroke();
 
     // Joint 2 (Shoulder Pivot)
-    ctx.fillStyle = '#1e1b4b';
+    ctx.fillStyle = tokenHsl('--card');
     ctx.beginPath();
     ctx.arc(j2x, j2y, 12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = tokenHsl('--chart-1');
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Link 2 (Forearm)
-    ctx.strokeStyle = '#0284c7';
+    ctx.strokeStyle = tokenHsl('--brand-from');
     ctx.lineWidth = 12;
     ctx.beginPath();
     ctx.moveTo(j2x, j2y);
@@ -309,16 +327,16 @@ export const RoboticsSection: React.FC = () => {
     ctx.stroke();
 
     // Joint 3 (Elbow Pivot)
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = tokenHsl('--card');
     ctx.beginPath();
     ctx.arc(j3x, j3y, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#a855f7';
+    ctx.strokeStyle = tokenHsl('--chart-4');
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Link 3 (Wrist)
-    ctx.strokeStyle = '#7c3aed';
+    ctx.strokeStyle = tokenHsl('--chart-4');
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.moveTo(j3x, j3y);
@@ -331,14 +349,14 @@ export const RoboticsSection: React.FC = () => {
     ctx.rotate(-(rad1 + rad2 + rad3));
 
     // Gripper Mount
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = tokenHsl('--gold');
     ctx.beginPath();
     ctx.roundRect(-10, -5, 20, 10, 3);
     ctx.fill();
 
     // Claws
     const clawSpan = (gripper / 100) * 18 + 4;
-    ctx.strokeStyle = '#fbbf24';
+    ctx.strokeStyle = tokenHsl('--warning');
     ctx.lineWidth = 4;
 
     // Left Claw
@@ -356,7 +374,7 @@ export const RoboticsSection: React.FC = () => {
     ctx.stroke();
 
     // Laser Targeting Beam
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+    ctx.strokeStyle = tokenHsl('--destructive', 0.7);
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -366,7 +384,7 @@ export const RoboticsSection: React.FC = () => {
     ctx.setLineDash([]);
 
     // Laser Dot
-    ctx.fillStyle = '#ef4444';
+    ctx.fillStyle = tokenHsl('--destructive');
     ctx.beginPath();
     ctx.arc(60, 0, 3.5, 0, Math.PI * 2);
     ctx.fill();
@@ -374,7 +392,7 @@ export const RoboticsSection: React.FC = () => {
     ctx.restore();
 
     // Joint Angle Labels
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = tokenHsl('--foreground');
     ctx.font = '10px Cairo, monospace';
     ctx.fillText(`θ₁: ${theta1}°`, j1x + 12, j1y + 12);
     ctx.fillText(`θ₂: ${theta2}°`, j2x + 12, j2y - 12);
@@ -407,18 +425,18 @@ export const RoboticsSection: React.FC = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Radar Dark Grid
-      ctx.fillStyle = '#050b14';
+      ctx.fillStyle = 'hsl(195 38% 8%)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Concentric Range Rings
-      ctx.strokeStyle = 'rgba(14, 165, 233, 0.15)';
+      ctx.strokeStyle = tokenHsl('--chart-1', 0.25);
       ctx.lineWidth = 1;
       [50, 100, 150, 200, 250].forEach((r, idx) => {
         ctx.beginPath();
         ctx.arc(robotX, robotY, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.4)';
+        ctx.fillStyle = 'hsl(40 15% 75% / 0.55)';
         ctx.font = '9px monospace';
         ctx.fillText(`${(idx + 1) * 0.5}m`, robotX + r - 15, robotY - 4);
       });
@@ -433,7 +451,7 @@ export const RoboticsSection: React.FC = () => {
 
       // Draw Planned Path to Target Goal (if any)
       if (targetGoal) {
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+        ctx.strokeStyle = tokenHsl('--success', 0.75);
         ctx.lineWidth = 2.5;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
@@ -443,15 +461,15 @@ export const RoboticsSection: React.FC = () => {
         ctx.setLineDash([]);
 
         // Target Flag
-        ctx.fillStyle = '#10b981';
+        ctx.fillStyle = tokenHsl('--success');
         ctx.beginPath();
         ctx.arc(targetGoal.x, targetGoal.y, 6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = 'hsl(0 0% 100%)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        ctx.fillStyle = '#34d399';
+        ctx.fillStyle = tokenHsl('--success');
         ctx.font = '10px Cairo, sans-serif';
         ctx.fillText('الهدف 🚩', targetGoal.x + 8, targetGoal.y - 8);
       }
@@ -495,7 +513,7 @@ export const RoboticsSection: React.FC = () => {
         }
 
         // Draw Ray Line
-        ctx.strokeStyle = isHitObstacle ? 'rgba(239, 68, 68, 0.4)' : 'rgba(6, 182, 212, 0.2)';
+        ctx.strokeStyle = isHitObstacle ? tokenHsl('--destructive', 0.45) : tokenHsl('--chart-1', 0.25);
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(robotX, robotY);
@@ -504,7 +522,7 @@ export const RoboticsSection: React.FC = () => {
 
         // Draw LiDAR Hit Point (Point Cloud)
         if (isHitObstacle) {
-          ctx.fillStyle = '#f43f5e';
+          ctx.fillStyle = tokenHsl('--destructive');
           ctx.beginPath();
           ctx.arc(hitX, hitY, 2.5, 0, Math.PI * 2);
           ctx.fill();
@@ -513,15 +531,15 @@ export const RoboticsSection: React.FC = () => {
 
       // Draw Obstacle Boxes
       obstacles.forEach(obs => {
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = 'hsl(195 30% 14% / 0.9)';
+        ctx.strokeStyle = tokenHsl('--chart-1');
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#e2e8f0';
+        ctx.fillStyle = 'hsl(40 30% 94%)';
         ctx.font = '10px Cairo, sans-serif';
         ctx.fillText(obs.label, obs.x + 8, obs.y + obs.h / 2 + 3);
       });
@@ -532,8 +550,8 @@ export const RoboticsSection: React.FC = () => {
       ctx.rotate(robotHeading);
 
       // Chassis
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#06b6d4';
+      ctx.fillStyle = 'hsl(195 35% 10%)';
+      ctx.strokeStyle = tokenHsl('--brand-to');
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.roundRect(-22, -16, 44, 32, 6);
@@ -541,18 +559,18 @@ export const RoboticsSection: React.FC = () => {
       ctx.stroke();
 
       // Left & Right Drive Wheels
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = 'hsl(195 20% 28%)';
       ctx.fillRect(-15, -20, 30, 4);
       ctx.fillRect(-15, 16, 30, 4);
 
       // Spinning LiDAR Puck
-      ctx.fillStyle = '#06b6d4';
+      ctx.fillStyle = tokenHsl('--gold');
       ctx.beginPath();
       ctx.arc(0, 0, 8, 0, Math.PI * 2);
       ctx.fill();
 
       // Heading Arrow
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = 'hsl(0 0% 100%)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -783,7 +801,9 @@ export const RoboticsSection: React.FC = () => {
     setGripper(40);
   };
 
-  const handleApplyAIPreset = (actionData: any) => {
+  const handleApplyAIPreset = (
+    actionData?: { t1?: number; t2?: number; t3?: number; g?: number; range?: number } | null
+  ) => {
     if (!actionData) return;
     if (actionData.t1 !== undefined) setTheta1(actionData.t1);
     if (actionData.t2 !== undefined) setTheta2(actionData.t2);
@@ -814,20 +834,52 @@ export const RoboticsSection: React.FC = () => {
   return (
     <PageShell>
       <SEO
-        title="مختبرات الروبوتات والذكاء الاصطناعي والأتمتة | آفاق العلم 2.0"
+        title="عالم الروبوتات ومختبرات الذكاء الاصطناعي والأتمتة | آفاق العلم"
         description="مختبرات افتراضية هندسية لمحاكاة حركيات الأذرع الروبوتية (Kinematics)، برمجة أنظمة ROS 2 و Python، وملاحة الروبوتات المستقلة بالـ LiDAR والذكاء الاصطناعي."
         keywords="روبوتات, ذكاء اصطناعي, Inverse Kinematics, ROS2, Python, LiDAR, الرؤية الحاسوبية, أتمتة صناعية, آفاق العلم"
+        canonicalUrl="/robotics/world"
       />
 
-      <PageHeader
-        title="قسم الروبوتات والذكاء الاصطناعي والأتمتة"
-        description="بيئة تعليمية وهندسية متكاملة تدمج الحركيات المباشرة والعكسية (Kinematics)، أنظمة الملاحة الذاتية عبر مستشعرات LiDAR و SLAM، محاكيات الدوائر ومتحكمات ESP32/Arduino، وبرمجة روبوتات ROS 2، مصممة في عرض أفقي رحب ومفيد للطالب."
-        icon={Bot}
-        crumbs={[
-          { label: 'الرئيسية', to: '/' },
-          { label: 'قسم الروبوتات والذكاء الاصطناعي 2.0' },
-        ]}
-      />
+      <section
+        className="afaq-on-color relative mb-8 overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--chart-4)), hsl(var(--brand-to)))' }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <Bot aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72" />
+        <div className="relative max-w-3xl">
+          <nav aria-label="مسار الصفحة" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+            <Link to="/" className="hover:text-white transition-colors">الرئيسية</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/ai" className="hover:text-white transition-colors">الذكاء الاصطناعي</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/robotics" className="hover:text-white transition-colors">الروبوتات</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white font-semibold">عالم الروبوتات</span>
+          </nav>
+          <span
+            className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+            style={{ backgroundColor: 'hsl(0 0% 100% / 0.2)' }}
+          >
+            <Bot className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">عالم الروبوتات والذكاء الاصطناعي والأتمتة</h1>
+          <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
+            بيئة تعليمية وهندسية متكاملة تدمج الحركيات المباشرة والعكسية (Kinematics)، أنظمة الملاحة الذاتية عبر مستشعرات LiDAR و SLAM، محاكيات الدوائر ومتحكمات ESP32/Arduino، وبرمجة روبوتات ROS 2، مصممة في عرض أفقي رحب ومفيد للطالب.
+          </p>
+          <div className="mt-5">
+            <Link
+              to="/robotics"
+              className="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:opacity-90"
+              style={{ backgroundColor: 'hsl(0 0% 100% / 0.16)' }}
+            >
+              <ArrowRight className="h-4 w-4" aria-hidden />
+              <span>العودة إلى الروبوتات</span>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <div className="space-y-8">
         {/* Hero Banner */}
@@ -845,22 +897,22 @@ export const RoboticsSection: React.FC = () => {
 
               {/* Badges / Metrics */}
               <div className="flex flex-wrap gap-2 pt-1">
-                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--brand-to')} className="px-2.5 py-1 text-xs">
                   <Layers className="w-3.5 h-3.5 ml-1.5" /> 4 مسارات معتمدة
                 </Badge>
-                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--brand-from')} className="px-2.5 py-1 text-xs">
                   <Cpu className="w-3.5 h-3.5 ml-1.5" /> محاكي Wokwi والأوسيلوسكوب
                 </Badge>
-                <Badge variant="outline" className="bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30 px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--chart-1')} className="px-2.5 py-1 text-xs">
                   <Radar className="w-3.5 h-3.5 ml-1.5" /> 360° LiDAR & A* Navigation
                 </Badge>
-                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--chart-4')} className="px-2.5 py-1 text-xs">
                   <BrainCircuit className="w-3.5 h-3.5 ml-1.5" /> رؤية YOLOv8
                 </Badge>
-                <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--gold')} className="px-2.5 py-1 text-xs">
                   <Swords className="w-3.5 h-3.5 ml-1.5" /> حلبة منافسات المتاهة
                 </Badge>
-                <Badge variant="outline" className="bg-muted text-foreground border-border px-2.5 py-1 text-xs">
+                <Badge variant="outline" style={tokenBadgeStyle('--chart-5')} className="px-2.5 py-1 text-xs">
                   <Printer className="w-3.5 h-3.5 ml-1.5" /> 5 مشاريع توأم رقمي
                 </Badge>
               </div>
@@ -968,7 +1020,7 @@ export const RoboticsSection: React.FC = () => {
                     <div className="lg:col-span-7 bg-card rounded-3xl border border-border p-5 sm:p-6 shadow-sm space-y-4">
                       <div className="flex items-center justify-between border-b border-border pb-3">
                         <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+                          <span className="w-3 h-3 rounded-full bg-success animate-ping" />
                           <h3 className="font-bold text-sm sm:text-base text-foreground">
                             المحاكاة الحية للذراع الصناعية والتقاط المكعب
                           </h3>
@@ -976,18 +1028,18 @@ export const RoboticsSection: React.FC = () => {
 
                         {/* Singularity Alert Badge */}
                         {isSingularity ? (
-                          <Badge className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] animate-pulse">
+                          <Badge className="bg-destructive/10 text-destructive border-destructive/30 text-[10px] animate-pulse">
                             ⚠️ نقطة انفرادية (Singularity Warning)
                           </Badge>
                         ) : (
-                          <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px]">
+                          <Badge className="bg-success/10 text-success border-success/30 text-[10px]">
                             ✓ مجال حركة آمن وطبيعي
                           </Badge>
                         )}
                       </div>
 
                       {/* Canvas Container */}
-                      <div className="relative rounded-2xl overflow-hidden border border-border bg-muted flex items-center justify-center">
+                      <div className="relative rounded-2xl overflow-hidden border border-border bg-secondary flex items-center justify-center">
                         <canvas
                           ref={armCanvasRef}
                           width={720}
@@ -999,16 +1051,16 @@ export const RoboticsSection: React.FC = () => {
                         <div className="absolute top-4 start-4 bg-card/90 backdrop-blur-md border border-border rounded-xl p-3 text-xs font-mono space-y-1 shadow-sm text-foreground">
                           <div className="text-muted-foreground text-[11px] font-bold">إحداثيات نقطة العمل (TCP):</div>
                           <div className="text-primary font-bold">X: {endX} mm</div>
-                          <div className="text-sky-700 dark:text-sky-300 font-bold">Y: {endY} mm</div>
+                          <div className="font-bold" style={{ color: 'hsl(var(--chart-1))' }}>Y: {endY} mm</div>
                           <div className="text-foreground font-bold">Z: {endZ} mm</div>
-                          <div className="text-emerald-700 dark:text-emerald-300 font-bold pt-1 border-t border-border text-[10px]">
+                          <div className="text-success font-bold pt-1 border-t border-border text-[10px]">
                             القطع المنقولة: {deliveredCount}
                           </div>
                         </div>
 
                         {/* Singularity Notice Overlay */}
                         {isSingularity && (
-                          <div className="absolute bottom-4 inset-x-4 bg-red-500/10 backdrop-blur-md border border-red-500/30 rounded-xl p-2.5 text-xs text-red-700 dark:text-red-300 text-center">
+                          <div className="absolute bottom-4 inset-x-4 bg-destructive/10 backdrop-blur-md border border-destructive/30 rounded-xl p-2.5 text-xs text-destructive text-center">
                             💡 <strong>تنبيه هندسي للطالب:</strong> مفصل الكتف θ₂ يقترب من الصفر مما يؤدي إلى امتداد كامل للذراع وفقدان مصفوفة الجاكوبي (Jacobian Determinant) لرتبتها الكاملة!
                           </div>
                         )}
@@ -1016,21 +1068,21 @@ export const RoboticsSection: React.FC = () => {
 
                       {/* Angle Metrics Grid */}
                       <div className="grid grid-cols-4 gap-3 text-center text-xs">
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">مفصل القاعدة (θ₁)</span>
                           <span className="text-base font-black text-primary font-mono">{theta1}°</span>
                         </div>
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">مفصل الكتف (θ₂)</span>
-                          <span className="text-base font-black text-sky-700 dark:text-sky-300 font-mono">{theta2}°</span>
+                          <span className="text-base font-black font-mono" style={{ color: 'hsl(var(--chart-1))' }}>{theta2}°</span>
                         </div>
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">مفصل الكوع (θ₃)</span>
                           <span className="text-base font-black text-foreground font-mono">{theta3}°</span>
                         </div>
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">فتحة القابض</span>
-                          <span className="text-base font-black text-amber-700 dark:text-amber-300 font-mono">{gripper}%</span>
+                          <span className="text-base font-black text-warning font-mono">{gripper}%</span>
                         </div>
                       </div>
                     </div>
@@ -1065,7 +1117,7 @@ export const RoboticsSection: React.FC = () => {
                         <div className="space-y-1.5">
                           <div className="flex justify-between text-xs font-semibold">
                             <span className="text-foreground">مفصل الكتف θ₂ (Shoulder Angle)</span>
-                            <span className="font-mono text-sky-700 dark:text-sky-300">{theta2}°</span>
+                            <span className="font-mono" style={{ color: 'hsl(var(--chart-1))' }}>{theta2}°</span>
                           </div>
                           <Slider
                             value={[theta2]}
@@ -1095,7 +1147,7 @@ export const RoboticsSection: React.FC = () => {
                         <div className="space-y-1.5 pt-2 border-t border-border">
                           <div className="flex justify-between text-xs font-semibold">
                             <span className="text-foreground">فتحة القابض (Gripper Claws)</span>
-                            <span className="font-mono text-amber-700 dark:text-amber-300">{gripper}%</span>
+                            <span className="font-mono text-warning">{gripper}%</span>
                           </div>
                           <Slider
                             value={[gripper]}
@@ -1108,7 +1160,7 @@ export const RoboticsSection: React.FC = () => {
                       </div>
 
                       {/* Denavit-Hartenberg Live Matrix Display */}
-                      <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-2 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-secondary border border-border space-y-2 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-primary">مصفوفة التحويل المتجانسة T₀³:</span>
                           <span className="font-mono text-[10px] text-muted-foreground">Homogeneous D-H 4x4</span>
@@ -1117,17 +1169,17 @@ export const RoboticsSection: React.FC = () => {
                           <span className="text-primary">{r11}</span>
                           <span className="text-primary">{r12}</span>
                           <span className="text-muted-foreground">0.00</span>
-                          <span className="text-emerald-700 dark:text-emerald-300 font-bold">{endX}</span>
+                          <span className="text-success font-bold">{endX}</span>
 
                           <span className="text-primary">{r21}</span>
                           <span className="text-primary">{r22}</span>
                           <span className="text-muted-foreground">0.00</span>
-                          <span className="text-emerald-700 dark:text-emerald-300 font-bold">{endY}</span>
+                          <span className="text-success font-bold">{endY}</span>
 
                           <span className="text-muted-foreground">0.00</span>
                           <span className="text-muted-foreground">0.00</span>
                           <span className="text-primary">1.00</span>
-                          <span className="text-emerald-700 dark:text-emerald-300 font-bold">{endZ}</span>
+                          <span className="text-success font-bold">{endZ}</span>
 
                           <span className="text-muted-foreground">0.00</span>
                           <span className="text-muted-foreground">0.00</span>
@@ -1210,7 +1262,7 @@ export const RoboticsSection: React.FC = () => {
                         size="sm"
                         variant="outline"
                         onClick={handleAddObstacle}
-                        className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs rounded-xl font-bold gap-1"
+                        className="border-warning/30 bg-warning/10 text-warning hover:bg-warning/20 text-xs rounded-xl font-bold gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         إضافة صندوق عائق
@@ -1352,15 +1404,15 @@ export const RoboticsSection: React.FC = () => {
                             {Math.round((robotHeading * 180) / Math.PI) % 360}°
                           </span>
                         </div>
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">السرعة الخطية (v)</span>
-                          <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 text-sm">
+                          <span className="font-mono font-bold text-success text-sm">
                             {linearVelocity} m/s
                           </span>
                         </div>
-                        <div className="p-3 rounded-2xl bg-muted border border-border">
+                        <div className="p-3 rounded-2xl bg-secondary border border-border">
                           <span className="text-muted-foreground block text-[11px]">السرعة الزاوية (ω)</span>
-                          <span className="font-mono font-bold text-sky-700 dark:text-sky-300 text-sm">
+                          <span className="font-mono font-bold text-sm" style={{ color: 'hsl(var(--chart-1))' }}>
                             {angularVelocity} rad/s
                           </span>
                         </div>
@@ -1471,9 +1523,9 @@ export const RoboticsSection: React.FC = () => {
                       </div>
 
                       {/* Code Display */}
-                      <div className="rounded-2xl bg-muted p-4 border border-border font-mono text-xs text-foreground overflow-x-auto dir-ltr text-left">
+                      <div className="rounded-2xl bg-secondary p-4 border border-border font-mono text-xs text-foreground overflow-x-auto dir-ltr text-left">
                         {activeCodeTab === 'ros2' && (
-                          <pre className="text-emerald-700 dark:text-emerald-300">
+                          <pre className="text-success">
 {`import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
@@ -1494,7 +1546,7 @@ class ArmControllerNode(Node):
                         )}
 
                         {activeCodeTab === 'python' && (
-                          <pre className="text-sky-700 dark:text-sky-300">
+                          <pre style={{ color: 'hsl(var(--chart-1))' }}>
 {`import numpy as np
 
 def compute_dh_matrix(theta, d, a, alpha):
@@ -1515,7 +1567,7 @@ print(f"End Effector Position: X={T03[0,3]:.1f}, Y={T03[1,3]:.1f}")`}
                         )}
 
                         {activeCodeTab === 'vision' && (
-                          <pre className="text-amber-700 dark:text-amber-300">
+                          <pre className="text-warning">
 {`from ultralytics import YOLO
 import cv2
 
@@ -1534,17 +1586,17 @@ for box in results[0].boxes:
                     {/* Right: Live Terminal & ROS2 rqt_graph visualizer */}
                     <div className="lg:col-span-5 bg-card rounded-3xl border border-border p-5 sm:p-6 shadow-sm space-y-4">
                       <div className="flex items-center gap-2 border-b border-border pb-3">
-                        <Terminal className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
+                        <Terminal className="w-5 h-5 text-success" />
                         <h3 className="font-bold text-sm sm:text-base text-foreground">
                           طرفية النظام التفاعلية (Live Terminal)
                         </h3>
                       </div>
 
-                      <div className="h-64 rounded-2xl bg-muted p-4 border border-border font-mono text-xs text-foreground overflow-y-auto space-y-2 dir-ltr text-left">
+                      <div className="h-64 rounded-2xl bg-secondary p-4 border border-border font-mono text-xs text-foreground overflow-y-auto space-y-2 dir-ltr text-left">
                         {terminalOutput.map((line, idx) => (
                           <div key={idx} className="leading-relaxed">
-                            {line.includes('INFO') && <span className="text-sky-700 dark:text-sky-300">{line}</span>}
-                            {line.includes('SUCCESS') && <span className="text-emerald-700 dark:text-emerald-300 font-bold">{line}</span>}
+                            {line.includes('INFO') && <span style={{ color: 'hsl(var(--chart-1))' }}>{line}</span>}
+                            {line.includes('SUCCESS') && <span className="text-success font-bold">{line}</span>}
                             {line.includes('TOPIC') && <span className="text-primary">{line}</span>}
                             {!line.includes('INFO') && !line.includes('SUCCESS') && !line.includes('TOPIC') && (
                               <span className="text-foreground">{line}</span>
@@ -1552,13 +1604,13 @@ for box in results[0].boxes:
                           </div>
                         ))}
                         <div className="flex items-center gap-1 text-muted-foreground pt-2">
-                          <span className="text-emerald-700 dark:text-emerald-300">$</span>
+                          <span className="text-success">$</span>
                           <span className="animate-pulse">_</span>
                         </div>
                       </div>
 
                       {/* ROS 2 Node Graph Visualization */}
-                      <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-2 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-secondary border border-border space-y-2 text-xs">
                         <div className="flex items-center justify-between text-muted-foreground">
                           <span className="font-bold text-foreground">مخطط شبكة ROS 2 (rqt_graph):</span>
                           <span className="font-mono text-[10px] text-primary">3 Nodes • 2 Topics</span>
@@ -1568,11 +1620,11 @@ for box in results[0].boxes:
                             /camera_node
                           </div>
                           <span className="text-muted-foreground">→ /image_raw →</span>
-                          <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300">
+                          <div className="p-2 rounded-lg border" style={tokenBadgeStyle('--chart-1')}>
                             /arm_planner
                           </div>
                           <span className="text-muted-foreground">→ /joint_states →</span>
-                          <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                          <div className="p-2 rounded-lg bg-success/10 border border-success/30 text-success">
                             /hardware_driver
                           </div>
                         </div>

@@ -138,76 +138,76 @@ const ChemistryCalculations = () => {
       <motion.h2 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-3xl font-bold text-cyan-400 mb-6 text-center"
+        className="text-3xl font-bold text-foreground mb-6 text-center"
       >
         الحسابات الكيميائية
       </motion.h2>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-4 mb-8 bg-blue-900/30">
-          <TabsTrigger value="moles" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+        <TabsList className="grid grid-cols-2 sm:grid-cols-4 mb-8 bg-secondary border border-border rounded-2xl p-1 h-auto">
+          <TabsTrigger value="moles" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             المول والجسيمات
           </TabsTrigger>
-          <TabsTrigger value="concentration" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+          <TabsTrigger value="concentration" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             التركيز
           </TabsTrigger>
-          <TabsTrigger value="thermal" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+          <TabsTrigger value="thermal" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             التغيرات الحرارية
           </TabsTrigger>
-          <TabsTrigger value="gas" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white">
+          <TabsTrigger value="gas" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             قوانين الغازات
           </TabsTrigger>
         </TabsList>
         
         <div className="space-y-6">
           <TabsContent value="moles" className="mt-0">
-            <Card className="border-cyan-800/20 bg-blue-950/30">
+            <Card className="rounded-3xl border-border bg-card shadow-sm">
               <CardHeader>
-                <CardTitle className="text-cyan-400">حاسبة المول والجسيمات</CardTitle>
+                <CardTitle className="text-primary">حاسبة المول والجسيمات</CardTitle>
                 <CardDescription>حساب عدد المولات والجسيمات والكتلة المولية</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">الكتلة (جرام)</label>
+                    <label className="text-sm font-medium text-foreground">الكتلة (جرام)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل الكتلة" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.mass}
                       onChange={(e) => handleChange("mass", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">الكتلة المولية (جرام/مول)</label>
+                    <label className="text-sm font-medium text-foreground">الكتلة المولية (جرام/مول)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل الكتلة المولية" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.molarMass}
                       onChange={(e) => handleChange("molarMass", e.target.value)}
                     />
                   </div>
                 </div>
                 
-                <div className="text-center text-blue-400">أو</div>
+                <div className="text-center text-muted-foreground font-medium">أو</div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">عدد المولات (مول)</label>
+                    <label className="text-sm font-medium text-foreground">عدد المولات (مول)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل عدد المولات" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.moles}
                       onChange={(e) => handleChange("moles", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">عدد أفوجادرو</label>
+                    <label className="text-sm font-medium text-foreground">عدد أفوجادرو</label>
                     <Input 
                       type="text" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-secondary border-border"
                       value={values.avogadro}
                       onChange={(e) => handleChange("avogadro", e.target.value)}
                       disabled
@@ -217,7 +217,7 @@ const ChemistryCalculations = () => {
               </CardContent>
               <CardFooter className="justify-end">
                 <Button 
-                  className="bg-cyan-600 hover:bg-cyan-700" 
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl" 
                   onClick={calculate}
                 >
                   حساب
@@ -228,29 +228,29 @@ const ChemistryCalculations = () => {
           </TabsContent>
           
           <TabsContent value="concentration" className="mt-0">
-            <Card className="border-cyan-800/20 bg-blue-950/30">
+            <Card className="rounded-3xl border-border bg-card shadow-sm">
               <CardHeader>
-                <CardTitle className="text-cyan-400">حاسبة التركيز</CardTitle>
+                <CardTitle className="text-primary">حاسبة التركيز</CardTitle>
                 <CardDescription>حساب تركيز المحاليل</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">عدد المولات (مول)</label>
+                    <label className="text-sm font-medium text-foreground">عدد المولات (مول)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل عدد المولات" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.moles}
                       onChange={(e) => handleChange("moles", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">الحجم (لتر)</label>
+                    <label className="text-sm font-medium text-foreground">الحجم (لتر)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل الحجم" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.volume}
                       onChange={(e) => handleChange("volume", e.target.value)}
                     />
@@ -259,7 +259,7 @@ const ChemistryCalculations = () => {
               </CardContent>
               <CardFooter className="justify-end">
                 <Button 
-                  className="bg-cyan-600 hover:bg-cyan-700" 
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl" 
                   onClick={calculate}
                 >
                   حساب
@@ -270,54 +270,54 @@ const ChemistryCalculations = () => {
           </TabsContent>
           
           <TabsContent value="thermal" className="mt-0">
-            <Card className="border-cyan-800/20 bg-blue-950/30">
+            <Card className="rounded-3xl border-border bg-card shadow-sm">
               <CardHeader>
-                <CardTitle className="text-cyan-400">حاسبة التغيرات الحرارية</CardTitle>
+                <CardTitle className="text-primary">حاسبة التغيرات الحرارية</CardTitle>
                 <CardDescription>حساب كمية الحرارة والتغير في المحتوى الحراري</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">درجة الحرارة الابتدائية (كلفن)</label>
+                    <label className="text-sm font-medium text-foreground">درجة الحرارة الابتدائية (كلفن)</label>
                     <Input 
                       type="number" 
                       placeholder="درجة الحرارة الابتدائية" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.initialTemp}
                       onChange={(e) => handleChange("initialTemp", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">درجة الحرارة النهائية (كلفن)</label>
+                    <label className="text-sm font-medium text-foreground">درجة الحرارة النهائية (كلفن)</label>
                     <Input 
                       type="number" 
                       placeholder="درجة الحرارة النهائية" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.finalTemp}
                       onChange={(e) => handleChange("finalTemp", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">السعة الحرارية (جول/كلفن)</label>
+                    <label className="text-sm font-medium text-foreground">السعة الحرارية (جول/كلفن)</label>
                     <Input 
                       type="number" 
                       placeholder="السعة الحرارية" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.heatCapacity}
                       onChange={(e) => handleChange("heatCapacity", e.target.value)}
                     />
                   </div>
                 </div>
                 
-                <div className="text-center text-blue-400">أو</div>
+                <div className="text-center text-muted-foreground font-medium">أو</div>
                 
                 <div className="grid grid-cols-1 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">التغير في المحتوى الحراري (كيلو جول/مول)</label>
+                    <label className="text-sm font-medium text-foreground">التغير في المحتوى الحراري (كيلو جول/مول)</label>
                     <Input 
                       type="number" 
                       placeholder="أدخل ΔH" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.deltaH}
                       onChange={(e) => handleChange("deltaH", e.target.value)}
                     />
@@ -326,7 +326,7 @@ const ChemistryCalculations = () => {
               </CardContent>
               <CardFooter className="justify-end">
                 <Button 
-                  className="bg-cyan-600 hover:bg-cyan-700" 
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl" 
                   onClick={calculate}
                 >
                   حساب
@@ -337,39 +337,39 @@ const ChemistryCalculations = () => {
           </TabsContent>
           
           <TabsContent value="gas" className="mt-0">
-            <Card className="border-cyan-800/20 bg-blue-950/30">
+            <Card className="rounded-3xl border-border bg-card shadow-sm">
               <CardHeader>
-                <CardTitle className="text-cyan-400">حاسبة قوانين الغازات</CardTitle>
+                <CardTitle className="text-primary">حاسبة قوانين الغازات</CardTitle>
                 <CardDescription>حساب الضغط والحجم ودرجة الحرارة للغازات</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">عدد المولات (مول)</label>
+                    <label className="text-sm font-medium text-foreground">عدد المولات (مول)</label>
                     <Input 
                       type="number" 
                       placeholder="عدد المولات" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.moles}
                       onChange={(e) => handleChange("moles", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">الحجم (لتر)</label>
+                    <label className="text-sm font-medium text-foreground">الحجم (لتر)</label>
                     <Input 
                       type="number" 
                       placeholder="الحجم" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.volume}
                       onChange={(e) => handleChange("volume", e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-cyan-300">درجة الحرارة (كلفن)</label>
+                    <label className="text-sm font-medium text-foreground">درجة الحرارة (كلفن)</label>
                     <Input 
                       type="number" 
                       placeholder="درجة الحرارة" 
-                      className="bg-blue-950/50 border-cyan-900/30"
+                      className="bg-background border-border"
                       value={values.temperature}
                       onChange={(e) => handleChange("temperature", e.target.value)}
                     />
@@ -378,7 +378,7 @@ const ChemistryCalculations = () => {
               </CardContent>
               <CardFooter className="justify-end">
                 <Button 
-                  className="bg-cyan-600 hover:bg-cyan-700" 
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl" 
                   onClick={calculate}
                 >
                   حساب
@@ -396,18 +396,18 @@ const ChemistryCalculations = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <Card className="border-cyan-500/30 bg-gradient-to-br from-blue-900/40 to-cyan-900/20">
+          <Card className="rounded-3xl border-primary/30 bg-card shadow-sm">
             <CardHeader>
-              <CardTitle className="text-cyan-400">نتيجة الحساب</CardTitle>
+              <CardTitle className="text-primary">نتيجة الحساب</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-xl font-bold text-white text-center py-4">
+              <div className="text-2xl font-bold text-foreground text-center py-4">
                 {result.value}
               </div>
               
               <Button
                 variant="outline"
-                className="w-full mt-2 border-cyan-700/30 text-cyan-400 hover:text-cyan-300 hover:bg-blue-900/30"
+                className="w-full mt-2 border-border text-primary hover:bg-secondary rounded-xl"
                 onClick={() => setShowExplanation(!showExplanation)}
               >
                 {showExplanation ? "إخفاء الشرح" : "عرض كيفية الحساب"}
@@ -418,7 +418,7 @@ const ChemistryCalculations = () => {
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
-                  className="mt-4 p-4 bg-blue-950/50 rounded-md text-white/80 whitespace-pre-line text-right"
+                  className="mt-4 p-4 bg-secondary border border-border rounded-2xl text-foreground whitespace-pre-line text-right"
                 >
                   {result.explanation}
                 </motion.div>

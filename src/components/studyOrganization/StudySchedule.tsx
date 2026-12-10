@@ -31,11 +31,11 @@ interface StudyEvent {
 type DbStudyEvent = Database['public']['Tables']['study_events']['Row'];
 
 const subjects = [
-  { value: "physics", label: "الفيزياء" },
-  { value: "chemistry", label: "الكيمياء" },
-  { value: "biology", label: "الأحياء" },
-  { value: "mathematics", label: "الرياضيات" },
-  { value: "other", label: "أخرى" }
+  { value: "physics", label: "الفيزياء", chartVar: "--chart-1" },
+  { value: "chemistry", label: "الكيمياء", chartVar: "--chart-4" },
+  { value: "biology", label: "الأحياء", chartVar: "--chart-2" },
+  { value: "mathematics", label: "الرياضيات", chartVar: "--chart-5" },
+  { value: "other", label: "أخرى", chartVar: "--chart-3" }
 ];
 
 const LOCAL_STORAGE_KEY = 'studyEvents';
@@ -137,7 +137,7 @@ const StudySchedule = () => {
       try {
         const savedEvents = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (savedEvents) {
-          const parsedEvents = JSON.parse(savedEvents).map((event: any) => ({
+          const parsedEvents: StudyEvent[] = (JSON.parse(savedEvents) as Array<Omit<StudyEvent, 'date'> & { date: string }>).map((event) => ({
             ...event,
             date: new Date(event.date)
           }));
@@ -293,8 +293,8 @@ const StudySchedule = () => {
     setNotes('');
   };
 
-  const getSubjectLabel = (value: string) => {
-    return subjects.find(s => s.value === value)?.label || value;
+  const getSubjectInfo = (value: string) => {
+    return subjects.find(s => s.value === value) || { value, label: value, chartVar: "--chart-3" };
   };
 
   const getDaysWithEvents = () => {
@@ -323,14 +323,14 @@ const StudySchedule = () => {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* عرض التقويم */}
-        <Card className="md:col-span-1 bg-white/5 backdrop-blur-sm border-white/10">
+        <Card className="md:col-span-1 rounded-3xl border border-border bg-card shadow-sm">
           <CardContent className="pt-6">
             <Calendar
               mode="single"
               selected={date}
               onSelect={setDate}
               locale={ar}
-              className="rounded-md border border-white/10 bg-white/5"
+              className="rounded-2xl border border-border bg-background"
               modifiers={{
                 event: (date) => {
                   const dateStr = format(date, 'yyyy-MM-dd');
@@ -338,9 +338,10 @@ const StudySchedule = () => {
                 }
               }}
               modifiersStyles={{
-                event: { 
+                event: {
                   fontWeight: 'bold',
-                  backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                  backgroundColor: 'hsl(var(--primary) / 0.18)',
+                  color: 'hsl(var(--primary))',
                   borderRadius: '50%'
                 }
               }}
@@ -349,15 +350,15 @@ const StudySchedule = () => {
             <div className="mt-4 flex justify-center">
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="bg-green-600 hover:bg-green-700 w-full">
+                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90 w-full">
                     <Plus className="mr-2 h-4 w-4" />
                     إضافة حدث جديد
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="bg-green-950 border-green-800 text-white max-h-[90vh] overflow-y-auto" dir="rtl">
+                <DialogContent className="bg-card border-border text-foreground max-h-[90vh] overflow-y-auto" dir="rtl">
                   <DialogHeader>
                     <DialogTitle>إضافة حدث دراسي جديد</DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription className="text-muted-foreground">
                       أضف تفاصيل الحدث الدراسي الجديد إلى الجدول الدراسي
                     </DialogDescription>
                   </DialogHeader>
@@ -370,17 +371,17 @@ const StudySchedule = () => {
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="مثال: مراجعة فصل القوانين"
-                        className="bg-green-900/50 border-green-700"
+                        className="bg-background border-border"
                       />
                     </div>
                     
                     <div className="grid gap-2">
                       <Label htmlFor="subject">المادة</Label>
                       <Select value={subject} onValueChange={setSubject}>
-                        <SelectTrigger className="bg-green-900/50 border-green-700">
+                        <SelectTrigger className="bg-background border-border">
                           <SelectValue placeholder="اختر المادة" />
                         </SelectTrigger>
-                        <SelectContent className="bg-green-900 border-green-700 max-h-60 overflow-y-auto">
+                        <SelectContent className="bg-popover border-border max-h-60 overflow-y-auto">
                           {subjects.map((subject) => (
                             <SelectItem key={subject.value} value={subject.value}>
                               {subject.label}
@@ -396,13 +397,13 @@ const StudySchedule = () => {
                         <PopoverTrigger asChild>
                           <Button
                             variant="outline"
-                            className={`justify-start text-right bg-green-900/50 border-green-700 ${!date ? "text-muted-foreground" : ""}`}
+                            className={`justify-start text-right bg-background border-border ${!date ? "text-muted-foreground" : "text-foreground"}`}
                           >
                             <CalendarDays className="mr-2 h-4 w-4" />
                             {date ? formatDate(date) : "اختر تاريخاً"}
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 bg-green-900 border-green-700 max-h-80 overflow-y-auto" align="start">
+                        <PopoverContent className="w-auto p-0 bg-popover border-border max-h-80 overflow-y-auto" align="start">
                           <Calendar
                             mode="single"
                             selected={date}
@@ -422,7 +423,7 @@ const StudySchedule = () => {
                           type="time"
                           value={startTime}
                           onChange={(e) => setStartTime(e.target.value)}
-                          className="bg-green-900/50 border-green-700"
+                          className="bg-background border-border"
                         />
                       </div>
                       <div className="grid gap-2">
@@ -432,7 +433,7 @@ const StudySchedule = () => {
                           type="time"
                           value={endTime}
                           onChange={(e) => setEndTime(e.target.value)}
-                          className="bg-green-900/50 border-green-700"
+                          className="bg-background border-border"
                         />
                       </div>
                     </div>
@@ -444,7 +445,7 @@ const StudySchedule = () => {
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="أي ملاحظات إضافية..."
-                        className="bg-green-900/50 border-green-700"
+                        className="bg-background border-border"
                       />
                     </div>
                   </div>
@@ -453,13 +454,13 @@ const StudySchedule = () => {
                     <Button 
                       variant="outline" 
                       onClick={() => setIsDialogOpen(false)}
-                      className="bg-transparent border-green-600 text-green-400 hover:bg-green-900/30"
+                      className="border-border"
                     >
                       إلغاء
                     </Button>
                     <Button 
                       onClick={handleAddEvent}
-                      className="bg-green-600 hover:bg-green-700"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       إضافة الحدث
                     </Button>
@@ -471,17 +472,17 @@ const StudySchedule = () => {
         </Card>
         
         {/* عرض الأحداث للتاريخ المحدد */}
-        <Card className="md:col-span-2 bg-white/5 backdrop-blur-sm border-white/10">
+        <Card className="md:col-span-2 rounded-3xl border border-border bg-card shadow-sm">
           <CardContent className="pt-6">
             <div className="mb-4">
-              <h3 className="text-lg font-medium text-green-300 flex items-center">
-                <CalendarDays className="ml-2 h-5 w-5" />
+              <h3 className="text-lg font-semibold text-foreground flex items-center">
+                <CalendarDays className="ml-2 h-5 w-5 text-primary" />
                 {date ? formatDate(date) : "لا يوجد تاريخ محدد"}
               </h3>
             </div>
             
             {selectedDateEvents.length === 0 ? (
-              <div className="text-center py-8 text-white/60">
+              <div className="text-center py-8 text-muted-foreground">
                 <BookOpen className="mx-auto h-12 w-12 opacity-50 mb-2" />
                 <p>لا توجد أحداث دراسية لهذا اليوم</p>
                 <p className="text-sm mt-2">انقر على "إضافة حدث جديد" لإنشاء حدث</p>
@@ -499,31 +500,45 @@ const StudySchedule = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selectedDateEvents.map((event) => (
-                      <TableRow key={event.id}>
-                        <TableCell className="font-medium">{event.title}</TableCell>
-                        <TableCell>{getSubjectLabel(event.subject)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center">
-                            <Clock className="ml-1 h-4 w-4 text-green-300" />
-                            <span>{event.startTime} - {event.endTime}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-w-[200px] truncate">
-                          {event.notes || "-"}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteEvent(event.id)}
-                            className="text-red-400 hover:text-red-300 hover:bg-red-900/20"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {selectedDateEvents.map((event) => {
+                      const subjectInfo = getSubjectInfo(event.subject);
+                      return (
+                        <TableRow key={event.id}>
+                          <TableCell className="font-medium text-foreground">{event.title}</TableCell>
+                          <TableCell>
+                            <span
+                              className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                              style={{
+                                backgroundColor: `hsl(var(${subjectInfo.chartVar}) / 0.14)`,
+                                color: `hsl(var(${subjectInfo.chartVar}))`,
+                                borderColor: `hsl(var(${subjectInfo.chartVar}) / 0.3)`,
+                              }}
+                            >
+                              {subjectInfo.label}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center text-foreground">
+                              <Clock className="ml-1 h-4 w-4 text-primary" />
+                              <span>{event.startTime} - {event.endTime}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                            {event.notes || "-"}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteEvent(event.id)}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -533,21 +548,21 @@ const StudySchedule = () => {
       </div>
       
       {!isLoggedIn && (
-        <div className="mt-4 p-4 rounded-md bg-yellow-900/30 border border-yellow-800/40 shadow-lg">
+        <div className="mt-4 p-4 rounded-2xl bg-warning/10 border border-warning/30">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="flex-shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-yellow-300" viewBox="0 0 20 20" fill="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-warning" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
             </div>
             <div>
-              <h3 className="text-yellow-300 text-lg font-medium mb-1">تنبيه: الجداول الدراسية محفوظة محليًا فقط</h3>
-              <p className="text-yellow-200/80 text-sm">
+              <h3 className="text-warning text-lg font-semibold mb-1">تنبيه: الجداول الدراسية محفوظة محليًا فقط</h3>
+              <p className="text-muted-foreground text-sm">
                 جداولك الدراسية محفوظة حاليًا على هذا الجهاز فقط. في حال تصفح الموقع من جهاز آخر أو مسح بيانات المتصفح، ستفقد جميع الجداول!
               </p>
               <div className="mt-3">
                 <Link to="/auth">
-                  <Button variant="outline" className="bg-yellow-800/30 border-yellow-500/30 hover:bg-yellow-800/50 hover:border-yellow-500/50 text-yellow-300">
+                  <Button variant="outline" className="border-warning/40 hover:bg-warning/15 text-foreground">
                     <User className="mr-2 h-4 w-4" />
                     سجل دخولك لحفظ جداولك عبر جميع الأجهزة
                   </Button>

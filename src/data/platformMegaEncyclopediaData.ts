@@ -7354,7 +7354,7 @@ export const DETAILED_EXPERIMENTS_CATALOG: DetailedExperimentSpec[] = [
     "englishTitle": "Autonomous Robotics & Obstacle Avoidance Lab",
     "category": "engineering",
     "categoryLabel": "الروبوتات والأتمتة الذكية",
-    "route": "/simulation/robotics",
+    "route": "/robotics/simulation",
     "summary": "برمجة الحركات المستقلة للروبوت المتنقل، قراءة حساسات الموجات فوق الصوتية، وخوارزميات الملاحة وتفادي الاصطدام.",
     "scientificFoundation": "تستند تجربة مختبر برمجة الروبوتات والتحكم الذكي وتفادي العوائق إلى النظريات الأكاديمية الراسخة والمعادلات التفاضلية الحاكمة للظاهرة، حيث تتيح للطالب التفاعل الحي مع كافة المتغيرات الفيزيائية والكيميائية ورصد النتائج في الوقت الحقيقي بمعدل 60 إطاراً في الثانية مع محاكاة بيانية ومعملية متقدمة.",
     "equations": [

@@ -46,6 +46,8 @@ import {
   Trophy,
   Users,
   Video,
+  Timer,
+  TrendingDown,
 } from 'lucide-react';
 
 /**
@@ -86,12 +88,12 @@ export const CORE_SECTIONS: PlatformSection[] = [
     pages: [
       { title: 'المواد الدراسية', description: 'كل المواد بنفس الشكل: اختر مادتك وصفك وشوف وحدات كتابك وتجاربها وأدواتها', path: '/subjects', icon: GraduationCap },
       { title: 'المساعد الأردني', description: 'اسأل عن أي درس وتحصل على شرح من كتاب وزارة التربية', path: '/jordanian-assistant', icon: Sparkles, requiresAuth: true },
-      { title: 'الفيزياء', description: 'وحدات الكتاب والمختبر والأدوات لكل صف', path: '/subjects/physics', icon: Atom },
-      { title: 'الكيمياء', description: 'وحدات الكتاب والمختبر والأدوات لكل صف', path: '/subjects/chemistry', icon: FlaskConical },
-      { title: 'الرياضيات', description: 'الوحدات والآلة الحاسبة والرسوم البيانية وبنك الأسئلة', path: '/subjects/math', icon: Sigma },
-      { title: 'الأحياء', description: 'الخلية والوراثة وجسم الإنسان، حسب الصف', path: '/subjects/biology', icon: Microscope },
-      { title: 'اللغة الإنجليزية', description: 'القواعد والكتابة وبنك الأسئلة', path: '/subjects/english', icon: Languages },
-      { title: 'التربية الإسلامية', description: 'الأحداث الهجرية والعصور التاريخية', path: '/subjects/islamic', icon: Moon },
+      { title: 'الفيزياء', description: 'الحسابات والمساعد الذكي والعلماء وبنك الأسئلة', path: '/physics', icon: Atom, requiresAuth: true },
+      { title: 'الكيمياء', description: 'الجدول الدوري والحسابات والمساعد الذكي', path: '/chemistry', icon: FlaskConical, requiresAuth: true },
+      { title: 'الرياضيات', description: 'الحاسبة والرسوم البيانية والمساعد وبنك الأسئلة', path: '/mathematics', icon: Sigma, requiresAuth: true },
+      { title: 'الأحياء', description: 'الحسابات الحيوية وموسوعة الأمراض والمساعد الذكي', path: '/biology', icon: Microscope, requiresAuth: true },
+      { title: 'اللغة الإنجليزية', description: 'القواعد والكتابة والمساعد الذكي', path: '/english-language', icon: Languages, requiresAuth: true },
+      { title: 'التربية الإسلامية', description: 'الأحداث الهجرية والعصور التاريخية', path: '/islamic-education', icon: Moon },
       { title: 'BTEC', description: 'مسارات BTEC وتقنية المعلومات والبرمجة', path: '/btec', icon: Code2 },
       { title: 'المنصات العلمية', description: 'مصادر الفروع العلمية', path: '/scientific-platforms', icon: Globe2 },
       { title: 'المنصات الأدبية', description: 'مصادر الفروع الأدبية', path: '/literary-platforms', icon: BookMarked },
@@ -117,17 +119,16 @@ export const CORE_SECTIONS: PlatformSection[] = [
   },
   {
     id: 'labs',
-    title: 'المختبرات والمحاكاة',
-    navLabel: 'المختبرات',
-    tagline: 'أكثر من 90 تجربة تفاعلية في الفيزياء والكيمياء والأحياء والرياضيات',
+    title: 'التجارب العلمية',
+    navLabel: 'التجارب',
+    tagline: 'كل مختبرات المنصة بمكان واحد: محاكاة ثلاثية الأبعاد والدوال وتجارب كتابك، حسب صفك',
     path: '/labs',
-    icon: Atom,
+    icon: FlaskConical,
     pages: [
-      { title: 'المختبرات ثلاثية الأبعاد', description: 'كل المحاكاة مصنفة حسب المادة', path: '/experiments-section', icon: Atom },
-      { title: 'مرآة التشريح', description: 'شوف عظام إيدك وجمجمتك تتحرك معك بالكاميرا', path: '/anatomy-mirror', icon: Bone },
-      { title: 'مركز المحاكاة العلمية', description: 'ابحث في المحاكاة وشغّلها مع مساعد ذكي', path: '/scientific-simulations-hub', icon: FlaskConical },
+      { title: 'التجارب العلمية', description: 'كل التجارب حسب الصف والمادة، مع تجارب كتابك المدرسي', path: '/labs', icon: FlaskConical },
       { title: 'الدوال ثلاثية الأبعاد', description: 'ارسم وحرّك الدوال في الفضاء', path: '/3d-function-visualizer', icon: LineChart },
       { title: 'رسم الدوال', description: 'رسم بياني تفاعلي للدوال', path: '/mathematics/graph-visualizer', icon: Sigma },
+      { title: 'مرآة التشريح', description: 'شوف عظام إيدك وجمجمتك تتحرك معك بالكاميرا', path: '/anatomy-mirror', icon: Bone },
     ],
   },
   {
@@ -159,7 +160,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
       { title: 'مجتمع الطلبة', description: 'منتدى نقاش مفتوح بين الطلبة', path: '/community', icon: MessagesSquare },
       { title: 'جسر التواصل', description: 'المعلم وولي الأمر: الواجبات والملاحظات والمحادثة', path: '/communication-bridge', icon: Users },
       { title: 'الإدارة والمعلمون', description: 'مشاريع المعلمين ومتابعة المشرفين', path: '/administrators-teachers', icon: Building2, requiresAuth: true },
-      { title: 'الفن والتصميم', description: 'معرض أعمال وتحديات رسم', path: '/art-design', icon: Palette },
+      { title: 'الفن والتصميم', description: 'معرض أعمال وتحديات رسم', path: '/btec/art', icon: Palette },
       { title: 'الاستدامة البيئية', description: 'حاسبة الكربون ومشاريع إعادة التدوير', path: '/environmental-sustainability', icon: Leaf },
       { title: 'الشراكات المؤسسية', description: 'انضم كمدرسة أو مؤسسة شريكة', path: '/institutional-partnerships', icon: Handshake },
     ],
@@ -176,7 +177,6 @@ export const FUTURE_PROJECTS: PlatformPage[] = [
   { title: 'لغة الإشارة', description: 'قاموس وتعرّف تجريبي على إشارات اليد', path: '/sign-language', icon: HandHeart },
   { title: 'مستقبل التكنولوجيا', description: 'معرض مشاريع الذكاء الاصطناعي والتقنيات الناشئة', path: '/gju-competition', icon: Rocket },
   { title: 'المدينة الذكية', description: 'التصميم المعماري والداخلي وروبوت البناء', path: '/smart-city', icon: Building2 },
-  { title: 'الروبوتات والذكاء الاصطناعي', description: 'محاكاة ومولّد روبوتات', path: '/robotics-section', icon: Cpu },
   { title: 'التوأم الرقمي للأردن', description: 'نموذج رقمي تفاعلي للمملكة', path: '/gju/jordan-digital-twin', icon: Globe2 },
   { title: 'الدفع بالوجه', description: 'نموذج تجريبي للدفع ببصمة الوجه', path: '/face-pay', icon: ScanFace },
   { title: 'متجر المستقبل', description: 'متجر تجريبي بالذكاء الاصطناعي', path: '/ai-future-store', icon: Store },
@@ -186,6 +186,13 @@ export const FUTURE_PROJECTS: PlatformPage[] = [
 ];
 
 export const FUTURE_PROJECTS_PATH = '/future-projects';
+
+/** «مشاريع مستقبلية» at the bottom of the home page: intro pages only, each ending with a support contact. */
+export interface HomeFutureProject { id: 'damij' | 'dad'; title: string; tagline: string; description: string; path: string }
+export const HOME_FUTURE_PROJECTS: HomeFutureProject[] = [
+  { id: 'damij', title: 'دامج', tagline: 'تعليم بيتسع للكل', description: 'منصة لتعليم دامج لأصحاب الهمم: التوحد، فرط الحركة، لغة الإشارة، البرايل وضعف البصر.', path: '/projects/damij' },
+  { id: 'dad', title: 'لغة الضاد', tagline: 'لغة برمجة عربية احترافية', description: 'لغة برمجة عربية بمستوى Python، مترجمها بلغة Rust، ورسائل أخطائها بالعربي.', path: '/projects/dad' },
+];
 
 /**
  * «منصاتنا»: the four sister platforms. Each is its own site on a subdomain of afaqalilm.com, with the
@@ -236,7 +243,7 @@ export interface HomeSectionGroup {
 }
 
 export interface HomeSection {
-  id: 'experiments' | 'scientific' | 'literary' | 'bridge' | 'ai' | 'btec';
+  id: 'experiments' | 'scientific' | 'literary' | 'bridge' | 'ai' | 'btec' | 'organize';
   title: string;
   tagline: string;
   path: string;
@@ -248,17 +255,15 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'experiments',
     title: 'التجارب العلمية',
-    tagline: 'مختبرات ومحاكاة تفاعلية مرتّبة حسب الصف والمادة',
+    tagline: 'كل مختبرات المنصة بمكان واحد: محاكاة ثلاثية الأبعاد، الدوال ثلاثية الأبعاد، وتجارب كتابك حسب صفك',
     path: '/labs',
     icon: FlaskConical,
     groups: [
       {
         pages: [
-          { title: 'المختبر حسب الصف', description: 'اختر صفك ومادتك وشوف تجارب كتابك', path: '/labs', icon: FlaskConical },
-          { title: 'المختبرات ثلاثية الأبعاد', description: 'كل المحاكاة مصنفة حسب المادة', path: '/experiments-section', icon: Atom },
-          { title: 'مركز المحاكاة العلمية', description: 'ابحث في المحاكاة وشغّلها مع مساعد ذكي', path: '/scientific-simulations-hub', icon: Microscope },
-          { title: 'مرآة التشريح', description: 'عظام إيدك وجمجمتك تتحرك معك بالكاميرا', path: '/anatomy-mirror', icon: Bone },
-          { title: 'الدوال ثلاثية الأبعاد', description: 'ارسم الدوال وحرّكها في الفضاء', path: '/3d-function-visualizer', icon: LineChart },
+          { title: 'كل التجارب حسب صفك', description: 'فيزياء وكيمياء وأحياء ورياضيات وعلوم أرض', path: '/labs', icon: FlaskConical },
+          { title: 'الدوال ثلاثية الأبعاد', description: 'ارسم سطح أي دالة ودوّره بإيدك', path: '/3d-function-visualizer', icon: LineChart },
+          { title: 'تجارب كتابك المدرسي', description: 'تجارب الكتاب حسب الوحدة والصفحة', path: '/labs?view=book', icon: BookOpen },
         ],
       },
     ],
@@ -266,16 +271,16 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'scientific',
     title: 'المنصات العلمية',
-    tagline: 'الفيزياء والكيمياء والأحياء والرياضيات: الوحدات والمختبر والأدوات لكل صف',
+    tagline: 'الفيزياء والكيمياء والأحياء والرياضيات: كل منصة بأدواتها ومختبراتها ومساعدها',
     path: '/scientific-platforms',
     icon: Atom,
     groups: [
       {
         pages: [
-          { title: 'الفيزياء', description: 'الوحدات والمحاكاة والمسائل', path: '/subjects/physics', icon: Atom },
-          { title: 'الكيمياء', description: 'الجدول الدوري والتفاعلات والمختبر', path: '/subjects/chemistry', icon: FlaskConical },
-          { title: 'الأحياء', description: 'الخلية والوراثة وجسم الإنسان', path: '/subjects/biology', icon: Microscope },
-          { title: 'الرياضيات', description: 'الحاسبة والرسوم البيانية وبنك الأسئلة', path: '/subjects/math', icon: Sigma },
+          { title: 'الفيزياء', description: 'الميكانيكا والكهرباء والبصريات والفيزياء الحديثة', path: '/physics', icon: Atom, requiresAuth: true },
+          { title: 'الكيمياء', description: 'الجدول الدوري والتفاعلات والمختبر', path: '/chemistry', icon: FlaskConical, requiresAuth: true },
+          { title: 'الأحياء', description: 'الخلية والوراثة وجسم الإنسان', path: '/biology', icon: Microscope, requiresAuth: true },
+          { title: 'الرياضيات', description: 'الحاسبة والرسوم البيانية وبنك الأسئلة', path: '/mathematics', icon: Sigma, requiresAuth: true },
         ],
       },
     ],
@@ -283,15 +288,16 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'literary',
     title: 'المنصات الأدبية',
-    tagline: 'العربية والإنجليزية والتربية الإسلامية بنفس الترتيب: دروس وأدوات ومساعد',
+    tagline: 'العربية والإنجليزية والتربية الإسلامية، ومنصة بيان للكتابة والتصحيح',
     path: '/literary-platforms',
     icon: BookMarked,
     groups: [
       {
         pages: [
-          { title: 'اللغة العربية', description: 'النحو والصرف والبلاغة والعروض والأدب', path: '/subjects/arabic', icon: BookMarked },
-          { title: 'اللغة الإنجليزية', description: 'القواعد والكتابة وبنك الأسئلة', path: '/subjects/english', icon: Languages },
-          { title: 'التربية الإسلامية', description: 'القرآن والحديث والسيرة والأحداث الهجرية', path: '/subjects/islamic', icon: Moon },
+          { title: 'اللغة العربية', description: 'النحو والصرف والبلاغة والعروض والأدب', path: '/literary-platforms#arabic', icon: BookMarked },
+          { title: 'اللغة الإنجليزية', description: 'القواعد والكتابة ومساعد ذكي', path: '/english-language', icon: Languages, requiresAuth: true },
+          { title: 'التربية الإسلامية', description: 'السيرة والأحداث الهجرية والعصور الإسلامية', path: '/islamic-education', icon: Moon },
+          { title: 'بيان', description: 'اكتب موضوعك وخذ تصحيحاً بمعايير الوزارة', path: '/literary-platforms#bayan', icon: PenTool },
         ],
       },
     ],
@@ -299,17 +305,14 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'bridge',
     title: 'جسر التواصل',
-    tagline: 'المعلم والطالب وولي الأمر في مكان واحد: واجبات وملاحظات ومحادثة وتقارير',
-    path: '/communication-bridge',
+    tagline: 'المعلم والطالب وولي الأمر في مكان واحد، ومجتمع مفتوح للطلبة',
+    path: '/connect',
     icon: Users,
     groups: [
       {
         pages: [
-          { title: 'جسر التواصل', description: 'ادخل مساحتك حسب دورك', path: '/communication-bridge', icon: Users, requiresAuth: true },
-          { title: 'مساحة المعلم', description: 'الواجبات والملاحظات وإحصاءات الشعب', path: '/teacher-dashboard', icon: School, requiresAuth: true },
-          { title: 'مساحة ولي الأمر', description: 'متابعة الأبناء والتقارير والرسائل', path: '/parent-dashboard', icon: UserRound, requiresAuth: true },
-          { title: 'مساحة الطالب', description: 'واجباتي وملاحظات معلميّ', path: '/student-dashboard', icon: GraduationCap, requiresAuth: true },
-          { title: 'مجتمع الطلبة', description: 'منتدى نقاش مفتوح بين الطلبة', path: '/community', icon: MessageCircle },
+          { title: 'جسر التواصل', description: 'واجبات وملاحظات ومحادثة وتقارير حسب دورك: معلم، طالب، ولي أمر', path: '/communication-bridge', icon: Users },
+          { title: 'مجتمع الطلبة', description: 'منتدى نقاش مفتوح: اسأل، جاوب، وشارك ملخصاتك', path: '/community', icon: MessagesSquare },
         ],
       },
     ],
@@ -317,26 +320,15 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'ai',
     title: 'الذكاء الاصطناعي',
-    tagline: 'مساعدون أذكياء يشرحون من كتابك، وأدوات تصنع الخرائط والصور، وعالم الروبوتات',
-    path: '/ai-assistant-section',
+    tagline: 'ذكاء آفاق العلم الموسوعي، عالم الروبوتات، والمرشد النفسي',
+    path: '/ai',
     icon: Sparkles,
     groups: [
       {
-        title: 'أدوات الذكاء الاصطناعي',
         pages: [
-          { title: 'المرشد الذكي', description: 'مساعدون أذكياء لكل مادة', path: '/ai-assistant-section', icon: Sparkles },
-          { title: 'المساعد الأردني', description: 'شرح من كتاب وزارة التربية', path: '/jordanian-assistant', icon: BookOpen, requiresAuth: true },
-          { title: 'فلك المعرفة', description: 'محرك معرفة بالذكاء الاصطناعي', path: '/falak-knowledge-ai', icon: Brain, requiresAuth: true },
-          { title: 'الخرائط الذهنية', description: 'حوّل الدرس إلى خريطة ذهنية', path: '/lesson-mindmap-studio', icon: Map },
-          { title: 'مولّد الصور', description: 'صور تعليمية بالذكاء الاصطناعي', path: '/ai-image-generator', icon: Image },
-        ],
-      },
-      {
-        title: 'الروبوتات',
-        pages: [
-          { title: 'عالم الروبوتات', description: 'تعرّف على الروبوتات وأجزائها', path: '/robotics-section', icon: Bot },
-          { title: 'محاكاة الروبوت', description: 'برمج ذراعاً آلية وشاهدها تتحرك', path: '/simulation/robotics', icon: Cpu },
-          { title: 'مولّد الروبوتات', description: 'صمّم روبوتك بوصف نصي', path: '/gju/robotics-generator', icon: Rocket },
+          { title: 'ذكاء آفاق العلم', description: 'عقل موسوعي يجاوبك بالعربي من مصادر موثوقة ويشرح خطوة بخطوة', path: '/omni-mind', icon: Brain },
+          { title: 'الروبوتات', description: 'عالم الروبوتات، محاكاة الذراع الآلية، ومولّد الروبوتات', path: '/robotics', icon: Bot },
+          { title: 'المرشد النفسي', description: 'مساحة آمنة للتعامل مع القلق والضغط وتنظيم المشاعر', path: '/psychological-guide', icon: HandHeart },
         ],
       },
     ],
@@ -344,28 +336,44 @@ export const HOME_SECTIONS: HomeSection[] = [
   {
     id: 'btec',
     title: 'BTEC',
-    tagline: 'مسارات BTEC المهنية: تقنية المعلومات والبرمجة ومشاريع الطلبة',
+    tagline: 'المسارات المهنية: تكنولوجيا المعلومات والفن متاحة الآن، وباقي المسارات قريباً',
     path: '/btec',
     icon: Code2,
     groups: [
       {
         pages: [
-          { title: 'مسارات BTEC', description: 'كل المسارات ووحداتها', path: '/btec', icon: Code2 },
-          { title: 'تقنية المعلومات', description: 'وحدات المسار ومهامه', path: '/btec/information-technology', icon: Cpu },
-          { title: 'تعلّم البرمجة', description: 'دروس وتمارين برمجة', path: '/btec/it/programming', icon: Code2 },
-          { title: 'مصلّح الكود', description: 'الصق كودك ويشرح لك الخطأ', path: '/btec/it/code-fixer', icon: Wrench },
-          { title: 'مشاريع الطلبة', description: 'معرض مشاريع BTEC', path: '/btec/it/student-projects', icon: Rocket },
+          { title: 'تكنولوجيا المعلومات', description: 'تعلّم البرمجة، مصلّح الكود، تقنية المعلومات، ومشاريع الطلبة', path: '/btec/information-technology', icon: Cpu },
+          { title: 'الفن والتصميم', description: 'معرض الأعمال، تحديات الرسم، الفنانون، ومساعد الفن', path: '/btec/art', icon: Palette },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'organize',
+    title: 'نظّم دراستك',
+    tagline: 'جداول وخطط، مؤقت بومودورو، ومنحنى النسيان لتعرف متى تراجع قبل ما تنسى',
+    path: '/organize',
+    icon: CalendarDays,
+    groups: [
+      {
+        pages: [
+          { title: 'الجداول وتنظيم الأيام', description: 'خطة شهرية وجلسات يومية تتابع فيها إنجازك', path: '/study-organization', icon: CalendarDays, requiresAuth: true },
+          { title: 'منشئ الجدول الدراسي', description: 'جدول أسبوعي يناسب وقتك وموادك', path: '/study-schedule', icon: ClipboardCheck, requiresAuth: true },
+          { title: 'مؤقت بومودورو', description: '25 دقيقة تركيز و5 راحة، مع تنبيه صوتي', path: '/study-organization?tab=pomodoro', icon: Timer, requiresAuth: true },
+          { title: 'منحنى النسيان', description: 'شوف كيف تتلاشى المعلومة وكيف تثبّتها المراجعة', path: '/forgetting-curve', icon: TrendingDown },
+          { title: 'المراجعة المتباعدة', description: 'جدول مراجعة يثبّت الدروس في ذاكرتك', path: '/spaced-repetition', icon: Repeat },
         ],
       },
     ],
   },
 ];
 
+export const findHomeSection = (id: HomeSection['id']) => HOME_SECTIONS.find((s) => s.id === id);
+
 /** Home page «أدوات المنصة». */
 export const PLATFORM_TOOLS: PlatformPage[] = [
   { title: 'مكتبة الصور التعليمية', description: 'صور ورسوم تعليمية مصنفة لكل مادة، جاهزة للشرح والعرض', path: '/visual-library', icon: Library },
   { title: 'المجلات', description: 'المجلة العلمية: أبحاث ومقالات الطلبة والمعلمين', path: '/scientific-journal', icon: Newspaper },
-  { title: 'الأدوات العامة', description: 'تنظيم الدراسة والجدول والمراجعة وملف النمو', path: '/tools', icon: Wrench },
   { title: 'التحديات', description: 'تحدّي الأسبوع ومبارزات الشعب ودوري المدارس', path: '/challenges', icon: Trophy, requiresAuth: true },
   { title: 'الألغاز', description: 'ألغاز في كل مادة بنقاط ولوحة صدارة', path: '/subject-puzzles', icon: Puzzle, requiresAuth: true },
 ];

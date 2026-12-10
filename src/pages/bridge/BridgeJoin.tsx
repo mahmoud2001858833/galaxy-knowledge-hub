@@ -207,7 +207,7 @@ export default function BridgeJoin({ role }: { role: BridgeRole }) {
           ? 'ولي الأمر يرتبط بحساب ابنه برمز من 6 أرقام يولّده الابن من حسابه، فلا يرى أحد إلا ابنه.'
           : existing ? 'عدّل بياناتك وصفوفك، وبتنعكس فوراً على الواجبات والدردشة.' : 'سجّل مرة وحدة بالمدرسة والصف والشعبة الصحيحة، عشان توصلك الواجبات والملاحظات ودردشة صفك.'}
         icon={Users}
-        crumbs={[{ label: 'الرئيسية', to: '/' }, { label: 'المجتمع المدرسي', to: '/school' }, { label: 'جسر التواصل', to: '/communication-bridge' }, { label: existing ? 'بياناتي' : 'التسجيل' }]}
+        crumbs={[{ label: 'الرئيسية', to: '/' }, { label: 'قسم التواصل', to: '/connect' }, { label: 'جسر التواصل', to: '/communication-bridge' }, { label: existing ? 'بياناتي' : 'التسجيل' }]}
       />
 
       <div className="mb-6 grid gap-2 sm:grid-cols-3" role="tablist" aria-label="نوع الحساب">

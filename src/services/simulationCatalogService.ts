@@ -526,7 +526,7 @@ export const ALL_49_SIMULATIONS: SimulationRecord[] = [
     id: 'sim-47', 
     title: 'الروبوتات والذكاء الاصطناعي المستقل', 
     englishSlug: 'robotics', 
-    link: '/simulation/robotics', 
+    link: '/robotics/simulation', 
     discipline: 'روبوتات', 
     engine: 'Three.js 3D', 
     status: 'جاهز 100%',

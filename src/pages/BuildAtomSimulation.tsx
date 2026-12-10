@@ -355,7 +355,7 @@ const BuildAtomSimulation = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate(isGjuMode ? '/gju-competition' : '/scientific-simulations')}
+              onClick={() => navigate(isGjuMode ? '/gju-competition' : '/labs')}
               className="font-semibold border-border text-foreground hover:bg-muted"
             >
               <ArrowRight className="w-4 h-4 ml-2" />

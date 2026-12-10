@@ -253,7 +253,7 @@ const DrawingChallengeRoom = () => {
       <div className="container mx-auto px-4 py-8 relative z-10">
         <Button
           variant="ghost"
-          onClick={() => navigate("/art-design")}
+          onClick={() => navigate("/btec/art")}
           className="mb-4"
         >
           <ArrowLeft className="w-4 h-4 ml-2" />

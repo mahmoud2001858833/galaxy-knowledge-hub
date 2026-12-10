@@ -334,7 +334,7 @@ const NuclearReactionsSimulation = () => {
               variant="ghost"
               onClick={() => {
                 const isGJU = sessionStorage.getItem('gju_mode') === 'true';
-                navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+                navigate(isGJU ? '/gju-competition' : '/labs');
               }}
               className="text-slate-400 hover:text-white mb-2 p-0 h-auto font-normal flex items-center gap-2"
             >

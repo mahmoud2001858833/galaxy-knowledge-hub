@@ -181,7 +181,7 @@ export const INITIAL_COMMUNITY_MESSAGES: CommunityMessage[] = [
       title: 'حركيات الذراع الروبوتية والمفاصل (Kinematics)',
       category: 'مختبر روبوتات',
       categoryKey: 'robotics',
-      route: '/robotics-section?tab=arm',
+      route: '/robotics/world?tab=arm',
       iconName: 'Bot',
       badge: 'Forward & Inverse IK',
       summary: 'حساب زوايا المفاصل وإحداثيات نقطة العمل (TCP) والمحركات المؤازرة 3D.'

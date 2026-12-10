@@ -86,7 +86,7 @@ const ArtistsGallery = () => {
                 transition={{ duration: 0.2 }}
                 className="cursor-pointer h-full"
               >
-                <Card className="overflow-hidden h-full bg-card border border-border hover:border-primary/60 shadow-sm hover:shadow-xl hover:shadow-primary/10 transition-all rounded-2xl flex flex-col group">
+                <Card className="overflow-hidden h-full bg-card border border-border hover:border-primary/60 shadow-sm hover:shadow-xl hover:shadow-primary/10 transition-all rounded-3xl flex flex-col group">
                   {/* Artist Real Portrait Container */}
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
                     <img
@@ -95,22 +95,22 @@ const ArtistsGallery = () => {
                       className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
                       loading="lazy"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/70 via-transparent to-transparent pointer-events-none" />
 
                     {/* Style badge */}
                     <div className="absolute top-3 right-3">
-                      <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-black/70 backdrop-blur-md text-white border border-white/20 shadow-sm">
+                      <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-card/90 backdrop-blur-md text-foreground border border-border shadow-sm">
                         {artist.art_styleAr}
                       </span>
                     </div>
 
                     {/* Era & nationality bar */}
-                    <div className="absolute bottom-2.5 right-3 left-3 flex items-center justify-between text-white text-xs">
-                      <span className="flex items-center gap-1 font-medium bg-black/55 backdrop-blur-sm px-2 py-0.5 rounded-md">
-                        <Calendar className="w-3 h-3 text-amber-300" />
+                    <div className="absolute bottom-2.5 right-3 left-3 flex items-center justify-between text-foreground text-xs">
+                      <span className="flex items-center gap-1 font-medium bg-card/90 border border-border/60 backdrop-blur-sm px-2 py-0.5 rounded-md">
+                        <Calendar className="w-3 h-3 text-warning" />
                         {artist.birth_year} – {artist.death_year}م
                       </span>
-                      <span className="text-[11px] font-semibold bg-black/55 backdrop-blur-sm px-2 py-0.5 rounded-md">
+                      <span className="text-[11px] font-semibold bg-card/90 border border-border/60 backdrop-blur-sm px-2 py-0.5 rounded-md">
                         {artist.nationalityAr}
                       </span>
                     </div>
@@ -145,7 +145,7 @@ const ArtistsGallery = () => {
             </DialogTrigger>
 
             <DialogContent
-              className="max-w-2xl max-h-[88vh] overflow-y-auto bg-card text-foreground border border-border p-5 sm:p-6 rounded-2xl"
+              className="max-w-2xl max-h-[88vh] overflow-y-auto bg-card text-foreground border border-border p-5 sm:p-6 rounded-3xl"
               dir="rtl"
             >
               <DialogHeader className="text-right border-b border-border pb-4">

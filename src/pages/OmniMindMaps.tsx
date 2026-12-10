@@ -59,9 +59,9 @@ function MapsList() {
     <PageShell>
       <PageHeader
         title="خرائطي الذهنية"
-        description="كل الخرائط التي أنشأها العقل الموسوعي أو أنشأتها بنفسك — افتح أي خريطة لتحريرها بالكامل."
+        description="كل الخرائط التي أنشأها ذكاء آفاق العلم أو أنشأتها بنفسك — افتح أي خريطة لتحريرها بالكامل."
         icon={Workflow}
-        crumbs={[{ label: 'العقل الموسوعي', to: '/omni-mind' }, { label: 'خرائطي' }]}
+        crumbs={[{ label: 'ذكاء آفاق العلم', to: '/omni-mind' }, { label: 'خرائطي' }]}
         actions={
           <button
             type="button"
@@ -78,7 +78,7 @@ function MapsList() {
         <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
           <Sparkles className="mx-auto mb-2 h-8 w-8 text-primary" />
           <p className="font-semibold text-foreground">لا توجد خرائط بعد</p>
-          <p className="mt-1 text-sm text-muted-foreground">اطلب من العقل الموسوعي «اعمل خريطة ذهنية لدرس…» أو ابدأ خريطة فارغة.</p>
+          <p className="mt-1 text-sm text-muted-foreground">اطلب من ذكاء آفاق العلم «اعمل خريطة ذهنية لدرس…» أو ابدأ خريطة فارغة.</p>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

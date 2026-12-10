@@ -8,6 +8,7 @@ import { PlatformsThread } from '@/components/home/PlatformsThread';
 import { QuickTour } from '@/components/home/QuickTour';
 import { MainSections } from '@/components/home/MainSections';
 import { PlatformTools } from '@/components/home/PlatformTools';
+import { FutureProjects } from '@/components/home/FutureProjects';
 
 /**
  * Home page. Built only from design tokens and src/config/platformSections.ts,
@@ -57,6 +58,7 @@ const Index: React.FC = () => (
     <MainSections />
     <PlatformTools />
     <ClosingBand />
+    <FutureProjects />
   </PageShell>
 );
 

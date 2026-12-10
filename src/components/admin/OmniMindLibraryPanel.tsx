@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/** Every book «العقل الموسوعي» can read (reference_books: the pages its answers, quizzes, cards and
+/** Every book «ذكاء آفاق العلم» can read (reference_books: the pages its answers, quizzes, cards and
  * exam papers are grounded in) plus the exam-library files, grouped by grade then subject. */
 
 type Source = 'reference' | 'exam';
@@ -281,9 +281,9 @@ export default function OmniMindLibraryPanel() {
               <Library className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="text-xl font-black sm:text-2xl">مكتبة العقل الموسوعي</h2>
+              <h2 className="text-xl font-black sm:text-2xl">مكتبة ذكاء آفاق العلم</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                كل الكتب والملفات المرفوعة التي يقرأ منها العقل الموسوعي، مرتّبة حسب الصف والمادة.
+                كل الكتب والملفات المرفوعة التي يقرأ منها ذكاء آفاق العلم، مرتّبة حسب الصف والمادة.
               </p>
             </div>
           </div>

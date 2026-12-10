@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Clock, HelpCircle, Loader2, Lock, Play, Plus, Radio, Swords, Trophy, Users, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Compass, HelpCircle, History, Loader2, Lock, Play, Plus, Radio, Swords, Trophy, Users, XCircle } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { PageHeader, PageShell } from '@/components/layout/PageShell';
@@ -16,6 +16,7 @@ import { ar, BADGES, elapsed, fmtClock, KIND, NOUN, ProgressRing, timeLeft } fro
 import { Leaderboard, Podium } from '@/features/challenges/Leaderboard';
 import { ChallengeResult, PlayChallenge } from '@/features/challenges/PlayChallenge';
 import { CreateChallengeDialog } from '@/features/challenges/CreateChallengeDialog';
+import { ChallengesTour, tourSeen } from '@/features/challenges/ChallengesTour';
 
 const db = supabase as unknown as SupabaseClient;
 const CRUMBS = [{ label: 'الامتحانات والتقييم', to: '/exams' }];
@@ -145,6 +146,7 @@ function ChallengeList() {
   const [season, setSeason] = useState<Season | null>(null);
   const [err, setErr] = useState('');
   const [creating, setCreating] = useState(false);
+  const [tour, setTour] = useState(() => !tourSeen());
 
   useEffect(() => {
     listChallenges().then(setRows).catch(() => { setErr('تعذّر تحميل التحديات. حاول مجدداً.'); setRows([]); });
@@ -152,24 +154,41 @@ function ChallengeList() {
   }, []);
 
   const now = Date.now();
-  const open = (rows ?? []).filter((c) => new Date(c.ends_at).getTime() > now);
-  const ended = (rows ?? []).filter((c) => new Date(c.ends_at).getTime() <= now);
+  // open: what you can still play first (soonest deadline first), then the ones you finished or only follow
+  const rank = (c: ChallengeRow) => (c.can_play && c.my_status !== 'done' ? 0 : 1);
+  const open = (rows ?? []).filter((c) => new Date(c.ends_at).getTime() > now)
+    .sort((a, b) => rank(a) - rank(b) || new Date(a.ends_at).getTime() - new Date(b.ends_at).getTime());
+  const ended = (rows ?? []).filter((c) => new Date(c.ends_at).getTime() <= now)
+    .sort((a, b) => new Date(b.ends_at).getTime() - new Date(a.ends_at).getTime());
+  const toPlay = open.filter((c) => rank(c) === 0).length;
+  const Heading = ({ n, icon: Icon, title, sub }: { n: number; icon: React.ElementType; title: string; sub?: string }) => (
+    <div className="mb-4 flex items-end gap-3">
+      <span className="font-brand text-3xl font-black leading-none text-primary/30">{String(n).padStart(2, '0')}</span>
+      <div>
+        <h2 className="flex items-center gap-2 text-xl font-black"><Icon className="h-5 w-5 text-primary" />{title}</h2>
+        {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+      </div>
+    </div>
+  );
 
   return (
     <PageShell>
       <PageHeader icon={Trophy} title="التحديات" crumbs={[...CRUMBS, { label: 'التحديات' }]}
         description="تحدّي كل أسبوع في كل مادة، مبارزات بين الشعب من معلميك، ودوري شهري بين المدارس. التصحيح على الخادم والترتيب حيّ."
-        actions={teacher && (
-          <Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />مبارزة بين شعبي</Button>
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            {!tour && <Button variant="outline" onClick={() => setTour(true)} className="gap-1.5"><Compass className="h-4 w-4" />جولة تعريفية</Button>}
+            {teacher && <Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />مبارزة بين شعبي</Button>}
+          </div>
         )} />
+
+      {tour && <ChallengesTour onClose={() => setTour(false)} />}
 
       {err && <p role="alert" className="mb-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-destructive">{err}</p>}
       {rows === null ? <Loading /> : (
-        <div className="space-y-10">
-          {season && <SeasonPanel s={season} />}
-
+        <div className="space-y-12">
           <section>
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-black"><Radio className="h-5 w-5 text-primary" />مفتوحة الآن</h2>
+            <Heading n={1} icon={Radio} title="مفتوحة الآن" sub={toPlay ? `بانتظارك ${ar(toPlay, NOUN.ch)}، الأقرب انتهاءً أولاً` : 'كل التحديات المفتوحة خلصتها أو بتتابعها'} />
             {open.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">لا تحديات مفتوحة الآن. يبدأ تحدّي الأسبوع الجديد كل سبت.</p>
             ) : (
@@ -177,19 +196,20 @@ function ChallengeList() {
             )}
           </section>
 
+          {season && (
+            <section>
+              <Heading n={2} icon={Trophy} title="موسم الشهر" sub="ترتيبك وشاراتك وأبطال الموسم" />
+              <SeasonPanel s={season} />
+            </section>
+          )}
+
           {ended.length > 0 && (
             <section>
-              <h2 className="mb-4 text-xl font-black">انتهت مؤخراً</h2>
+              <Heading n={season ? 3 : 2} icon={History} title="انتهت مؤخراً" sub="شوف نتيجتك والإجابات الصحيحة" />
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{ended.slice(0, 9).map((c, i) => <ChallengeCard key={c.id} c={c} i={i} />)}</div>
             </section>
           )}
 
-          <section className="grid gap-3 rounded-3xl border border-border bg-muted/30 p-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
-            {(Object.keys(KIND) as (keyof typeof KIND)[]).map((k) => {
-              const K = KIND[k];
-              return <div key={k} className="flex gap-3"><K.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><p className="font-bold">{K.label}</p><p className="text-muted-foreground">{K.hint}</p></div></div>;
-            })}
-          </section>
         </div>
       )}
 

@@ -670,7 +670,7 @@ const OpticsLabSimulation = () => {
           { label: 'الرئيسية', to: '/' },
           {
             label: isGJU ? 'مستقبل التكنولوجيا' : 'المحاكاة العلمية',
-            to: isGJU ? '/gju-competition' : '/scientific-simulations',
+            to: isGJU ? '/gju-competition' : '/labs',
           },
           { label: 'مختبر البصريات التفاعلي' },
         ]}
@@ -678,7 +678,7 @@ const OpticsLabSimulation = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate(isGJU ? '/gju-competition' : '/scientific-simulations')}
+            onClick={() => navigate(isGJU ? '/gju-competition' : '/labs')}
             className="gap-2"
           >
             <ArrowRight size={16} />

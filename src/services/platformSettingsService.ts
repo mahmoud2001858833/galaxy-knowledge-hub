@@ -54,7 +54,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   competitionBadgeText: '🏆 مسابقة GJU 3030 للابتكار الرقمي',
   competitionBadgeUrl: '/gju-competition',
   footerLinks: [
-    { id: '1', title: 'المختبرات والمحاكاة 3D', url: '/experiments-section', category: 'quick', badge: '49+' },
+    { id: '1', title: 'المختبرات والمحاكاة 3D', url: '/labs', category: 'quick', badge: '49+' },
     { id: '2', title: 'مسارات التعليم والمهني BTEC', url: '/btec', category: 'special_ed', badge: 'جديد' },
     { id: '3', title: 'المكتبة العلمية والمصادر', url: '/spaced-repetition', category: 'academic', badge: 'SM-2 Pro' },
     { id: '4', title: 'مساعد فالك المعرفة الذكي', url: '/ai-assistant-section', category: 'academic' },

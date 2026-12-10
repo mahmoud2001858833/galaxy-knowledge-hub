@@ -67,7 +67,7 @@ const EducationSectionContent: React.FC = () => {
       color: 'from-cyan-600 to-blue-600',
       bgLight: 'bg-cyan-50 dark:bg-cyan-950/20',
       borderColor: 'border-cyan-200 dark:border-cyan-800/40',
-      link: '/experiments-section',
+      link: '/labs',
       features: ['فيزياء ذرية وكمية', 'كيمياء تفاعلية وتفاعلات حية', 'أحياء وهندسة جينات', 'رياضيات وحساب التفاضل']
     },
     {
@@ -95,7 +95,7 @@ const EducationSectionContent: React.FC = () => {
       color: 'from-indigo-600 to-purple-600',
       bgLight: 'bg-indigo-50 dark:bg-indigo-950/20',
       borderColor: 'border-indigo-200 dark:border-indigo-800/40',
-      link: '/robotics-section',
+      link: '/robotics/world',
       features: ['تحريك الأذرع الروبوتية 6-DOF', 'رسم الخرائط بالـ LiDAR', 'برمجة ROS2 التفاعلية', 'تتبع المسارات الذكي']
     },
     {
@@ -324,9 +324,9 @@ const EducationSectionContent: React.FC = () => {
       description: "مسار هندسي تطبيقي يركز على الميكاترونكس، حركيات الأذرع الروبوتية، أنظمة التحكم بالـ ROS2، وتجارب الديناميكا ومقاومة المواد.",
       color: "from-amber-600 to-orange-600",
       borderColor: "border-orange-500/30 hover:border-orange-400",
-      mainLink: "/robotics-section",
+      mainLink: "/robotics/world",
       subLinks: [
-        { label: "مختبر الروبوتات والـ ROS2", url: "/robotics-section", icon: Cpu },
+        { label: "مختبر الروبوتات والـ ROS2", url: "/robotics/world", icon: Cpu },
         { label: "محاكاة الهندسة الميكانيكية", url: "/simulation/mechanical-engineering", icon: Cpu },
         { label: "نفق الرياح والديناميكا الهوائية", url: "/simulation/aerodynamics-wind-tunnel", icon: Play },
       ]
@@ -340,9 +340,9 @@ const EducationSectionContent: React.FC = () => {
       description: "صقل المهارات البصرية في التصميم الجرافيكي، النمذجة ثلاثية الأبعاد، تجربة المستخدم (UI/UX)، وتوليد الرسوم بالذكاء الاصطناعي.",
       color: "from-purple-600 to-pink-600",
       borderColor: "border-purple-500/30 hover:border-purple-400",
-      mainLink: "/art-design",
+      mainLink: "/btec/art",
       subLinks: [
-        { label: "استوديو الفن والتصميم", url: "/art-design", icon: Palette },
+        { label: "استوديو الفن والتصميم", url: "/btec/art", icon: Palette },
         { label: "المكتبة البصرية 3D", url: "/visual-library", icon: Layers },
         { label: "توليد الصور بالذكاء الاصطناعي", url: "/ai-image-generator", icon: Sparkles },
       ]

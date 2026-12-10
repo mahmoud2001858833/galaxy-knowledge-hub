@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PlayCircle, PauseCircle, RotateCcw, Bell, Volume2, Settings } from "lucide-react";
+import { PlayCircle, PauseCircle, RotateCcw, Volume2, Settings } from "lucide-react";
 import { usePomodoroAlarm } from '@/hooks/usePomodoroAlarm';
 
 type TimerPhase = 'work' | 'shortBreak' | 'longBreak';
@@ -156,27 +156,16 @@ const PomodoroTimer = () => {
     return 100 - Math.round((timeLeft / totalTime) * 100);
   };
 
-  const getPhaseColor = (): string => {
-    switch (phase) {
-      case 'work': return 'from-green-600 to-green-400';
-      case 'shortBreak': return 'from-blue-600 to-blue-400';
-      case 'longBreak': return 'from-purple-600 to-purple-400';
-    }
-  };
-
-  const getPhaseGlow = (): string => {
-    switch (phase) {
-      case 'work': return 'shadow-green-500/50';
-      case 'shortBreak': return 'shadow-blue-500/50';
-      case 'longBreak': return 'shadow-purple-500/50';
-    }
-  };
+  const progressPercentage = getProgressPercentage();
+  const ringRadius = 96;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (progressPercentage / 100);
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* مؤقت بومودورو */}
-        <Card className={`bg-white/95 dark:bg-white/5 backdrop-blur-sm border border-slate-200/80 dark:border-white/10 shadow-md dark:shadow-none transition-all duration-300 ${isAlarmPlaying ? 'animate-pulse ring-4 ring-red-500' : ''}`}>
+        <Card className={`rounded-3xl border border-border bg-card shadow-sm transition-all duration-300 ${isAlarmPlaying ? 'animate-pulse ring-4 ring-destructive' : ''}`}>
           <CardContent className="pt-6 flex flex-col items-center justify-center space-y-6">
             {/* حالة المؤقت */}
             <motion.div 
@@ -184,10 +173,10 @@ const PomodoroTimer = () => {
               animate={isAlarmPlaying ? { scale: [1, 1.1, 1] } : {}}
               transition={{ repeat: isAlarmPlaying ? Infinity : 0, duration: 0.5 }}
             >
-              <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold
-                ${phase === 'work' ? 'bg-emerald-100 text-emerald-800 dark:bg-green-900/50 dark:text-green-300' : 
-                 phase === 'shortBreak' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300' : 
-                 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300'}`}
+              <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold border
+                ${phase === 'work' ? 'bg-success/15 text-success border-success/30' : 
+                 phase === 'shortBreak' ? 'bg-primary/15 text-primary border-primary/30' : 
+                 'bg-accent text-accent-foreground border-gold/30'}`}
               >
                 {isAlarmPlaying && <Volume2 className="h-4 w-4 animate-bounce" />}
                 {getPhaseLabel(phase)} - دورة {cycle}/{settings.cycles}
@@ -195,28 +184,55 @@ const PomodoroTimer = () => {
             </motion.div>
             
             {/* عرض الوقت */}
-            <div className="relative">
+            <div className="flex flex-col items-center gap-4">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${phase}-${cycle}`}
-                  initial={{ scale: 0.8, opacity: 0 }}
+                  initial={{ scale: 0.85, opacity: 0 }}
                   animate={{ 
                     scale: isAlarmPlaying ? [1, 1.05, 1] : 1, 
                     opacity: 1,
                     rotate: isAlarmPlaying ? [0, -2, 2, 0] : 0
                   }}
-                  exit={{ scale: 0.8, opacity: 0 }}
+                  exit={{ scale: 0.85, opacity: 0 }}
                   transition={{ 
-                    duration: isAlarmPlaying ? 0.3 : 0.5,
+                    duration: isAlarmPlaying ? 0.3 : 0.4,
                     repeat: isAlarmPlaying ? Infinity : 0
                   }}
-                  className={`w-56 h-56 rounded-full flex items-center justify-center bg-gradient-to-br ${getPhaseColor()} p-1 shadow-2xl ${getPhaseGlow()}`}
+                  className="relative w-56 h-56 flex items-center justify-center"
                 >
-                  <div className="w-full h-full rounded-full bg-slate-50 dark:bg-green-950 flex items-center justify-center">
+                  <svg className="w-full h-full -rotate-90 drop-shadow-sm" viewBox="0 0 220 220" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="pomodoro-brand-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="hsl(var(--brand-from))" />
+                        <stop offset="100%" stopColor="hsl(var(--brand-to))" />
+                      </linearGradient>
+                    </defs>
+                    <circle
+                      cx="110"
+                      cy="110"
+                      r={ringRadius}
+                      fill="hsl(var(--background))"
+                      stroke="hsl(var(--border))"
+                      strokeWidth="10"
+                    />
+                    <circle
+                      cx="110"
+                      cy="110"
+                      r={ringRadius}
+                      fill="none"
+                      stroke={isAlarmPlaying ? 'hsl(var(--destructive))' : 'url(#pomodoro-brand-gradient)'}
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      className="transition-[stroke-dashoffset] duration-500 ease-out"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
                     <motion.div 
-                      className="text-5xl font-bold text-slate-900 dark:text-white"
+                      className={`text-5xl font-bold tabular-nums ${isAlarmPlaying ? 'text-destructive' : 'text-foreground'}`}
                       animate={isAlarmPlaying ? { 
-                        color: ['#1e293b', '#ef4444', '#1e293b'],
                         scale: [1, 1.1, 1]
                       } : {}}
                       transition={{ repeat: isAlarmPlaying ? Infinity : 0, duration: 0.5 }}
@@ -228,21 +244,18 @@ const PomodoroTimer = () => {
               </AnimatePresence>
               
               <Progress 
-                value={getProgressPercentage()} 
-                className={`w-56 h-3 absolute -bottom-2 left-0 right-0 mx-auto rounded-full
-                  ${phase === 'work' ? 'bg-emerald-100 dark:bg-green-900/50' : 
-                   phase === 'shortBreak' ? 'bg-blue-100 dark:bg-blue-900/50' : 
-                   'bg-purple-100 dark:bg-purple-900/50'}`}
+                value={progressPercentage} 
+                className="w-56 h-2.5 rounded-full bg-secondary"
               />
             </div>
             
             {/* أزرار التحكم */}
-            <div className="flex items-center space-x-4 rtl:space-x-reverse mt-4">
+            <div className="flex items-center space-x-4 rtl:space-x-reverse mt-2">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={resetTimer}
-                className="text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 h-12 w-12"
+                className="text-muted-foreground hover:text-foreground hover:bg-secondary h-12 w-12 rounded-full"
               >
                 <RotateCcw className="h-6 w-6" />
               </Button>
@@ -254,8 +267,8 @@ const PomodoroTimer = () => {
                   onClick={toggleTimer}
                   className={`w-16 h-16 rounded-full transition-all duration-300
                     ${isActive 
-                      ? 'bg-red-500/20 hover:bg-red-500/30 text-red-600 dark:text-red-300 border-red-500/50 shadow-sm' 
-                      : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-600 dark:text-green-300 border-emerald-500/50 shadow-sm'}`}
+                      ? 'bg-destructive/15 hover:bg-destructive/25 text-destructive border-destructive/40 shadow-sm' 
+                      : 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary shadow-sm'}`}
                 >
                   {isActive ? (
                     <PauseCircle className="h-10 w-10" />
@@ -269,7 +282,7 @@ const PomodoroTimer = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowSettings(!showSettings)}
-                className={`text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 h-12 w-12 ${showSettings ? 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white' : ''}`}
+                className={`text-muted-foreground hover:text-foreground hover:bg-secondary h-12 w-12 rounded-full ${showSettings ? 'bg-secondary text-foreground' : ''}`}
               >
                 <Settings className="h-6 w-6" />
               </Button>
@@ -280,28 +293,28 @@ const PomodoroTimer = () => {
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-slate-100 dark:bg-white/5 rounded-xl px-5 py-3 border border-slate-200/60 dark:border-transparent shadow-sm dark:shadow-none"
+                className="bg-secondary/60 rounded-2xl px-5 py-3 border border-border"
               >
-                <div className="text-2xl font-bold text-emerald-600 dark:text-green-300">{completedSessions}</div>
-                <div className="text-sm font-medium text-slate-600 dark:text-white/70">جلسات مكتملة</div>
+                <div className="text-2xl font-bold text-primary">{completedSessions}</div>
+                <div className="text-sm font-medium text-muted-foreground">جلسات مكتملة</div>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="bg-slate-100 dark:bg-white/5 rounded-xl px-5 py-3 border border-slate-200/60 dark:border-transparent shadow-sm dark:shadow-none"
+                className="bg-secondary/60 rounded-2xl px-5 py-3 border border-border"
               >
-                <div className="text-2xl font-bold text-emerald-600 dark:text-green-300">
+                <div className="text-2xl font-bold text-primary">
                   {Math.round(completedSessions * settings.work / 60 * 10) / 10}
                 </div>
-                <div className="text-sm font-medium text-slate-600 dark:text-white/70">ساعات العمل</div>
+                <div className="text-sm font-medium text-muted-foreground">ساعات العمل</div>
               </motion.div>
             </div>
           </CardContent>
         </Card>
         
         {/* الإعدادات أو المعلومات */}
-        <Card className="bg-white/95 dark:bg-white/5 backdrop-blur-sm border border-slate-200/80 dark:border-white/10 shadow-md dark:shadow-none">
+        <Card className="rounded-3xl border border-border bg-card shadow-sm">
           <CardContent className="pt-6">
             <AnimatePresence mode="wait">
               {showSettings ? (
@@ -312,16 +325,16 @@ const PomodoroTimer = () => {
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-6"
                 >
-                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Settings className="h-5 w-5 text-emerald-600 dark:text-green-400" />
+                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-foreground">
+                    <Settings className="h-5 w-5 text-primary" />
                     إعدادات المؤقت
                   </h3>
                   
                   <div className="space-y-6">
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <div className="text-sm text-white/70">{settings.work} دقيقة</div>
-                        <Label htmlFor="work" className="text-green-300">وقت العمل</Label>
+                        <div className="text-sm text-muted-foreground">{settings.work} دقيقة</div>
+                        <Label htmlFor="work" className="text-foreground font-medium">وقت العمل</Label>
                       </div>
                       <Slider
                         id="work"
@@ -330,15 +343,14 @@ const PomodoroTimer = () => {
                         step={5}
                         value={[settings.work]}
                         onValueChange={(value) => setSettings({ ...settings, work: value[0] })}
-                        className="[&_[role=slider]]:bg-green-500"
                         dir="ltr"
                       />
                     </div>
                     
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <div className="text-sm text-white/70">{settings.shortBreak} دقائق</div>
-                        <Label htmlFor="shortBreak" className="text-blue-300">استراحة قصيرة</Label>
+                        <div className="text-sm text-muted-foreground">{settings.shortBreak} دقائق</div>
+                        <Label htmlFor="shortBreak" className="text-foreground font-medium">استراحة قصيرة</Label>
                       </div>
                       <Slider
                         id="shortBreak"
@@ -347,15 +359,14 @@ const PomodoroTimer = () => {
                         step={1}
                         value={[settings.shortBreak]}
                         onValueChange={(value) => setSettings({ ...settings, shortBreak: value[0] })}
-                        className="[&_[role=slider]]:bg-blue-500"
                         dir="ltr"
                       />
                     </div>
                     
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <div className="text-sm text-white/70">{settings.longBreak} دقيقة</div>
-                        <Label htmlFor="longBreak" className="text-purple-300">استراحة طويلة</Label>
+                        <div className="text-sm text-muted-foreground">{settings.longBreak} دقيقة</div>
+                        <Label htmlFor="longBreak" className="text-foreground font-medium">استراحة طويلة</Label>
                       </div>
                       <Slider
                         id="longBreak"
@@ -364,15 +375,14 @@ const PomodoroTimer = () => {
                         step={5}
                         value={[settings.longBreak]}
                         onValueChange={(value) => setSettings({ ...settings, longBreak: value[0] })}
-                        className="[&_[role=slider]]:bg-purple-500"
                         dir="ltr"
                       />
                     </div>
                     
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <div className="text-sm text-white/70">{settings.cycles} دورات</div>
-                        <Label htmlFor="cycles" className="text-orange-300">عدد الدورات</Label>
+                        <div className="text-sm text-muted-foreground">{settings.cycles} دورات</div>
+                        <Label htmlFor="cycles" className="text-foreground font-medium">عدد الدورات</Label>
                       </div>
                       <Slider
                         id="cycles"
@@ -381,7 +391,6 @@ const PomodoroTimer = () => {
                         step={1}
                         value={[settings.cycles]}
                         onValueChange={(value) => setSettings({ ...settings, cycles: value[0] })}
-                        className="[&_[role=slider]]:bg-orange-500"
                         dir="ltr"
                       />
                     </div>
@@ -391,7 +400,7 @@ const PomodoroTimer = () => {
                   <Button
                     variant="outline"
                     onClick={() => playLoudAlarm()}
-                    className="w-full border-yellow-600 text-yellow-400 hover:bg-yellow-900/20"
+                    className="w-full border-warning/40 text-warning hover:bg-warning/10"
                   >
                     <Volume2 className="h-4 w-4 ml-2" />
                     اختبار صوت التنبيه
@@ -404,43 +413,43 @@ const PomodoroTimer = () => {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                 >
-                  <h3 className="text-lg font-medium mb-4">تقنية بومودورو</h3>
+                  <h3 className="text-lg font-bold text-foreground mb-4">تقنية بومودورو</h3>
                   
-                  <ul className="space-y-4">
+                  <ul className="space-y-4 text-foreground">
                     <li className="flex items-start space-x-3 rtl:space-x-reverse">
-                      <span className="bg-green-900/30 text-green-300 p-1 rounded-full mt-1 flex-shrink-0">
+                      <span className="bg-success/15 text-success p-1 rounded-full mt-1 flex-shrink-0">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       </span>
-                      <span>اعمل لمدة <strong className="text-green-300">{settings.work} دقيقة</strong> بتركيز كامل.</span>
+                      <span>اعمل لمدة <strong className="text-success">{settings.work} دقيقة</strong> بتركيز كامل.</span>
                     </li>
                     
                     <li className="flex items-start space-x-3 rtl:space-x-reverse">
-                      <span className="bg-blue-900/30 text-blue-300 p-1 rounded-full mt-1 flex-shrink-0">
+                      <span className="bg-primary/15 text-primary p-1 rounded-full mt-1 flex-shrink-0">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       </span>
-                      <span>خذ استراحة قصيرة لمدة <strong className="text-blue-300">{settings.shortBreak} دقائق</strong>.</span>
+                      <span>خذ استراحة قصيرة لمدة <strong className="text-primary">{settings.shortBreak} دقائق</strong>.</span>
                     </li>
                     
                     <li className="flex items-start space-x-3 rtl:space-x-reverse">
-                      <span className="bg-green-900/30 text-green-300 p-1 rounded-full mt-1 flex-shrink-0">
+                      <span className="bg-accent text-accent-foreground p-1 rounded-full mt-1 flex-shrink-0">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       </span>
-                      <span>كرر العمل والراحة <strong className="text-orange-300">{settings.cycles} مرات</strong>.</span>
+                      <span>كرر العمل والراحة <strong className="text-warning">{settings.cycles} مرات</strong>.</span>
                     </li>
                     
                     <li className="flex items-start space-x-3 rtl:space-x-reverse">
-                      <span className="bg-purple-900/30 text-purple-300 p-1 rounded-full mt-1 flex-shrink-0">
+                      <span className="bg-primary/15 text-primary p-1 rounded-full mt-1 flex-shrink-0">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       </span>
-                      <span>بعد {settings.cycles} دورات، خذ استراحة طويلة لمدة <strong className="text-purple-300">{settings.longBreak} دقيقة</strong>.</span>
+                      <span>بعد {settings.cycles} دورات، خذ استراحة طويلة لمدة <strong className="text-primary">{settings.longBreak} دقيقة</strong>.</span>
                     </li>
                   </ul>
                   
@@ -448,15 +457,15 @@ const PomodoroTimer = () => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.3 }}
-                    className="mt-6 p-4 bg-gradient-to-r from-yellow-900/30 to-orange-900/30 rounded-lg border border-yellow-700/50"
+                    className="mt-6 p-4 bg-warning/10 rounded-2xl border border-warning/30"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="bg-yellow-500/20 p-2 rounded-full">
-                        <Volume2 className="h-6 w-6 text-yellow-300" />
+                      <div className="bg-warning/20 p-2 rounded-full">
+                        <Volume2 className="h-6 w-6 text-warning" />
                       </div>
                       <div>
-                        <p className="font-medium text-yellow-200">صوت تنبيه عالي</p>
-                        <p className="text-sm text-yellow-200/70">
+                        <p className="font-semibold text-foreground">صوت تنبيه عالي</p>
+                        <p className="text-sm text-muted-foreground">
                           سيصدر صوت تنبيه عالي وواضح عند انتهاء كل مرحلة
                         </p>
                       </div>

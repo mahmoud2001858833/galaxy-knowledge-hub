@@ -17,8 +17,8 @@ const ChemistryAssistant: React.FC = () => {
       subjectKey="chemistry"
       subjectTitle="الكيمياء"
       subjectIcon={<FlaskConical className="w-8 h-8 text-white" />}
-      accentColor="#f59e0b"
-      accentGradient="linear-gradient(135deg, #f59e0b, #10b981)"
+      accentColor="hsl(var(--chart-4))"
+      accentGradient="linear-gradient(135deg, hsl(var(--chart-4)), hsl(var(--brand-to)))"
       suggestedQuestions={suggestedQuestions}
       placeholderText="اسأل عن أي تفاعل كيميائي، عنصر، مركب عضوي، أو قانون فيزيائي كيميائي..."
     />

@@ -1334,7 +1334,7 @@ export const INITIAL_AI_AGENTS: PlatformAIAgent[] = [
     category: 'simulations',
     categoryAr: 'مساعدو المختبرات والمحاكيات',
     discipline: 'روبوتات وذكاء اصطناعي',
-    route: '/simulation/robotics',
+    route: '/robotics/simulation',
     model: 'Gemini 2.5 Pro RoboticsKinematics',
     status: 'turbo_boosted',
     isBoosted: true,

@@ -445,7 +445,7 @@ const BlackbodyRadiationSimulation = () => {
           <div className="flex items-center justify-between">
             <Button
               variant="ghost"
-              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
+              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/labs'); }}
               className="hover:bg-sky-400/15"
               style={{ color: '#FFFFFF', border: '1px solid rgba(56, 189, 248, 0.35)' }}
             >

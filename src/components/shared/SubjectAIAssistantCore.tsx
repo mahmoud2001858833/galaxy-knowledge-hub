@@ -102,7 +102,7 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
         currentCategory = 'تنبيهات وأخطاء شائعة';
       } else if (line.match(/^سؤال|^اختبر|^تحدي/i)) {
         selfCheck.push(line);
-      } else if (line.match(/^[a-zA-Z0-9\s\+\-\*\/\^\=\(\)]+$/) && line.includes('=')) {
+      } else if (line.match(/^[a-zA-Z0-9\s+\-*/^=()]+$/) && line.includes('=')) {
         currentFormula = line;
         formulas.push(line);
       } else {
@@ -144,7 +144,14 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
 
   // Build Mind Map from Sections
   const generateMindMapFromResponse = (topic: string, sections: StructuredAISection[], formulas: string[]) => {
-    const colors = ['#38bdf8', '#a855f7', '#ec4899', '#f59e0b', '#10b981', '#6366f1'];
+    const colors = [
+      'hsl(var(--chart-1))',
+      'hsl(var(--chart-4))',
+      'hsl(var(--chart-5))',
+      'hsl(var(--gold))',
+      'hsl(var(--chart-2))',
+      'hsl(var(--brand-to))',
+    ];
     const nodes: MindMapNode[] = sections.map((sec, idx) => ({
       id: `node-${idx}`,
       label: sec.title,
@@ -238,7 +245,7 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
       generateMindMapFromResponse(query, parsed.sections, parsed.formulas);
 
       toast.success('تم إنشاء الشرح الأنيق والخريطة الذهنية بنجاح!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast.error('حدث خطأ أثناء الاتصال بالمساعد الذكي');
     } finally {
@@ -282,26 +289,25 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
       
       {/* 1. Header Card */}
       <div 
-        className="p-6 md:p-8 rounded-[2.5rem] border shadow-2xl relative overflow-hidden backdrop-blur-xl"
+        className="p-6 md:p-8 rounded-[2.5rem] bg-card border shadow-sm relative overflow-hidden"
         style={{
-          background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.85))',
-          borderColor: `${accentColor}44`
+          borderColor: `color-mix(in srgb, ${accentColor} 27%, transparent)`
         }}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-4">
             <div 
-              className="p-3.5 rounded-2xl text-white shadow-xl flex items-center justify-center text-3xl"
+              className="afaq-on-color p-3.5 rounded-2xl text-white shadow-sm flex items-center justify-center text-3xl"
               style={{ background: accentGradient }}
             >
               {subjectIcon}
             </div>
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-xs font-semibold mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-white">المساعد الذكي المتطور • {subjectTitle}</span>
+              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-secondary border border-border text-xs font-semibold mb-1">
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+                <span className="text-foreground">المساعد الذكي المتطور • {subjectTitle}</span>
               </div>
-              <h2 className="text-2xl md:text-3xl font-bold text-white">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                 الشرح المقسم والخرائط الذهنية وتوليد الملفات
               </h2>
             </div>
@@ -315,26 +321,26 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={placeholderText}
-              className="min-h-[130px] p-5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-400 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 text-base leading-relaxed"
+              className="min-h-[130px] p-5 rounded-2xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 text-base leading-relaxed"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <div className="p-1 rounded-2xl bg-slate-900 border border-slate-700">
+              <div className="p-1 rounded-2xl bg-secondary border border-border">
                 <GlobalVoiceInput
                   onTranscript={(text) => setPrompt(prev => (prev ? prev + ' ' : '') + text)}
                   size="md"
                   disabled={isLoading}
                 />
               </div>
-              <span className="text-xs text-slate-400 hidden sm:inline">يمكنك التحدث بالصوت بدلاً من الكتابة</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">يمكنك التحدث بالصوت بدلاً من الكتابة</span>
             </div>
 
             <Button
               onClick={() => handleAskAI()}
               disabled={isLoading || !prompt.trim()}
-              className="px-8 py-5 rounded-2xl text-white font-bold text-base shadow-xl flex items-center gap-2"
+              className="afaq-on-color px-8 py-5 rounded-2xl text-white font-bold text-base shadow-sm flex items-center gap-2 hover:opacity-95"
               style={{ background: accentGradient }}
             >
               {isLoading ? (
@@ -353,8 +359,8 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
         </div>
 
         {/* Suggested Quick Prompt Chips */}
-        <div className="mt-6 pt-5 border-t border-slate-800/80 space-y-2">
-          <span className="text-xs text-slate-400 font-medium">أسئلة مقترحة للاستكشاف الفوري:</span>
+        <div className="mt-6 pt-5 border-t border-border space-y-2">
+          <span className="text-xs text-muted-foreground font-medium">أسئلة مقترحة للاستكشاف الفوري:</span>
           <div className="flex flex-wrap gap-2">
             {suggestedQuestions.map((q, idx) => (
               <button
@@ -363,7 +369,7 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
                   setPrompt(q);
                   handleAskAI(q);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-xs text-slate-300 hover:text-white border border-slate-700/60 transition-all text-right flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-xl bg-secondary hover:bg-accent text-xs text-muted-foreground hover:text-foreground border border-border transition-all text-right flex items-center gap-1.5"
               >
                 <span>💡</span>
                 <span>{q}</span>
@@ -382,17 +388,17 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
             className="space-y-6"
           >
             {/* Action Bar (Document Export & Mind Map Toggle) */}
-            <div className="p-5 rounded-3xl bg-slate-900/90 border border-slate-700 shadow-xl flex flex-wrap items-center justify-between gap-4">
+            <div className="p-5 rounded-3xl bg-card border border-border shadow-sm flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-cyan-400 font-bold block mb-1">الموضوع المُعالج:</span>
-                <h3 className="text-xl font-bold text-white">{activeQuestionTitle}</h3>
+                <span className="text-xs text-primary font-bold block mb-1">الموضوع المُعالج:</span>
+                <h3 className="text-xl font-bold text-card-foreground">{activeQuestionTitle}</h3>
               </div>
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   onClick={() => setShowDocExporter(true)}
-                  className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm shadow-md gap-2"
+                  className="afaq-on-color rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-95 text-white font-bold text-sm shadow-sm gap-2"
                 >
                   <FileText className="w-4 h-4" />
                   <span>إنشاء وتصدير ملف الدرس (PDF)</span>
@@ -401,8 +407,8 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
                 <Button
                   onClick={() => setShowMindMap(!showMindMap)}
                   variant="outline"
-                  className={`rounded-2xl border-purple-500/50 text-purple-300 hover:bg-purple-950/40 text-sm font-bold gap-2 ${
-                    showMindMap ? 'bg-purple-500/20 text-white border-purple-400' : ''
+                  className={`rounded-2xl border-primary/40 text-primary hover:bg-primary/10 text-sm font-bold gap-2 ${
+                    showMindMap ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''
                   }`}
                 >
                   <Layers className="w-4 h-4" />
@@ -413,20 +419,20 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
                   onClick={handleSpeak}
                   variant="outline"
                   size="sm"
-                  className="w-10 h-10 p-0 rounded-2xl border-slate-700 text-slate-300 hover:text-white"
+                  className="w-10 h-10 p-0 rounded-2xl border-border text-muted-foreground hover:text-foreground"
                   title="قراءة صوتية"
                 >
-                  {isSpeaking ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
+                  {isSpeaking ? <VolumeX className="w-4 h-4 text-destructive" /> : <Volume2 className="w-4 h-4" />}
                 </Button>
 
                 <Button
                   onClick={handleCopy}
                   variant="outline"
                   size="sm"
-                  className="w-10 h-10 p-0 rounded-2xl border-slate-700 text-slate-300 hover:text-white"
+                  className="w-10 h-10 p-0 rounded-2xl border-border text-muted-foreground hover:text-foreground"
                   title="نسخ الشرح"
                 >
-                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
                 </Button>
               </div>
             </div>
@@ -457,25 +463,25 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.07 }}
-                  className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all space-y-3 shadow-lg"
+                  className="p-6 rounded-3xl bg-card border border-border hover:border-primary/40 transition-all space-y-3 shadow-sm"
                 >
                   <div className="flex items-center gap-3">
                     <span 
-                      className="w-8 h-8 rounded-xl text-white flex items-center justify-center font-bold text-xs shadow-md"
+                      className="afaq-on-color w-8 h-8 rounded-xl text-white flex items-center justify-center font-bold text-xs shadow-sm"
                       style={{ background: accentGradient }}
                     >
                       {idx + 1}
                     </span>
-                    <h4 className="text-lg font-bold text-white">{sec.title}</h4>
+                    <h4 className="text-lg font-bold text-card-foreground">{sec.title}</h4>
                   </div>
 
                   {sec.formula && (
-                    <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-cyan-300 font-mono text-sm text-left overflow-x-auto" dir="ltr">
+                    <div className="p-3 rounded-xl bg-secondary border border-border text-primary font-mono text-sm text-left overflow-x-auto" dir="ltr">
                       {sec.formula}
                     </div>
                   )}
 
-                  <p className="text-slate-300 text-sm md:text-base leading-relaxed whitespace-pre-line">
+                  <p className="text-muted-foreground text-sm md:text-base leading-relaxed whitespace-pre-line">
                     {sec.content}
                   </p>
                 </motion.div>
@@ -484,12 +490,12 @@ export const SubjectAIAssistantCore: React.FC<SubjectAIAssistantCoreProps> = ({
 
             {/* Self-check questions & takeaways */}
             {responseSelfCheck.length > 0 && (
-              <div className="p-6 rounded-3xl bg-amber-950/20 border border-amber-500/30 space-y-3">
-                <div className="flex items-center gap-2 text-amber-300 font-bold">
+              <div className="p-6 rounded-3xl bg-warning/10 border border-warning/30 space-y-3">
+                <div className="flex items-center gap-2 text-warning font-bold">
                   <ShieldCheck className="w-5 h-5" />
                   <span>تطبيقات وأسئلة التقييم الذاتي:</span>
                 </div>
-                <ul className="list-disc list-inside space-y-1.5 text-sm text-amber-100/90">
+                <ul className="list-disc list-inside space-y-1.5 text-sm text-foreground">
                   {responseSelfCheck.map((q, i) => (
                     <li key={i}>{q}</li>
                   ))}

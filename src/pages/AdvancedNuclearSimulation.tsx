@@ -868,7 +868,7 @@ const AdvancedNuclearSimulation: React.FC = () => {
         icon={Atom}
         crumbs={[
           { label: 'الرئيسية', to: '/' },
-          { label: 'المحاكاة التفاعلية', to: '/simulations' },
+          { label: 'المحاكاة التفاعلية', to: '/labs' },
           { label: 'الفيزياء النووية المتقدمة' },
         ]}
       />

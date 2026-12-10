@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Atom, GraduationCap, Home, Trophy, UserRound, type LucideIcon } from 'lucide-react';
+import { FlaskConical, GraduationCap, Home, Trophy, UserRound, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 const ITEMS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'الرئيسية', icon: Home, end: true },
   { to: '/learn', label: 'التعلّم', icon: GraduationCap },
-  { to: '/labs', label: 'المختبرات', icon: Atom },
+  { to: '/labs', label: 'التجارب', icon: FlaskConical },
   { to: '/challenges', label: 'التحديات', icon: Trophy },
   { to: '/profile', label: 'حسابي', icon: UserRound },
 ];

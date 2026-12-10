@@ -105,7 +105,7 @@ const ExtractTab: React.FC<{ onChanged: () => void }> = ({ onChanged }) => {
     <div className="space-y-4">
       <div className={cn(box, 'flex flex-wrap items-center justify-between gap-3')}>
         <p className="text-sm text-muted-foreground max-w-2xl">
-          الدالة تقرأ صفحات التجارب في كتب العلوم (الصفوف المصنّفة في «كتب العقل الموسوعي») وتحفظ كل تجربة بصفحتها.
+          الدالة تقرأ صفحات التجارب في كتب العلوم (الصفوف المصنّفة في «كتب ذكاء آفاق العلم») وتحفظ كل تجربة بصفحتها.
           «تجربة بلا حفظ» تقرأ أول 3 صفحات تجارب وتعرض النتيجة فقط، للمقارنة مع الكتاب قبل الاعتماد.
         </p>
         <div className="flex gap-2">

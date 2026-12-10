@@ -109,7 +109,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'حركيات الذراع الروبوتية والمفاصل (Kinematics)',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=arm',
+    route: '/robotics/world?tab=arm',
     iconName: 'Bot',
     badge: 'Forward & Inverse IK',
     summary: 'حساب زوايا المفاصل وإحداثيات نقطة العمل (TCP) والمحركات المؤازرة 3D.'
@@ -119,7 +119,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'الملاحة الذاتية ومستشعر LiDAR 360°',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=amr',
+    route: '/robotics/world?tab=amr',
     iconName: 'Radar',
     badge: 'LiDAR SLAM',
     summary: 'مسح بيئة المستودعات بالليزر وتفادي العوائق وتطبيق خوارزمية DWA للملاحة.'
@@ -129,7 +129,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'محاكي العتاد والدوائر المدمجة (Wokwi)',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=wokwi',
+    route: '/robotics/world?tab=wokwi',
     iconName: 'Cpu',
     badge: 'ESP32 & Arduino',
     summary: 'محاكاة إشارات PWM، مستشعرات الموجات فوق الصوتية، وشاشات I2C دون عتاد مادي.'
@@ -139,7 +139,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'مختبر الرؤية الحاسوبية والوكلاء (YOLOv8)',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=vision',
+    route: '/robotics/world?tab=vision',
     iconName: 'BrainCircuit',
     badge: 'Computer Vision AI',
     summary: 'كشف القطع الصناعية ومطابقة مربعات الإحاطة وتوجيه الملقط الآلي عبر الكاميرا.'
@@ -149,7 +149,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'حلبة الأكواد وخوارزميات المتاهة (A* Arena)',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=arena',
+    route: '/robotics/world?tab=arena',
     iconName: 'Swords',
     badge: 'خوارزميات البحث',
     summary: 'سباق خوارزمية A* مقابل Dijkstra و BFS لإيجاد أقصر مسار بدون اصطدام.'
@@ -159,7 +159,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'التوأم الرقمي ونماذج الطباعة 3D STL',
     category: 'مختبر روبوتات',
     categoryKey: 'robotics',
-    route: '/robotics-section?tab=digital-twin',
+    route: '/robotics/world?tab=digital-twin',
     iconName: 'Printer',
     badge: 'CAD & 3D Print',
     summary: '5 مشاريع كابستون هندسية بملفات STL قابلة للتنزيل وقوائم مواد BOM.'
@@ -191,7 +191,7 @@ export const PLATFORM_MENTION_RESOURCES: PlatformResourceMention[] = [
     title: 'مسارات Pearson BTEC الدولية في الهندسة',
     category: 'منهاج ومادة',
     categoryKey: 'curriculum',
-    route: '/robotics-section?tab=pathways',
+    route: '/robotics/world?tab=pathways',
     iconName: 'GraduationCap',
     badge: 'تعليم مهني دولي',
     summary: 'مواصفات التعليم الهندسي التطبيقي والمشاريع العملية المعتمدة عالمياً.'

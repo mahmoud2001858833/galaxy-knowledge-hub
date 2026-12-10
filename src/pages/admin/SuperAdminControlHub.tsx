@@ -219,7 +219,7 @@ const ALL_49_SIMULATIONS: SimulationRecord[] = [
   { id: 'sim-44', title: 'الموصلية الفائقة وظاهرة مايسنر', englishSlug: 'superconductivity', link: '/simulation/superconductivity', discipline: 'فيزياء', engine: 'WebGL 3D', status: 'جاهز 100%' },
   { id: 'sim-45', title: 'الميكانيكا المدارية ومناورات الفضاء', englishSlug: 'orbital-mechanics', link: '/simulation/orbital-mechanics', discipline: 'فلك', engine: 'Three.js 3D', status: 'جاهز 100%' },
   { id: 'sim-46', title: 'القياس والتراكب في فيزياء الكم', englishSlug: 'quantum-measurement', link: '/simulation/quantum-measurement', discipline: 'فيزياء', engine: 'WebGL 3D', status: 'جاهز 100%' },
-  { id: 'sim-47', title: 'الروبوتات والذكاء الاصطناعي المستقل', englishSlug: 'robotics', link: '/simulation/robotics', discipline: 'روبوتات', engine: 'Three.js 3D', status: 'جاهز 100%' },
+  { id: 'sim-47', title: 'الروبوتات والذكاء الاصطناعي المستقل', englishSlug: 'robotics', link: '/robotics/simulation', discipline: 'روبوتات', engine: 'Three.js 3D', status: 'جاهز 100%' },
   { id: 'sim-48', title: 'الهندسة الفراغية والمجسمات 3D', englishSlug: 'spatial-geometry', link: '/simulation/spatial-geometry', discipline: 'رياضيات', engine: 'Three.js 3D', status: 'جاهز 100%' },
   { id: 'sim-49', title: 'الاحتمالات والتوزيعات الإحصائية', englishSlug: 'probability', link: '/simulation/probability', discipline: 'رياضيات', engine: 'Canvas 2D', status: 'جاهز 100%' },
 ];
@@ -669,8 +669,8 @@ export const SuperAdminControlHub: React.FC = () => {
     {
       title: 'الرؤية والقيادة والمؤشرات الحية',
       tabs: [
-        { id: 'omni-mind', label: 'العقل الموسوعي', icon: BrainCircuit, badge: 'AI', description: 'المساعد التعليمي الموحّد: افتحه، آخر المحادثات والخرائط، والملف التعريفي PDF' },
-        { id: 'omni-library', label: 'كتب العقل الموسوعي', icon: Library, badge: 'المكتبة', description: 'كل الكتب والملفات المرفوعة التي يقرأ منها العقل الموسوعي، حسب الصف والمادة مع البحث والتفاصيل' },
+        { id: 'omni-mind', label: 'ذكاء آفاق العلم', icon: BrainCircuit, badge: 'AI', description: 'المساعد التعليمي الموحّد: افتحه، آخر المحادثات والخرائط، والملف التعريفي PDF' },
+        { id: 'omni-library', label: 'كتب ذكاء آفاق العلم', icon: Library, badge: 'المكتبة', description: 'كل الكتب والملفات المرفوعة التي يقرأ منها ذكاء آفاق العلم، حسب الصف والمادة مع البحث والتفاصيل' },
         { id: 'role-tasks-ai', label: 'المهام حسب المسمى الوظيفي + AI', icon: Layers, badge: 'AI شامل', description: 'كل المهام مقسّمة على المسميات الوظيفية والأشخاص بالتفصيل + شات AI عبقري للتقييم والمتابعة' },
         { id: 'supervisor-hub', label: 'لوحة التواصل مع المشرف', icon: UserCheck, badge: 'مباشر', description: 'شات مباشر مع المشرف، مهام المشرف، والذكاء الاصطناعي المسؤول عن المهام' },
         { id: 'page-files', label: 'مكان الملفات (مسؤول الصفحة)', icon: FolderOpen, badge: 'Drive', description: 'إعطاء الملفات والفيديوهات لمسؤول الصفحة بالوصف ورابط Google Drive (بصلاحية للمشرف أيضاً)' },

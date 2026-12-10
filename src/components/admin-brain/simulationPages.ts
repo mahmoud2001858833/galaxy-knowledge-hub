@@ -47,7 +47,7 @@ export const SIMULATION_PAGES: { title: string; path: string }[] = [
   { title: 'تجربة: التطور (Evolution)', path: '/simulation/evolution' },
   { title: 'تجربة: الهندسة الفراغية (Spatial Geometry)', path: '/simulation/spatial-geometry' },
   { title: 'تجربة: الاحتمالات (Probability)', path: '/simulation/probability' },
-  { title: 'تجربة: الروبوتات (Robotics)', path: '/simulation/robotics' },
+  { title: 'تجربة: الروبوتات (Robotics)', path: '/robotics/simulation' },
   { title: 'تجربة: الهندسة الميكانيكية (Mechanical Engineering)', path: '/simulation/mechanical-engineering' },
   { title: 'تجربة: الظاهرة الكهروضوئية (Photoelectric Effect)', path: '/simulation/photoelectric-effect' },
   { title: 'تجربة: قطرة الزيت لميليكان (Millikan Oil Drop)', path: '/simulation/millikan-oil-drop' },

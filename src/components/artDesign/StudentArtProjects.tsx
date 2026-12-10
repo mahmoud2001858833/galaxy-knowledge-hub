@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Heart, MessageCircle, Upload, Search, Cloud } from "lucide-react";
+import { Heart, MessageCircle, Search, Cloud } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ const StudentArtProjects = () => {
 
       if (error) throw error;
       setProjects(data || []);
-    } catch (error: any) {
+    } catch {
       toast.error("فشل تحميل المشاريع");
     } finally {
       setLoading(false);
@@ -115,7 +115,7 @@ const StudentArtProjects = () => {
           )
         );
       }
-    } catch (error: any) {
+    } catch {
       toast.error("فشل تحديث الإعجاب");
     }
   };
@@ -138,7 +138,7 @@ const StudentArtProjects = () => {
     >
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
+          <Search className="pointer-events-none absolute inset-y-0 right-3 my-auto text-muted-foreground w-5 h-5" />
           <Input
             type="text"
             placeholder="ابحث عن مشروع..."
@@ -176,7 +176,7 @@ const StudentArtProjects = () => {
             whileHover={{ scale: 1.02 }}
             className="group"
           >
-            <Card className="overflow-hidden h-full flex flex-col">
+            <Card className="rounded-3xl border border-border bg-card shadow-sm overflow-hidden h-full flex flex-col">
               <div className="relative aspect-square overflow-hidden">
                 <img
                   src={project.image_url}
@@ -197,7 +197,7 @@ const StudentArtProjects = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleLike(project.id)}
-                    className={userLikes.has(project.id) ? "text-red-500" : ""}
+                    className={userLikes.has(project.id) ? "text-destructive" : ""}
                   >
                     <Heart
                       className={`w-4 h-4 mr-1 ${

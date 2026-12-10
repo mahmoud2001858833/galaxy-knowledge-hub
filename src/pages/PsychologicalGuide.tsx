@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowRight, 
+  ChevronLeft,
   Send, 
   Loader2, 
   Brain, 
@@ -11,39 +12,22 @@ import {
   Wind, 
   ShieldAlert, 
   Sparkles, 
-  RefreshCw, 
   Volume2, 
   VolumeX, 
-  CheckCircle2, 
   Play, 
   Pause, 
   RotateCcw,
-  Compass,
-  Smile,
-  Frown,
   Zap,
-  BookmarkCheck,
-  Layers,
-  HelpCircle,
-  Eye,
-  Check,
-  Coffee,
-  Clock,
-  BookOpen,
-  Calendar,
-  MessageCircle,
-  ShieldCheck,
-  Sparkle
+  Coffee
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/components/ui/use-toast';
-import { PageShell, PageHeader } from '@/components/layout/PageShell';
-import { supabase } from '@/integrations/supabase/client';
+import { PageShell } from '@/components/layout/PageShell';
 import { streamAI } from '@/services/resilientStreamingService';
 import { SEO } from '@/components/SEO';
+import { WellbeingToolkit } from '@/components/psych/WellbeingToolkit';
 
 interface Message {
   id: string;
@@ -65,8 +49,7 @@ interface MoodOption {
   emoji: string;
   label: string;
   desc: string;
-  badgeClass: string;
-  borderHoverClass: string;
+  accentToken: string;
 }
 
 const moods: MoodOption[] = [
@@ -75,48 +58,42 @@ const moods: MoodOption[] = [
     emoji: '😰', 
     label: 'قلق وتوتر امتحانات', 
     desc: 'تسارع نبضات، خوف من النتيجة، وثقل في الصدر',
-    badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
-    borderHoverClass: 'hover:border-amber-500/50'
+    accentToken: '--gold',
   },
   { 
     id: 'burnout',
     emoji: '😫', 
     label: 'إرهاق واحتراق دراسي', 
     desc: 'إنهاك ذهني، فقدان الشغف، وصعوبة الاستمرار',
-    badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
-    borderHoverClass: 'hover:border-amber-500/50'
+    accentToken: '--chart-5',
   },
   { 
     id: 'sad',
     emoji: '😔', 
     label: 'حزن أو ضيق ووحدة', 
     desc: 'شعور بالإحباط، العزلة، والحاجة لأذن صاغية',
-    badgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30',
-    borderHoverClass: 'hover:border-sky-500/50'
+    accentToken: '--chart-1',
   },
   { 
     id: 'angry',
     emoji: '😤', 
     label: 'غضب وتشتت سريع', 
     desc: 'انفعال، شعور بعدم العدالة، وفقدان الصبر',
-    badgeClass: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30',
-    borderHoverClass: 'hover:border-red-500/50'
+    accentToken: '--destructive',
   },
   { 
     id: 'calm',
     emoji: '😌', 
     label: 'سكينة وصفاء ذهني', 
     desc: 'ذهن هادئ، رغبة بتنظيم الأفكار والأولويات',
-    badgeClass: 'bg-primary/10 text-primary border-primary/30',
-    borderHoverClass: 'hover:border-primary/50'
+    accentToken: '--chart-4',
   },
   { 
     id: 'motivated',
     emoji: '🚀', 
     label: 'حماس وشغف متوقد', 
     desc: 'طاقة إيجابية عالية، جاهز للتحديات الأكاديمية',
-    badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-    borderHoverClass: 'hover:border-emerald-500/50'
+    accentToken: '--brand-from',
   }
 ];
 
@@ -169,7 +146,6 @@ const quranicVerses = [
 
 export const PsychologicalGuide: React.FC = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   
   // Navigation State
   const [step, setStep] = useState<'mood' | 'chat'>('mood');
@@ -244,7 +220,7 @@ export const PsychologicalGuide: React.FC = () => {
   // Play gentle synthesized sound bell via Web Audio API
   const playSynthesizedChime = (freq = 440) => {
     try {
-      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContext = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContext) return;
       const ctx = new AudioContext();
       const osc = ctx.createOscillator();
@@ -267,7 +243,7 @@ export const PsychologicalGuide: React.FC = () => {
     setStep('chat');
     playSynthesizedChime(520);
 
-    const moodGreetings: Record<string, { msg: string; suggestions?: any[] }> = {
+    const moodGreetings: Record<string, { msg: string; suggestions?: Message['suggestions'] }> = {
       anxious: {
         msg: "أهلاً بك يا صديقي في مساحتك الآمنة 💙\n\nأشعر بالثقل الذي تحمله في صدرك بسبب قلق الامتحانات أو التوتر الدراسي. اعلم أن هذا القلق هو في الحقيقة دليل على حرصك ونبل غايتك، لكنه يحتاج إلى توجيه لطيف لا أن يسيطر عليك.\n\nخذ نفساً عميقاً... يمكنك الآن تجربة «التنفس الصندوقي 4-4-4-4» بالضغط على الزر العلوي، أو تفريغ ما يزعجك وسأرشدك خطوة بخطوة.",
         suggestions: [
@@ -302,7 +278,7 @@ export const PsychologicalGuide: React.FC = () => {
       calm: {
         msg: "ما أجمل هذا الصفاء والسكينة 🌿\n\nأرى أنك في حالة ذهنية ممتازة اليوم. هذه فرصة ذهبية لترتيب أهدافك الدراسية، بناء عادات إيجابية، والانطلاق نحو إنجاز نوعي.\n\nكيف يمكنني مساعدتك في توجيه هذا التركيز الرائع اليوم؟",
         suggestions: [
-          { type: 'link', title: 'المختبرات والمحاكاة 3D', url: '/experiments-section', icon: '🔬' },
+          { type: 'link', title: 'المختبرات والمحاكاة 3D', url: '/labs', icon: '🔬' },
           { type: 'link', title: 'مسارات BTEC والمشاريع التطبيقية', url: '/btec', icon: '💻' }
         ]
       },
@@ -310,7 +286,7 @@ export const PsychologicalGuide: React.FC = () => {
         msg: "مرحباً بالشغف والطاقة المتوقدة! 🚀✨\n\nيسعدني جداً أن أراك بهذه الروح العالية! الحماس هو الوقود الذي يصنع المعجزات الأكاديمية.\n\nما هو التحدي الكبير الذي سنخوضه معاً اليوم؟ مسألة برمجية؟ محاكاة كمية؟ أم مشروع ريادي؟",
         suggestions: [
           { type: 'link', title: 'بنك ودوري الألغاز والتحديات', url: '/subject-puzzles', icon: '🏆' },
-          { type: 'link', title: 'مختبر الروبوتات والذكاء الاصطناعي', url: '/robotics-section', icon: '🤖' }
+          { type: 'link', title: 'مختبر الروبوتات والذكاء الاصطناعي', url: '/robotics', icon: '🤖' }
         ]
       }
     };
@@ -329,7 +305,7 @@ export const PsychologicalGuide: React.FC = () => {
   };
 
   // Local Cognitive Empathy Fallback Engine
-  const generateEmpatheticFallback = (userQuery: string): { text: string; suggestions?: any[] } => {
+  const generateEmpatheticFallback = (userQuery: string): { text: string; suggestions?: Message['suggestions'] } => {
     const q = userQuery.toLowerCase();
     
     if (q.includes('امتحان') || q.includes('امتحانات') || q.includes('توجيهي') || q.includes('خايف') || q.includes('خوف') || q.includes('معدل')) {
@@ -465,31 +441,52 @@ export const PsychologicalGuide: React.FC = () => {
   return (
     <PageShell className="max-w-5xl">
       <SEO 
-        title="مرشدك النفسي الذكي (واحة السكينة) | منصة آفاق العلم"
+        title="مرشدك النفسي الذكي (واحة السكينة) | آفاق العلم"
         description="المرشد النفسي والأكاديمي الذكي المبني على العلاج المعرفي السلوكي (CBT): تنظيم قلق الامتحانات، التنفس الصندوقي 4-4-4-4، التأريض الحسي 5-4-3-2-1، وآيات السكينة والاطمئنان."
         keywords="مرشد نفسي, دعم نفسي للطلاب, قلق الامتحانات, تنفس صندوقي, تأريض نفسي, آفاق العلم, علاج معرفي سلوكي"
+        canonicalUrl="/psychological-guide"
       />
-      
-      <PageHeader
-        title="مرشدك النفسي الذكي (واحة السكينة)"
-        description="المرشد النفسي والأكاديمي الذكي المبني على العلاج المعرفي السلوكي (CBT): تنظيم قلق الامتحانات، التنفس الصندوقي 4-4-4-4، التأريض الحسي 5-4-3-2-1، وآيات السكينة والاطمئنان."
-        icon={Heart}
-        crumbs={[
-          { label: 'الرئيسية', to: '/' },
-          { label: 'المرشد النفسي' },
-        ]}
-      />
+
+      {/* Hero Band */}
+      <section
+        className="afaq-on-color relative mb-8 overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--brand-from)), hsl(var(--chart-4)))' }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <Heart aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72" />
+        <div className="relative max-w-2xl">
+          <nav aria-label="مسار الصفحة" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+            <Link to="/" className="hover:text-white transition-colors">الرئيسية</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/ai" className="hover:text-white transition-colors">الذكاء الاصطناعي</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white font-semibold">المرشد النفسي</span>
+          </nav>
+          <span
+            className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+            style={{ backgroundColor: 'hsl(0 0% 100% / 0.2)' }}
+          >
+            <Heart className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">مرشدك النفسي الذكي (واحة السكينة)</h1>
+          <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
+            المرشد النفسي والأكاديمي الذكي المبني على العلاج المعرفي السلوكي (CBT): تنظيم قلق الامتحانات، التنفس الصندوقي 4-4-4-4، التأريض الحسي 5-4-3-2-1، وآيات السكينة والاطمئنان.
+          </p>
+        </div>
+      </section>
 
       <div className="flex flex-col space-y-4">
         {/* Top Control Bar & Quick-Calm Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-2xl border border-border shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-3xl border border-border shadow-sm">
           <Button
-            onClick={() => navigate('/ai-assistant-section')}
+            onClick={() => navigate('/ai')}
             variant="ghost"
-            className="text-muted-foreground hover:text-foreground hover:bg-muted text-xs sm:text-sm font-bold rounded-xl"
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary text-xs sm:text-sm font-bold rounded-xl"
           >
             <ArrowRight className="w-4 h-4 ml-1.5" />
-            <span>مركز المساعدين الأذكياء</span>
+            <span>العودة إلى الذكاء الاصطناعي</span>
           </Button>
 
           {/* Calming Utilities Buttons */}
@@ -502,7 +499,12 @@ export const PsychologicalGuide: React.FC = () => {
               }}
               variant="outline"
               size="sm"
-              className="rounded-xl bg-sky-500/10 border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              style={{
+                backgroundColor: 'hsl(var(--chart-1) / 0.12)',
+                borderColor: 'hsl(var(--chart-1) / 0.35)',
+                color: 'hsl(var(--chart-1))',
+              }}
+              className="rounded-xl hover:opacity-90 text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <Wind className="w-3.5 h-3.5" />
               <span>التنفس الصندوقي 4-4-4-4</span>
@@ -512,7 +514,7 @@ export const PsychologicalGuide: React.FC = () => {
               onClick={() => setActiveSosTab(activeSosTab === 'grounding' ? 'none' : 'grounding')}
               variant="outline"
               size="sm"
-              className="rounded-xl bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="rounded-xl bg-destructive/10 border-destructive/30 text-destructive hover:bg-destructive/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>التأريض الحسي 5-4-3-2-1</span>
@@ -532,7 +534,7 @@ export const PsychologicalGuide: React.FC = () => {
               onClick={() => setActiveSosTab(activeSosTab === 'quran' ? 'none' : 'quran')}
               variant="outline"
               size="sm"
-              className="rounded-xl bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="rounded-xl bg-success/10 border-success/30 text-success hover:bg-success/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>آيات السكينة</span>
@@ -542,7 +544,7 @@ export const PsychologicalGuide: React.FC = () => {
               onClick={() => setActiveSosTab(activeSosTab === 'pomodoro' ? 'none' : 'pomodoro')}
               variant="outline"
               size="sm"
-              className="rounded-xl bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="rounded-xl bg-warning/10 border-warning/30 text-warning hover:bg-warning/20 text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <Coffee className="w-3.5 h-3.5" />
               <span>استراحة التعافي 25/5</span>
@@ -563,7 +565,7 @@ export const PsychologicalGuide: React.FC = () => {
             >
               <Card className="p-6 sm:p-10 bg-card border-border max-w-3xl w-full rounded-3xl shadow-sm space-y-8">
                 <div className="text-center space-y-3">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 mb-1">
+                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive mb-1">
                     <Heart className="w-8 h-8 animate-pulse" />
                   </div>
                   <h2 className="text-2xl sm:text-4xl font-black text-foreground">
@@ -578,17 +580,34 @@ export const PsychologicalGuide: React.FC = () => {
                   {moods.map((m, idx) => (
                     <motion.button
                       key={m.id}
+                      type="button"
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: idx * 0.05 }}
                       whileHover={{ scale: 1.02, y: -2 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => handleMoodSelect(m.id)}
-                      className={`p-4 sm:p-5 rounded-2xl bg-muted/60 hover:bg-muted text-right border border-border ${m.borderHoverClass} shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-36`}
+                      style={{
+                        borderColor: `hsl(var(${m.accentToken}) / 0.35)`,
+                        backgroundColor: `hsl(var(${m.accentToken}) / 0.06)`,
+                      }}
+                      className="relative overflow-hidden p-4 sm:p-5 rounded-2xl text-right border shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-36"
                     >
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-y-0 right-0 w-1"
+                        style={{ backgroundColor: `hsl(var(${m.accentToken}))` }}
+                      />
                       <div className="flex items-start justify-between">
                         <span className="text-3xl sm:text-4xl">{m.emoji}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${m.badgeClass}`}>
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                          style={{
+                            backgroundColor: `hsl(var(${m.accentToken}) / 0.14)`,
+                            borderColor: `hsl(var(${m.accentToken}) / 0.35)`,
+                            color: `hsl(var(${m.accentToken}))`,
+                          }}
+                        >
                           اختيار
                         </span>
                       </div>
@@ -658,15 +677,17 @@ export const PsychologicalGuide: React.FC = () => {
                             scale: breathingPhase === 'inhale' ? 1.35 : breathingPhase === 'hold1' ? 1.35 : breathingPhase === 'exhale' ? 0.9 : 0.9,
                           }}
                           transition={{ duration: 4, ease: 'easeInOut' }}
-                          className={`w-40 h-40 rounded-full border-4 flex flex-col items-center justify-center shadow-lg bg-primary/10 z-10 transition-colors duration-1000 ${
-                            breathingPhase === 'inhale'
-                              ? 'border-sky-500'
-                              : breathingPhase === 'hold1'
-                              ? 'border-primary'
-                              : breathingPhase === 'exhale'
-                              ? 'border-emerald-500'
-                              : 'border-border'
-                          }`}
+                          style={{
+                            borderColor:
+                              breathingPhase === 'inhale'
+                                ? 'hsl(var(--chart-1))'
+                                : breathingPhase === 'hold1'
+                                ? 'hsl(var(--primary))'
+                                : breathingPhase === 'exhale'
+                                ? 'hsl(var(--success))'
+                                : 'hsl(var(--border))',
+                          }}
+                          className="w-40 h-40 rounded-full border-4 flex flex-col items-center justify-center shadow-lg bg-primary/10 z-10 transition-colors duration-1000"
                         >
                           <span className="text-4xl font-black text-foreground font-mono">{breathingSeconds}</span>
                           <span className="text-xs font-bold text-primary mt-1">
@@ -708,7 +729,7 @@ export const PsychologicalGuide: React.FC = () => {
                           <span>إعادة البدء</span>
                         </Button>
                         {completedBreathingCycles > 0 && (
-                          <span className="text-xs text-emerald-700 dark:text-emerald-300 font-bold mr-2">
+                          <span className="text-xs text-success font-bold mr-2">
                             تم إكمال {completedBreathingCycles} دورات استرخاء
                           </span>
                         )}
@@ -729,7 +750,7 @@ export const PsychologicalGuide: React.FC = () => {
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
-                        <ShieldAlert className="w-4 h-4 text-red-700 dark:text-red-300" />
+                        <ShieldAlert className="w-4 h-4 text-destructive" />
                         <span className="text-xs sm:text-sm font-bold text-foreground">
                           حقيبة التدخل النفسي العاجل (Clinical SOS Arsenal)
                         </span>
@@ -737,26 +758,30 @@ export const PsychologicalGuide: React.FC = () => {
                       
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                         <button
+                          type="button"
                           onClick={() => setActiveSosTab('grounding')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'grounding' ? 'bg-destructive text-destructive-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'grounding' ? 'bg-destructive text-destructive-foreground' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}
                         >
                           التأريض 5-4-3-2-1
                         </button>
                         <button
+                          type="button"
                           onClick={() => setActiveSosTab('reframing')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'reframing' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'reframing' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}
                         >
                           التأطير المعرفي CBT
                         </button>
                         <button
+                          type="button"
                           onClick={() => setActiveSosTab('quran')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'quran' ? 'bg-emerald-600 text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'quran' ? 'afaq-on-color bg-success text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}
                         >
                           آيات السكينة
                         </button>
                         <button
+                          type="button"
                           onClick={() => setActiveSosTab('pomodoro')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'pomodoro' ? 'bg-amber-600 text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${activeSosTab === 'pomodoro' ? 'afaq-on-color bg-warning text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}
                         >
                           مؤقت 25/5
                         </button>
@@ -789,13 +814,13 @@ export const PsychologicalGuide: React.FC = () => {
                               }}
                               className={`p-3.5 rounded-2xl border transition-all cursor-pointer text-right space-y-1 ${
                                 groundingChecked[idx] 
-                                  ? 'bg-emerald-500/10 border-emerald-500/30 shadow-sm' 
-                                  : 'bg-muted border-border hover:border-primary/40'
+                                  ? 'bg-success/10 border-success/30 shadow-sm' 
+                                  : 'bg-secondary border-border hover:border-primary/40'
                               }`}
                             >
                               <div className="flex items-center justify-between">
-                                <span className="text-xl font-black text-red-700 dark:text-red-300 font-mono">{gs.count}</span>
-                                <div className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${groundingChecked[idx] ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'border-border'}`}>
+                                <span className="text-xl font-black text-destructive font-mono">{gs.count}</span>
+                                <div className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${groundingChecked[idx] ? 'afaq-on-color bg-success text-white border-success font-bold' : 'border-border'}`}>
                                   {groundingChecked[idx] ? '✓' : ''}
                                 </div>
                               </div>
@@ -815,14 +840,14 @@ export const PsychologicalGuide: React.FC = () => {
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           {reframingCards.map((rc, idx) => (
-                            <div key={idx} className="p-4 rounded-2xl bg-muted border border-border text-right space-y-2.5 shadow-sm">
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-700 dark:text-red-300 font-bold">
+                            <div key={idx} className="p-4 rounded-2xl bg-secondary border border-border text-right space-y-2.5 shadow-sm">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-bold">
                                 تشويه: {rc.distortionType}
                               </span>
-                              <div className="text-[11px] text-red-700 dark:text-red-300 font-semibold">
+                              <div className="text-[11px] text-destructive font-semibold">
                                 ❌ «{rc.distorted}»
                               </div>
-                              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300 leading-snug">
+                              <div className="text-xs font-bold text-success leading-snug">
                                 ✔ «{rc.rational}»
                               </div>
                               <div className="text-[10px] text-muted-foreground border-t border-border pt-1.5 flex items-center gap-1">
@@ -840,11 +865,11 @@ export const PsychologicalGuide: React.FC = () => {
                       <div className="space-y-3 pt-2">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           {quranicVerses.map((qv, idx) => (
-                            <div key={idx} className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-right space-y-2 shadow-sm">
+                            <div key={idx} className="p-4 rounded-2xl bg-success/10 border border-success/30 text-right space-y-2 shadow-sm">
                               <div className="text-sm font-bold text-foreground">
                                 {qv.verse}
                               </div>
-                              <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                              <div className="text-[11px] text-success font-semibold">
                                 {qv.surah}
                               </div>
                               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -858,8 +883,8 @@ export const PsychologicalGuide: React.FC = () => {
 
                     {/* Pomodoro Timer Content */}
                     {activeSosTab === 'pomodoro' && (
-                      <div className="p-4 rounded-2xl bg-muted border border-border text-center space-y-3">
-                        <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                      <div className="p-4 rounded-2xl bg-secondary border border-border text-center space-y-3">
+                        <div className="text-xs font-bold text-warning">
                           مؤقت بومودورو للتركيز المتقطع (25 دقيقة تركيز • 5 دقائق راحة)
                         </div>
                         <div className="text-4xl font-black font-mono text-foreground" dir="ltr">
@@ -897,13 +922,13 @@ export const PsychologicalGuide: React.FC = () => {
                 {/* Header Profile */}
                 <div className="flex items-center justify-between pb-4 border-b border-border">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-from to-brand-to flex items-center justify-center text-white shadow-sm">
+                    <div className="afaq-on-color w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-from to-brand-to flex items-center justify-center text-white shadow-sm">
                       <Heart className="w-6 h-6 animate-pulse" />
                     </div>
                     <div>
                       <h2 className="text-base sm:text-lg font-black text-foreground flex items-center gap-2">
                         <span>مرشدك النفسي الذكي</span>
-                        <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px]">
+                        <Badge className="bg-success/10 text-success border-success/30 text-[10px]">
                           CBT & Empathy AI Live
                         </Badge>
                       </h2>
@@ -917,7 +942,7 @@ export const PsychologicalGuide: React.FC = () => {
                     onClick={() => setStep('mood')}
                     variant="outline"
                     size="sm"
-                    className="rounded-xl text-xs border-border text-foreground hover:bg-muted"
+                    className="rounded-xl text-xs border-border text-foreground hover:bg-secondary"
                   >
                     تغيير الحالة ({currentMoodData.emoji} {currentMoodData.label})
                   </Button>
@@ -948,7 +973,7 @@ export const PsychologicalGuide: React.FC = () => {
                           {message.redirectTo && (
                             <Button
                               onClick={() => navigate(message.redirectTo!)}
-                              className="w-full mt-3 bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-xs sm:text-sm font-bold text-white rounded-2xl"
+                              className="afaq-on-color w-full mt-3 bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-xs sm:text-sm font-bold text-white rounded-2xl"
                               size="sm"
                             >
                               {message.redirectMessage || 'الانتقال للقسم المقترح'}
@@ -1041,12 +1066,12 @@ export const PsychologicalGuide: React.FC = () => {
                     onKeyDown={handleKeyPress}
                     placeholder="تحدث بحرية عما تشعر به، أو اسأل عن كيفية تخفيف توتر الامتحانات..."
                     disabled={isLoading}
-                    className="flex-1 min-h-[50px] max-h-32 bg-muted border-border text-foreground placeholder:text-muted-foreground rounded-2xl resize-none text-xs sm:text-sm p-3 focus:border-primary"
+                    className="flex-1 min-h-[50px] max-h-32 bg-secondary border-border text-foreground placeholder:text-muted-foreground rounded-2xl resize-none text-xs sm:text-sm p-3 focus:border-primary"
                   />
                   <Button
                     onClick={sendMessage}
                     disabled={isLoading || !inputText.trim()}
-                    className="h-12 px-5 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-white font-bold shrink-0 shadow-sm"
+                    className="afaq-on-color h-12 px-5 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-white font-bold shrink-0 shadow-sm"
                   >
                     {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 ml-1" />}
                     <span className="hidden sm:inline">إرسال</span>
@@ -1057,6 +1082,7 @@ export const PsychologicalGuide: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
+      <WellbeingToolkit />
     </PageShell>
   );
 };

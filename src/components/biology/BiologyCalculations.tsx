@@ -83,22 +83,22 @@ const BiologyCalculations = () => {
         animate={{ opacity: 1, y: 0 }}
         className="text-center"
       >
-        <h2 className="text-3xl font-bold mb-4 text-glow-green flex items-center justify-center gap-3">
-          <Calculator className="w-8 h-8 text-subject-biology-primary" />
+        <h2 className="text-3xl font-bold mb-4 text-foreground flex items-center justify-center gap-3">
+          <Calculator className="w-8 h-8 text-primary" />
           الحسابات الحيوية
         </h2>
-        <p className="text-white/80 max-w-2xl mx-auto">
+        <p className="text-muted-foreground max-w-2xl mx-auto">
           احسب جميع المؤشرات الحيوية والطبية مع شرح مفصل لكل خطوة ومساعد ذكي للإجابة على أسئلتك
         </p>
       </motion.div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-4 lg:grid-cols-8 gap-2 bg-white/5 p-2 rounded-xl mb-6">
+        <TabsList className="grid grid-cols-4 lg:grid-cols-8 gap-2 bg-secondary border border-border p-2 rounded-2xl mb-6 h-auto">
           {calculationCategories.map((category) => (
             <TabsTrigger
               key={category.id}
               value={category.id}
-              className="flex flex-col items-center p-3 rounded-lg border border-transparent data-[state=active]:border-subject-biology-primary data-[state=active]:bg-subject-biology-primary/20 transition-all duration-300"
+              className="flex flex-col items-center p-3 rounded-xl border border-transparent text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300"
             >
               <category.icon className="w-5 h-5 mb-1" />
               <span className="text-xs font-medium text-center leading-tight">{category.name}</span>
@@ -110,13 +110,13 @@ const BiologyCalculations = () => {
           <div className="lg:col-span-2">
             {calculationCategories.map((category) => (
               <TabsContent key={category.id} value={category.id} className="mt-0">
-                <Card className="bg-white/5 border-subject-biology-primary/30">
+                <Card className="rounded-3xl bg-card border-border shadow-sm">
                   <CardHeader className="pb-4">
-                    <CardTitle className="flex items-center gap-3 text-subject-biology-primary">
+                    <CardTitle className="flex items-center gap-3 text-primary">
                       <category.icon className="w-6 h-6" />
                       {category.name}
                     </CardTitle>
-                    <p className="text-white/70 text-sm">{category.description}</p>
+                    <p className="text-muted-foreground text-sm">{category.description}</p>
                   </CardHeader>
                   <CardContent>
                     <category.component />
@@ -127,9 +127,9 @@ const BiologyCalculations = () => {
           </div>
 
           <div className="lg:col-span-1">
-            <Card className="bg-white/5 border-subject-biology-primary/30 sticky top-4">
+            <Card className="rounded-3xl bg-card border-border shadow-sm sticky top-4">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-subject-biology-primary">
+                <CardTitle className="flex items-center gap-2 text-primary">
                   <Brain className="w-5 h-5" />
                   المساعد الذكي للحسابات الحيوية
                 </CardTitle>

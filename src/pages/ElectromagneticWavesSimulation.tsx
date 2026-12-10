@@ -161,7 +161,7 @@ export const ElectromagneticWavesSimulation: React.FC = () => {
           <div className="container mx-auto flex items-center justify-between">
             <Button
               variant="ghost"
-              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
+              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/labs'); }}
               className="gap-2"
             >
               <ArrowLeft size={20} />

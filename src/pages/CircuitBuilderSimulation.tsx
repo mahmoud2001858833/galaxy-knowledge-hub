@@ -1083,7 +1083,7 @@ export const CircuitBuilderSimulation: React.FC = () => {
               variant="ghost"
               onClick={() => {
                 const isGJU = sessionStorage.getItem('gju_mode') === 'true';
-                navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+                navigate(isGJU ? '/gju-competition' : '/labs');
               }}
               className="gap-2 min-h-[40px] text-muted-foreground hover:text-foreground"
             >

@@ -510,7 +510,7 @@ const SolarSystemSimulation = () => {
             size="sm"
             onClick={() => {
               const isGJU = sessionStorage.getItem('gju_mode') === 'true';
-              navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+              navigate(isGJU ? '/gju-competition' : '/labs');
             }}
             className="text-foreground hover:bg-muted"
           >

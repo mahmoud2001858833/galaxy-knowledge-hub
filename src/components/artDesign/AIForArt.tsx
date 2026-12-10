@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Bot, Send, Sparkles, Palette, HelpCircle, RefreshCw } from "lucide-react";
+import { Bot, Send, Sparkles, Palette, HelpCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -176,11 +176,11 @@ const AIForArt = () => {
       className="space-y-6"
       dir="rtl"
     >
-      <Card className="bg-card/70 dark:bg-slate-900/80 backdrop-blur-xl border border-primary/20 shadow-xl rounded-2xl overflow-hidden">
+      <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
         <CardHeader className="border-b border-border/60 pb-5">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2.5 text-xl md:text-2xl font-black text-foreground">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white shadow-md shadow-primary/20">
+              <div className="afaq-on-color w-10 h-10 rounded-xl bg-gradient-to-br from-brand-from to-brand-to flex items-center justify-center text-white shadow-sm">
                 <Bot className="w-6 h-6" />
               </div>
               <span>الذكاء الاصطناعي للفن والتصميم</span>
@@ -207,7 +207,7 @@ const AIForArt = () => {
                 <button
                   key={artist.id}
                   onClick={() => handleSuggestedQuestion(`أخبرني بالتفصيل عن الفنان ${artist.nameAr} وأهم لوحاته وأسلوبه الفني`)}
-                  className="px-2.5 py-1 text-xs rounded-lg bg-card hover:bg-primary hover:text-white border border-border/80 transition-colors font-medium shadow-sm"
+                  className="px-2.5 py-1 text-xs rounded-lg bg-card hover:bg-primary hover:text-primary-foreground border border-border/80 transition-colors font-medium shadow-sm"
                 >
                   {artist.nameAr}
                 </button>
@@ -249,7 +249,7 @@ const AIForArt = () => {
                   className={`max-w-[85%] rounded-2xl p-4 shadow-sm ${
                     message.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
-                      : "bg-card dark:bg-slate-900 border border-border text-foreground rounded-bl-sm"
+                      : "bg-card border border-border text-foreground rounded-bl-sm"
                   }`}
                 >
                   <div className="text-sm whitespace-pre-wrap leading-relaxed">
@@ -260,7 +260,7 @@ const AIForArt = () => {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-card dark:bg-slate-900 border border-border rounded-2xl p-4 flex items-center gap-3">
+                <div className="bg-card border border-border rounded-2xl p-4 flex items-center gap-3">
                   <div className="flex gap-1.5">
                     <div className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" />
                     <div className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce delay-100" />

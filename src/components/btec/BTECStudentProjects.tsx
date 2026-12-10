@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import StarField from '@/components/StarField';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { ArrowRight, Heart, Upload, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, Code2, Heart, Upload, Search } from 'lucide-react';
+import { PageShell } from '@/components/layout/PageShell';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import type { User } from '@supabase/supabase-js';
 import { useToast } from '@/hooks/use-toast';
 import { SEO } from '@/components/SEO';
 
@@ -29,15 +28,14 @@ interface Project {
 }
 
 const BTECStudentProjects = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
   const [formData, setFormData] = useState({
     student_name: '',
     project_name: '',
@@ -53,7 +51,7 @@ const BTECStudentProjects = () => {
 
   useEffect(() => {
     if (searchQuery) {
-      const filtered = projects.filter(p => 
+      const filtered = projects.filter(p =>
         p.project_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.student_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.programming_languages.some(lang => lang.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -79,8 +77,8 @@ const BTECStudentProjects = () => {
       if (error) throw error;
       setProjects(data || []);
       setFilteredProjects(data || []);
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -88,7 +86,7 @@ const BTECStudentProjects = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!currentUser) {
       toast({ title: "خطأ", description: "يجب تسجيل الدخول أولاً", variant: "destructive" });
       return;
@@ -115,8 +113,8 @@ const BTECStudentProjects = () => {
         project_description: ''
       });
       fetchProjects();
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     }
   };
 
@@ -140,171 +138,184 @@ const BTECStudentProjects = () => {
           .from('btec_student_projects')
           .update({ likes_count: projects.find(p => p.id === projectId)!.likes_count + 1 })
           .eq('id', projectId);
-        
+
         fetchProjects();
         toast({ title: "رائع!", description: "تم الإعجاب بالمشروع" });
       }
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col text-right bg-[#F8FAFC] dark:bg-[#050714] text-slate-900 dark:text-white transition-colors duration-300" dir="rtl">
-      <SEO 
-        title="مشاريع الطلبة - بتك BTEC"
+    <PageShell>
+      <SEO
+        title="مشاريع الطلبة | آفاق العلم"
         description="عرض مشاريع طلبة بتك البرمجية مع إمكانية رفع مشروعك والإعجاب بمشاريع الآخرين"
         keywords="مشاريع طلبة, برمجة, BTEC, مشاريع برمجية, تطوير"
+        canonicalUrl="/btec/it/student-projects"
       />
-      <StarField />
-      <Navbar />
-      
-      <main className="flex-1 container mx-auto px-4 py-12">
-        <motion.div 
-          className="max-w-7xl mx-auto"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <button
-            onClick={() => navigate('/btec/information-technology')}
-            className="flex items-center gap-2 text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white font-medium transition-colors mb-8"
+
+      <section
+        className="afaq-on-color relative mb-10 overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--primary)), hsl(var(--brand-to)))' }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <Code2 aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72" />
+        <div className="relative max-w-2xl">
+          <nav aria-label="مسار الصفحة" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+            <Link to="/" className="hover:text-white">الرئيسية</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec" className="hover:text-white">BTEC</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec/information-technology" className="hover:text-white">تكنولوجيا المعلومات</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white">مشاريع الطلبة</span>
+          </nav>
+          <span
+            className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+            style={{ backgroundColor: 'rgb(255 255 255 / 0.2)' }}
           >
-            <ArrowRight size={20} />
-            العودة
-          </button>
+            <Code2 className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">مشاريع الطلبة</h1>
+          <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
+            عرض مشاريع طلبة بتك البرمجية مع إمكانية رفع مشروعك والإعجاب بمشاريع الآخرين
+          </p>
+        </div>
+      </section>
 
-          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-            <h1 className="text-4xl md:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400">
-              مشاريع الطلبة
-            </h1>
-            
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-md">
-                  <Upload className="w-4 h-4" />
-                  رفع مشروع
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="mb-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute inset-y-0 right-3.5 my-auto h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="ابحث عن مشروع..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-11 rounded-2xl pr-10 bg-card text-foreground border-border shadow-sm"
+            />
+          </div>
+
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="h-11 rounded-2xl gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm">
+                <Upload className="w-4 h-4" />
+                رفع مشروع
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl rounded-3xl bg-card text-card-foreground border border-border shadow-xl">
+              <DialogHeader>
+                <DialogTitle className="text-foreground text-xl font-bold">رفع مشروع جديد</DialogTitle>
+                <DialogDescription className="text-muted-foreground">املأ المعلومات التالية لرفع مشروعك</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label className="text-foreground">اسم الطالب</Label>
+                  <Input
+                    value={formData.student_name}
+                    onChange={(e) => setFormData({ ...formData, student_name: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">اسم المشروع</Label>
+                  <Input
+                    value={formData.project_name}
+                    onChange={(e) => setFormData({ ...formData, project_name: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">فكرة المشروع</Label>
+                  <Input
+                    value={formData.project_idea}
+                    onChange={(e) => setFormData({ ...formData, project_idea: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">لغات البرمجة المستخدمة (مفصولة بفواصل)</Label>
+                  <Input
+                    value={formData.programming_languages}
+                    onChange={(e) => setFormData({ ...formData, programming_languages: e.target.value })}
+                    placeholder="مثال: Python, JavaScript, HTML"
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">وصف المشروع</Label>
+                  <Textarea
+                    value={formData.project_description}
+                    onChange={(e) => setFormData({ ...formData, project_description: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground min-h-[120px]"
+                  />
+                </div>
+                <Button type="submit" className="w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-medium">
+                  رفع المشروع
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 shadow-xl">
-                <DialogHeader>
-                  <DialogTitle className="text-slate-900 dark:text-white text-xl font-bold">رفع مشروع جديد</DialogTitle>
-                  <DialogDescription className="text-slate-600 dark:text-slate-400">املأ المعلومات التالية لرفع مشروعك</DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <Label className="text-slate-700 dark:text-slate-300">اسم الطالب</Label>
-                    <Input
-                      value={formData.student_name}
-                      onChange={(e) => setFormData({...formData, student_name: e.target.value})}
-                      required
-                      className="bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-700 dark:text-slate-300">اسم المشروع</Label>
-                    <Input
-                      value={formData.project_name}
-                      onChange={(e) => setFormData({...formData, project_name: e.target.value})}
-                      required
-                      className="bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-700 dark:text-slate-300">فكرة المشروع</Label>
-                    <Input
-                      value={formData.project_idea}
-                      onChange={(e) => setFormData({...formData, project_idea: e.target.value})}
-                      required
-                      className="bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-700 dark:text-slate-300">لغات البرمجة المستخدمة (مفصولة بفواصل)</Label>
-                    <Input
-                      value={formData.programming_languages}
-                      onChange={(e) => setFormData({...formData, programming_languages: e.target.value})}
-                      placeholder="مثال: Python, JavaScript, HTML"
-                      required
-                      className="bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-700 dark:text-slate-300">وصف المشروع</Label>
-                    <Textarea
-                      value={formData.project_description}
-                      onChange={(e) => setFormData({...formData, project_description: e.target.value})}
-                      required
-                      className="bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white min-h-[120px]"
-                    />
-                  </div>
-                  <Button type="submit" className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium">رفع المشروع</Button>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
 
-          <div className="mb-6">
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-white/50" />
-              <Input
-                placeholder="ابحث عن مشروع..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pr-10 bg-white dark:bg-white/10 text-slate-900 dark:text-white border-slate-200 dark:border-white/10 shadow-sm"
-              />
-            </div>
+        {loading ? (
+          <p className="text-center text-muted-foreground py-12">جاري التحميل...</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProjects.map((project) => (
+              <motion.div
+                key={project.id}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3 }}
+              >
+                <Card className="rounded-3xl border border-border bg-card shadow-sm hover:border-primary/40 hover:shadow-md transition-all h-full flex flex-col justify-between">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground font-bold">{project.project_name}</CardTitle>
+                    <CardDescription className="text-muted-foreground">
+                      بواسطة: {project.student_name}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <p className="text-sm text-primary font-semibold">
+                      <strong>الفكرة:</strong> {project.project_idea}
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {project.project_description}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {project.programming_languages.map((lang, i) => (
+                        <Badge key={i} variant="secondary" className="bg-secondary text-secondary-foreground">{lang}</Badge>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="w-full rounded-2xl gap-2 border-border text-foreground hover:text-destructive hover:border-destructive/40"
+                      onClick={() => handleLike(project.id)}
+                    >
+                      <Heart className="w-4 h-4 text-destructive" />
+                      إعجاب ({project.likes_count})
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </div>
-
-          {loading ? (
-            <p className="text-center text-slate-600 dark:text-white">جاري التحميل...</p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProjects.map((project) => (
-                <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Card className="bg-white/95 dark:bg-white/5 border border-slate-200/80 dark:border-purple-500/30 hover:border-purple-400 dark:hover:border-purple-500/60 shadow-sm dark:shadow-none hover:shadow-md transition-all h-full">
-                    <CardHeader>
-                      <CardTitle className="text-slate-900 dark:text-white font-bold">{project.project_name}</CardTitle>
-                      <CardDescription className="text-slate-600 dark:text-white/70">
-                        بواسطة: {project.student_name}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <p className="text-sm text-purple-700 dark:text-cyan-300 font-semibold">
-                        <strong>الفكرة:</strong> {project.project_idea}
-                      </p>
-                      <p className="text-sm text-slate-700 dark:text-white/80 leading-relaxed">
-                        {project.project_description}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {project.programming_languages.map((lang, i) => (
-                          <Badge key={i} variant="secondary" className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">{lang}</Badge>
-                        ))}
-                      </div>
-                      <Button
-                        variant="outline"
-                        className="w-full gap-2 border-slate-200 dark:border-white/20 text-slate-700 dark:text-white hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-500/50"
-                        onClick={() => handleLike(project.id)}
-                      >
-                        <Heart className="w-4 h-4 text-rose-500" />
-                        إعجاب ({project.likes_count})
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </motion.div>
-      </main>
-      
-      <Footer />
-    </div>
+        )}
+      </motion.div>
+    </PageShell>
   );
 };
 

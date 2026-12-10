@@ -413,7 +413,7 @@ const MolecularBiologySimulation: React.FC = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/scientific-simulations')}
+            onClick={() => navigate('/labs')}
             className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl shrink-0"
             aria-label="العودة إلى قائمة المحاكاة"
             title="العودة إلى المحاكاة العلمية"

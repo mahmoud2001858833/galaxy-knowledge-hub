@@ -46,7 +46,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الفيزياء الكمية',
     category: 'ميكانيكا الكم',
     coverImage: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/quant-ph/0205037.pdf',
     doi: '10.1088/1367-2630/zarwat.phys.2026.01',
     readTimeMinutes: 12,
     viewsCount: 2420,
@@ -66,7 +65,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'تطوير نموذج عددي لمعادلة شرودنغر بدقة حوسبية تتجاوز 99.4%',
       'تخفيض نسبة ضوضاء فك الترابط الكمي (Decoherence) بنسبة 35%'
     ],
-    simulationUrl: '/quantum-mechanics',
+    simulationUrl: '/simulation/quantum-mechanics',
     simulationName: 'محاكي ميكانيكا الكم والدالة الموجية 3D'
   },
   {
@@ -80,7 +79,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الفيزياء النووية',
     category: 'الجسيمات الأولية',
     coverImage: 'https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/hep-ex/0301015.pdf',
     doi: '10.1016/j.physletb.zarwat.2026.04',
     readTimeMinutes: 15,
     viewsCount: 2890,
@@ -111,7 +109,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الكيمياء الفيزيائية',
     category: 'الكيمياء الحركية والنانو',
     coverImage: 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/cond-mat/0501020.pdf',
     doi: '10.1021/acs.jpcc.zarwat.2026.02',
     readTimeMinutes: 10,
     viewsCount: 1950,
@@ -128,7 +125,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'تسريع الوصول لحالة الاتزان الكيميائي بمقدار 5 أضعاف مقارنة بالمحفزات الكلاسيكية',
       'استقرار حراري للمحفزات النانوية حتى درجة 450 مئوية'
     ],
-    simulationUrl: '/chemical-kinetics',
+    simulationUrl: '/simulation/chemical-kinetics',
     simulationName: 'مختبر الكيمياء الحركية وسرعة التفاعل 3D'
   },
   {
@@ -142,7 +139,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الهندسة الوراثية',
     category: 'البيوتكنولوجي والجينات',
     coverImage: 'https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/q-bio/0402012.pdf',
     doi: '10.1038/s41587.zarwat.bio.2026.08',
     readTimeMinutes: 14,
     viewsCount: 3100,
@@ -160,7 +156,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'انخفاض الطفرات غير المستهدفة (Off-target) إلى أقل من 0.3%',
       'تطبيق ناجح لتعطيل الجينات المسببة للأمراض النباتية المقاومة للمبيدات'
     ],
-    simulationUrl: '/crispr-gene-editing',
+    simulationUrl: '/simulation/crispr-gene-editing',
     simulationName: 'المختبر ثلاثي الأبعاد لتعديل الجينات كريسبر'
   },
   {
@@ -174,7 +170,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الروبوتات والذكاء',
     category: 'الملاحة الذاتية والأنظمة المدمجة',
     coverImage: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/cs.RO/0602014.pdf',
     doi: '10.1109/TRO.zarwat.rob.2026.05',
     readTimeMinutes: 16,
     viewsCount: 2950,
@@ -191,7 +186,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'زمن استجابة لتفادي العقبات الديناميكية يقل عن 45 ميلي ثانية',
       'تكامل كامل مع محاكي الكود والمتاهة المدمج في منصة آفاق العلم'
     ],
-    simulationUrl: '/robotics',
+    simulationUrl: '/robotics/simulation',
     simulationName: 'حلبة تحدي الروبوتات ومعمل Wokwi'
   },
   {
@@ -205,7 +200,6 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
     subjectLabel: 'الرياضيات التطبيقية',
     category: 'التشفير والتحليل الرياضي',
     coverImage: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1200&q=80',
-    pdfUrl: 'https://arxiv.org/pdf/math/0401018.pdf',
     doi: '10.1007/s00145.zarwat.math.2026.11',
     readTimeMinutes: 11,
     viewsCount: 1680,
@@ -280,7 +274,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'تحليل الغلاف الجوي للكواكب الخارجية بحثاً عن مؤشرات حيوية (Biosignatures)',
       'توفير بيانات رصدية عالية النقاء مفتوحة لجميع الطلبة والباحثين حول العالم'
     ],
-    simulationUrl: '/my-solar-system',
+    simulationUrl: '/simulation/my-solar-system',
     simulationName: 'محاكي الجاذبية والنظام الشمسي 3D'
   },
   {
@@ -311,7 +305,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'تصميم أجسام مضادة نوعية لمكافحة الفيروسات التاجية المتحورة',
       'تسريع مراحل اكتشاف الأدوية السريرية من 5 سنوات إلى عدة أشهر'
     ],
-    simulationUrl: '/crispr-gene-editing',
+    simulationUrl: '/simulation/crispr-gene-editing',
     simulationName: 'المختبر ثلاثي الأبعاد لتعديل الجينات كريسبر'
   },
   {
@@ -341,7 +335,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'استخدام مغناطيسات REBCO فائقة التوصيل في درجات حرارة أعلى لتصغير حجم المفاعلات',
       'انعدام النفايات المشعة طويلة الأمد مقارنة بالانشطار النووي التقليدي'
     ],
-    simulationUrl: '/nuclear-physics',
+    simulationUrl: '/simulation/advanced-nuclear',
     simulationName: 'محاكي الفيزياء النووية والتفاعلات 3D'
   },
   {
@@ -402,7 +396,7 @@ export const CURATED_RESEARCH_PAPERS: ResearchPaper[] = [
       'تطوير ذاكرات الممرستور (Memristors) التي تخزن وتعالج البيانات في آن واحد',
       'تطبيقات رائدة في الروبوتات الطبية والأطراف الصناعية الذكية'
     ],
-    simulationUrl: '/robotics',
+    simulationUrl: '/robotics/simulation',
     simulationName: 'معمل Wokwi الافتراضي للروبوتات'
   }
 ];

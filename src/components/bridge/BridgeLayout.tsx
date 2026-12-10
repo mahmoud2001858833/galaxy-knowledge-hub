@@ -58,7 +58,7 @@ export function BridgeLayout({ role, tab, account, toolbar, children }: {
         title="جسر التواصل"
         description={subtitle(role, account)}
         icon={Users}
-        crumbs={[{ label: 'الرئيسية', to: '/' }, { label: 'المجتمع المدرسي', to: '/school' }, { label: 'جسر التواصل', to: '/communication-bridge' }, { label: ROLE_LABEL[role] }]}
+        crumbs={[{ label: 'الرئيسية', to: '/' }, { label: 'قسم التواصل', to: '/connect' }, { label: 'جسر التواصل', to: '/communication-bridge' }, { label: ROLE_LABEL[role] }]}
         actions={roles.length > 1 ? (
           <div className="flex rounded-full border border-border bg-card p-1 shadow-sm" role="tablist" aria-label="الدور">
             {roles.map((r) => {

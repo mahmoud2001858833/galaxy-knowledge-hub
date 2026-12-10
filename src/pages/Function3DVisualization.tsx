@@ -183,7 +183,7 @@ const Function3DVisualization = () => {
         >
           <Button
             variant="ghost"
-            onClick={() => navigate('/scientific-simulations')}
+            onClick={() => navigate('/labs')}
             className="gap-2"
           >
             <ArrowRight className="w-5 h-5" />

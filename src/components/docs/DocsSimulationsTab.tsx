@@ -93,7 +93,7 @@ export const DocsSimulationsTab: React.FC = () => {
 
         <div className="pt-2">
           <Button
-            onClick={() => navigate('/simulations')}
+            onClick={() => navigate('/labs')}
             className="rounded-2xl text-xs font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
           >
             <span>استعراض مركز المحاكيات العلمية التفاعلي</span>

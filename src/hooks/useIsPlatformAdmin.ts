@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-/** Admin-only gate for internal tools (العقل المركزي, العقل الموسوعي, ...): checks is_platform_admin
+/** Admin-only gate for internal tools (العقل المركزي, ذكاء آفاق العلم, ...): checks is_platform_admin
  * on the current session and re-checks on every auth change. `loading` stays true until the first
  * check resolves, so callers can tell "still checking" from "confirmed not admin". */
 export function useIsPlatformAdmin() {

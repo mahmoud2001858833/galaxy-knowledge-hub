@@ -394,6 +394,7 @@ export const StudentCommunityForum: React.FC = () => {
         icon={MessageSquare}
         crumbs={[
           { label: 'الرئيسية', to: '/' },
+          { label: 'قسم التواصل', to: '/connect' },
           { label: 'مجتمع الطلبة' },
         ]}
         actions={

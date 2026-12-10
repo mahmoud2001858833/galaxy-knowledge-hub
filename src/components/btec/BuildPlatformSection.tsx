@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import StarField from '@/components/StarField';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { ArrowRight, Rocket, Plus, Eye, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, Rocket, Plus, Eye, MessageCircle } from 'lucide-react';
+import { PageShell } from '@/components/layout/PageShell';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import type { User } from '@supabase/supabase-js';
 import { useToast } from '@/hooks/use-toast';
 import { SEO } from '@/components/SEO';
 
@@ -27,14 +26,13 @@ interface CustomPlatform {
 }
 
 const BuildPlatformSection = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [platforms, setPlatforms] = useState<CustomPlatform[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<CustomPlatform | null>(null);
-  
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -66,8 +64,8 @@ const BuildPlatformSection = () => {
 
       if (error) throw error;
       setPlatforms(data || []);
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -75,7 +73,7 @@ const BuildPlatformSection = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!currentUser) {
       toast({ title: "خطأ", description: "يجب تسجيل الدخول أولاً", variant: "destructive" });
       return;
@@ -95,8 +93,8 @@ const BuildPlatformSection = () => {
       setIsDialogOpen(false);
       setFormData({ name: '', description: '', language: '', custom_code: '' });
       fetchPlatforms();
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     }
   };
 
@@ -114,188 +112,209 @@ const BuildPlatformSection = () => {
 
       if (error) throw error;
       setAiResponse(data.response);
-    } catch (error: any) {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({ title: "خطأ", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
       setAiLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col text-right bg-gradient-to-b from-blue-900/40 to-blue-950" dir="rtl">
-      <SEO 
-        title="طور هذه المنصة بيدك - بتك BTEC"
+    <PageShell>
+      <SEO
+        title="طوّر المنصة بإيدك | آفاق العلم"
         description="أنشئ عالمك الخاص داخل المنصة بمساعدة الذكاء الاصطناعي"
         keywords="بناء منصة, تطوير, برمجة, AI assistant, مشاريع"
+        canonicalUrl="/btec/it/build-platform"
       />
-      <StarField />
-      <Navbar />
-      
-      <main className="flex-1 container mx-auto px-4 py-12">
-        <motion.div 
-          className="max-w-7xl mx-auto"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
-          <button
-            onClick={() => navigate('/btec/information-technology')}
-            className="flex items-center gap-2 text-white/70 hover:text-white transition-colors mb-8"
+
+      <section
+        className="afaq-on-color relative mb-10 overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--primary)), hsl(var(--brand-to)))' }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <Rocket aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72" />
+        <div className="relative max-w-2xl">
+          <nav aria-label="مسار الصفحة" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+            <Link to="/" className="hover:text-white">الرئيسية</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec" className="hover:text-white">BTEC</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec/information-technology" className="hover:text-white">تكنولوجيا المعلومات</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white">طوّر المنصة بإيدك</span>
+          </nav>
+          <span
+            className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+            style={{ backgroundColor: 'rgb(255 255 255 / 0.2)' }}
           >
-            <ArrowRight size={20} />
-            العودة
-          </button>
+            <Rocket className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">طوّر المنصة بإيدك</h1>
+          <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
+            أنشئ عالمك الخاص داخل المنصة بمساعدة الذكاء الاصطناعي
+          </p>
+        </div>
+      </section>
 
-          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-            <h1 className="text-4xl md:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
-              طور منصتك بيدك
-            </h1>
-            
-            <div className="flex gap-2">
-              <Button onClick={() => setAiAssistantOpen(true)} variant="outline" className="gap-2">
-                <MessageCircle className="w-4 h-4" />
-                مساعد AI
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="flex flex-wrap justify-end items-center mb-6 gap-2">
+          <Button
+            onClick={() => setAiAssistantOpen(true)}
+            variant="outline"
+            className="rounded-2xl gap-2 border-border text-foreground hover:bg-secondary"
+          >
+            <MessageCircle className="w-4 h-4 text-primary" />
+            مساعد AI
+          </Button>
+
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="rounded-2xl gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm">
+                <Plus className="w-4 h-4" />
+                إنشاء منصة جديدة
               </Button>
-              
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="gap-2">
-                    <Plus className="w-4 h-4" />
-                    إنشاء منصة جديدة
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-3xl bg-slate-900 text-white max-h-[90vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>أنشئ عالمك الخاص</DialogTitle>
-                    <DialogDescription>ابدأ بإنشاء منصتك المخصصة</DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                      <Label>اسم المنصة</Label>
-                      <Input
-                        value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                        required
-                        className="bg-white/10"
-                      />
-                    </div>
-                    <div>
-                      <Label>الوصف</Label>
-                      <Textarea
-                        value={formData.description}
-                        onChange={(e) => setFormData({...formData, description: e.target.value})}
-                        required
-                        className="bg-white/10"
-                      />
-                    </div>
-                    <div>
-                      <Label>لغة البرمجة</Label>
-                      <Input
-                        value={formData.language}
-                        onChange={(e) => setFormData({...formData, language: e.target.value})}
-                        placeholder="مثال: HTML, CSS, JavaScript"
-                        required
-                        className="bg-white/10"
-                      />
-                    </div>
-                    <div>
-                      <Label>الكود المخصص</Label>
-                      <Textarea
-                        value={formData.custom_code}
-                        onChange={(e) => setFormData({...formData, custom_code: e.target.value})}
-                        required
-                        className="bg-slate-900 text-green-300 font-mono min-h-[300px]"
-                        dir="ltr"
-                      />
-                    </div>
-                    <Button type="submit" className="w-full">إنشاء المنصة</Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
-
-          {/* AI Assistant Dialog */}
-          <Dialog open={aiAssistantOpen} onOpenChange={setAiAssistantOpen}>
-            <DialogContent className="max-w-2xl bg-slate-900 text-white">
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl rounded-3xl bg-card text-card-foreground border border-border max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>مساعد البرمجة الذكي</DialogTitle>
-                <DialogDescription>اسأل أي سؤال عن بناء منصتك</DialogDescription>
+                <DialogTitle className="text-foreground">أنشئ عالمك الخاص</DialogTitle>
+                <DialogDescription className="text-muted-foreground">ابدأ بإنشاء منصتك المخصصة</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <Textarea
-                  placeholder="كيف يمكنني إضافة نظام تسجيل دخول؟"
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  className="bg-white/10 text-white"
-                />
-                <Button onClick={handleAIAssistant} disabled={aiLoading} className="w-full">
-                  {aiLoading ? 'جاري المعالجة...' : 'اسأل المساعد'}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label className="text-foreground">اسم المنصة</Label>
+                  <Input
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">الوصف</Label>
+                  <Textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">لغة البرمجة</Label>
+                  <Input
+                    value={formData.language}
+                    onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                    placeholder="مثال: HTML, CSS, JavaScript"
+                    required
+                    className="bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label className="text-foreground">الكود المخصص</Label>
+                  <Textarea
+                    value={formData.custom_code}
+                    onChange={(e) => setFormData({ ...formData, custom_code: e.target.value })}
+                    required
+                    className="bg-background border-border text-foreground font-mono min-h-[300px]"
+                    dir="ltr"
+                  />
+                </div>
+                <Button type="submit" className="w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90">
+                  إنشاء المنصة
                 </Button>
-                {aiResponse && (
-                  <div className="bg-white/10 p-4 rounded-lg max-h-[300px] overflow-y-auto">
-                    <pre className="text-white whitespace-pre-wrap text-right">{aiResponse}</pre>
-                  </div>
-                )}
-              </div>
+              </form>
             </DialogContent>
           </Dialog>
+        </div>
 
-          {loading ? (
-            <p className="text-center text-white">جاري التحميل...</p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {platforms.map((platform) => (
-                <motion.div
-                  key={platform.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Card className="bg-white/5 border-indigo-500/30 hover:bg-white/10 transition-all h-full">
-                    <CardHeader>
-                      <CardTitle className="text-white flex items-center gap-2">
-                        <Rocket className="w-5 h-5" />
-                        {platform.name}
-                      </CardTitle>
-                      <CardDescription className="text-white/70">
-                        {platform.description}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <Badge variant="secondary">{platform.language}</Badge>
-                      <Button
-                        variant="outline"
-                        className="w-full gap-2"
-                        onClick={() => setSelectedPlatform(platform)}
-                      >
-                        <Eye className="w-4 h-4" />
-                        عرض الكود
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
+        {/* AI Assistant Dialog */}
+        <Dialog open={aiAssistantOpen} onOpenChange={setAiAssistantOpen}>
+          <DialogContent className="max-w-2xl rounded-3xl bg-card text-card-foreground border border-border">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">مساعد البرمجة الذكي</DialogTitle>
+              <DialogDescription className="text-muted-foreground">اسأل أي سؤال عن بناء منصتك</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <Textarea
+                placeholder="كيف يمكنني إضافة نظام تسجيل دخول؟"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                className="bg-background border-border text-foreground"
+              />
+              <Button
+                onClick={handleAIAssistant}
+                disabled={aiLoading}
+                className="w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {aiLoading ? 'جاري المعالجة...' : 'اسأل المساعد'}
+              </Button>
+              {aiResponse && (
+                <div className="bg-secondary/60 border border-border p-4 rounded-2xl max-h-[300px] overflow-y-auto">
+                  <pre className="text-foreground whitespace-pre-wrap text-right font-sans text-sm leading-relaxed">{aiResponse}</pre>
+                </div>
+              )}
             </div>
-          )}
+          </DialogContent>
+        </Dialog>
 
-          {/* View Code Dialog */}
-          <Dialog open={!!selectedPlatform} onOpenChange={() => setSelectedPlatform(null)}>
-            <DialogContent className="max-w-4xl bg-slate-900 text-white max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{selectedPlatform?.name}</DialogTitle>
-                <DialogDescription>{selectedPlatform?.description}</DialogDescription>
-              </DialogHeader>
-              <div className="bg-slate-950 p-4 rounded-lg overflow-x-auto">
-                <pre className="text-green-300 text-sm" dir="ltr">{selectedPlatform?.custom_code}</pre>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </motion.div>
-      </main>
-      
-      <Footer />
-    </div>
+        {loading ? (
+          <p className="text-center text-muted-foreground py-12">جاري التحميل...</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {platforms.map((platform) => (
+              <motion.div
+                key={platform.id}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3 }}
+              >
+                <Card className="rounded-3xl border border-border bg-card shadow-sm hover:border-primary/40 hover:shadow-md transition-all h-full flex flex-col justify-between">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground flex items-center gap-2">
+                      <Rocket className="w-5 h-5 text-primary" />
+                      {platform.name}
+                    </CardTitle>
+                    <CardDescription className="text-muted-foreground">
+                      {platform.description}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Badge variant="secondary" className="bg-secondary text-secondary-foreground">{platform.language}</Badge>
+                    <Button
+                      variant="outline"
+                      className="w-full rounded-2xl gap-2 border-border text-foreground hover:bg-secondary"
+                      onClick={() => setSelectedPlatform(platform)}
+                    >
+                      <Eye className="w-4 h-4" />
+                      عرض الكود
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* View Code Dialog */}
+        <Dialog open={!!selectedPlatform} onOpenChange={() => setSelectedPlatform(null)}>
+          <DialogContent className="max-w-4xl rounded-3xl bg-card text-card-foreground border border-border max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">{selectedPlatform?.name}</DialogTitle>
+              <DialogDescription className="text-muted-foreground">{selectedPlatform?.description}</DialogDescription>
+            </DialogHeader>
+            <div className="bg-foreground text-background p-4 rounded-2xl overflow-x-auto">
+              <pre className="text-sm font-mono" dir="ltr">{selectedPlatform?.custom_code}</pre>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </motion.div>
+    </PageShell>
   );
 };
 

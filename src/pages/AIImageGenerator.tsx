@@ -13,23 +13,18 @@ import {
   Sparkles, 
   Image as ImageIcon, 
   RefreshCw, 
-  ArrowRight, 
   ArrowLeft,
+  ChevronLeft,
   Wand2,
   Atom,
-  Dna,
   BookOpen,
-  Cpu,
-  Layers,
   CheckCircle2,
-  Maximize2,
-  Copy,
-  Check,
   Ratio
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { PageShell } from '@/components/layout/PageShell';
+import { SEO } from '@/components/SEO';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
@@ -247,11 +242,11 @@ export const AIImageGenerator: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
 
-    // Clean modern slate/navy backdrop
+    // Clean modern dark backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 1920, 1080);
-    bgGrad.addColorStop(0, '#0f172a');
-    bgGrad.addColorStop(0.5, '#1e293b');
-    bgGrad.addColorStop(1, '#0b1329');
+    bgGrad.addColorStop(0, 'rgb(15 23 42)');
+    bgGrad.addColorStop(0.5, 'rgb(30 41 59)');
+    bgGrad.addColorStop(1, 'rgb(11 19 41)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 1920, 1080);
 
@@ -277,17 +272,17 @@ export const AIImageGenerator: React.FC = () => {
     if (subjectKey === 'chemistry' || promptText.includes('جزيء') || promptText.includes('روابط')) {
       // Draw Molecular Cluster
       const molecules = [
-        { x: cx - 240, y: cy - 40, r: 90, color: '#ef4444', label: 'O (-)' },
-        { x: cx - 350, y: cy + 120, r: 55, color: '#38bdf8', label: 'H (+)' },
-        { x: cx - 130, y: cy + 120, r: 55, color: '#38bdf8', label: 'H (+)' },
-        { x: cx + 240, y: cy - 40, r: 90, color: '#ef4444', label: 'O (-)' },
-        { x: cx + 130, y: cy + 120, r: 55, color: '#38bdf8', label: 'H (+)' },
-        { x: cx + 350, y: cy + 120, r: 55, color: '#38bdf8', label: 'H (+)' }
+        { x: cx - 240, y: cy - 40, r: 90, color: 'rgb(239 68 68)', label: 'O (-)' },
+        { x: cx - 350, y: cy + 120, r: 55, color: 'rgb(56 189 248)', label: 'H (+)' },
+        { x: cx - 130, y: cy + 120, r: 55, color: 'rgb(56 189 248)', label: 'H (+)' },
+        { x: cx + 240, y: cy - 40, r: 90, color: 'rgb(239 68 68)', label: 'O (-)' },
+        { x: cx + 130, y: cy + 120, r: 55, color: 'rgb(56 189 248)', label: 'H (+)' },
+        { x: cx + 350, y: cy + 120, r: 55, color: 'rgb(56 189 248)', label: 'H (+)' }
       ];
 
       // Hydrogen Bond connection
       ctx.setLineDash([12, 12]);
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = 'rgb(56 189 248)';
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(cx - 130, cy + 120);
@@ -296,7 +291,7 @@ export const AIImageGenerator: React.FC = () => {
       ctx.setLineDash([]);
 
       // Covalent bonds
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = 'rgb(255 255 255)';
       ctx.lineWidth = 12;
       ctx.beginPath();
       ctx.moveTo(cx - 240, cy - 40);
@@ -312,15 +307,15 @@ export const AIImageGenerator: React.FC = () => {
       // Draw Atom Spheres
       molecules.forEach(m => {
         const rad = ctx.createRadialGradient(m.x - m.r * 0.3, m.y - m.r * 0.3, m.r * 0.1, m.x, m.y, m.r);
-        rad.addColorStop(0, '#ffffff');
+        rad.addColorStop(0, 'rgb(255 255 255)');
         rad.addColorStop(0.3, m.color);
-        rad.addColorStop(1, '#000000');
+        rad.addColorStop(1, 'rgb(0 0 0)');
         ctx.fillStyle = rad;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = 'rgb(255 255 255)';
         ctx.font = 'bold 26px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(m.label, m.x, m.y + 8);
@@ -335,7 +330,7 @@ export const AIImageGenerator: React.FC = () => {
         const y2 = cy - Math.sin(i * 0.35) * 160;
 
         // Base pairs rung
-        ctx.strokeStyle = i % 2 === 0 ? '#10b981' : '#f59e0b';
+        ctx.strokeStyle = i % 2 === 0 ? 'rgb(16 185 129)' : 'rgb(245 158 11)';
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(x, y1);
@@ -343,12 +338,12 @@ export const AIImageGenerator: React.FC = () => {
         ctx.stroke();
 
         // Helix strands
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = 'rgb(56 189 248)';
         ctx.beginPath();
         ctx.arc(x, y1, 14, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#ec4899';
+        ctx.fillStyle = 'rgb(236 72 153)';
         ctx.beginPath();
         ctx.arc(x, y2, 14, 0, Math.PI * 2);
         ctx.fill();
@@ -358,9 +353,9 @@ export const AIImageGenerator: React.FC = () => {
       // Physics Bohr Model (Default for physics, math, and general sciences)
       // Glowing nucleus
       const nucGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 90);
-      nucGrad.addColorStop(0, '#fef08a');
-      nucGrad.addColorStop(0.3, '#f59e0b');
-      nucGrad.addColorStop(0.7, '#ea580c');
+      nucGrad.addColorStop(0, 'rgb(254 240 138)');
+      nucGrad.addColorStop(0.3, 'rgb(245 158 11)');
+      nucGrad.addColorStop(0.7, 'rgb(234 88 12)');
       nucGrad.addColorStop(1, 'transparent');
       ctx.fillStyle = nucGrad;
       ctx.beginPath();
@@ -373,7 +368,7 @@ export const AIImageGenerator: React.FC = () => {
         const dist = 24;
         const nx = cx + Math.cos(angle) * dist;
         const ny = cy + Math.sin(angle) * dist;
-        ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#3b82f6';
+        ctx.fillStyle = i % 2 === 0 ? 'rgb(239 68 68)' : 'rgb(59 130 246)';
         ctx.beginPath();
         ctx.arc(nx, ny, 16, 0, Math.PI * 2);
         ctx.fill();
@@ -396,8 +391,8 @@ export const AIImageGenerator: React.FC = () => {
         const ey = cy + Math.cos(eAngle) * radius * Math.sin((oIdx * Math.PI) / 3) + Math.sin(eAngle) * radius * 0.55 * Math.cos((oIdx * Math.PI) / 3);
 
         const eGlow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 25);
-        eGlow.addColorStop(0, '#ffffff');
-        eGlow.addColorStop(0.4, '#38bdf8');
+        eGlow.addColorStop(0, 'rgb(255 255 255)');
+        eGlow.addColorStop(0.4, 'rgb(56 189 248)');
         eGlow.addColorStop(1, 'transparent');
         ctx.fillStyle = eGlow;
         ctx.beginPath();
@@ -407,25 +402,25 @@ export const AIImageGenerator: React.FC = () => {
     }
 
     // Header Title & Academic Credentials Watermark
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = 'rgb(255 255 255)';
     ctx.font = '900 48px sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('منظومة آفاق العلم التعليمية 3D · AI Visual Science', 1840, 100);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = 'rgb(148 163 184)';
     ctx.font = '500 24px sans-serif';
     ctx.fillText(promptText.slice(0, 90) + (promptText.length > 90 ? '...' : ''), 1840, 145);
 
     // Official Badge
     ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = 'rgb(56 189 248)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(80, 70, 360, 60, 16);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = 'rgb(56 189 248)';
     ctx.font = 'bold 22px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('✓ 4K Ultra-HD Academic Schematic', 260, 108);
@@ -552,28 +547,42 @@ export const AIImageGenerator: React.FC = () => {
 
   return (
     <PageShell className="space-y-8">
-      <PageHeader
-        title="توليد المخططات والرسوم التعليمية بذكاء اصطناعي"
+      <SEO
+        title="توليد الصور بالذكاء الاصطناعي | آفاق العلم"
         description="أنشئ رسومات علمية معيارية ومخططات تشريحية فائقة الدقة متوافقة مع مناهج التوجيهي ومسار BTEC بدون أي نصوص مشوهة."
-        icon={ImageIcon}
-        crumbs={[
-          { label: 'الرئيسية', to: '/' },
-          { label: 'أدوات الطالب الذكية', to: '/tools' },
-          { label: 'مولّد الصور' },
-        ]}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/25 text-xs font-bold">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span>استوديو توليد الصور والمخططات العلمية بالذكاء الاصطناعي</span>
-            </div>
-            <Link to="/" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-primary hover:bg-muted font-bold text-xs transition-colors">
-              <ArrowLeft className="h-4 w-4" />
-              العودة للرئيسية
-            </Link>
-          </div>
-        }
+        canonicalUrl="/ai-image-generator"
       />
+
+      <section
+        className="afaq-on-color relative overflow-hidden rounded-[2.5rem] px-6 py-10 text-white sm:px-12 sm:py-14"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--chart-5)), hsl(var(--gold)))' }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <ImageIcon aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-56 w-56 -rotate-12 text-white/15 sm:h-72 sm:w-72" />
+        <div className="relative max-w-2xl">
+          <nav aria-label="مسار الصفحة" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+            <Link to="/" className="hover:text-white">الرئيسية</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec" className="hover:text-white">BTEC</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <Link to="/btec/art" className="hover:text-white">الفن والتصميم</Link>
+            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <span className="text-white">توليد الصور</span>
+          </nav>
+          <span
+            className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
+            style={{ backgroundColor: 'rgb(255 255 255 / 0.2)' }}
+          >
+            <ImageIcon className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">توليد الصور بالذكاء الاصطناعي</h1>
+          <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
+            أنشئ رسومات علمية معيارية ومخططات تشريحية فائقة الدقة متوافقة مع مناهج التوجيهي ومسار BTEC بدون أي نصوص مشوهة.
+          </p>
+        </div>
+      </section>
 
         {/* Master Curriculum Presets Library Bar */}
         <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
@@ -981,7 +990,7 @@ export const AIImageGenerator: React.FC = () => {
         {/* Quality Standards & Educational Guidelines Banner */}
         <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
           <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
             <span>معايير آفاق العلم للمخططات العلمية والرسوم المعتمدة:</span>
           </h3>
 

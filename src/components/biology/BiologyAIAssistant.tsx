@@ -17,8 +17,8 @@ const BiologyAIAssistant: React.FC = () => {
       subjectKey="biology"
       subjectTitle="الأحياء والعلوم الحيوية"
       subjectIcon={<Dna className="w-8 h-8 text-white" />}
-      accentColor="#10b981"
-      accentGradient="linear-gradient(135deg, #10b981, #059669)"
+      accentColor="hsl(var(--brand-from))"
+      accentGradient="linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)))"
       suggestedQuestions={suggestedQuestions}
       placeholderText="اسأل عن أي مفهوم حيوي (وراثة، بيولوجيا جزيئية، مناعة، فسيولوجيا، تنفس خلوي، بيئة)..."
     />

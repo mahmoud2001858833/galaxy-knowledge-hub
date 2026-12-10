@@ -33,11 +33,11 @@ interface DayEvent {
 }
 
 const subjects = [
-  { value: "physics", label: "الفيزياء", color: "bg-blue-500" },
-  { value: "chemistry", label: "الكيمياء", color: "bg-purple-500" },
-  { value: "biology", label: "الأحياء", color: "bg-green-500" },
-  { value: "mathematics", label: "الرياضيات", color: "bg-orange-500" },
-  { value: "other", label: "أخرى", color: "bg-gray-500" }
+  { value: "physics", label: "الفيزياء", chartVar: "--chart-1" },
+  { value: "chemistry", label: "الكيمياء", chartVar: "--chart-4" },
+  { value: "biology", label: "الأحياء", chartVar: "--chart-2" },
+  { value: "mathematics", label: "الرياضيات", chartVar: "--chart-5" },
+  { value: "other", label: "أخرى", chartVar: "--chart-3" }
 ];
 
 const LOCAL_STORAGE_KEY = 'monthlyGoals';
@@ -142,7 +142,7 @@ const MonthlySchedule = () => {
           const allEvents = JSON.parse(savedEvents);
           const events: Record<string, DayEvent> = {};
           
-          allEvents.forEach((event: any) => {
+          allEvents.forEach((event: { date: string; startTime: string; endTime: string }) => {
             const eventDate = format(new Date(event.date), 'yyyy-MM-dd');
             if (eventDate >= format(monthStart, 'yyyy-MM-dd') && eventDate <= format(monthEnd, 'yyyy-MM-dd')) {
               if (!events[eventDate]) {
@@ -250,11 +250,19 @@ const MonthlySchedule = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card className="bg-gradient-to-br from-blue-600/20 to-blue-800/20 border-blue-500/30">
-            <CardContent className="pt-4 text-center">
-              <TrendingUp className="h-8 w-8 text-blue-400 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-blue-300">{totalStudyHours.toFixed(1)}</div>
-              <div className="text-sm text-blue-200/70">ساعات الدراسة</div>
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardContent className="pt-5 text-center">
+              <div
+                className="h-11 w-11 rounded-2xl mx-auto mb-2.5 flex items-center justify-center"
+                style={{
+                  backgroundColor: 'hsl(var(--chart-1) / 0.14)',
+                  color: 'hsl(var(--chart-1))',
+                }}
+              >
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <div className="text-2xl font-bold text-foreground">{totalStudyHours.toFixed(1)}</div>
+              <div className="text-sm text-muted-foreground">ساعات الدراسة</div>
             </CardContent>
           </Card>
         </motion.div>
@@ -264,11 +272,19 @@ const MonthlySchedule = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <Card className="bg-gradient-to-br from-green-600/20 to-green-800/20 border-green-500/30">
-            <CardContent className="pt-4 text-center">
-              <CalendarIcon className="h-8 w-8 text-green-400 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-green-300">{daysWithStudy}</div>
-              <div className="text-sm text-green-200/70">أيام الدراسة</div>
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardContent className="pt-5 text-center">
+              <div
+                className="h-11 w-11 rounded-2xl mx-auto mb-2.5 flex items-center justify-center"
+                style={{
+                  backgroundColor: 'hsl(var(--chart-2) / 0.14)',
+                  color: 'hsl(var(--chart-2))',
+                }}
+              >
+                <CalendarIcon className="h-5 w-5" />
+              </div>
+              <div className="text-2xl font-bold text-foreground">{daysWithStudy}</div>
+              <div className="text-sm text-muted-foreground">أيام الدراسة</div>
             </CardContent>
           </Card>
         </motion.div>
@@ -278,11 +294,19 @@ const MonthlySchedule = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <Card className="bg-gradient-to-br from-purple-600/20 to-purple-800/20 border-purple-500/30">
-            <CardContent className="pt-4 text-center">
-              <BookOpen className="h-8 w-8 text-purple-400 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-purple-300">{totalEvents}</div>
-              <div className="text-sm text-purple-200/70">جلسات الدراسة</div>
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardContent className="pt-5 text-center">
+              <div
+                className="h-11 w-11 rounded-2xl mx-auto mb-2.5 flex items-center justify-center"
+                style={{
+                  backgroundColor: 'hsl(var(--chart-4) / 0.14)',
+                  color: 'hsl(var(--chart-4))',
+                }}
+              >
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div className="text-2xl font-bold text-foreground">{totalEvents}</div>
+              <div className="text-sm text-muted-foreground">جلسات الدراسة</div>
             </CardContent>
           </Card>
         </motion.div>
@@ -292,11 +316,19 @@ const MonthlySchedule = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <Card className="bg-gradient-to-br from-orange-600/20 to-orange-800/20 border-orange-500/30">
-            <CardContent className="pt-4 text-center">
-              <Target className="h-8 w-8 text-orange-400 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-orange-300">{goals.length}</div>
-              <div className="text-sm text-orange-200/70">أهداف الشهر</div>
+          <Card className="rounded-3xl border border-border bg-card shadow-sm">
+            <CardContent className="pt-5 text-center">
+              <div
+                className="h-11 w-11 rounded-2xl mx-auto mb-2.5 flex items-center justify-center"
+                style={{
+                  backgroundColor: 'hsl(var(--chart-3) / 0.16)',
+                  color: 'hsl(var(--chart-3))',
+                }}
+              >
+                <Target className="h-5 w-5" />
+              </div>
+              <div className="text-2xl font-bold text-foreground">{goals.length}</div>
+              <div className="text-sm text-muted-foreground">أهداف الشهر</div>
             </CardContent>
           </Card>
         </motion.div>
@@ -304,10 +336,10 @@ const MonthlySchedule = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* التقويم الشهري */}
-        <Card className="lg:col-span-2 bg-white/5 backdrop-blur-sm border-white/10">
+        <Card className="lg:col-span-2 rounded-3xl border border-border bg-card shadow-sm">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-green-300">
+              <h3 className="text-lg font-semibold text-foreground">
                 {format(currentMonth, 'MMMM yyyy', { locale: ar })}
               </h3>
               <div className="flex gap-2">
@@ -315,7 +347,7 @@ const MonthlySchedule = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))}
-                  className="border-white/20 hover:bg-white/10"
+                  className="border-border hover:bg-secondary"
                 >
                   السابق
                 </Button>
@@ -323,7 +355,7 @@ const MonthlySchedule = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentMonth(new Date())}
-                  className="border-white/20 hover:bg-white/10"
+                  className="border-border hover:bg-secondary"
                 >
                   اليوم
                 </Button>
@@ -331,7 +363,7 @@ const MonthlySchedule = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))}
-                  className="border-white/20 hover:bg-white/10"
+                  className="border-border hover:bg-secondary"
                 >
                   التالي
                 </Button>
@@ -341,7 +373,7 @@ const MonthlySchedule = () => {
             {/* شبكة الأيام */}
             <div className="grid grid-cols-7 gap-1 text-center mb-2">
               {['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'].map(day => (
-                <div key={day} className="text-xs text-white/50 py-2">{day}</div>
+                <div key={day} className="text-xs font-medium text-muted-foreground py-2">{day}</div>
               ))}
             </div>
 
@@ -361,18 +393,18 @@ const MonthlySchedule = () => {
                     key={dateStr}
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className={`aspect-square p-1 rounded-lg transition-all cursor-pointer
-                      ${isToday(day) ? 'bg-green-600/30 ring-2 ring-green-400' : 'bg-white/5 hover:bg-white/10'}
-                      ${hasEvents ? 'border-2 border-green-500/50' : 'border border-white/10'}
+                    className={`aspect-square p-1 rounded-xl transition-all cursor-pointer
+                      ${isToday(day) ? 'bg-primary/15 ring-2 ring-primary' : 'bg-secondary/40 hover:bg-secondary'}
+                      ${hasEvents ? 'border-2 border-primary/50' : 'border border-border'}
                     `}
                   >
-                    <div className="text-xs text-center">{format(day, 'd')}</div>
+                    <div className="text-xs text-center font-medium text-foreground">{format(day, 'd')}</div>
                     {hasEvents && (
                       <div className="mt-1 space-y-0.5">
-                        <div className="text-[10px] text-green-300 text-center">{dayEvent.count} جلسة</div>
-                        <div className="h-1 bg-green-500/30 rounded-full overflow-hidden">
+                        <div className="text-[10px] text-primary font-medium text-center">{dayEvent.count} جلسة</div>
+                        <div className="h-1 bg-secondary rounded-full overflow-hidden">
                           <div 
-                            className="h-full bg-green-500" 
+                            className="h-full bg-gradient-to-l from-brand-from to-brand-to" 
                             style={{ width: `${Math.min(dayEvent.totalHours / 8 * 100, 100)}%` }}
                           />
                         </div>
@@ -386,21 +418,21 @@ const MonthlySchedule = () => {
         </Card>
 
         {/* الأهداف الشهرية */}
-        <Card className="bg-white/5 backdrop-blur-sm border-white/10">
+        <Card className="rounded-3xl border border-border bg-card shadow-sm">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-green-300">أهداف الشهر</h3>
+              <h3 className="text-lg font-semibold text-foreground">أهداف الشهر</h3>
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                  <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
                     <Plus className="h-4 w-4 ml-1" />
                     إضافة
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="bg-green-950 border-green-800 text-white" dir="rtl">
+                <DialogContent className="bg-card border-border text-foreground" dir="rtl">
                   <DialogHeader>
                     <DialogTitle>إضافة هدف شهري</DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription className="text-muted-foreground">
                       حدد هدفك الدراسي لهذا الشهر
                     </DialogDescription>
                   </DialogHeader>
@@ -413,7 +445,7 @@ const MonthlySchedule = () => {
                         value={newGoal.title}
                         onChange={(e) => setNewGoal({ ...newGoal, title: e.target.value })}
                         placeholder="مثال: إنهاء فصل الديناميكا"
-                        className="bg-green-900/50 border-green-700"
+                        className="bg-background border-border"
                       />
                     </div>
                     
@@ -423,10 +455,10 @@ const MonthlySchedule = () => {
                         value={newGoal.subject} 
                         onValueChange={(value) => setNewGoal({ ...newGoal, subject: value })}
                       >
-                        <SelectTrigger className="bg-green-900/50 border-green-700">
+                        <SelectTrigger className="bg-background border-border">
                           <SelectValue placeholder="اختر المادة" />
                         </SelectTrigger>
-                        <SelectContent className="bg-green-900 border-green-700">
+                        <SelectContent className="bg-popover border-border">
                           {subjects.map((subject) => (
                             <SelectItem key={subject.value} value={subject.value}>
                               {subject.label}
@@ -443,7 +475,7 @@ const MonthlySchedule = () => {
                         type="number"
                         value={newGoal.targetHours}
                         onChange={(e) => setNewGoal({ ...newGoal, targetHours: parseInt(e.target.value) || 0 })}
-                        className="bg-green-900/50 border-green-700"
+                        className="bg-background border-border"
                         min={1}
                         max={100}
                       />
@@ -454,13 +486,13 @@ const MonthlySchedule = () => {
                     <Button 
                       variant="outline" 
                       onClick={() => setIsDialogOpen(false)}
-                      className="bg-transparent border-green-600 text-green-400 hover:bg-green-900/30"
+                      className="border-border"
                     >
                       إلغاء
                     </Button>
                     <Button 
                       onClick={handleAddGoal}
-                      className="bg-green-600 hover:bg-green-700"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       إضافة الهدف
                     </Button>
@@ -475,7 +507,7 @@ const MonthlySchedule = () => {
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="text-center py-8 text-white/50"
+                    className="text-center py-8 text-muted-foreground"
                   >
                     <Target className="h-12 w-12 mx-auto mb-3 opacity-50" />
                     <p>لا توجد أهداف لهذا الشهر</p>
@@ -493,32 +525,40 @@ const MonthlySchedule = () => {
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
                         transition={{ delay: index * 0.1 }}
-                        className="p-3 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                        className="p-3 rounded-2xl bg-secondary/40 border border-border hover:bg-secondary/70 transition-colors"
                       >
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <Badge className={`${subjectInfo.color} text-white text-xs`}>
+                              <Badge
+                                variant="secondary"
+                                className="text-xs border font-semibold"
+                                style={{
+                                  backgroundColor: `hsl(var(${subjectInfo.chartVar}) / 0.14)`,
+                                  color: `hsl(var(${subjectInfo.chartVar}))`,
+                                  borderColor: `hsl(var(${subjectInfo.chartVar}) / 0.3)`,
+                                }}
+                              >
                                 {subjectInfo.label}
                               </Badge>
                               {progress >= 100 && (
-                                <CheckCircle className="h-4 w-4 text-green-400" />
+                                <CheckCircle className="h-4 w-4 text-success" />
                               )}
                             </div>
-                            <h4 className="font-medium text-sm">{goal.title}</h4>
+                            <h4 className="font-medium text-sm text-foreground">{goal.title}</h4>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => deleteGoal(goal.id)}
-                            className="h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-900/20"
+                            className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             ×
                           </Button>
                         </div>
                         
                         <div className="space-y-1">
-                          <div className="flex justify-between text-xs text-white/70">
+                          <div className="flex justify-between text-xs text-muted-foreground">
                             <span>{goal.completedHours} / {goal.targetHours} ساعة</span>
                             <span>{Math.round(progress)}%</span>
                           </div>
@@ -533,7 +573,7 @@ const MonthlySchedule = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => updateGoalProgress(goal.id, hours)}
-                                className="text-xs h-6 px-2 border-white/20 hover:bg-white/10"
+                                className="text-xs h-6 px-2 border-border hover:bg-secondary"
                               >
                                 +{hours}س
                               </Button>
@@ -549,10 +589,10 @@ const MonthlySchedule = () => {
 
             {/* رسالة للمستخدمين غير المسجلين */}
             {!isLoggedIn && (
-              <div className="mt-4 p-3 bg-yellow-900/30 rounded-md border border-yellow-700/50">
-                <p className="text-sm text-yellow-200">
+              <div className="mt-4 p-3 bg-warning/10 rounded-2xl border border-warning/30">
+                <p className="text-sm text-foreground">
                   لحفظ بياناتك بشكل دائم،{' '}
-                  <Link to="/auth" className="text-yellow-400 underline">سجل الدخول</Link>
+                  <Link to="/auth" className="text-warning font-semibold underline">سجل الدخول</Link>
                 </p>
               </div>
             )}

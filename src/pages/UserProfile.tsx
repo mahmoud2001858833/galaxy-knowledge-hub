@@ -1,952 +1,520 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { 
-  User, Award, Clock, Trophy, Book, MessageSquare, Video, Star, 
-  Loader2, AlertCircle, RefreshCw, Shield, ShieldCheck, Sparkles, 
-  Atom, Cpu, HeartHandshake, CheckCircle2, ChevronLeft, ArrowRight,
-  Edit3, Save, School, MapPin, Calendar, Flame, Zap, Compass, Share2
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Activity, ArrowLeft, BookOpenCheck, Brain, Calendar, CheckCircle2, ChevronLeft, ClipboardList, Edit3, Flame, FlaskConical,
+  GraduationCap, HeartHandshake, Images, Loader2, MessageSquare, PlayCircle, Puzzle, School, Shield, Sparkles, Swords, Target,
+  Timer, TrendingDown, TrendingUp, Trophy, UserRound, Users, XCircle, type LucideIcon,
 } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { PageShell, PageHeader } from '@/components/layout/PageShell';
-import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassportCard';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+import { PageShell } from '@/components/layout/PageShell';
+import { SEO } from '@/components/SEO';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { useBridgeAccount } from '@/components/bridge/useBridgeAccount';
+import { classLabel } from '@/components/bridge/model';
+import { fetchClassAlerts, fetchGrowth } from '@/lib/learning/events';
+import {
+  ammanToday, heatmap, KIND_AR, rankOf, recommendations, streak, unitStats, weekSummary, type EventKind, type GrowthData,
+} from '@/lib/learning/growth';
+import { listChallenges, type ChallengeRow } from '@/features/challenges/api';
 import { useTeamRoles } from '@/components/team/teamApi';
 import { TeamDashboard, teamTabsFor } from '@/components/team/TeamPortal';
 import { DayOffMemberNotice } from '@/components/team/DayOffControls';
 
-interface UserProfileData {
-  id: string;
-  username: string;
-  full_name?: string | null;
-  avatar_url?: string | null;
-  bio?: string;
-  school?: string;
-  grade?: string;
-  governorate?: string;
-  score: number;
-  solved_puzzles: number;
-  usage_time: number;
+/**
+ * /profile: the student's and teacher's own profile. Everything here comes from real records
+ * (profiles, learning_events via growth_profile(), user_solved_puzzles, challenges, the bridge tables);
+ * no sample numbers. Team members also get their role dashboards as extra tabs.
+ */
+
+const db = supabase as unknown as SupabaseClient;
+const AVATARS = ['🚀', '⚛️', '🧪', '🤖', '🧬', '📐', '🎨', '📚', '🔭', '🌍', '💡', '🦅'];
+const EXTRA_KEY = (id: string) => `galaxy_user_extra_${id}`;
+
+interface Me {
+  id: string; email: string; name: string; username: string; avatar: string | null; bio: string;
+  score: number; solvedPuzzles: number; joinedAt: string | null;
 }
+interface SolvedPuzzle { id: string; subject: string; solved_at: string; is_correct: boolean | null; title: string; points: number; difficulty: string }
 
-interface SolvedPuzzleItem {
-  id: string;
-  puzzle_id: string;
-  subject: string;
-  solved_at: string;
-  title: string;
-  difficulty: string;
-  points: number;
-}
+const KIND_ICON: Record<EventKind, LucideIcon> = {
+  exam_answer: ClipboardList, puzzle: Puzzle, sim_quiz: FlaskConical, video: PlayCircle, review: Brain,
+  challenge: Swords, assignment: BookOpenCheck, lab: FlaskConical,
+};
+const ago = (iso: string) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return `قبل ${Math.max(1, Math.round(s / 60))} د`;
+  if (s < 86400) return `قبل ${Math.round(s / 3600)} س`;
+  if (s < 86400 * 7) return `قبل ${Math.round(s / 86400)} يوم`;
+  return new Date(iso).toLocaleDateString('ar-JO', { day: 'numeric', month: 'short' });
+};
 
-interface CompletedLabItem {
-  id: string;
-  title: string;
-  subject: string;
-  date: string;
-  score: number;
-  route: string;
-}
+/* ───────── small pieces ───────── */
+const Stat: React.FC<{ icon: LucideIcon; label: string; value: React.ReactNode; hint?: string; tone?: string }> = ({ icon: Icon, label, value, hint, tone = '--primary' }) => (
+  <div className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+    <div className="flex items-center justify-between">
+      <span className="text-xs font-bold text-muted-foreground">{label}</span>
+      <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `hsl(var(${tone}) / 0.12)`, color: `hsl(var(${tone}))` }}><Icon className="h-4.5 w-4.5" /></span>
+    </div>
+    <p className="mt-2 font-brand text-3xl font-black tabular-nums text-foreground">{value}</p>
+    {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+  </div>
+);
 
-// 8 Futuristic Avatar Presets
-const AVATAR_PRESETS = [
-  { id: 'astronaut', emoji: '🚀', label: 'رائد فضاء / باحث كوني', color: 'from-brand-from/20 to-brand-to/20' },
-  { id: 'physicist', emoji: '⚛️', label: 'عالم فيزياء نووية', color: 'from-primary/20 to-brand-from/20' },
-  { id: 'chemist', emoji: '🧪', label: 'باحث كيمياء جزيئية', color: 'from-success/20 to-primary/20' },
-  { id: 'robotics', emoji: '🤖', label: 'مهندس روبوتات و AI', color: 'from-brand-to/20 to-primary/20' },
-  { id: 'biologist', emoji: '🧬', label: 'عالم جينات وأحياء', color: 'from-success/20 to-brand-from/20' },
-  { id: 'mathematician', emoji: '📐', label: 'نابغة رياضيات', color: 'from-warning/20 to-primary/20' },
-  { id: 'medic', emoji: '🩺', label: 'مسعف مدرسي متقدم', color: 'from-destructive/20 to-warning/20' },
-  { id: 'scholar', emoji: '🎓', label: 'باحث أكاديمي متميز', color: 'from-primary/20 to-brand-to/20' },
-];
+const Card: React.FC<{ title: string; icon: LucideIcon; action?: { label: string; to: string }; children: React.ReactNode; className?: string }> = ({ title, icon: Icon, action, children, className }) => (
+  <section className={cn('rounded-3xl border border-border bg-card p-5 shadow-sm', className)}>
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 font-black text-card-foreground"><Icon className="h-5 w-5 text-primary" />{title}</h2>
+      {action && <Link to={action.to} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">{action.label}<ArrowLeft className="h-3.5 w-3.5" /></Link>}
+    </div>
+    {children}
+  </section>
+);
 
-// 12 Prestigious Academic Badges
-const ACADEMIC_BADGES = [
-  { id: 'newton', title: 'وسام نيوتن للحركة', desc: 'إتقان قوانين الحركة وقوى الجاذبية', icon: '🍎', minScore: 300, subject: 'فيزياء' },
-  { id: 'einstein', title: 'وسام آينشتاين للكم', desc: 'حل معضلات النسبية والظاهرة الكهروضوئية', icon: '🌌', minScore: 800, subject: 'فيزياء' },
-  { id: 'optics', title: 'وسام ابن الهيثم للبصريات', desc: 'إجراء محاكاة انكسار الضوء والعدسات', icon: '🔍', minScore: 500, subject: 'بصريات' },
-  { id: 'faraday', title: 'وسام فاراداي الكهرومغناطيسي', desc: 'محاكاة الحث والموجات الكهرومغناطيسية', icon: '⚡', minScore: 1200, subject: 'فيزياء' },
-  { id: 'mendel', title: 'وسام مندل للوراثة', desc: 'إتمام تجارب كريسبر والانتقاء الطبيعي', icon: '🧬', minScore: 600, subject: 'أحياء' },
-  { id: 'hooke', title: 'وسام هوك للمرونة', desc: 'تحليل استطالة النوابض وثابت المرونة', icon: '🧲', minScore: 400, subject: 'فيزياء' },
-  { id: 'khwarizmi', title: 'وسام الخوارزمي للألغاز', desc: 'حل 20 لغزاً رياضياً متقدماً بنجاح', icon: '📐', minScore: 1000, subject: 'رياضيات' },
-  { id: 'damij', title: 'وسام دامج للشمولية', desc: 'المشاركة في مسارات التربية الخاصة ولغة الإشارة', icon: '🤝', minScore: 700, subject: 'شمولية' },
-  { id: 'firstaid', title: 'وسام المسعف المدرسي', desc: 'إتمام بروتوكولات الإسعاف الأولي الذكي', icon: '🩺', minScore: 450, subject: 'صحة' },
-  { id: 'robotics', title: 'وسام مهندس الروبوتات', desc: 'محاكاة حركيات الذراع والرادار LiDAR', icon: '🤖', minScore: 1500, subject: 'هندسة' },
-  { id: 'jordan', title: 'وسام الصقر الأردني', desc: 'حصول على ترتيب متقدم بين أوائل المملكة', icon: '🦅', minScore: 2500, subject: 'وطني' },
-  { id: 'century', title: 'وسام المئوية الأولى', desc: 'إتمام 100 محاكاة ولغز على المنظومة', icon: '🏆', minScore: 5000, subject: 'أسطوري' },
-];
+const Empty: React.FC<{ text: string; to?: string; cta?: string }> = ({ text, to, cta }) => (
+  <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+    <p>{text}</p>
+    {to && cta && <Link to={to} className="mt-3 inline-flex items-center gap-1 rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90">{cta}<ArrowLeft className="h-3.5 w-3.5" /></Link>}
+  </div>
+);
 
-export const UserProfile: React.FC = () => {
-  const navigate = useNavigate();
-  const [profile, setProfile] = useState<UserProfileData | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'badges' | 'puzzles' | 'labs' | 'settings' | `team:${string}`>('overview');
-  // Team role dashboards appear here as soon as a lead adds this user's email to a role
+/** 12-week activity heatmap (GitHub-style), RTL: most recent week on the left. */
+const Heatmap: React.FC<{ cells: { d: string; n: number }[] }> = ({ cells }) => {
+  const max = Math.max(1, ...cells.map((c) => c.n));
+  const weeks: { d: string; n: number }[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return (
+    <div className="overflow-x-auto pb-1">
+      <div className="flex w-max gap-1" dir="ltr" role="img" aria-label="خريطة نشاطك آخر ١٢ أسبوع">
+        {weeks.map((w, i) => (
+          <div key={i} className="flex flex-col gap-1">
+            {w.map((c) => (
+              <span key={c.d} title={`${c.d}: ${c.n} نشاط`} className="h-3.5 w-3.5 rounded-[4px]"
+                style={{ background: c.n ? `hsl(var(--primary) / ${0.2 + 0.8 * (c.n / max)})` : 'hsl(var(--secondary))' }} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ───────── page ───────── */
+type Tab = 'overview' | 'activity' | 'growth' | 'puzzles' | 'challenges' | 'bridge' | `team:${string}`;
+
+const UserProfile: React.FC = () => {
+  const { account } = useBridgeAccount();
   const team = useTeamRoles();
   const teamTabs = teamTabsFor(team.roles);
-
-  // Modals & Editing
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
-  const [selectedAvatarId, setSelectedAvatarId] = useState('astronaut');
-
-  // Edit Form State
-  const [editFullName, setEditFullName] = useState('');
-  const [editBio, setEditBio] = useState('');
-  const [editSchool, setEditSchool] = useState('');
-  const [editGrade, setEditGrade] = useState('');
-  const [editGovernorate, setEditGovernorate] = useState('العاصمة عمان');
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-  // Content items
-  const [solvedPuzzles, setSolvedPuzzles] = useState<SolvedPuzzleItem[]>([]);
-  const [completedLabs, setCompletedLabs] = useState<CompletedLabItem[]>([]);
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [growth, setGrowth] = useState<GrowthData | null>(null);
+  const [puzzles, setPuzzles] = useState<SolvedPuzzle[] | null>(null);
+  const [challenges, setChallenges] = useState<ChallengeRow[] | null>(null);
+  const [alerts, setAlerts] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>('overview');
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: '', bio: '', avatar: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetchProfileData();
-    document.title = 'الملف الشخصي الأكاديمي - آفاق العلم';
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setMe(null); return; }
+      const { data: p } = await db.from('profiles').select('full_name, username, avatar_url, score, solved_puzzles').eq('id', user.id).maybeSingle();
+      let extra: { bio?: string; avatar_url?: string } = {};
+      try { extra = JSON.parse(localStorage.getItem(EXTRA_KEY(user.id)) || '{}'); } catch { /* ignore */ }
+      const m: Me = {
+        id: user.id, email: user.email ?? '',
+        name: p?.full_name || (user.user_metadata?.full_name as string) || (user.email ?? '').split('@')[0],
+        username: p?.username || (user.email ?? '').split('@')[0],
+        avatar: extra.avatar_url || p?.avatar_url || null,
+        bio: extra.bio || '',
+        score: p?.score ?? 0, solvedPuzzles: p?.solved_puzzles ?? 0, joinedAt: user.created_at ?? null,
+      };
+      setMe(m);
+      setForm({ name: m.name, bio: m.bio, avatar: m.avatar && !m.avatar.startsWith('http') ? m.avatar : '' });
+
+      fetchGrowth().then(setGrowth).catch(() => setGrowth(null));
+      listChallenges().then(setChallenges).catch(() => setChallenges([]));
+      const { data: sp } = await db.from('user_solved_puzzles').select('id, puzzle_id, subject, solved_at, is_correct').eq('user_id', user.id).order('solved_at', { ascending: false }).limit(40);
+      const ids = [...new Set((sp ?? []).map((r) => r.puzzle_id as string))];
+      const { data: pz } = ids.length ? await db.from('subject_puzzles').select('id, title, points, difficulty').in('id', ids) : { data: [] };
+      const byId = new Map((pz ?? []).map((x) => [x.id as string, x]));
+      setPuzzles((sp ?? []).map((r) => {
+        const q = byId.get(r.puzzle_id as string);
+        return { id: r.id as string, subject: r.subject as string, solved_at: r.solved_at as string, is_correct: r.is_correct as boolean | null, title: (q?.title as string) ?? 'لغز', points: (q?.points as number) ?? 0, difficulty: (q?.difficulty as string) ?? '' };
+      }));
+    })().catch(() => setMe(null));
   }, []);
 
-  const fetchProfileData = async () => {
+  const isTeacher = !!account?.teacher;
+  useEffect(() => { if (isTeacher) fetchClassAlerts().then((a) => setAlerts(a.length)).catch(() => setAlerts(null)); }, [isTeacher]);
+
+  const today = ammanToday();
+  const derived = useMemo(() => {
+    if (!growth) return null;
+    return {
+      streak: streak(growth.daily, today),
+      week: weekSummary(growth.daily, today),
+      heat: heatmap(growth.daily, today, 84),
+      units: unitStats(growth.units),
+      recs: recommendations(growth, today).slice(0, 3),
+    };
+  }, [growth, today]);
+
+  const save = async () => {
+    if (!me) return;
+    setSaving(true);
     try {
-      setIsLoading(true);
-      setError(null);
-
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-
-      if (!user) {
-        // Fallback for non-logged in testing or guest
-        const guestProfile: UserProfileData = {
-          id: 'guest-preview',
-          username: 'jowmahmoud6',
-          full_name: 'محمود (المشرف العام)',
-          avatar_url: null,
-          bio: 'المشرف العام ومؤسس منصة آفاق العلم للتعليم التفاعلي ثلاثي الأبعاد.',
-          school: 'الإدارة العامة لمنظومة آفاق العلم',
-          grade: 'المشرف العام الأعلى',
-          governorate: 'العاصمة عمان',
-          score: 18500,
-          solved_puzzles: 48,
-          usage_time: 140
-        };
-        setProfile(guestProfile);
-        setCurrentUser({ email: 'jowmahmoud6@gmail.com', id: 'guest-preview' });
-        loadMockActivities(guestProfile);
-        setIsLoading(false);
-        return;
-      }
-
-      setCurrentUser(user);
-
-      // Fetch profile from supabase
-      const { data: profData } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      const userEmail = user.email || '';
-      const isMasterAdmin = userEmail.toLowerCase() === 'jowmahmoud6@gmail.com';
-
-      // Saved extra fields from localStorage
-      let extraData: any = {};
-      try {
-        const savedExtra = localStorage.getItem(`galaxy_user_extra_${user.id}`);
-        if (savedExtra) extraData = JSON.parse(savedExtra);
-      } catch {}
-
-      const constructedProfile: UserProfileData = {
-        id: user.id,
-        username: profData?.username || userEmail.split('@')[0],
-        full_name: extraData.full_name || profData?.full_name || (isMasterAdmin ? 'محمود (المشرف العام)' : 'طالب مبدع'),
-        avatar_url: extraData.avatar_url || profData?.avatar_url || null,
-        bio: extraData.bio || (isMasterAdmin ? 'المشرف العام ومؤسس منصة آفاق العلم التفاعلية.' : 'طالب شغوف بالفيزياء والرياضيات والمختبرات الافتراضية.'),
-        school: extraData.school || (isMasterAdmin ? 'الإدارة المركزية للمنظومة' : 'مدرسة الملك عبدالله الثاني للتميز'),
-        grade: extraData.grade || (isMasterAdmin ? 'المشرف العام الأعلى للمنظومة' : 'الصف العاشر الأساسي'),
-        governorate: extraData.governorate || 'العاصمة عمان',
-        score: Math.max(profData?.score || 0, isMasterAdmin ? 18500 : 850),
-        solved_puzzles: Math.max(profData?.solved_puzzles || 0, isMasterAdmin ? 48 : 12),
-        usage_time: Math.max(profData?.usage_time || 0, 45)
-      };
-
-      setProfile(constructedProfile);
-      setEditFullName(constructedProfile.full_name || '');
-      setEditBio(constructedProfile.bio || '');
-      setEditSchool(constructedProfile.school || '');
-      setEditGrade(constructedProfile.grade || '');
-      setEditGovernorate(constructedProfile.governorate || 'العاصمة عمان');
-
-      loadMockActivities(constructedProfile);
-
-    } catch (err: any) {
-      console.error('Error fetching profile:', err);
-      setError('حدث خطأ في تحميل بيانات الملف الشخصي');
-    } finally {
-      setIsLoading(false);
-    }
+      const name = form.name.trim() || me.name;
+      const { error } = await db.from('profiles').update({ full_name: name }).eq('id', me.id);
+      if (error) throw error;
+      localStorage.setItem(EXTRA_KEY(me.id), JSON.stringify({ bio: form.bio.trim(), avatar_url: form.avatar || undefined }));
+      setMe({ ...me, name, bio: form.bio.trim(), avatar: form.avatar || me.avatar });
+      setEditing(false);
+      toast.success('انحفظ ملفك');
+    } catch { toast.error('تعذّر الحفظ، جرّب كمان مرة'); } finally { setSaving(false); }
   };
 
-  const loadMockActivities = (prof: UserProfileData) => {
-    // Solved puzzles
-    setSolvedPuzzles([
-      { id: 'sp-1', puzzle_id: 'p-1', subject: 'فيزياء', title: 'لغز الطاقة الحركية ومسار التزلج', difficulty: 'متوسط', points: 30, solved_at: 'منذ ساعتين' },
-      { id: 'sp-2', puzzle_id: 'p-2', subject: 'كيمياء', title: 'لغز الروابط التساهمية وجدول مندليف', difficulty: 'متقدم', points: 45, solved_at: 'أمس' },
-      { id: 'sp-3', puzzle_id: 'p-3', subject: 'رياضيات', title: 'تحدي الدوال المثلثية والمتجهات', difficulty: 'سهل', points: 25, solved_at: 'قبل يومين' },
-      { id: 'sp-4', puzzle_id: 'p-4', subject: 'أحياء', title: 'لغز النقل الغشائي والأسموزية', difficulty: 'متوسط', points: 35, solved_at: 'قبل 4 أيام' },
-    ]);
+  if (me === undefined) return <PageShell><div className="grid h-96 place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div></PageShell>;
+  if (me === null) {
+    return (
+      <PageShell>
+        <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-8 text-center">
+          <UserRound className="mx-auto h-12 w-12 text-muted-foreground" />
+          <p className="mt-3 font-bold">سجّل دخولك لتشوف ملفك.</p>
+          <Link to="/auth?returnUrl=%2Fprofile" className="mt-4 inline-flex rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground">تسجيل الدخول</Link>
+        </div>
+      </PageShell>
+    );
+  }
 
-    // Completed 3D Labs
-    setCompletedLabs([
-      { id: 'lab-1', title: 'محاكاة قانون هوك والمرونة 3D', subject: 'فيزياء', date: 'اليوم', score: 100, route: '/workbench/hookes-law' },
-      { id: 'lab-2', title: 'محاكاة انكسار الضوء والعدسات 3D', subject: 'بصريات', date: 'أمس', score: 98, route: '/workbench/geometric-optics-basics' },
-      { id: 'lab-3', title: 'مختبر الدوائر الكهربائية المغلقة DC', subject: 'كهرباء', date: 'قبل يومين', score: 95, route: '/workbench/circuit-construction-kit-dc' },
-      { id: 'lab-4', title: 'بناء النواة والنموذج الذري 3D', subject: 'فيزياء نووية', date: 'قبل 3 أيام', score: 100, route: '/workbench/build-a-nucleus' },
-    ]);
-  };
+  const rank = rankOf(me.score);
+  const roles = [
+    account?.student && { label: 'طالب', icon: GraduationCap },
+    account?.teacher && { label: 'معلم', icon: School },
+    account?.parent && { label: 'ولي أمر', icon: HeartHandshake },
+    ...team.roles.slice(0, 2).map(() => ({ label: 'فريق المنصة', icon: Shield })),
+  ].filter(Boolean).filter((r, i, a) => a.findIndex((x) => x && r && x.label === r.label) === i) as { label: string; icon: LucideIcon }[];
+  const place = account?.teacher
+    ? [account.teacher.subject_taught, account.teacher.school_name].filter(Boolean).join(' · ')
+    : account?.student ? `${account.student.grade} (${account.student.section}) · ${account.student.school_name}` : '';
+  const doneChallenges = (challenges ?? []).filter((c) => c.my_status === 'done');
+  const openChallenges = (challenges ?? []).filter((c) => c.can_play && c.my_status !== 'done' && new Date(c.ends_at).getTime() > Date.now());
+  const counts = growth?.counts;
 
-  // Rank and Level Calculation
-  const calculateAcademicRank = (score: number) => {
-    if (score < 500) {
-      return { level: 1, title: 'مستكشف ناشئ', min: 0, next: 500, badge: 'رتبة 1', color: 'text-primary' };
-    } else if (score < 1500) {
-      return { level: 2, title: 'باحث متدرب', min: 500, next: 1500, badge: 'رتبة 2', color: 'text-primary' };
-    } else if (score < 3500) {
-      return { level: 3, title: 'فيزيائي ممارس', min: 1500, next: 3500, badge: 'رتبة 3', color: 'text-accent-foreground' };
-    } else if (score < 7000) {
-      return { level: 4, title: 'خبير المختبرات 3D', min: 3500, next: 7000, badge: 'رتبة 4', color: 'text-emerald-700 dark:text-emerald-300' };
-    } else if (score < 12000) {
-      return { level: 5, title: 'عالم معتمد بالمنظومة', min: 7000, next: 12000, badge: 'رتبة 5', color: 'text-amber-700 dark:text-amber-300' };
-    } else {
-      return { level: 6, title: 'أسطورة آفاق العلم', min: 12000, next: 20000, badge: 'الرتبة العليا', color: 'text-amber-700 dark:text-amber-300' };
-    }
-  };
-
-  const rank = profile ? calculateAcademicRank(profile.score) : calculateAcademicRank(0);
-  const xpProgress = Math.min(Math.max(((profile?.score || 0) - rank.min) / (rank.next - rank.min) * 100, 5), 100);
-
-  // Check if Master Admin
-  const isMasterAdmin = currentUser?.email?.toLowerCase() === 'jowmahmoud6@gmail.com';
-
-  // Save Profile Changes
-  const handleSaveProfile = async () => {
-    if (!profile) return;
-    setIsSavingProfile(true);
-
-    try {
-      const updatedProfile: UserProfileData = {
-        ...profile,
-        full_name: editFullName.trim() || profile.full_name,
-        bio: editBio.trim() || profile.bio,
-        school: editSchool.trim() || profile.school,
-        grade: editGrade.trim() || profile.grade,
-        governorate: editGovernorate || profile.governorate
-      };
-
-      // Save to Supabase
-      if (currentUser?.id && currentUser.id !== 'guest-preview') {
-        await supabase
-          .from('profiles')
-          .update({
-            full_name: updatedProfile.full_name,
-          })
-          .eq('id', currentUser.id);
-
-        localStorage.setItem(`galaxy_user_extra_${currentUser.id}`, JSON.stringify({
-          full_name: updatedProfile.full_name,
-          bio: updatedProfile.bio,
-          school: updatedProfile.school,
-          grade: updatedProfile.grade,
-          governorate: updatedProfile.governorate,
-          avatar_url: updatedProfile.avatar_url
-        }));
-      }
-
-      setProfile(updatedProfile);
-      setIsEditProfileOpen(false);
-      toast.success('تم حفظ وتحديث بيانات الملف الشخصي بنجاح ✨');
-    } catch (err) {
-      toast.error('حدث خطأ أثناء حفظ التعديلات');
-    } finally {
-      setIsSavingProfile(false);
-    }
-  };
-
-  // Avatar Selection Handler
-  const handleSelectAvatarPreset = (preset: typeof AVATAR_PRESETS[0]) => {
-    if (!profile) return;
-    setSelectedAvatarId(preset.id);
-    const updated = { ...profile, avatar_url: preset.emoji };
-    setProfile(updated);
-
-    if (currentUser?.id) {
-      localStorage.setItem(`galaxy_user_extra_${currentUser.id}`, JSON.stringify({
-        ...profile,
-        avatar_url: preset.emoji
-      }));
-    }
-
-    setIsAvatarPickerOpen(false);
-    toast.success(`تم اختيار الرمز التعبيري: ${preset.label}`);
-  };
+  const TABS: { id: Tab; label: string; icon: LucideIcon; show: boolean }[] = [
+    { id: 'overview', label: 'نظرة عامة', icon: Sparkles, show: true },
+    { id: 'activity', label: 'سجل النشاط', icon: Activity, show: true },
+    { id: 'growth', label: 'ملف النمو', icon: TrendingUp, show: true },
+    { id: 'puzzles', label: 'الألغاز', icon: Puzzle, show: true },
+    { id: 'challenges', label: 'التحديات', icon: Trophy, show: true },
+    { id: 'bridge', label: 'جسر التواصل', icon: MessageSquare, show: true },
+  ];
 
   return (
     <PageShell>
-      <PageHeader
-        title="الملف الأكاديمي وبطاقة الإتقان الموحدة"
-        description="السجل الرقمي الموحد لإنجازات الطالب في المختبرات الافتراضية الثلاثية الأبعاد، التكرار المتباعد، الألغاز العلمية، والامتحانات الذكية"
-        icon={User}
-        crumbs={[
-          { label: 'الرئيسية', to: '/' },
-          { label: 'الملف الأكاديمي' },
-        ]}
-      />
-      <div className="space-y-6">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-96">
-            <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-            <div className="text-foreground font-bold text-lg">جاري تحميل الملف الأكاديمي الشامل...</div>
-            <div className="text-muted-foreground text-xs mt-1">آفاق العلم 2.0</div>
+      <SEO title="ملفي | آفاق العلم" description="ملفك الشخصي في آفاق العلم: نشاطاتك، ملف النمو، الألغاز، التحديات وجسر التواصل." canonicalUrl="/profile" noindex />
+
+      {/* hero */}
+      <section className="afaq-on-color relative mb-6 overflow-hidden rounded-[2.5rem] px-6 py-8 text-white sm:px-10 sm:py-10"
+        style={{ background: 'linear-gradient(120deg, hsl(var(--brand-from)), hsl(var(--brand-to)))' }}>
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_80%)]">
+          <span className="afaq-mosaic afaq-mosaic-light block h-full w-full" />
+        </span>
+        <nav aria-label="مسار الصفحة" className="relative mb-5 flex items-center gap-1.5 text-xs text-white/80">
+          <Link to="/" className="hover:text-white">الرئيسية</Link><ChevronLeft className="h-3 w-3" aria-hidden /><span className="text-white">ملفي</span>
+        </nav>
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+          <div className="relative shrink-0">
+            <span className="grid h-28 w-28 place-items-center overflow-hidden rounded-[2rem] bg-white/20 text-5xl ring-4 ring-white/30 backdrop-blur">
+              {me.avatar?.startsWith('http') ? <img src={me.avatar} alt="" className="h-full w-full object-cover" /> : me.avatar || <span className="font-brand font-black">{me.name.slice(0, 1)}</span>}
+            </span>
+            <span className="absolute -bottom-2 -left-2 rounded-full bg-gold px-2.5 py-1 text-xs font-black text-gold-foreground shadow">مستوى {rank.level}</span>
           </div>
-        ) : error ? (
-          <div className="p-8 rounded-3xl bg-card border border-border text-center max-w-md mx-auto space-y-4">
-            <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
-            <h3 className="text-lg font-black text-foreground">{error}</h3>
-            <Button onClick={fetchProfileData} className="rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs">
-              <RefreshCw className="w-4 h-4 ml-2" />
-              إعادة المحاولة
-            </Button>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap gap-1.5">
+              {roles.map((r) => <span key={r.label} className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold"><r.icon className="h-3.5 w-3.5" />{r.label}</span>)}
+            </div>
+            <h1 className="mt-2 truncate text-3xl font-black sm:text-4xl">{me.name}</h1>
+            {place && <p className="mt-1 text-sm text-white/85">{place}</p>}
+            {me.bio && <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90">{me.bio}</p>}
+            <div className="mt-4 max-w-md">
+              <div className="mb-1 flex justify-between text-xs font-bold text-white/90">
+                <span>{rank.title}</span>
+                <span>{rank.next === null ? 'أعلى رتبة' : `${me.score} / ${rank.next} نقطة`}</span>
+              </div>
+              <span className="block h-2.5 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white transition-all duration-700" style={{ width: `${rank.progress}%` }} /></span>
+            </div>
           </div>
-        ) : profile && (
-          <>
-            {/* Unified Student Mastery Passport Card */}
-            <StudentMasteryPassportCard
-              studentName={profile.full_name || profile.username}
-              schoolName={profile.school || 'مدرسة عنبه الثانوية الشاملة للبنين'}
-              gradeName={profile.grade || 'الصف العاشر الأساسي'}
-              governorate={profile.governorate || 'إربد'}
-              avatarEmoji={profile.avatar_url || '🚀'}
-              baseScore={profile.score}
-              baseSolvedPuzzles={profile.solved_puzzles}
-              onXpUpdated={(newXp) => {
-                if (newXp !== profile.score) {
-                  setProfile((prev) => (prev ? { ...prev, score: newXp } : prev));
-                }
-              }}
-            />
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 self-start rounded-2xl bg-white/20 px-4 py-2 text-sm font-bold ring-1 ring-white/30 transition hover:bg-white/30">
+            <Edit3 className="h-4 w-4" /> عدّل ملفي
+          </button>
+        </div>
+      </section>
 
-            {/* 1. Ultra-Luxurious Profile Persona Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-3xl bg-card border border-border shadow-xl p-6 sm:p-8"
-            >
-              {/* Background ambient lighting */}
-              <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-brand-from/10 via-brand-to/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+      {/* stats */}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat icon={Sparkles} label="نقاطي" value={me.score} hint={rank.title} />
+        <Stat icon={Flame} label="أيام متتالية" value={derived?.streak ?? '—'} hint={derived?.streak ? 'كمّل لا تكسرها!' : 'ابدأ اليوم سلسلة جديدة'} tone="--gold" />
+        <Stat icon={Activity} label="نشاطات هالأسبوع" value={derived?.week.activities ?? '—'} hint={derived ? `${derived.week.activeDays} أيام نشاط · ${derived.week.minutes} دقيقة` : undefined} tone="--chart-4" />
+        <Stat icon={Target} label="دقة الإجابات" value={derived?.week.acc != null ? `${derived.week.acc}%` : '—'} hint="آخر ٧ أيام" tone="--success" />
+      </div>
 
-              <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-                {/* Left (Avatar & Identity) */}
-                <div className="flex flex-col sm:flex-row items-center sm:items-start md:items-center gap-5 text-center sm:text-right">
-                  {/* Interactive Avatar */}
-                  <div className="relative group shrink-0">
-                    <div 
-                      onClick={() => setIsAvatarPickerOpen(true)}
-                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-tr from-brand-from to-brand-to p-1 cursor-pointer shadow-lg shadow-primary/20 transition-transform group-hover:scale-105"
-                    >
-                      <div className="w-full h-full rounded-[22px] bg-card flex items-center justify-center text-4xl sm:text-5xl">
-                        {profile.avatar_url || '🚀'}
-                      </div>
-                    </div>
+      {/* tabs */}
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="tablist">
+        {[...teamTabs.map((t) => ({ id: `team:${t.id}` as Tab, label: t.label, icon: Shield, show: true })), ...TABS].filter((t) => t.show).map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+            className={cn('inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold transition',
+              tab === t.id ? 'bg-primary text-primary-foreground shadow' : 'border border-border bg-card text-muted-foreground hover:text-foreground')}>
+            <t.icon className="h-4 w-4" />{t.label}
+          </button>
+        ))}
+      </div>
 
-                    <button
-                      onClick={() => setIsAvatarPickerOpen(true)}
-                      className="absolute -bottom-1 -left-1 p-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-transform hover:scale-110"
-                      title="تغيير الأفاتار"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+      {!tab.startsWith('team:') && team.userId && team.roles.length > 0 && <DayOffMemberNotice me={team.userId} roles={team.roles} windowKey="profile" />}
+      {tab.startsWith('team:') && team.userId && <TeamDashboard tab={tab.slice(5)} me={team.userId} roles={team.roles} />}
 
-                  {/* Name, Bio, and Role */}
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h1 className="text-2xl sm:text-3xl font-black text-foreground">
-                        {profile.full_name || profile.username}
-                      </h1>
-
-                      {/* Master Admin VIP Badge */}
-                      {isMasterAdmin ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-l from-brand-from to-brand-to text-primary-foreground font-black text-xs shadow-md shadow-primary/20">
-                          <Sparkles className="w-3.5 h-3.5 fill-current" />
-                          <span>المشرف العام الأعلى للمنظومة ⚡️</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
-                          <School className="w-3.5 h-3.5" />
-                          <span>طالب مسجل</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-xs text-muted-foreground font-mono" dir="ltr">
-                      {currentUser?.email}
-                    </p>
-
-                    <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                      {profile.bio}
-                    </p>
-
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <School className="w-3.5 h-3.5 text-primary" />
-                        {profile.school}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5 text-primary" />
-                        {profile.grade}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-primary" />
-                        {profile.governorate}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Action Buttons */}
-                <div className="flex flex-row md:flex-col items-center justify-center gap-2 shrink-0">
-                  {isMasterAdmin && (
-                    <Link to="/super-admin-control-hub" className="w-full">
-                      <Button className="w-full h-11 px-5 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to hover:opacity-90 text-primary-foreground font-black text-xs gap-2 shadow-lg shadow-primary/20">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>لوحة الأدمن</span>
-                      </Button>
-                    </Link>
-                  )}
-
-                  <Button
-                    onClick={() => setIsEditProfileOpen(true)}
-                    variant="outline"
-                    className="w-full h-10 px-4 rounded-2xl border-border text-xs font-bold gap-2 text-foreground hover:bg-muted"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 text-primary" />
-                    <span>تعديل الملف</span>
-                  </Button>
-
-                  <Button
-                    onClick={() => {
-                      navigator.clipboard.writeText(window.location.href);
-                      toast.success('تم نسخ رابط ملفك الأكاديمي بنجاح 📋');
-                    }}
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 px-3 rounded-xl text-xs text-muted-foreground hover:text-foreground gap-1.5"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>مشاركة</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Academic Rank & XP Progression Bar */}
-              <div className="mt-8 pt-6 border-t border-border space-y-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-foreground">الرتبة الأكاديمية الحالية:</span>
-                    <Badge className="bg-gradient-to-l from-brand-from to-brand-to text-primary-foreground border-0 font-black text-xs">
-                      المستوى {rank.level} • {rank.title}
-                    </Badge>
-                  </div>
-                  <div className="text-muted-foreground font-mono" dir="ltr">
-                    {profile.score.toLocaleString()} XP / {rank.next.toLocaleString()} XP
-                  </div>
-                </div>
-
-                <div className="w-full bg-muted h-3 rounded-full overflow-hidden p-0.5 border border-border">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${xpProgress}%` }}
-                    transition={{ duration: 1.2, ease: 'easeOut' }}
-                    className="h-full rounded-full bg-gradient-to-l from-brand-from to-brand-to"
-                  />
-                </div>
-
-                <div className="flex justify-between items-center text-[11px] text-muted-foreground">
-                  <span>بداية الرتبة ({rank.min} XP)</span>
-                  <span>الهدف التالي: {rank.next - profile.score > 0 ? `متبقي ${rank.next - profile.score} نقطة للترقية القادمة` : 'الرتبة القصوى مكتملة!'}</span>
-                  <span>الرتبة التالية ({rank.next} XP)</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* 2. Key Metrics Showcase (5-Card Grid) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold text-muted-foreground block">نقاط الخبرة (XP)</span>
-                  <span className="text-2xl font-black text-amber-700 dark:text-amber-300">{profile.score.toLocaleString()}</span>
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold block mt-0.5">● متصدر نشط</span>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center">
-                  <Award className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold text-muted-foreground block">الألغاز المحلولة</span>
-                  <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300">{profile.solved_puzzles}</span>
-                  <span className="text-[10px] text-muted-foreground block mt-0.5">تحديات علمية</span>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-                  <Trophy className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold text-muted-foreground block">المحاكيات المنجزة</span>
-                  <span className="text-2xl font-black text-primary">{completedLabs.length}</span>
-                  <span className="text-[10px] text-muted-foreground block mt-0.5">مختبرات 3D</span>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Atom className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold text-muted-foreground block">ساعات البحث والتعلم</span>
-                  <span className="text-2xl font-black text-foreground">{profile.usage_time} س</span>
-                  <span className="text-[10px] text-muted-foreground block mt-0.5">تفاعل مخبري</span>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-accent text-accent-foreground flex items-center justify-center">
-                  <Clock className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="p-4 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
-                <div>
-                  <span className="text-[11px] font-bold text-muted-foreground block">الترتيب الأكاديمي</span>
-                  <span className="text-2xl font-black text-primary">{isMasterAdmin ? 'المركز #1' : 'المركز #4'}</span>
-                  <span className="text-[10px] text-muted-foreground block mt-0.5">على مستوى المنظومة</span>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Flame className="w-5 h-5" />
-                </div>
-              </div>
-            </div>
-
-            {/* 3. Navigation Tabs */}
-            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-muted border border-border">
-              {teamTabs.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setActiveTab(`team:${t.id}`)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                    activeTab === `team:${t.id}`
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-primary/10 text-primary hover:bg-primary/20'
-                  }`}
-                >
-                  <Shield className="w-3.5 h-3.5" />
-                  <span>{t.label}</span>
-                </button>
-              ))}
-              <button
-                onClick={() => setActiveTab('overview')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  activeTab === 'overview'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5 text-primary" />
-                <span>سجل النشاط الزمني</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('badges')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  activeTab === 'badges'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5 text-primary" />
-                <span>أوسمة الفخر والشرف (12)</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('puzzles')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  activeTab === 'puzzles'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
-                <span>الألغاز المكتملة ({solvedPuzzles.length})</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('labs')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  activeTab === 'labs'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Atom className="w-3.5 h-3.5 text-primary" />
-                <span>المختبرات والمحاكاة 3D ({completedLabs.length})</span>
-              </button>
-            </div>
-
-            {!activeTab.startsWith('team:') && team.userId && team.roles.length > 0 && (
-              <DayOffMemberNotice me={team.userId} roles={team.roles} windowKey="profile" />
-            )}
-
-            {activeTab.startsWith('team:') && team.userId && (
-              <TeamDashboard tab={activeTab.slice(5)} me={team.userId} roles={team.roles} />
-            )}
-
-            {/* Tab 1: Activity Timeline */}
-            {activeTab === 'overview' && (
-              <div className="space-y-4">
-                <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-black text-foreground flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-primary" />
-                      <span>سجل النشاط والتفاعل الزمني اللحظي</span>
-                    </h3>
-                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px]">محدث لحظياً</Badge>
-                  </div>
-
-                  <div className="space-y-3">
+      <div key={tab} className="afaq-panel-in">
+        {tab === 'overview' && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card title="نشاطك آخر ١٢ أسبوع" icon={Calendar} className="lg:col-span-2" action={{ label: 'ملف النمو كامل', to: '/growth' }}>
+              {derived ? (
+                <>
+                  <Heatmap cells={derived.heat} />
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
                     {[
-                      { title: 'إتمام تجربة محاكاة قانون هوك والمرونة 3D', category: 'مختبرات', time: 'اليوم، منذ ساعة', points: 40, icon: Atom, color: 'text-primary' },
-                      { title: 'حل لغز الروابط التساهمية وجدول مندليف بنجاح', category: 'ألغاز', time: 'اليوم، 11:30 ص', points: 30, icon: Trophy, color: 'text-emerald-700 dark:text-emerald-300' },
-                      { title: 'الاطلاع على بروتوكول لغة الإشارة في منصة دامج', category: 'شمولية', time: 'أمس، 05:20 م', points: 20, icon: HeartHandshake, color: 'text-primary' },
-                      { title: 'محاكاة الأذرع الهندسية في استوديو الروبوتات', category: 'هندسة', time: 'أمس، 02:15 م', points: 50, icon: Cpu, color: 'text-primary' },
-                      { title: 'تسجيل دخول وتحديث الملف الأكاديمي', category: 'نظام', time: 'قبل يومين', points: 10, icon: ShieldCheck, color: 'text-primary' },
-                    ].map((act, i) => (
-                      <div 
-                        key={i}
-                        className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0">
-                            {React.createElement(act.icon, { className: `w-5 h-5 ${act.color}` })}
-                          </div>
-                          <div>
-                            <h4 className="text-xs sm:text-sm font-bold text-foreground">{act.title}</h4>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">{act.category} • {act.time}</p>
-                          </div>
-                        </div>
-
-                        <span className="font-black text-amber-700 dark:text-amber-300 text-xs shrink-0">
-                          +{act.points} XP
-                        </span>
+                      ['تجارب', counts?.labs], ['أسئلة محاكاة', counts?.sim_quiz], ['مراجعات', counts?.reviews],
+                      ['فيديوهات', counts?.videos], ['امتحانات', counts?.exams], ['ألغاز صحيحة', counts?.puzzles_correct],
+                    ].map(([l, v]) => (
+                      <div key={l as string} className="rounded-2xl bg-secondary/70 p-2">
+                        <p className="font-brand text-xl font-black text-foreground">{(v as number | undefined) ?? 0}</p>
+                        <p className="text-[11px] text-muted-foreground">{l}</p>
                       </div>
                     ))}
                   </div>
+                </>
+              ) : growth === null ? <Empty text="لسا ما في نشاط مسجّل. جرّب تجربة أو لغز وبيبلش ملفك يتعبّى." to="/labs" cta="افتح المختبر" /> : <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />}
+            </Card>
+
+            {isTeacher ? (
+              <Card title="صفوفي" icon={School} action={{ label: 'لوحة المعلم', to: '/teacher-dashboard' }}>
+                <div className="flex flex-wrap gap-1.5">
+                  {account!.teacher!.classes.map((c) => <span key={classLabel(c)} className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{classLabel(c)}</span>)}
                 </div>
-              </div>
-            )}
-
-            {/* Tab 2: Academic Badges & Honors Wall */}
-            {activeTab === 'badges' && (
-              <div className="space-y-4">
-                <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
-                  <div>
-                    <h3 className="text-lg font-black text-foreground flex items-center gap-2">
-                      <Award className="w-5 h-5 text-amber-700 dark:text-amber-300" />
-                      <span>جدار أوسمة الفخر والشرف الأكاديمي (12 وساماً)</span>
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      أوسمة تمنح تلقائياً عند تحقيق الإنجازات وحل التحديات العلمية والمخبرية على المنظومة.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {ACADEMIC_BADGES.map((badge) => {
-                      const isUnlocked = (profile.score || 0) >= badge.minScore;
-
-                      return (
-                        <div
-                          key={badge.id}
-                          className={`p-4 rounded-2xl border transition-all ${
-                            isUnlocked
-                              ? 'bg-gradient-to-b from-amber-500/10 via-transparent to-transparent border-amber-500/30 shadow-sm'
-                              : 'bg-muted/50 border-border opacity-60'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <span className="text-3xl filter drop-shadow-sm">{badge.icon}</span>
-                              <div>
-                                <h4 className="text-xs font-black text-foreground">{badge.title}</h4>
-                                <Badge variant="secondary" className="text-[9px] bg-muted text-muted-foreground border-none px-1.5 py-0 mt-1">
-                                  {badge.subject}
-                                </Badge>
-                              </div>
-                            </div>
-
-                            {isUnlocked ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
-                            ) : (
-                              <span className="text-[10px] text-muted-foreground shrink-0 font-mono">
-                                يتطلب {badge.minScore} XP
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
-                            {badge.desc}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Solved Puzzles */}
-            {activeTab === 'puzzles' && (
-              <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-black text-foreground flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
-                    <span>سجل الألغاز العلمية المكتملة</span>
-                  </h3>
-                  <Link to="/subject-puzzles">
-                    <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold gap-1">
-                      <span>دوري الألغاز</span>
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </Button>
-                  </Link>
-                </div>
-
-                <div className="space-y-2.5">
-                  {solvedPuzzles.map((puz) => (
-                    <div
-                      key={puz.id}
-                      className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 text-[10px]">
-                            {puz.subject}
-                          </Badge>
-                          <h4 className="text-xs sm:text-sm font-bold text-foreground">
-                            {puz.title}
-                          </h4>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          المستوى: {puz.difficulty} • تم الحل {puz.solved_at}
-                        </p>
-                      </div>
-
-                      <span className="font-black text-amber-700 dark:text-amber-300 text-xs">
-                        +{puz.points} XP
-                      </span>
-                    </div>
+                <p className="mt-4 text-sm text-muted-foreground">{alerts === null ? '…' : alerts === 0 ? 'ما في تنبيهات على طلابك هلأ.' : `في ${alerts} تنبيه على طلابك بحاجة متابعة.`}</p>
+                <div className="mt-4 grid gap-2">
+                  {[
+                    { to: '/exams', label: 'أنشئ امتحان', icon: ClipboardList },
+                    { to: '/challenges', label: 'مبارزة بين شعبك', icon: Swords },
+                    { to: '/visual-library?role=teacher', label: 'صور الحصص', icon: Images },
+                  ].map((a) => (
+                    <Link key={a.to} to={a.to} className="flex items-center gap-2 rounded-2xl border border-border px-3 py-2 text-sm font-bold transition hover:border-primary/40"><a.icon className="h-4 w-4 text-primary" />{a.label}</Link>
                   ))}
                 </div>
-              </div>
+              </Card>
+            ) : (
+              <Card title="شو الخطوة الجاية؟" icon={Target}>
+                {derived?.recs.length ? (
+                  <ul className="space-y-3">
+                    {derived.recs.map((r) => (
+                      <li key={r.title} className="rounded-2xl bg-secondary/60 p-3">
+                        <p className="text-sm font-black text-foreground">{r.title}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{r.why}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {r.actions.map((a) => <Link key={a.to} to={a.to} className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground">{a.label}</Link>)}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <Empty text={openChallenges.length ? `في ${openChallenges.length} تحدي مفتوح بستناك.` : 'جرّب تحدّي الأسبوع أو لغز اليوم.'} to="/challenges" cta="التحديات" />}
+              </Card>
             )}
 
-            {/* Tab 4: Completed 3D Labs */}
-            {activeTab === 'labs' && (
-              <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-black text-foreground flex items-center gap-2">
-                    <Atom className="w-4 h-4 text-primary" />
-                    <span>المختبرات والمحاكاة المنجزة (3D Pass)</span>
-                  </h3>
-                  <Link to="/experiments-section">
-                    <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold gap-1">
-                      <span>كتالوج المختبرات (49)</span>
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </Button>
-                  </Link>
-                </div>
+            <Card title="آخر نشاطاتك" icon={Activity} className="lg:col-span-2" action={{ label: 'ملف النمو', to: '/growth' }}>
+              <RecentList growth={growth} limit={6} />
+            </Card>
+            <Card title="آخر الألغاز" icon={Puzzle} action={{ label: 'كل الألغاز', to: '/subject-puzzles' }}>
+              <PuzzleList puzzles={puzzles} limit={4} />
+            </Card>
+          </div>
+        )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {completedLabs.map((lab) => (
-                    <div
-                      key={lab.id}
-                      className="p-4 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px] mb-1">
-                          {lab.subject}
-                        </Badge>
-                        <h4 className="text-xs font-bold text-foreground">{lab.title}</h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">نسبة الإتقان: {lab.score}% • {lab.date}</p>
-                      </div>
+        {tab === 'activity' && <Card title="سجل النشاط" icon={Activity}><RecentList growth={growth} limit={60} /></Card>}
 
-                      <Link to={lab.route}>
-                        <Button size="sm" className="h-8 px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold">
-                          إعادة التشغيل
-                        </Button>
-                      </Link>
-                    </div>
+        {tab === 'growth' && (
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card title="وحدات متقنة" icon={TrendingUp}>
+              {derived?.units.strong.length ? (
+                <ul className="space-y-2">{derived.units.strong.map((u) => <UnitBar key={u.subject + u.unit} u={u} good />)}</ul>
+              ) : <Empty text="لما تجاوب على أسئلة كافية بالوحدة بتظهر هون الوحدات اللي أتقنتها." />}
+            </Card>
+            <Card title="وحدات بدها مراجعة" icon={TrendingDown}>
+              {derived?.units.weak.length ? (
+                <ul className="space-y-2">{derived.units.weak.map((u) => <UnitBar key={u.subject + u.unit} u={u} />)}</ul>
+              ) : <Empty text="ممتاز، ما في وحدة ضعيفة لحد هلأ." />}
+            </Card>
+            <Card title="آخر الامتحانات" icon={ClipboardList} className="md:col-span-2" action={{ label: 'ملف النمو كامل', to: '/growth' }}>
+              {growth?.exams.length ? (
+                <ul className="divide-y divide-border">
+                  {growth.exams.slice(0, 8).map((e) => (
+                    <li key={e.title + e.at} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                      <span className="min-w-0"><span className="block truncate font-bold">{e.title}</span><span className="text-xs text-muted-foreground">{e.subject ?? ''} · {ago(e.at)}</span></span>
+                      <span className="shrink-0 font-brand text-lg font-black tabular-nums">{e.score}/{e.total}</span>
+                    </li>
                   ))}
-                </div>
-              </div>
-            )}
-          </>
+                </ul>
+              ) : <Empty text="ما قدّمت امتحانات على المنصة لسا." />}
+            </Card>
+          </div>
+        )}
+
+        {tab === 'puzzles' && (
+          <Card title={`الألغاز (${me.solvedPuzzles} محلول)`} icon={Puzzle} action={{ label: 'حل لغز جديد', to: '/subject-puzzles' }}>
+            <PuzzleList puzzles={puzzles} limit={40} />
+          </Card>
+        )}
+
+        {tab === 'challenges' && (
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card title="بستناك" icon={Timer} action={{ label: 'كل التحديات', to: '/challenges' }}>
+              {openChallenges.length ? (
+                <ul className="space-y-2">{openChallenges.slice(0, 6).map((c) => <ChallengeLine key={c.id} c={c} />)}</ul>
+              ) : <Empty text="ما في تحديات مفتوحة إلك هلأ." />}
+            </Card>
+            <Card title="خلّصتها" icon={CheckCircle2}>
+              {doneChallenges.length ? (
+                <ul className="space-y-2">{doneChallenges.slice(0, 12).map((c) => <ChallengeLine key={c.id} c={c} />)}</ul>
+              ) : <Empty text="أول تحدي بتخلصه بيظهر هون مع علامتك." to="/challenges" cta="ابدأ تحدي" />}
+            </Card>
+          </div>
+        )}
+
+        {tab === 'bridge' && (
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              { on: !!account?.student, title: 'مساحة الطالب', text: account?.student ? `${account.student.grade} (${account.student.section})` : 'سجّل كطالب لتشوف واجباتك وملاحظات معلميك.', to: account?.student ? '/student-dashboard' : '/student-registration', icon: GraduationCap },
+              { on: !!account?.teacher, title: 'مساحة المعلم', text: account?.teacher ? `${account.teacher.classes.length} شعبة` : 'سجّل كمعلم لتدير شعبك وواجباتك.', to: account?.teacher ? '/teacher-dashboard' : '/teacher-registration', icon: School },
+              { on: !!account?.parent, title: 'مساحة ولي الأمر', text: account?.parent ? `${account.children.length} ${account.children.length === 1 ? 'ابن مربوط' : 'أبناء مربوطين'}` : 'اربط حساب ابنك وتابع تقدّمه.', to: account?.parent ? '/parent-dashboard' : '/parent-registration', icon: Users },
+            ].map((s) => (
+              <Link key={s.title} to={s.to} className={cn('group rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md', s.on ? 'border-primary/40 bg-primary/5' : 'border-dashed border-border bg-card')}>
+                <s.icon className={cn('h-8 w-8', s.on ? 'text-primary' : 'text-muted-foreground')} />
+                <p className="mt-3 font-black text-foreground">{s.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">{s.on ? 'افتح' : 'سجّل'}<ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /></span>
+              </Link>
+            ))}
+            <Link to="/community" className="flex items-center gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm md:col-span-3">
+              <MessageSquare className="h-6 w-6 text-primary" />
+              <span className="flex-1"><span className="block font-black">مجتمع الطلبة</span><span className="text-sm text-muted-foreground">اسأل وشارك زملاءك من كل المدارس</span></span>
+              <ArrowLeft className="h-4 w-4 text-primary" />
+            </Link>
+          </div>
         )}
       </div>
 
-      {/* Edit Profile Modal */}
-      <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-6 bg-card border border-border text-foreground text-right font-sans" dir="rtl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-foreground">
-              تعديل بيانات الملف الأكاديمي
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              قم بتحديث معلوماتك الشخصية والأكاديمية لتظهر لزملائك ومعلميك
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 mt-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">الاسم الكامل</label>
-              <Input
-                value={editFullName}
-                onChange={(e) => setEditFullName(e.target.value)}
-                placeholder="أدخل اسمك الكامل..."
-                className="h-10 rounded-xl text-xs bg-muted/50 border-border"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">النبذة الشخصية</label>
-              <Textarea
-                value={editBio}
-                onChange={(e) => setEditBio(e.target.value)}
-                placeholder="اكتب نبذة مختصرة عن اهتماماتك العلمية..."
-                rows={3}
-                className="rounded-xl text-xs bg-muted/50 border-border resize-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">المدرسة / الجامعة</label>
-                <Input
-                  value={editSchool}
-                  onChange={(e) => setEditSchool(e.target.value)}
-                  placeholder="اسم المدرسة..."
-                  className="h-10 rounded-xl text-xs bg-muted/50 border-border"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">الصف / التخصص</label>
-                <Input
-                  value={editGrade}
-                  onChange={(e) => setEditGrade(e.target.value)}
-                  placeholder="مثال: الصف العاشر العلمي..."
-                  className="h-10 rounded-xl text-xs bg-muted/50 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">المحافظة</label>
-              <select
-                value={editGovernorate}
-                onChange={(e) => setEditGovernorate(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl text-xs bg-muted/50 border border-border text-foreground font-semibold"
-              >
-                {['العاصمة عمان', 'إربد', 'الزرقاء', 'البلقاء', 'العقبة', 'الكرك', 'مأدبا', 'جرش', 'عجلون', 'المفرق', 'معان', 'الطفيلة'].map(gov => (
-                  <option key={gov} value={gov}>{gov}</option>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="border-border bg-card">
+          <DialogHeader><DialogTitle>عدّل ملفك</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-sm font-bold text-muted-foreground">صورتك الرمزية</p>
+              <div className="grid grid-cols-6 gap-2">
+                {AVATARS.map((a) => (
+                  <button key={a} type="button" onClick={() => setForm({ ...form, avatar: a })} aria-pressed={form.avatar === a}
+                    className={cn('grid aspect-square place-items-center rounded-2xl text-2xl transition', form.avatar === a ? 'bg-primary/15 ring-2 ring-primary' : 'bg-secondary hover:bg-secondary/70')}>{a}</button>
                 ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 pt-4 mt-2 border-t border-border">
-            <Button
-              onClick={handleSaveProfile}
-              disabled={isSavingProfile}
-              className="flex-1 h-11 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>{isSavingProfile ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setIsEditProfileOpen(false)}
-              className="h-11 px-5 rounded-2xl text-xs font-bold border-border"
-            >
-              إلغاء
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Avatar Customizer Picker Modal */}
-      <Dialog open={isAvatarPickerOpen} onOpenChange={setIsAvatarPickerOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-6 bg-card border border-border text-foreground text-right font-sans" dir="rtl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-foreground">
-              اختر رمزك الأكاديمي المفضل (Avatar)
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              اختر الأيقونة التي تمثل تخصصك وشغفك العلمي
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid grid-cols-2 gap-3 my-4">
-            {AVATAR_PRESETS.map((preset) => (
-              <div
-                key={preset.id}
-                onClick={() => handleSelectAvatarPreset(preset)}
-                className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
-                  selectedAvatarId === preset.id
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border hover:bg-muted/60'
-                }`}
-              >
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${preset.color} border border-border flex items-center justify-center text-2xl shadow-md`}>
-                  {preset.emoji}
-                </div>
-                <div className="overflow-hidden">
-                  <h4 className="text-xs font-bold text-foreground truncate">{preset.label}</h4>
-                </div>
               </div>
-            ))}
+            </div>
+            <label className="block text-sm font-bold text-muted-foreground">الاسم
+              <input className="mt-1 w-full rounded-2xl border border-border bg-secondary px-3 py-2.5 text-foreground outline-none focus:border-primary" maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </label>
+            <label className="block text-sm font-bold text-muted-foreground">نبذة قصيرة
+              <textarea className="mt-1 w-full rounded-2xl border border-border bg-secondary px-3 py-2.5 text-foreground outline-none focus:border-primary" rows={3} maxLength={200} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="شو بتحب تتعلم؟" />
+            </label>
+            <button type="button" onClick={save} disabled={saving} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} احفظ
+            </button>
           </div>
-
-          <Button
-            variant="outline"
-            onClick={() => setIsAvatarPickerOpen(false)}
-            className="w-full h-10 rounded-2xl text-xs font-bold border-border"
-          >
-            إغلاق
-          </Button>
         </DialogContent>
       </Dialog>
     </PageShell>
   );
 };
 
+/* ───────── lists ───────── */
+function RecentList({ growth, limit }: { growth: GrowthData | null; limit: number }) {
+  if (!growth) return <Empty text="لسا ما في نشاط مسجّل." to="/labs" cta="ابدأ بتجربة" />;
+  if (!growth.recent.length) return <Empty text="لسا ما في نشاط مسجّل." to="/labs" cta="ابدأ بتجربة" />;
+  return (
+    <ol className="relative space-y-3 border-s-2 border-border ps-5">
+      {growth.recent.slice(0, limit).map((r, i) => {
+        const Icon = KIND_ICON[r.kind] ?? Activity;
+        return (
+          <li key={i} className="relative">
+            <span className={cn('absolute -start-[31px] top-0.5 grid h-6 w-6 place-items-center rounded-full ring-4 ring-card',
+              r.correct === true ? 'bg-success text-primary-foreground' : r.correct === false ? 'bg-destructive text-primary-foreground' : 'bg-primary text-primary-foreground')}>
+              <Icon className="h-3 w-3" />
+            </span>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm">
+                <span className="font-bold text-foreground">{KIND_AR[r.kind]}</span>
+                {r.subject && <span className="text-muted-foreground"> · {r.subject}</span>}
+                {r.unit && <span className="text-muted-foreground"> · {r.unit}</span>}
+                {r.correct === true && <CheckCircle2 className="ms-1 inline h-3.5 w-3.5 text-success" />}
+                {r.correct === false && <XCircle className="ms-1 inline h-3.5 w-3.5 text-destructive" />}
+              </p>
+              <span className="shrink-0 text-xs text-muted-foreground">{ago(r.at)}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function PuzzleList({ puzzles, limit }: { puzzles: SolvedPuzzle[] | null; limit: number }) {
+  if (puzzles === null) return <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />;
+  if (!puzzles.length) return <Empty text="ما حليت ألغاز لسا." to="/subject-puzzles" cta="حل أول لغز" />;
+  return (
+    <ul className="space-y-2">
+      {puzzles.slice(0, limit).map((p) => (
+        <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-secondary/60 px-3 py-2">
+          {p.is_correct === false ? <XCircle className="h-5 w-5 shrink-0 text-destructive" /> : <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-foreground">{p.title}</span>
+            <span className="text-xs text-muted-foreground">{p.subject}{p.difficulty ? ` · ${p.difficulty}` : ''} · {ago(p.solved_at)}</span>
+          </span>
+          {p.is_correct !== false && p.points > 0 && <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-xs font-black text-foreground">+{p.points}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function UnitBar({ u, good }: { u: { subject: string; unit: string; acc: number; g: number }; good?: boolean }) {
+  return (
+    <li>
+      <div className="mb-1 flex justify-between gap-2 text-sm"><span className="truncate font-bold">{u.unit}<span className="font-normal text-muted-foreground"> · {u.subject}</span></span><span className="font-black tabular-nums">{u.acc}%</span></div>
+      <span className="block h-2 overflow-hidden rounded-full bg-secondary"><span className={cn('block h-full rounded-full', good ? 'bg-success' : 'bg-warning')} style={{ width: `${u.acc}%` }} /></span>
+    </li>
+  );
+}
+
+function ChallengeLine({ c }: { c: ChallengeRow }) {
+  return (
+    <li>
+      <Link to={`/challenges/${c.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-secondary/60 px-3 py-2 text-sm transition hover:bg-secondary">
+        <span className="min-w-0 truncate font-bold">{c.title}</span>
+        {c.my_status === 'done'
+          ? <span className="shrink-0 font-black tabular-nums text-success">{c.my_correct}/{c.my_total} · {c.my_score}</span>
+          : <span className="shrink-0 text-xs font-bold text-primary">{c.my_status === 'started' ? 'أكمل' : 'ابدأ'}</span>}
+      </Link>
+    </li>
+  );
+}
+
+export { UserProfile };
 export default UserProfile;

@@ -32,14 +32,14 @@ const DiseasesEncyclopedia = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const categories = [
-    { id: 'all', name: 'جميع الأمراض', icon: '🏥', color: 'from-blue-500/20 to-cyan-500/30' },
-    { id: 'nervous', name: 'الجهاز العصبي', icon: '🧠', color: 'from-purple-500/20 to-pink-500/30' },
-    { id: 'cardiovascular', name: 'القلب والأوعية', icon: '❤️', color: 'from-red-500/20 to-rose-500/30' },
-    { id: 'respiratory', name: 'الجهاز التنفسي', icon: '🫁', color: 'from-blue-500/20 to-sky-500/30' },
-    { id: 'digestive', name: 'الجهاز الهضمي', icon: '🍔', color: 'from-orange-500/20 to-amber-500/30' },
-    { id: 'genetic', name: 'أمراض وراثية', icon: '🧬', color: 'from-green-500/20 to-emerald-500/30' },
-    { id: 'infectious', name: 'أمراض معدية', icon: '🦠', color: 'from-yellow-500/20 to-lime-500/30' },
-    { id: 'chronic', name: 'أمراض مزمنة', icon: '⚕️', color: 'from-indigo-500/20 to-violet-500/30' },
+    { id: 'all', name: 'جميع الأمراض', icon: '🏥' },
+    { id: 'nervous', name: 'الجهاز العصبي', icon: '🧠' },
+    { id: 'cardiovascular', name: 'القلب والأوعية', icon: '❤️' },
+    { id: 'respiratory', name: 'الجهاز التنفسي', icon: '🫁' },
+    { id: 'digestive', name: 'الجهاز الهضمي', icon: '🍔' },
+    { id: 'genetic', name: 'أمراض وراثية', icon: '🧬' },
+    { id: 'infectious', name: 'أمراض معدية', icon: '🦠' },
+    { id: 'chronic', name: 'أمراض مزمنة', icon: '⚕️' },
   ];
 
   const diseases: Disease[] = [
@@ -310,11 +310,11 @@ const DiseasesEncyclopedia = () => {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'منخفض': return 'bg-green-500/20 text-green-300';
-      case 'متوسط': return 'bg-yellow-500/20 text-yellow-300';
-      case 'مرتفع': return 'bg-orange-500/20 text-orange-300';
-      case 'خطير': return 'bg-red-500/20 text-red-300';
-      default: return 'bg-gray-500/20 text-gray-300';
+      case 'منخفض': return 'bg-success/10 text-success border border-success/20';
+      case 'متوسط': return 'bg-warning/10 text-warning border border-warning/20';
+      case 'مرتفع': return 'bg-warning/15 text-warning border border-warning/30';
+      case 'خطير': return 'bg-destructive/10 text-destructive border border-destructive/20';
+      default: return 'bg-secondary text-muted-foreground border border-border';
     }
   };
 
@@ -327,10 +327,10 @@ const DiseasesEncyclopedia = () => {
     <div className="container mx-auto px-4 py-8 space-y-8" dir={dir}>
       {/* Header */}
       <div className="text-center mb-12">
-        <h1 className="text-4xl md:text-6xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-white to-emerald-500">
+        <h1 className="text-4xl md:text-6xl font-bold mb-6 text-foreground">
           🏥 موسوعة الأمراض الطبية
         </h1>
-        <p className="text-xl text-white/80 max-w-3xl mx-auto">
+        <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
           دليلك الشامل لفهم الأمراض، أعراضها، أسبابها، وطرق علاجها والوقاية منها
         </p>
       </div>
@@ -338,13 +338,13 @@ const DiseasesEncyclopedia = () => {
       {/* Search Bar */}
       <div className="max-w-2xl mx-auto mb-8">
         <div className="relative">
-          <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
+          <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
           <Input
             type="text"
             placeholder="ابحث عن مرض أو عرض..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pr-12 pl-4 py-4 text-lg bg-green-900/30 border-green-500/30 text-white placeholder-white/50 rounded-xl focus:border-green-400"
+            className="w-full pr-12 pl-4 py-4 text-lg bg-card border-border text-foreground placeholder:text-muted-foreground rounded-2xl focus:border-primary"
           />
         </div>
       </div>
@@ -358,8 +358,8 @@ const DiseasesEncyclopedia = () => {
             variant={selectedCategory === category.id ? "default" : "outline"}
             className={`px-6 py-3 rounded-xl transition-all duration-300 ${
               selectedCategory === category.id
-                ? 'bg-green-500 hover:bg-green-600 text-white'
-                : 'bg-green-900/30 border-green-500/30 text-white hover:bg-green-800/40'
+                ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
+                : 'bg-card border-border text-foreground hover:bg-secondary'
             }`}
           >
             <span className="mr-2">{category.icon}</span>
@@ -370,34 +370,34 @@ const DiseasesEncyclopedia = () => {
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card className="bg-gradient-to-br from-blue-500/20 to-cyan-500/30 border-blue-500/30">
+        <Card className="rounded-3xl bg-card border-border shadow-sm">
           <CardContent className="p-6 text-center">
-            <BookOpen className="w-8 h-8 text-blue-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1">{diseases.length}</h3>
-            <p className="text-white/70">مرض في الموسوعة</p>
+            <BookOpen className="w-8 h-8 text-primary mx-auto mb-3" />
+            <h3 className="text-2xl font-bold text-card-foreground mb-1">{diseases.length}</h3>
+            <p className="text-muted-foreground">مرض في الموسوعة</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-green-500/20 to-emerald-500/30 border-green-500/30">
+        <Card className="rounded-3xl bg-card border-border shadow-sm">
           <CardContent className="p-6 text-center">
-            <TrendingUp className="w-8 h-8 text-green-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1">{filteredDiseases.length}</h3>
-            <p className="text-white/70">نتيجة البحث</p>
+            <TrendingUp className="w-8 h-8 text-success mx-auto mb-3" />
+            <h3 className="text-2xl font-bold text-card-foreground mb-1">{filteredDiseases.length}</h3>
+            <p className="text-muted-foreground">نتيجة البحث</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-purple-500/20 to-pink-500/30 border-purple-500/30">
+        <Card className="rounded-3xl bg-card border-border shadow-sm">
           <CardContent className="p-6 text-center">
-            <Users className="w-8 h-8 text-purple-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1">8</h3>
-            <p className="text-white/70">فئة طبية</p>
+            <Users className="w-8 h-8 mx-auto mb-3" style={{ color: 'hsl(var(--chart-4))' }} />
+            <h3 className="text-2xl font-bold text-card-foreground mb-1">8</h3>
+            <p className="text-muted-foreground">فئة طبية</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-red-500/20 to-rose-500/30 border-red-500/30">
+        <Card className="rounded-3xl bg-card border-border shadow-sm">
           <CardContent className="p-6 text-center">
-            <AlertTriangle className="w-8 h-8 text-red-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1">
+            <AlertTriangle className="w-8 h-8 text-destructive mx-auto mb-3" />
+            <h3 className="text-2xl font-bold text-card-foreground mb-1">
               {diseases.filter(d => d.severity === 'خطير').length}
             </h3>
-            <p className="text-white/70">مرض خطير</p>
+            <p className="text-muted-foreground">مرض خطير</p>
           </CardContent>
         </Card>
       </div>
@@ -407,7 +407,7 @@ const DiseasesEncyclopedia = () => {
         {filteredDiseases.map((disease) => (
           <Card 
             key={disease.id}
-            className="cursor-pointer overflow-hidden bg-gradient-to-br from-green-900/40 to-emerald-900/60 border-green-500/30 hover:border-green-400/60 transition-all duration-300 hover:-translate-y-1 shadow-lg hover:shadow-glow-green"
+            className="cursor-pointer overflow-hidden rounded-3xl bg-card border-border hover:border-primary/40 transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-lg"
             onClick={() => openDiseaseModal(disease)}
           >
             <CardContent className="p-6">
@@ -418,23 +418,23 @@ const DiseasesEncyclopedia = () => {
                 </Badge>
               </div>
               
-              <h3 className="text-xl font-bold text-white mb-2">{disease.name}</h3>
-              <p className="text-green-300 text-sm mb-3">{disease.englishName}</p>
-              <p className="text-white/70 text-sm mb-4 line-clamp-3">{disease.description}</p>
+              <h3 className="text-xl font-bold text-card-foreground mb-2">{disease.name}</h3>
+              <p className="text-primary text-sm mb-3">{disease.englishName}</p>
+              <p className="text-muted-foreground text-sm mb-4 line-clamp-3">{disease.description}</p>
               
               <div className="space-y-2">
-                <div className="flex items-center text-sm text-white/60">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <Users className="w-4 h-4 ml-2" />
                   <span>انتشار: {disease.prevalence}</span>
                 </div>
-                <div className="flex items-center text-sm text-white/60">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <AlertTriangle className="w-4 h-4 ml-2" />
                   <span>العمر المتأثر: {disease.affectedAge}</span>
                 </div>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-green-500/30">
-                <span className="text-green-400 text-sm flex items-center">
+              <div className="mt-4 pt-4 border-t border-border">
+                <span className="text-primary text-sm font-semibold flex items-center">
                   اقرأ المزيد
                   <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -448,7 +448,7 @@ const DiseasesEncyclopedia = () => {
 
       {/* Disease Details Modal */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-green-900/95 to-emerald-900/95 border-green-500/30">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-card border-border text-foreground">
           {selectedDisease && (
             <>
               <DialogHeader>
@@ -456,10 +456,10 @@ const DiseasesEncyclopedia = () => {
                   <div className="flex items-center gap-4">
                     <span className="text-4xl">{selectedDisease.icon}</span>
                     <div>
-                      <DialogTitle className="text-2xl font-bold text-white">
+                      <DialogTitle className="text-2xl font-bold text-foreground">
                         {selectedDisease.name}
                       </DialogTitle>
-                      <p className="text-green-300">{selectedDisease.englishName}</p>
+                      <p className="text-primary">{selectedDisease.englishName}</p>
                     </div>
                   </div>
                   <Badge className={`${getSeverityColor(selectedDisease.severity)}`}>
@@ -469,51 +469,51 @@ const DiseasesEncyclopedia = () => {
               </DialogHeader>
 
               <div className="space-y-6 mt-6">
-                <div className="bg-green-800/30 rounded-lg p-4">
-                  <p className="text-white/90">{selectedDisease.description}</p>
+                <div className="bg-secondary border border-border rounded-2xl p-4">
+                  <p className="text-foreground">{selectedDisease.description}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
-                    <div className="bg-red-900/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-red-300 mb-3 flex items-center">
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-destructive mb-3 flex items-center">
                         <AlertTriangle className="w-5 h-5 ml-2" />
                         الأعراض
                       </h4>
                       <ul className="space-y-2">
                         {selectedDisease.symptoms.map((symptom, index) => (
-                          <li key={index} className="text-white/80 flex items-center">
-                            <span className="w-2 h-2 bg-red-400 rounded-full ml-2"></span>
+                          <li key={index} className="text-foreground flex items-center">
+                            <span className="w-2 h-2 bg-destructive rounded-full ml-2"></span>
                             {symptom}
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="bg-orange-900/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-orange-300 mb-3 flex items-center">
+                    <div className="bg-warning/10 border border-warning/20 rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-warning mb-3 flex items-center">
                         <Search className="w-5 h-5 ml-2" />
                         الأسباب
                       </h4>
                       <ul className="space-y-2">
                         {selectedDisease.causes.map((cause, index) => (
-                          <li key={index} className="text-white/80 flex items-center">
-                            <span className="w-2 h-2 bg-orange-400 rounded-full ml-2"></span>
+                          <li key={index} className="text-foreground flex items-center">
+                            <span className="w-2 h-2 bg-warning rounded-full ml-2"></span>
                             {cause}
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="bg-blue-900/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-blue-300 mb-3 flex items-center">
+                    <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-primary mb-3 flex items-center">
                         <Search className="w-5 h-5 ml-2" />
                         التشخيص
                       </h4>
                       <ul className="space-y-2">
                         {selectedDisease.diagnosis.map((diag, index) => (
-                          <li key={index} className="text-white/80 flex items-center">
-                            <span className="w-2 h-2 bg-blue-400 rounded-full ml-2"></span>
+                          <li key={index} className="text-foreground flex items-center">
+                            <span className="w-2 h-2 bg-primary rounded-full ml-2"></span>
                             {diag}
                           </li>
                         ))}
@@ -522,42 +522,42 @@ const DiseasesEncyclopedia = () => {
                   </div>
 
                   <div className="space-y-4">
-                    <div className="bg-green-900/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-green-300 mb-3 flex items-center">
+                    <div className="bg-success/10 border border-success/20 rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-success mb-3 flex items-center">
                         <Heart className="w-5 h-5 ml-2" />
                         العلاج
                       </h4>
                       <ul className="space-y-2">
                         {selectedDisease.treatment.map((treat, index) => (
-                          <li key={index} className="text-white/80 flex items-center">
-                            <span className="w-2 h-2 bg-green-400 rounded-full ml-2"></span>
+                          <li key={index} className="text-foreground flex items-center">
+                            <span className="w-2 h-2 bg-success rounded-full ml-2"></span>
                             {treat}
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="bg-purple-900/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-purple-300 mb-3 flex items-center">
+                    <div className="bg-accent/60 border border-border rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-accent-foreground mb-3 flex items-center">
                         <Brain className="w-5 h-5 ml-2" />
                         الوقاية
                       </h4>
                       <ul className="space-y-2">
                         {selectedDisease.prevention.map((prev, index) => (
-                          <li key={index} className="text-white/80 flex items-center">
-                            <span className="w-2 h-2 bg-purple-400 rounded-full ml-2"></span>
+                          <li key={index} className="text-foreground flex items-center">
+                            <span className="w-2 h-2 bg-primary rounded-full ml-2"></span>
                             {prev}
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="bg-gray-800/30 rounded-lg p-4">
-                      <h4 className="text-lg font-semibold text-gray-300 mb-3">معلومات إضافية</h4>
-                      <div className="space-y-2 text-white/80">
-                        <p><strong>نسبة الانتشار:</strong> {selectedDisease.prevalence}</p>
-                        <p><strong>العمر المتأثر:</strong> {selectedDisease.affectedAge}</p>
-                        <p><strong>مستوى الخطورة:</strong> {selectedDisease.severity}</p>
+                    <div className="bg-secondary border border-border rounded-2xl p-4">
+                      <h4 className="text-lg font-semibold text-foreground mb-3">معلومات إضافية</h4>
+                      <div className="space-y-2 text-muted-foreground">
+                        <p><strong className="text-foreground">نسبة الانتشار:</strong> {selectedDisease.prevalence}</p>
+                        <p><strong className="text-foreground">العمر المتأثر:</strong> {selectedDisease.affectedAge}</p>
+                        <p><strong className="text-foreground">مستوى الخطورة:</strong> {selectedDisease.severity}</p>
                       </div>
                     </div>
                   </div>
@@ -571,9 +571,9 @@ const DiseasesEncyclopedia = () => {
       {/* No Results */}
       {filteredDiseases.length === 0 && (
         <div className="text-center py-12">
-          <Search className="w-16 h-16 text-white/30 mx-auto mb-4" />
-          <h3 className="text-2xl font-bold text-white mb-2">لا توجد نتائج</h3>
-          <p className="text-white/70">جرب البحث بكلمات مفتاحية أخرى أو اختر فئة مختلفة</p>
+          <Search className="w-16 h-16 text-muted-foreground/40 mx-auto mb-4" />
+          <h3 className="text-2xl font-bold text-foreground mb-2">لا توجد نتائج</h3>
+          <p className="text-muted-foreground">جرب البحث بكلمات مفتاحية أخرى أو اختر فئة مختلفة</p>
         </div>
       )}
     </div>

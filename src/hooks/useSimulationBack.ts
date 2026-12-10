@@ -13,7 +13,7 @@ export const useSimulationBack = () => {
         navigate('/gju-competition');
       }
     } else {
-      navigate('/scientific-simulations');
+      navigate('/labs');
     }
   };
 

@@ -490,7 +490,7 @@ const WavesAndSoundSimulation = () => {
             variant="ghost"
             onClick={() => {
               const isGJU = sessionStorage.getItem('gju_mode') === 'true';
-              navigate(isGJU ? '/gju-competition' : '/scientific-simulations');
+              navigate(isGJU ? '/gju-competition' : '/labs');
             }}
             className="min-h-[40px] text-muted-foreground hover:text-foreground"
           >

@@ -381,7 +381,7 @@ const EarthSciencesSimulation: React.FC = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/scientific-simulations')}
+            onClick={() => navigate('/labs')}
             aria-label="العودة إلى المحاكاة العلمية"
             className="shrink-0 h-9 w-9 text-muted-foreground hover:text-foreground rounded-xl"
           >

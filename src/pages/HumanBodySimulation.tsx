@@ -1265,7 +1265,7 @@ const HumanBodySimulation = () => {
           icon={Heart}
           crumbs={[
             { label: 'الرئيسية', to: '/' },
-            { label: 'المختبرات العلمية', to: '/experiments-section' },
+            { label: 'المختبرات العلمية', to: '/labs' },
             { label: 'أجهزة جسم الإنسان 3D' },
           ]}
           actions={
@@ -1273,7 +1273,7 @@ const HumanBodySimulation = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate('/experiments-section')}
+                onClick={() => navigate('/labs')}
                 className="rounded-xl gap-1.5"
               >
                 <ArrowRight className="w-4 h-4" />

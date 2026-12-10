@@ -234,19 +234,23 @@ body, html, main {
   color: hsl(var(--muted-foreground)) !important;
 }
 
-/* Brand surfaces (logo green → blue gradient) stay white-on-colour in light mode too. */
-.light [class*='from-brand-from'] :is(h1, h2, h3, h4, h5, h6) {
+/* Brand surfaces (logo green → blue gradient, or any coloured band marked .afaq-on-color) stay
+   white-on-colour in light mode too. */
+.light :is([class*='from-brand-from'], .afaq-on-color) :is(h1, h2, h3, h4, h5, h6) {
   color: inherit;
 }
-.light [class*='from-brand-from'].text-white,
-.light [class*='from-brand-from'] .text-white {
+.light :is([class*='from-brand-from'], .afaq-on-color).text-white,
+.light :is([class*='from-brand-from'], .afaq-on-color) .text-white {
   color: #fff !important;
 }
-.light [class*='from-brand-from'] :is(.text-white\/90, .text-white\/85, .text-white\/80) {
+.light :is([class*='from-brand-from'], .afaq-on-color) :is(.text-white\/90, .text-white\/85, .text-white\/80) {
   color: rgb(255 255 255 / 0.88) !important;
 }
-.light [class*='from-brand-from'] :is(.text-white\/75, .text-white\/70, .text-white\/60) {
+.light :is([class*='from-brand-from'], .afaq-on-color) :is(.text-white\/75, .text-white\/70, .text-white\/60) {
   color: rgb(255 255 255 / 0.74) !important;
+}
+.light :is([class*='from-brand-from'], .afaq-on-color) :is(.text-white\/20, .text-white\/15, .text-white\/10) {
+  color: rgb(255 255 255 / 0.18) !important;
 }
 
 /* Crisp subtle borders in light mode */
@@ -1075,3 +1079,25 @@ html[data-perf-tier='light'] .afaq-panel-in { animation: none; }
 .afaq-logo-stage[data-active='true'] .afaq-sway {
   animation-play-state: paused;
 }
+
+/* ── Subject line-art (src/components/subjects/SubjectArt.tsx) ── */
+.afaq-art-spin { animation: afaq-art-spin 9s linear infinite; }
+@keyframes afaq-art-spin { to { transform: rotate(360deg); } }
+.afaq-art-bubble { animation: afaq-art-bubble 3.2s ease-in infinite; }
+@keyframes afaq-art-bubble {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-46px); opacity: 0; }
+}
+.afaq-art-float { animation: afaq-art-float 4s ease-in-out infinite alternate; }
+@keyframes afaq-art-float { to { transform: translateY(-6px); } }
+.afaq-art-sway { animation: afaq-art-sway 6s ease-in-out infinite alternate; }
+@keyframes afaq-art-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.afaq-art-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: afaq-art-draw 2.6s ease-out forwards; }
+@keyframes afaq-art-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .afaq-art-spin, .afaq-art-bubble, .afaq-art-float, .afaq-art-sway { animation: none; }
+  .afaq-art-draw { animation: none; stroke-dashoffset: 0; }
+}
+html[data-perf-tier='light'] :is(.afaq-art-spin, .afaq-art-bubble, .afaq-art-float, .afaq-art-sway) { animation: none; }
+html[data-perf-tier='light'] .afaq-art-draw { animation: none; stroke-dashoffset: 0; }

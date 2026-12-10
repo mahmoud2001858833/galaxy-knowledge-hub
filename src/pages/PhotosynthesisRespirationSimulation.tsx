@@ -317,7 +317,7 @@ const PhotosynthesisRespirationSimulation: React.FC = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/scientific-simulations')}
+            onClick={() => navigate('/labs')}
             className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />

@@ -99,7 +99,7 @@ const ChemicalReactionsSimulation = () => {
           <div>
             <Button
               variant="ghost"
-              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/scientific-simulations'); }}
+              onClick={() => { const isGJU = sessionStorage.getItem('gju_mode') === 'true'; navigate(isGJU ? '/gju-competition' : '/labs'); }}
               className="text-slate-400 hover:text-white p-0 h-auto font-normal flex items-center gap-2 mb-2"
             >
               <ArrowLeft className="w-4 h-4 ml-1" />

@@ -150,7 +150,7 @@ const AdvancedAstronomySimulation: React.FC = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/scientific-simulations')}
+            onClick={() => navigate('/labs')}
             aria-label="العودة إلى المحاكاة العلمية"
             title="العودة إلى المحاكاة العلمية"
             className="h-10 w-10 shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl"

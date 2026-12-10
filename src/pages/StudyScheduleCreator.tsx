@@ -8,9 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import StarField from '@/components/StarField';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { useToast } from '@/components/ui/use-toast';
 
 interface Subject {
@@ -41,6 +39,12 @@ const SUBJECTS_LIST = [
   'علوم الأرض والبيئة', 'الثقافة المالية', 'الحاسوب'
 ];
 
+const CRUMBS = [
+  { label: 'الرئيسية', to: '/' },
+  { label: 'نظّم دراستك', to: '/organize' },
+  { label: 'منشئ الجدول الدراسي' },
+];
+
 const StudyScheduleCreator = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -65,7 +69,7 @@ const StudyScheduleCreator = () => {
     setSubjects([...subjects, newSubject]);
   };
 
-  const updateSubject = (id: string, field: keyof Subject, value: any) => {
+  const updateSubject = <K extends keyof Subject>(id: string, field: K, value: Subject[K]) => {
     setSubjects(subjects.map(subject => 
       subject.id === id ? { ...subject, [field]: value } : subject
     ));
@@ -240,50 +244,45 @@ const StudyScheduleCreator = () => {
 
   if (showSchedule) {
     return (
-      <div className="min-h-screen flex flex-col text-right bg-gradient-to-b from-indigo-950 via-purple-900 to-black" dir="rtl">
-        <div className="fixed inset-0 z-0 pointer-events-none">
-          <StarField starCount={200} />
-        </div>
-        
-        <Navbar />
-        
-        <main className="flex-1 container mx-auto px-4 py-6 relative z-10 flex flex-col max-w-6xl">
-          <Button
-            onClick={() => setShowSchedule(false)}
-            variant="ghost"
-            className="text-indigo-400 hover:text-indigo-300 hover:bg-indigo-900/30 mb-4 w-fit"
-          >
-            <ArrowRight className="w-4 h-4 ml-2" />
-            تعديل الجدول
-          </Button>
+      <PageShell>
+        <PageHeader
+          title="جدولك الدراسي"
+          description="جدول مخصص لتحقيق أهدافك الأكاديمية"
+          icon={Calendar}
+          crumbs={CRUMBS}
+          actions={
+            <>
+              <Button
+                onClick={() => setShowSchedule(false)}
+                variant="outline"
+                className="border-border hover:bg-secondary"
+              >
+                <ArrowRight className="w-4 h-4 ml-2" />
+                تعديل الجدول
+              </Button>
+              <Button
+                onClick={exportSchedule}
+                className="bg-gradient-to-r from-brand-from to-brand-to text-white hover:opacity-95 shadow-sm"
+              >
+                <Download className="w-4 h-4 ml-2" />
+                تحميل الجدول
+              </Button>
+            </>
+          }
+        />
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-8"
-          >
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm border border-green-400/30 mb-4">
-              <Calendar className="w-10 h-10 text-green-400" />
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="space-y-6"
+        >
+          <Card className="p-5 rounded-3xl border border-border bg-card shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="space-y-1 text-foreground">
+              <p className="font-medium">🎯 الهدف: {studyGoal || 'تحسين الأداء الأكاديمي'}</p>
+              <p className="text-sm text-muted-foreground">⏰ إجمالي الساعات: {availableHours} ساعة أسبوعياً</p>
             </div>
-            <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-400 mb-2">
-              جدولك الدراسي
-            </h1>
-            <p className="text-white/80">جدول مخصص لتحقيق أهدافك الأكاديمية</p>
-          </motion.div>
-
-          <div className="mb-6 flex justify-between items-center">
-            <div className="text-white/80">
-              <p>🎯 الهدف: {studyGoal || 'تحسين الأداء الأكاديمي'}</p>
-              <p>⏰ إجمالي الساعات: {availableHours} ساعة أسبوعياً</p>
-            </div>
-            <Button
-              onClick={exportSchedule}
-              className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
-            >
-              <Download className="w-4 h-4 ml-2" />
-              تحميل الجدول
-            </Button>
-          </div>
+          </Card>
 
           <div className="grid gap-4">
             {DAYS.map(day => {
@@ -292,242 +291,251 @@ const StudyScheduleCreator = () => {
               if (daySchedule.length === 0) return null;
               
               return (
-                <Card key={day} className="p-6 bg-black/20 backdrop-blur-sm border-indigo-500/20">
-                  <h3 className="text-xl font-bold text-white mb-4 flex items-center">
-                    <Calendar className="w-5 h-5 ml-2 text-indigo-400" />
+                <Card key={day} className="p-6 rounded-3xl border border-border bg-card shadow-sm">
+                  <h3 className="text-xl font-bold text-foreground mb-4 flex items-center">
+                    <Calendar className="w-5 h-5 ml-2 text-primary" />
                     {day}
                   </h3>
                   <div className="grid gap-3">
-                    {daySchedule.map((slot, index) => (
-                      <div
-                        key={index}
-                        className={`p-4 rounded-lg border ${
-                          slot.type === 'study' 
-                            ? 'bg-blue-900/30 border-blue-500/30' 
-                            : slot.type === 'review'
-                            ? 'bg-purple-900/30 border-purple-500/30'
-                            : 'bg-gray-800/30 border-gray-600/30'
-                        }`}
-                      >
-                        <div className="flex justify-between items-center">
-                          <div className="flex items-center">
-                            {slot.type === 'study' && <BookOpen className="w-4 h-4 ml-2 text-blue-400" />}
-                            {slot.type === 'review' && <Target className="w-4 h-4 ml-2 text-purple-400" />}
-                            {slot.type === 'break' && <Clock className="w-4 h-4 ml-2 text-gray-400" />}
-                            <span className="font-medium text-white">{slot.subject}</span>
-                          </div>
-                          <div className="text-sm text-white/60">
-                            {slot.time} - {addMinutesToTime(slot.time, slot.duration * 60)}
-                            <span className="mr-2">({slot.duration} ساعة)</span>
+                    {daySchedule.map((slot, index) => {
+                      const slotStyle =
+                        slot.type === 'study'
+                          ? {
+                              backgroundColor: 'hsl(var(--chart-1) / 0.1)',
+                              borderColor: 'hsl(var(--chart-1) / 0.3)',
+                            }
+                          : slot.type === 'review'
+                          ? {
+                              backgroundColor: 'hsl(var(--chart-4) / 0.1)',
+                              borderColor: 'hsl(var(--chart-4) / 0.3)',
+                            }
+                          : undefined;
+
+                      return (
+                        <div
+                          key={index}
+                          className={`p-4 rounded-2xl border ${slot.type === 'break' ? 'bg-secondary/60 border-border' : ''}`}
+                          style={slotStyle}
+                        >
+                          <div className="flex flex-wrap justify-between items-center gap-2">
+                            <div className="flex items-center">
+                              {slot.type === 'study' && (
+                                <BookOpen
+                                  className="w-4 h-4 ml-2"
+                                  style={{ color: 'hsl(var(--chart-1))' }}
+                                />
+                              )}
+                              {slot.type === 'review' && (
+                                <Target
+                                  className="w-4 h-4 ml-2"
+                                  style={{ color: 'hsl(var(--chart-4))' }}
+                                />
+                              )}
+                              {slot.type === 'break' && (
+                                <Clock className="w-4 h-4 ml-2 text-muted-foreground" />
+                              )}
+                              <span className="font-medium text-foreground">{slot.subject}</span>
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              {slot.time} - {addMinutesToTime(slot.time, slot.duration * 60)}
+                              <span className="mr-2">({slot.duration} ساعة)</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </Card>
               );
             })}
           </div>
-        </main>
-        
-        <Footer />
-      </div>
+        </motion.div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col text-right bg-gradient-to-b from-indigo-950 via-purple-900 to-black" dir="rtl">
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <StarField starCount={200} />
-      </div>
-      
-      <Navbar />
-      
-      <main className="flex-1 container mx-auto px-4 py-6 relative z-10 flex flex-col max-w-4xl">
-        <Button
-          onClick={() => navigate('/falak-knowledge-ai')}
-          variant="ghost"
-          className="text-indigo-400 hover:text-indigo-300 hover:bg-indigo-900/30 mb-4 w-fit"
-        >
-          <ArrowRight className="w-4 h-4 ml-2" />
-          العودة للمساعد الذكي
-        </Button>
+    <PageShell>
+      <PageHeader
+        title="منشئ الجدول الدراسي"
+        description="أنشئ جدولاً دراسياً مخصصاً يناسب احتياجاتك"
+        icon={GraduationCap}
+        crumbs={CRUMBS}
+        actions={
+          <Button
+            onClick={() => navigate('/falak-knowledge-ai')}
+            variant="outline"
+            className="border-border hover:bg-secondary"
+          >
+            <ArrowRight className="w-4 h-4 ml-2" />
+            العودة للمساعد الذكي
+          </Button>
+        }
+      />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-indigo-500/20 to-purple-500/20 backdrop-blur-sm border border-indigo-400/30 mb-4">
-            <GraduationCap className="w-10 h-10 text-indigo-400" />
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="max-w-4xl mx-auto space-y-6"
+      >
+        {/* Basic Settings */}
+        <Card className="p-6 rounded-3xl border border-border bg-card shadow-sm">
+          <h3 className="text-xl font-bold text-foreground mb-4">الإعدادات الأساسية</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="studyGoal" className="text-foreground mb-2 block">هدف الدراسة</Label>
+              <Input
+                id="studyGoal"
+                value={studyGoal}
+                onChange={(e) => setStudyGoal(e.target.value)}
+                placeholder="مثل: التحضير للثانوية العامة"
+                className="bg-background border-border text-foreground"
+              />
+            </div>
+            <div>
+              <Label htmlFor="availableHours" className="text-foreground mb-2 block">إجمالي الساعات الأسبوعية المتاحة</Label>
+              <Input
+                id="availableHours"
+                type="number"
+                value={availableHours}
+                onChange={(e) => setAvailableHours(Number(e.target.value))}
+                className="bg-background border-border text-foreground"
+                min="1"
+                max="60"
+              />
+            </div>
+            <div>
+              <Label htmlFor="startTime" className="text-foreground mb-2 block">وقت البداية المفضل</Label>
+              <Select value={preferredStartTime} onValueChange={setPreferredStartTime}>
+                <SelectTrigger className="bg-background border-border text-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIME_SLOTS.map(time => (
+                    <SelectItem key={time} value={time}>{time}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="endTime" className="text-foreground mb-2 block">وقت النهاية المفضل</Label>
+              <Select value={preferredEndTime} onValueChange={setPreferredEndTime}>
+                <SelectTrigger className="bg-background border-border text-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIME_SLOTS.map(time => (
+                    <SelectItem key={time} value={time}>{time}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400 mb-2">
-            منشئ الجدول الدراسي
-          </h1>
-          <p className="text-white/80">أنشئ جدولاً دراسياً مخصصاً يناسب احتياجاتك</p>
-        </motion.div>
+        </Card>
 
-        <div className="space-y-6">
-          {/* Basic Settings */}
-          <Card className="p-6 bg-black/20 backdrop-blur-sm border-indigo-500/20">
-            <h3 className="text-xl font-bold text-white mb-4">الإعدادات الأساسية</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="studyGoal" className="text-white mb-2">هدف الدراسة</Label>
-                <Input
-                  id="studyGoal"
-                  value={studyGoal}
-                  onChange={(e) => setStudyGoal(e.target.value)}
-                  placeholder="مثل: التحضير للثانوية العامة"
-                  className="bg-gray-900/50 border-indigo-500/30 text-white"
+        {/* Excluded Days */}
+        <Card className="p-6 rounded-3xl border border-border bg-card shadow-sm">
+          <h3 className="text-xl font-bold text-foreground mb-4">الأيام المستثناة</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {DAYS.map(day => (
+              <div key={day} className="flex items-center space-x-2 space-x-reverse">
+                <Checkbox
+                  id={day}
+                  checked={excludedDays.includes(day)}
+                  onCheckedChange={() => toggleExcludedDay(day)}
                 />
+                <Label htmlFor={day} className="text-foreground cursor-pointer">{day}</Label>
               </div>
-              <div>
-                <Label htmlFor="availableHours" className="text-white mb-2">إجمالي الساعات الأسبوعية المتاحة</Label>
-                <Input
-                  id="availableHours"
-                  type="number"
-                  value={availableHours}
-                  onChange={(e) => setAvailableHours(Number(e.target.value))}
-                  className="bg-gray-900/50 border-indigo-500/30 text-white"
-                  min="1"
-                  max="60"
-                />
-              </div>
-              <div>
-                <Label htmlFor="startTime" className="text-white mb-2">وقت البداية المفضل</Label>
-                <Select value={preferredStartTime} onValueChange={setPreferredStartTime}>
-                  <SelectTrigger className="bg-gray-900/50 border-indigo-500/30 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TIME_SLOTS.map(time => (
-                      <SelectItem key={time} value={time}>{time}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="endTime" className="text-white mb-2">وقت النهاية المفضل</Label>
-                <Select value={preferredEndTime} onValueChange={setPreferredEndTime}>
-                  <SelectTrigger className="bg-gray-900/50 border-indigo-500/30 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TIME_SLOTS.map(time => (
-                      <SelectItem key={time} value={time}>{time}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </Card>
+            ))}
+          </div>
+        </Card>
 
-          {/* Excluded Days */}
-          <Card className="p-6 bg-black/20 backdrop-blur-sm border-indigo-500/20">
-            <h3 className="text-xl font-bold text-white mb-4">الأيام المستثناة</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {DAYS.map(day => (
-                <div key={day} className="flex items-center space-x-2 space-x-reverse">
-                  <Checkbox
-                    id={day}
-                    checked={excludedDays.includes(day)}
-                    onCheckedChange={() => toggleExcludedDay(day)}
-                  />
-                  <Label htmlFor={day} className="text-white cursor-pointer">{day}</Label>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {/* Subjects */}
-          <Card className="p-6 bg-black/20 backdrop-blur-sm border-indigo-500/20">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-white">المواد الدراسية</h3>
-              <Button onClick={addSubject} variant="outline" className="border-indigo-500/50 text-indigo-300">
-                <Plus className="w-4 h-4 ml-2" />
-                إضافة مادة
-              </Button>
-            </div>
-            
-            <div className="space-y-4">
-              {subjects.map((subject) => (
-                <div key={subject.id} className="p-4 bg-gray-800/30 rounded-lg border border-gray-600/30">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div>
-                      <Label className="text-white mb-2">اسم المادة</Label>
-                      <Select 
-                        value={subject.name} 
-                        onValueChange={(value) => updateSubject(subject.id, 'name', value)}
-                      >
-                        <SelectTrigger className="bg-gray-900/50 border-gray-600/30 text-white">
-                          <SelectValue placeholder="اختر المادة" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {SUBJECTS_LIST.map(subjectName => (
-                            <SelectItem key={subjectName} value={subjectName}>{subjectName}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div>
-                      <Label className="text-white mb-2">ساعات أسبوعية</Label>
-                      <Input
-                        type="number"
-                        value={subject.hoursPerWeek}
-                        onChange={(e) => updateSubject(subject.id, 'hoursPerWeek', Number(e.target.value))}
-                        className="bg-gray-900/50 border-gray-600/30 text-white"
-                        min="1"
-                        max="20"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label className="text-white mb-2">الأولوية</Label>
-                      <Select 
-                        value={subject.priority} 
-                        onValueChange={(value: 'high' | 'medium' | 'low') => updateSubject(subject.id, 'priority', value)}
-                      >
-                        <SelectTrigger className="bg-gray-900/50 border-gray-600/30 text-white">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="high">عالية</SelectItem>
-                          <SelectItem value="medium">متوسطة</SelectItem>
-                          <SelectItem value="low">منخفضة</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <Button
-                      onClick={() => removeSubject(subject.id)}
-                      variant="outline"
-                      size="sm"
-                      className="border-red-500/50 text-red-300 hover:bg-red-900/30"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <div className="text-center">
-            <Button
-              onClick={generateSchedule}
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 py-3 text-lg"
-            >
-              <Calendar className="w-5 h-5 ml-2" />
-              إنشاء الجدول الدراسي
+        {/* Subjects */}
+        <Card className="p-6 rounded-3xl border border-border bg-card shadow-sm">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-xl font-bold text-foreground">المواد الدراسية</h3>
+            <Button onClick={addSubject} variant="outline" className="border-border hover:bg-secondary">
+              <Plus className="w-4 h-4 ml-2" />
+              إضافة مادة
             </Button>
           </div>
+          
+          <div className="space-y-4">
+            {subjects.map((subject) => (
+              <div key={subject.id} className="p-4 bg-secondary/40 rounded-2xl border border-border">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                  <div>
+                    <Label className="text-foreground mb-2 block">اسم المادة</Label>
+                    <Select 
+                      value={subject.name} 
+                      onValueChange={(value) => updateSubject(subject.id, 'name', value)}
+                    >
+                      <SelectTrigger className="bg-background border-border text-foreground">
+                        <SelectValue placeholder="اختر المادة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUBJECTS_LIST.map(subjectName => (
+                          <SelectItem key={subjectName} value={subjectName}>{subjectName}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-foreground mb-2 block">ساعات أسبوعية</Label>
+                    <Input
+                      type="number"
+                      value={subject.hoursPerWeek}
+                      onChange={(e) => updateSubject(subject.id, 'hoursPerWeek', Number(e.target.value))}
+                      className="bg-background border-border text-foreground"
+                      min="1"
+                      max="20"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label className="text-foreground mb-2 block">الأولوية</Label>
+                    <Select 
+                      value={subject.priority} 
+                      onValueChange={(value: 'high' | 'medium' | 'low') => updateSubject(subject.id, 'priority', value)}
+                    >
+                      <SelectTrigger className="bg-background border-border text-foreground">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="high">عالية</SelectItem>
+                        <SelectItem value="medium">متوسطة</SelectItem>
+                        <SelectItem value="low">منخفضة</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button
+                    onClick={() => removeSubject(subject.id)}
+                    variant="outline"
+                    size="sm"
+                    className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <div className="text-center">
+          <Button
+            onClick={generateSchedule}
+            className="bg-gradient-to-r from-brand-from to-brand-to text-white hover:opacity-95 px-8 py-3 text-lg rounded-2xl shadow-md"
+          >
+            <Calendar className="w-5 h-5 ml-2" />
+            إنشاء الجدول الدراسي
+          </Button>
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+      </motion.div>
+    </PageShell>
   );
 };
 

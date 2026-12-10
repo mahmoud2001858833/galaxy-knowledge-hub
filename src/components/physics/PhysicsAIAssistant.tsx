@@ -17,8 +17,8 @@ const PhysicsAIAssistant: React.FC = () => {
       subjectKey="physics"
       subjectTitle="الفيزياء"
       subjectIcon={<Zap className="w-8 h-8 text-white" />}
-      accentColor="#06b6d4"
-      accentGradient="linear-gradient(135deg, #06b6d4, #3b82f6)"
+      accentColor="hsl(var(--brand-to))"
+      accentGradient="linear-gradient(135deg, hsl(var(--brand-to)), hsl(var(--chart-4)))"
       suggestedQuestions={suggestedQuestions}
       placeholderText="اسأل عن أي مفهوم أو قانون فيزيائي (ميكانيكا، كهرومغناطيسية، كم، نسبية، ديناميكا حرارية)..."
     />
