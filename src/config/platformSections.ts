@@ -217,7 +217,7 @@ export const CONNECTED_PLATFORMS: ConnectedPlatform[] = [
   { id: 'future', title: 'الطلاب والمستقبل', description: 'التخصصات والجامعات ومرشد المسار', url: 'https://future.afaqalilm.com', currentUrl: 'https://students-future.vercel.app', icon: GraduationCap },
   { id: 'mudam', title: 'مُدام (MUDAM)', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
   { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://www.afaqalilm.com/khuta/', currentUrl: '/khuta/', icon: HandHeart },
-  { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://bayan.afaqalilm.com', icon: PenTool },
+  { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://www.afaqalilm.com/bayan/', currentUrl: '/bayan/', icon: PenTool },
   { id: 'story', title: 'السردية الأردنية', description: 'حكاية الأردن: تاريخه وتراثه وأماكنه بأسلوب قصصي', url: 'https://story.afaqalilm.com', icon: Landmark },
 ];
 

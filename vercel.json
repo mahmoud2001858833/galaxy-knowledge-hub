@@ -28,7 +28,15 @@
       "destination": "/khuta/index.html"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/bayan",
+      "destination": "/bayan/index.html"
+    },
+    {
+      "source": "/bayan/",
+      "destination": "/bayan/index.html"
+    },
+    {
+      "source": "/((?!assets/|bayan/_next/).*)",
       "destination": "/index.html"
     }
   ]

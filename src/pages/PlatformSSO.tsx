@@ -16,9 +16,20 @@ function platformName(to: string): string {
   try {
     const u = new URL(to);
     if (u.pathname.startsWith('/khuta')) return PLATFORM_NAMES.khuta; // www.afaqalilm.com/khuta/
+    if (u.pathname.startsWith('/bayan')) return PLATFORM_NAMES.bayan; // www.afaqalilm.com/bayan/
     return PLATFORM_NAMES[u.hostname.split('.')[0]] ?? u.hostname;
   } catch {
     return '';
+  }
+}
+
+/** بيان is served from this very site (/bayan/) and reads the same session, so no one-time token is needed. */
+function sameSiteTarget(to: string): string | null {
+  try {
+    const u = new URL(to);
+    return u.origin === window.location.origin && /^\/bayan(\/|$)/.test(u.pathname) ? u.pathname + u.search : null;
+  } catch {
+    return null;
   }
 }
 
@@ -39,6 +50,11 @@ const PlatformSSO = () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         navigate(`/auth?returnUrl=${encodeURIComponent(`/sso?to=${encodeURIComponent(to)}`)}`, { replace: true });
+        return;
+      }
+      const local = sameSiteTarget(to);
+      if (local) {
+        if (!cancelled) window.location.replace(local);
         return;
       }
       const { data: res, error: fnError } = await supabase.functions.invoke('platform-ai/sso', { body: { to } });
