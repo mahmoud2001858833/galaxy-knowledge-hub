@@ -2,16 +2,17 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  Ban, Building2, CalendarDays, Check, ChevronDown, ExternalLink, Loader2, Mail, MapPin, Phone, RefreshCw, Users, X,
+  Ban, Building2, CalendarDays, Check, ChevronDown, Clock, ExternalLink, Loader2, Mail, MapPin, Phone, RefreshCw, Users, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
+import { khutaChanged } from './useKhutaWaiting';
 
 /**
- * Admin → «خطى التطوع»: every initiative proposed on /khuta/, approve / reject / cancel with a note,
- * and the volunteers who joined each one. Reads go straight to the tables (RLS: platform admins only);
+ * Admin → «خطى التطوع»: every request sent from /khuta/ in one place: initiatives (approve / reject /
+ * cancel with a note), volunteer hours (approve / reject), and everyone who joined. Reads go straight to the tables (RLS: platform admins only);
  * decisions go through the volunteer-initiatives function, which re-checks is_platform_admin and emails
  * the organizer, the same as the signed links in the principal's email.
  */
@@ -28,6 +29,11 @@ interface Initiative {
   status: Status; decision_note: string | null; decided_at: string | null; created_at: string;
 }
 interface Participant { id: string; initiative_id: string; name: string; phone: string; created_at: string }
+type HoursStatus = 'pending' | 'approved' | 'rejected';
+interface HoursEntry {
+  id: string; code: string; initiative_id: string | null; activity: string; worked_on: string; hours: number;
+  name: string; phone: string; note: string | null; status: HoursStatus; decision_note: string | null; created_at: string;
+}
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   pending: { label: 'بانتظار القرار', cls: 'bg-warning/15 text-warning' },
@@ -54,9 +60,11 @@ const FILTERS: { id: Status | 'all'; label: string }[] = [
 const when = (iso: string) =>
   new Date(iso).toLocaleString('ar-JO', { timeZone: 'Asia/Amman', dateStyle: 'medium', timeStyle: 'short' });
 
-async function decideApi(id: string, decision: 'approve' | 'reject' | 'cancel', note: string) {
+async function decideApi(
+  id: string, decision: 'approve' | 'reject' | 'cancel', note: string, action: 'admin_decide' | 'admin_decide_hours' = 'admin_decide',
+) {
   const { data, error } = await supabase.functions.invoke('volunteer-initiatives', {
-    body: { action: 'admin_decide', id, decision, note: note.trim() || undefined },
+    body: { action, id, decision, note: note.trim() || undefined },
   });
   if (error) {
     const ctx = (error as { context?: Response }).context;
@@ -64,7 +72,7 @@ async function decideApi(id: string, decision: 'approve' | 'reject' | 'cancel', 
     throw new Error(msg || error.message);
   }
   if (!data?.ok) throw new Error(data?.error || 'تعذّر حفظ القرار.');
-  return data as { ok: true; status: Status; emailed: boolean };
+  return data as { ok: true; status: Status; emailed?: boolean };
 }
 
 const InitiativeCard: React.FC<{ it: Initiative; people: Participant[]; onChanged: () => void }> = ({ it, people, onChanged }) => {
@@ -174,48 +182,141 @@ const InitiativeCard: React.FC<{ it: Initiative; people: Participant[]; onChange
   );
 };
 
+const HOURS_LABEL: Record<HoursStatus, string> = { pending: 'بانتظار الاعتماد', approved: 'معتمدة', rejected: 'مرفوضة' };
+const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ar-JO', { dateStyle: 'medium' });
+
+const HoursRow: React.FC<{ h: HoursEntry; initiative?: Initiative; onChanged: () => void }> = ({ h, initiative, onChanged }) => {
+  const [note, setNote] = useState('');
+  const [open, setOpen] = useState(h.status === 'pending');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const act = async (decision: 'approve' | 'reject') => {
+    setBusy(decision);
+    try {
+      const r = await decideApi(h.id, decision, note, 'admin_decide_hours');
+      toast.success(r.status === 'approved' ? 'اعتُمدت الساعات، وصار بإمكانه يطبع الشهادة' : 'رُفضت الساعات');
+      setOpen(false);
+      onChanged();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <li className="space-y-3 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-foreground">{h.name} <span className="font-normal text-muted-foreground">· {h.activity}</span></p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-semibold text-foreground"><Clock className="h-4 w-4" />{Number(h.hours)} ساعة</span>
+            <span>{day(h.worked_on)}</span>
+            <a className="inline-flex items-center gap-1 hover:text-foreground" href={`tel:${h.phone}`} dir="ltr"><Phone className="h-4 w-4" />{h.phone}</a>
+            <span>رقم الشهادة <span dir="ltr">{h.code}</span></span>
+          </p>
+        </div>
+        <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', STATUS[h.status].cls)}>{HOURS_LABEL[h.status]}</span>
+      </div>
+      <p className={cn('text-sm', initiative ? 'text-success' : 'text-muted-foreground')}>
+        {initiative ? `مسجّل فعلاً بمبادرة «${initiative.title}»` : 'نشاط كتبه المتطوع بنفسه، مش مرتبط بمبادرة على المنصة.'}
+      </p>
+      {h.note && <p className="rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">كتب المتطوع: {h.note}</p>}
+      {h.decision_note && <p className="text-sm text-muted-foreground">ملاحظة القرار: {h.decision_note}</p>}
+      {open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 500))} placeholder="ملاحظة للمتطوع (اختياري)" aria-label="ملاحظة للمتطوع"
+            className="h-9 min-w-48 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground" />
+          {h.status !== 'approved' && (
+            <Button size="sm" onClick={() => act('approve')} disabled={!!busy}>
+              {busy === 'approve' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} اعتماد
+            </Button>
+          )}
+          {h.status !== 'rejected' && (
+            <Button size="sm" variant="outline" onClick={() => act('reject')} disabled={!!busy}>
+              {busy === 'reject' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} رفض
+            </Button>
+          )}
+        </div>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline-offset-4 hover:underline">غيّر القرار</button>
+      )}
+    </li>
+  );
+};
+
+type Section = 'initiatives' | 'hours' | 'people';
+
+const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNode }> = ({ on, onClick, children }) => (
+  <button type="button" aria-pressed={on} onClick={onClick}
+    className={cn('rounded-full border px-3 py-1.5 text-sm',
+      on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted')}>
+    {children}
+  </button>
+);
+
 const KhutaAdmin: React.FC = () => {
   const [items, setItems] = useState<Initiative[]>([]);
   const [people, setPeople] = useState<Participant[]>([]);
+  const [hours, setHours] = useState<HoursEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>('initiatives');
   const [filter, setFilter] = useState<Status | 'all'>('pending');
+  const [hoursFilter, setHoursFilter] = useState<HoursStatus | 'all'>('pending');
 
   const reload = useCallback(async () => {
     setLoading(true);
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       db.from('volunteer_initiatives').select('*').order('created_at', { ascending: false }),
-      db.from('volunteer_initiative_participants').select('*').order('created_at'),
+      db.from('volunteer_initiative_participants').select('*').order('created_at', { ascending: false }),
+      db.from('volunteer_hours').select('*').order('created_at', { ascending: false }),
     ]);
-    if (a.error || b.error) setError((a.error ?? b.error)!.message);
-    else { setItems(a.data as Initiative[]); setPeople(b.data as Participant[]); setError(null); }
+    if (!a.error) setItems(a.data as Initiative[]);
+    if (!b.error) setPeople(b.data as Participant[]);
+    if (!c.error) setHours(c.data as HoursEntry[]);
+    setError((a.error ?? b.error ?? c.error)?.message ?? null);
     setLoading(false);
   }, []);
   useEffect(() => { void reload(); }, [reload]);
+  const changed = () => { void reload(); khutaChanged(); };
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: items.length };
     for (const it of items) c[it.status] = (c[it.status] ?? 0) + 1;
     return c;
   }, [items]);
+  const hoursCounts = useMemo(() => {
+    const c: Record<string, number> = { all: hours.length };
+    for (const h of hours) c[h.status] = (c[h.status] ?? 0) + 1;
+    return c;
+  }, [hours]);
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const byInitiative = useMemo(() => {
     const m = new Map<string, Participant[]>();
     for (const p of people) m.set(p.initiative_id, [...(m.get(p.initiative_id) ?? []), p]);
     return m;
   }, [people]);
+
   const shown = filter === 'all' ? items : items.filter((i) => i.status === filter);
+  const shownHours = hoursFilter === 'all' ? hours : hours.filter((h) => h.status === hoursFilter);
+  const approvedTotal = hours.filter((h) => h.status === 'approved').reduce((n, h) => n + Number(h.hours), 0);
+
+  const sections: { id: Section; label: string; icon: typeof Users; waiting?: number; total: number }[] = [
+    { id: 'initiatives', label: 'المبادرات', icon: CalendarDays, waiting: counts.pending, total: items.length },
+    { id: 'hours', label: 'ساعات التطوع', icon: Clock, waiting: hoursCounts.pending, total: hours.length },
+    { id: 'people', label: 'المسجّلين', icon: Users, total: people.length },
+  ];
 
   return (
     <div className="space-y-4" dir="rtl">
       <div className={cn(box, 'flex flex-wrap items-center justify-between gap-3')}>
         <div>
           <h2 className="text-lg font-bold text-foreground">خطى التطوع</h2>
-          <p className="text-sm text-muted-foreground">
-            المبادرات المقترحة على المنصة: وافق أو ارفض، ألغِ نشر مبادرة، وشوف مين انضم. صاحب المبادرة بيوصله بريد بالقرار إذا ترك بريده.
-          </p>
+          <p className="text-sm text-muted-foreground">كل طلب بينبعت من المنصة بيوصل هون: مبادرات جديدة، ساعات للاعتماد، وناس سجّلت بفرص.</p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => void reload()} disabled={loading}>
+          <Button size="sm" variant="outline" onClick={changed} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} /> تحديث
           </Button>
           <Button size="sm" variant="outline" asChild>
@@ -224,29 +325,63 @@ const KhutaAdmin: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" onClick={() => setFilter(f.id)}
-            className={cn('rounded-full border px-3 py-1.5 text-sm',
-              filter === f.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted')}>
-            {f.label} ({counts[f.id] ?? 0})
+      <div className="grid gap-3 sm:grid-cols-3">
+        {sections.map(({ id, label, icon: Icon, waiting, total }) => (
+          <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}
+            className={cn('flex items-center gap-3 rounded-2xl border bg-card p-4 text-start transition-colors hover:bg-muted',
+              section === id ? 'border-primary ring-1 ring-primary' : 'border-border')}>
+            <Icon className="h-5 w-5 shrink-0 text-primary" />
+            <span className="flex-1">
+              <span className="block font-bold text-foreground">{label}</span>
+              <span className={cn('block text-sm', waiting ? 'font-semibold text-warning' : 'text-muted-foreground')}>
+                {waiting ? `${waiting} بانتظارك` : `المجموع ${total}`}
+              </span>
+            </span>
           </button>
         ))}
-        <span className="ms-auto self-center text-sm text-muted-foreground">إجمالي المنضمين: {people.length}</span>
       </div>
 
       {error && <p className={cn(box, 'text-sm text-destructive')}>تعذّر التحميل: {error}</p>}
-      {loading && !items.length ? (
+      {loading && !items.length && !hours.length ? (
         <p className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></p>
-      ) : shown.length ? (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {shown.map((it) => (
-            <InitiativeCard key={it.id} it={it} people={byInitiative.get(it.id) ?? []} onChanged={() => void reload()} />
+      ) : section === 'initiatives' ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((f) => <Chip key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)}>{f.label} ({counts[f.id] ?? 0})</Chip>)}
+          </div>
+          {shown.length ? (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {shown.map((it) => <InitiativeCard key={it.id} it={it} people={byInitiative.get(it.id) ?? []} onChanged={changed} />)}
+            </div>
+          ) : !error && <p className={cn(box, 'text-center text-sm text-muted-foreground')}>ما في مبادرات بهالقسم.</p>}
+        </>
+      ) : section === 'hours' ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {(['pending', 'approved', 'rejected', 'all'] as const).map((f) => (
+              <Chip key={f} on={hoursFilter === f} onClick={() => setHoursFilter(f)}>{f === 'all' ? 'الكل' : HOURS_LABEL[f]} ({hoursCounts[f] ?? 0})</Chip>
+            ))}
+            <span className="ms-auto text-sm text-muted-foreground">مجموع الساعات المعتمدة: {approvedTotal}</span>
+          </div>
+          {shownHours.length ? (
+            <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+              {shownHours.map((h) => <HoursRow key={`${h.id}-${h.status}`} h={h} initiative={h.initiative_id ? byId.get(h.initiative_id) : undefined} onChanged={changed} />)}
+            </ul>
+          ) : !error && <p className={cn(box, 'text-center text-sm text-muted-foreground')}>ما في ساعات بهالقسم.</p>}
+        </>
+      ) : people.length ? (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+          {people.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
+              <span><span className="font-bold text-foreground">{p.name}</span>
+                <span className="text-muted-foreground"> · {byId.get(p.initiative_id)?.title ?? 'مبادرة محذوفة'}</span></span>
+              <span className="flex items-center gap-4 text-muted-foreground">
+                <a className="hover:text-foreground" href={`tel:${p.phone}`} dir="ltr">{p.phone}</a><span>{when(p.created_at)}</span>
+              </span>
+            </li>
           ))}
-        </div>
-      ) : (
-        !error && <p className={cn(box, 'text-center text-sm text-muted-foreground')}>ما في مبادرات بهالقسم.</p>
-      )}
+        </ul>
+      ) : !error && <p className={cn(box, 'text-center text-sm text-muted-foreground')}>ما حدا سجّل بمبادرة لهلأ.</p>}
     </div>
   );
 };

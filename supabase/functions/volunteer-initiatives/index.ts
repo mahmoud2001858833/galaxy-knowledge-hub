@@ -5,9 +5,12 @@
 //   POST {action:"status", id, phone}  the organizer checks their request
 //   POST {action:"list"}               approved, upcoming initiatives (no phones / emails)
 //   POST {action:"join", id, name, phone}
+//   POST {action:"log_hours", name, phone, activity, worked_on, hours, note?, initiative_id?}   → pending
+//   POST {action:"hours_status", ids, phone}   the volunteer checks their hours
 //   POST {action:"guide", messages:[{role,content}]}   the AI guide (rate limited, knows the open list)
 //   GET  ?decide=approve|reject&id=…&t=…   the principal's decision link → small Arabic page
 //   POST {action:"admin_decide", id, decision:"approve"|"reject"|"cancel", note?}   platform admin only (JWT)
+//   POST {action:"admin_decide_hours", id, decision:"approve"|"reject", note?}        platform admin only (JWT)
 //
 // Phones and emails stay here: responses never include them.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -149,11 +152,13 @@ async function submit(b: Row) {
 }
 
 async function status(b: Row) {
-  const { data } = await service.from("volunteer_initiatives").select("id,title,status,decision_note,organizer_phone,starts_at")
+  const { data } = await service.from("volunteer_initiatives").select("id,title,status,decision_note,organizer_phone,starts_at,capacity")
     .eq("id", str(b.id, 40)).maybeSingle();
   if (!data || (data as Row).organizer_phone !== normPhone(b.phone)) return json({ ok: false, error: "لم نجد طلباً بهذا الرقم." }, 404);
   const d = data as Row;
-  return json({ ok: true, id: d.id, title: d.title, status: d.status, note: d.decision_note, starts_at: d.starts_at });
+  const { count: joined } = await service.from("volunteer_initiative_participants").select("id", { count: "exact", head: true })
+    .eq("initiative_id", d.id);
+  return json({ ok: true, id: d.id, title: d.title, status: d.status, note: d.decision_note, starts_at: d.starts_at, joined: joined ?? 0, capacity: d.capacity });
 }
 
 async function list() {
@@ -185,6 +190,55 @@ async function join(b: Row) {
   };
   const [code, text] = msg[String(data)] ?? [500, "حدث خطأ."];
   return json({ ok: code === 200, result: data, message: text }, code);
+}
+
+// ---------------------------------------------------------------- volunteer hours
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const ammanDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman" }).format(d);
+
+async function logHours(b: Row) {
+  const phone = normPhone(b.phone);
+  const initiative = UUID.test(String(b.initiative_id ?? "")) ? String(b.initiative_id) : null;
+  const row: Row = {
+    activity: str(b.activity, 160), worked_on: str(b.worked_on, 10), hours: Math.round(Number(b.hours) * 10) / 10,
+    name: str(b.name, 80), phone, note: str(b.note, 500) || null, initiative_id: null,
+  };
+  const errors: Record<string, string> = {};
+  if (row.activity.length < 3) errors.activity = "اكتب اسم النشاط.";
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(row.worked_on) ? Date.parse(`${row.worked_on}T00:00:00Z`) : NaN;
+  if (!Number.isFinite(day) || row.worked_on > ammanDay(new Date())) errors.worked_on = "اختر تاريخاً صحيحاً لا يتجاوز اليوم.";
+  else if (day < Date.now() - 366 * 86400_000) errors.worked_on = "نقبل ساعات آخر سنة فقط.";
+  if (!(row.hours >= 0.5 && row.hours <= 12)) errors.hours = "من نصف ساعة إلى 12 ساعة.";
+  if (row.name.length < 2) errors.name = "اكتب اسمك.";
+  if (!PHONE.test(phone)) errors.phone = "رقم أردني صحيح يبدأ بـ 077 أو 078 أو 079.";
+  if (Object.keys(errors).length) return json({ ok: false, errors }, 400);
+
+  const [{ count: mine }, { count: hour }] = await Promise.all([
+    service.from("volunteer_hours").select("id", { count: "exact", head: true }).eq("phone", phone).eq("status", "pending"),
+    service.from("volunteer_hours").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 3600_000).toISOString()),
+  ]);
+  if ((mine ?? 0) >= 10) return json({ ok: false, error: "عندك 10 تسجيلات بانتظار الاعتماد. انتظر الرد عليها أولاً." }, 429);
+  if ((hour ?? 0) >= 100) return json({ ok: false, error: "ضغط كبير على الطلبات الآن. حاول بعد قليل." }, 429);
+
+  if (initiative) { // keep the link only when this phone really joined
+    const { data: p } = await service.from("volunteer_initiative_participants").select("id").eq("initiative_id", initiative).eq("phone", phone).maybeSingle();
+    if (p) row.initiative_id = initiative;
+  }
+  const { data, error } = await service.from("volunteer_hours").insert(row).select("id,code").single();
+  if (error) {
+    console.error("log_hours", error);
+    return json({ ok: false, error: "تعذّر حفظ الساعات. حاول مجدداً." }, 500);
+  }
+  return json({ ok: true, id: (data as Row).id, code: (data as Row).code, status: "pending" });
+}
+
+async function hoursStatus(b: Row) {
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((id: string) => UUID.test(id)).slice(0, 50);
+  const phone = normPhone(b.phone);
+  if (!ids.length || !PHONE.test(phone)) return json({ ok: true, entries: [] });
+  const { data, error } = await service.from("volunteer_hours").select("id,status,decision_note").in("id", ids).eq("phone", phone);
+  if (error) return json({ ok: false, error: "تعذّر تحميل الساعات." }, 500);
+  return json({ ok: true, entries: ((data ?? []) as Row[]).map((r) => ({ id: r.id, status: r.status, note: r.decision_note })) });
 }
 
 const STATUS_LABEL: Record<string, string> = { approved: "موافَق عليها", rejected: "مرفوضة", cancelled: "ملغاة", pending: "قيد المراجعة" };
@@ -228,13 +282,35 @@ async function decide(url: URL) {
     : page("تم الرفض", `«${esc(r.title)}» لن تظهر للناس.`);
 }
 
-/** From the admin panel (/admin → خطى التطوع): a signed-in platform admin approves, rejects or cancels. */
-async function adminDecide(req: Request, b: Row) {
+/** The signed-in platform admin's id, or the response that refuses them. */
+async function requireAdmin(req: Request): Promise<string | Response> {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: u } = token ? await service.auth.getUser(token) : { data: { user: null } };
   if (!u?.user) return json({ ok: false, error: "سجّل الدخول أولاً." }, 401);
   const { data: isAdmin } = await service.rpc("is_platform_admin", { _user_id: u.user.id });
   if (isAdmin !== true) return json({ ok: false, error: "هذه العملية للإدارة فقط." }, 403);
+  return u.user.id;
+}
+
+/** From the admin panel (/admin → خطى التطوع): approve or reject hours; a decision can be corrected later. */
+async function adminDecideHours(req: Request, b: Row) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof Response) return admin;
+  const next = ({ approve: "approved", reject: "rejected" } as Record<string, string>)[String(b.decision)];
+  const id = str(b.id, 36);
+  if (!next || !UUID.test(id)) return json({ ok: false, error: "طلب غير صحيح." }, 400);
+  const { data, error } = await service.from("volunteer_hours")
+    .update({ status: next, decision_note: str(b.note, 500) || null, decided_at: new Date().toISOString(), decided_by: admin })
+    .eq("id", id).select("id,status").maybeSingle();
+  if (error) return json({ ok: false, error: "تعذّر حفظ القرار." }, 500);
+  if (!data) return json({ ok: false, error: "لم نجد هذا التسجيل." }, 404);
+  return json({ ok: true, id, status: next });
+}
+
+/** From the admin panel: approve, reject or cancel an initiative. */
+async function adminDecide(req: Request, b: Row) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof Response) return admin;
 
   const id = str(b.id, 36);
   const moves: Record<string, [string, "approved" | "rejected" | "cancelled"]> = {
@@ -283,7 +359,7 @@ const GUIDE_PROMPT = (list: string) => `أنت «المرشد» في منصة «
 - launch: أطلق مبادرتك (فرد أو مجموعة شباب)
 - organizations: للجهات والشركات والمدارس لنشر فرص
 - wizard: اكتشف مجالك (أسئلة قصيرة)
-- impact: خطّط وقتك وساعاتك
+- impact: سجّل ساعات تطوعك (بتعتمدها الإدارة، وبعدها بيطبع شهادتها)
 - checklist: جهّز حالك قبل أول يوم
 قواعد صارمة:
 - لا تخترع جهات ولا روابط ولا أرقام ولا مواعيد. الفرص الحقيقية فقط هي اللي بالقائمة تحت؛ اقترح منها بالـ id.
@@ -372,8 +448,11 @@ Deno.serve(async (req) => {
       case "status": return await status(b);
       case "list": return await list();
       case "join": return await join(b);
+      case "log_hours": return await logHours(b);
+      case "hours_status": return await hoursStatus(b);
       case "guide": return await guide(req, b);
       case "admin_decide": return await adminDecide(req, b);
+      case "admin_decide_hours": return await adminDecideHours(req, b);
       default: return json({ ok: false, error: "unknown action" }, 400);
     }
   } catch (e) {

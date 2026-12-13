@@ -109,6 +109,7 @@ const TEAM_TAB_SECTION: Partial<Record<string, TeamSection>> = {
 import SafeBoundary from '@/components/common/SafeBoundary';
 import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassportCard';
 import { supabase } from '@/integrations/supabase/client';
+import { useKhutaWaiting } from '@/features/khuta/admin/useKhutaWaiting';
 // admin-only and heavy: loaded when its tab is opened
 const LabsAdmin = React.lazy(() => import('@/features/labs/admin/LabsAdmin'));
 const KhutaAdmin = React.lazy(() => import('@/features/khuta/admin/KhutaAdmin'));
@@ -278,6 +279,7 @@ export const SuperAdminControlHub: React.FC = () => {
     return 'overview';
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const khutaWaiting = useKhutaWaiting();
 
   // Live Telemetry States
   const [dbLatency, setDbLatency] = useState<number | null>(null);
@@ -1031,7 +1033,14 @@ export const SuperAdminControlHub: React.FC = () => {
                         )}
                       </div>
 
-                      {sidebarOpen && tab.badge && (
+                      {tab.id === 'khuta' && khutaWaiting > 0 ? (
+                        <span
+                          className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground"
+                          aria-label={`${khutaWaiting} طلب بانتظار قرارك`}
+                        >
+                          {khutaWaiting}
+                        </span>
+                      ) : sidebarOpen && tab.badge && (
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
                             isActive
@@ -1082,6 +1091,24 @@ export const SuperAdminControlHub: React.FC = () => {
             {currentTab === 'overview' && (
               <SafeBoundary name="ExecutiveOverviewTab">
                 <div className="space-y-8">
+                  {khutaWaiting > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentTab('khuta');
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('tab', 'khuta');
+                        window.history.replaceState({}, '', url.toString());
+                      }}
+                      className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-start text-foreground transition-colors hover:bg-muted"
+                    >
+                      <HandHeart className="h-6 w-6 shrink-0 text-primary" />
+                      <span className="flex-1">
+                        <span className="block font-bold">خطى التطوع: {khutaWaiting} بانتظار قرارك</span>
+                        <span className="block text-sm text-muted-foreground">مبادرات أو ساعات تطوع جديدة. افتحها ووافق أو ارفض.</span>
+                      </span>
+                    </button>
+                  )}
                   <ExecutiveOverviewTab onNavigateTab={(tab) => {
                   const section = TEAM_TAB_SECTION[tab];
                   if (section) {
