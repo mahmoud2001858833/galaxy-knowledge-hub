@@ -38,13 +38,28 @@ export interface PlatformVideo {
 
 export const PLATFORM_VIDEOS: PlatformVideo[] = [
   {
-    id: 'official-film-3',
+    id: 'afaq-tour',
     order: 1,
     orderLabel: 'الفيلم الأول',
+    title: 'جولة داخل منصة آفاق العلم',
+    subtitle: 'أقسام المنصة ومنصاتها الشقيقة في 11 دقيقة',
+    description: 'جولة مرسومة داخل منصة آفاق العلم: التجارب والمنصات العلمية والأدبية وجسر التواصل والمنظم الدراسي، ثم المنصات الشقيقة.',
+    badge: 'الفيلم الأول • جديد',
+    tagColor: 'from-blue-600 to-indigo-600',
+    src: '/videos/Afaq_AlIlm_Tour.mp4',
+    fallbackSrc: '/videos/Afaq_AlIlm_Tour.mp4',
+    size: '91 ميغابايت',
+    resolution: 'Full HD 1080p',
+    icon: Video,
+  },
+  {
+    id: 'official-film-3',
+    order: 2,
+    orderLabel: 'الفيلم الثاني',
     title: 'الفيلم الرسمي لمنصة آفاق العلم 3.0',
     subtitle: 'العرض التعريفي المؤسسي الشامل للإصدار الثالث',
     description: 'العرض الرسمي والاستعراضي الشامل لمنصة آفاق العلم الإصدار 3.0: استعراض شامل للمختبرات الافتراضية، ومحركات الذكاء الاصطناعي، ومبادرات الاستدامة، وحلول الفصول الذكية المعتمدة.',
-    badge: 'الفيلم الأول • رسمي',
+    badge: 'الفيلم الثاني • رسمي',
     tagColor: 'from-blue-600 to-indigo-600',
     src: '/videos/Zarwat_AlIlm_3.0_Official_Film.mp4',
     fallbackSrc: '/videos/Zarwat_AlIlm_3.0_Official_Film.mp4',
@@ -54,12 +69,12 @@ export const PLATFORM_VIDEOS: PlatformVideo[] = [
   },
   {
     id: 'school-visit-film',
-    order: 2,
-    orderLabel: 'الفيلم الثاني',
+    order: 3,
+    orderLabel: 'الفيلم الثالث',
     title: 'فيلم الزيارة الميدانية وتطبيق المنصة في المدارس',
     subtitle: 'التوثيق الميداني الواقعي لتفاعل الطلبة والمعلمين',
     description: 'توثيق حي وميداني لزيارة المدارس الأردنية وتجربة الطلبة والمعلمين للمنصة داخل الفصول والغرف الصفية والمختبرات، واستعراض أثر التعلم التفاعلي والذكاء الاصطناعي على أرض الواقع.',
-    badge: 'الفيلم الثاني • ميداني',
+    badge: 'الفيلم الثالث • ميداني',
     tagColor: 'from-emerald-600 to-teal-600',
     src: '/videos/Zarwat_AlIlm_School_Visit_Film.mp4',
     fallbackSrc: '/videos/Zarwat_AlIlm_School_Visit_Film.mp4',
@@ -199,8 +214,8 @@ export const PlatformVideosModal: React.FC<PlatformVideosModalProps> = ({
                 </div>
               </div>
 
-              {/* Selector Tabs for the 2 Videos */}
-              <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10">
+              {/* Selector tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10">
                 {PLATFORM_VIDEOS.map((video) => {
                   const isActive = video.id === activeVideo.id;
                   const Icon = video.icon;
@@ -306,25 +321,17 @@ export const PlatformVideosModal: React.FC<PlatformVideosModalProps> = ({
                 <span>تحميل الفيديو</span>
               </a>
 
-              {activeVideo.order === 1 ? (
-                <Button
-                  onClick={() => setActiveVideoId(PLATFORM_VIDEOS[1].id)}
-                  size="sm"
-                  className="rounded-xl text-xs font-black bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20"
-                >
-                  <School className="w-3.5 h-3.5 ml-1.5" />
-                  الانتقال لفيلم الزيارة المدرسية
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => setActiveVideoId(PLATFORM_VIDEOS[0].id)}
-                  size="sm"
-                  className="rounded-xl text-xs font-black bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-500/20"
-                >
-                  <Sparkles className="w-3.5 h-3.5 ml-1.5" />
-                  الانتقال للفيلم الرسمي 3.0
-                </Button>
-              )}
+              <Button
+                onClick={() => {
+                  setActiveVideoId(PLATFORM_VIDEOS[activeVideo.order % PLATFORM_VIDEOS.length].id);
+                  setVideoError(false);
+                }}
+                size="sm"
+                className="rounded-xl text-xs font-black bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-500/20"
+              >
+                <Play className="w-3.5 h-3.5 ml-1.5" />
+                الفيلم التالي
+              </Button>
             </div>
           </div>
         </DialogContent>
