@@ -195,9 +195,10 @@ export const HOME_FUTURE_PROJECTS: HomeFutureProject[] = [
 ];
 
 /**
- * «منصاتنا»: the four sister platforms. Each is its own site on a subdomain of afaqalilm.com, with the
+ * «منصاتنا»: the sister platforms. Each is its own site on a subdomain of afaqalilm.com, with the
  * same account (shared .afaqalilm.com session cookie, see src/integrations/supabase/althrowAuth.ts)
  * and AI through the platform-ai edge function. Shown as a menu in the Navbar.
+ * حكاية وطن (repo hikayat-watan) is the exception: a static site, open to everyone, no sign-in or AI.
  */
 export interface ConnectedPlatform {
   id: 'future' | 'mudam' | 'khuta' | 'bayan' | 'story';
@@ -218,7 +219,7 @@ export const CONNECTED_PLATFORMS: ConnectedPlatform[] = [
   { id: 'mudam', title: 'مُدام (MUDAM)', description: 'إعادة التدوير والبصمة الكربونية', url: 'https://mudam.afaqalilm.com', currentUrl: 'https://smart-upcycling-platform.vercel.app', icon: Recycle },
   { id: 'khuta', title: 'خطى التطوع', description: 'فرص ومبادرات تطوعية وشهادات', url: 'https://www.afaqalilm.com/khuta/', currentUrl: '/khuta/', icon: HandHeart },
   { id: 'bayan', title: 'بيان', description: 'الكتابة والتصحيح بالعربية والإنجليزية', url: 'https://www.afaqalilm.com/bayan/', currentUrl: '/bayan/', icon: PenTool },
-  { id: 'story', title: 'السردية الأردنية', description: 'حكاية الأردن: تاريخه وتراثه وأماكنه بأسلوب قصصي', url: 'https://story.afaqalilm.com', icon: Landmark },
+  { id: 'story', title: 'حكاية وطن', description: 'السردية الأردنية: أفلام وخريطة وقطع تراثية وألعاب', url: 'https://story.afaqalilm.com', currentUrl: 'https://hikayat-watan-f6hi.vercel.app', icon: Landmark },
 ];
 
 /** The four platforms on the home page «thread», in this order. */
