@@ -48,6 +48,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  DEMO_MODE_STORAGE_KEY,
+  DEMO_MONTHLY_TRAFFIC_DATA,
+  DEMO_PREVIEW_METRICS,
+  DEMO_SUBJECT_PERFORMANCE_DATA,
+  DEMO_WEEKLY_TRAFFIC_DATA,
+} from './demoPreviewConfig';
 
 // Realistic baseline engagement indicators
 const WEEKLY_TRAFFIC_DATA = [
@@ -95,15 +102,49 @@ const SKILL_PROGRESSION_DATA = [
 
 interface ExecutiveOverviewTabProps {
   onNavigateTab?: (tabId: string) => void;
+  demoMode?: boolean;
+  onToggleDemoMode?: () => void;
 }
 
-export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNavigateTab }) => {
+export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({
+  onNavigateTab,
+  demoMode,
+  onToggleDemoMode,
+}) => {
   const [timeRange, setTimeRange] = useState<'week' | 'month'>('week');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [realUsersCount, setRealUsersCount] = useState<number>(1);
   const [realPuzzlesCount, setRealPuzzlesCount] = useState<number>(158);
   const [realFacultyCount, setRealFacultyCount] = useState<number>(1);
   const [realLatency, setRealLatency] = useState<number>(24);
+  const [internalDemoMode, setInternalDemoMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(DEMO_MODE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const isDemoMode = demoMode !== undefined ? demoMode : internalDemoMode;
+
+  const handleToggleDemo = () => {
+    if (onToggleDemoMode) {
+      onToggleDemoMode();
+      return;
+    }
+    setInternalDemoMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DEMO_MODE_STORAGE_KEY, String(next));
+      } catch {}
+      toast.info(
+        next
+          ? 'تم تفعيل وضع العرض التجريبي (Demo Mode) — البيانات المعروضة للاختبار والمعاينة فقط'
+          : 'تمت العودة إلى البيانات الحية الموثقة من Supabase'
+      );
+      return next;
+    });
+  };
 
   // Sync real counts from Supabase
   const loadRealMetrics = async () => {
@@ -127,7 +168,19 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
     loadRealMetrics();
   }, []);
 
-  const trafficData = timeRange === 'week' ? WEEKLY_TRAFFIC_DATA : MONTHLY_TRAFFIC_DATA;
+  const trafficData = isDemoMode
+    ? timeRange === 'week'
+      ? DEMO_WEEKLY_TRAFFIC_DATA
+      : DEMO_MONTHLY_TRAFFIC_DATA
+    : timeRange === 'week'
+      ? WEEKLY_TRAFFIC_DATA
+      : MONTHLY_TRAFFIC_DATA;
+
+  const subjectPerformanceData = isDemoMode ? DEMO_SUBJECT_PERFORMANCE_DATA : SUBJECT_PERFORMANCE_DATA;
+  const displayedUsersCount = isDemoMode ? DEMO_PREVIEW_METRICS.totalUsers : realUsersCount;
+  const displayedPuzzlesCount = isDemoMode ? DEMO_PREVIEW_METRICS.puzzlesCount : realPuzzlesCount;
+  const displayedFacultyCount = isDemoMode ? DEMO_PREVIEW_METRICS.teachersCount : realFacultyCount;
+  const displayedAiQueries = isDemoMode ? DEMO_PREVIEW_METRICS.aiQueriesLabel : '14.2K';
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -164,6 +217,20 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap print:hidden">
+          <Button
+            onClick={handleToggleDemo}
+            variant={isDemoMode ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl text-xs gap-1.5 transition-all ${
+              isDemoMode
+                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-md shadow-amber-500/20 border-amber-400'
+                : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>{isDemoMode ? 'وضع التجربة مفعّل (Demo)' : 'معاينة التصميم (Demo)'}</span>
+          </Button>
+
           <Button
             onClick={handleRefresh}
             variant="outline"
@@ -208,6 +275,38 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
         </div>
       </div>
 
+      {/* Explicit Demo Mode Banner */}
+      {isDemoMode && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+              <Eye className="w-4 h-4" />
+            </div>
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300">
+                  وضع العرض التجريبي مفعّل (Demo Preview Mode)
+                </span>
+                <Badge className="bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 text-[10px]">
+                  بيانات اختبارية • Demo
+                </Badge>
+              </div>
+              <p className="text-[11px] sm:text-xs text-amber-800/80 dark:text-amber-200/80">
+                الأرقام والرسوم المعروضة حالياً (بما فيها نموذج الـ {DEMO_PREVIEW_METRICS.totalUsers.toLocaleString('en-US')} مستخدماً) هي بيانات تجريبية للمعاينة وتجربة التصميم والترقيم فقط، وليست إحصائيات قاعدة البيانات الحية.
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={handleToggleDemo}
+            size="sm"
+            variant="outline"
+            className="rounded-xl text-xs border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/15 shrink-0"
+          >
+            العودة للبيانات الحية
+          </Button>
+        </div>
+      )}
+
       {/* AI Executive Digest / Smart Executive Brief */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -231,7 +330,15 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              تسجل المنصة اليوم استقراراً تشغيلياً بنسبة <strong className="text-emerald-600 dark:text-emerald-400 font-bold">99.98%</strong> مع جاهزية تامة لكافة المختبرات الافتراضية الـ 49، وبنك الألغاز العلمي المعتمد الذي يضم <strong className="text-cyan-600 dark:text-cyan-400 font-bold">{realPuzzlesCount} لغزاً ومسألة تفاعلية</strong> موثقة في قاعدة بيانات Supabase. تم تنظيف كافة الحسابات والبيانات الوهمية السابقة بالكامل، وترتبط لوحة الإدارة بقاعدة البيانات الحية مباشرة لعرض المستخدمين الحقيقيين المسجلين فقط دون أي حسابات مصطنعة.
+              {isDemoMode ? (
+                <>
+                  يعرض النظام حالياً <strong className="text-amber-600 dark:text-amber-400 font-bold">سيناريو معاينة تجريبي (Demo Mode)</strong> بسعة <strong className="text-purple-600 dark:text-purple-400 font-bold">{DEMO_PREVIEW_METRICS.totalUsers.toLocaleString('en-US')} مستخدماً افتراضياً</strong> ({DEMO_PREVIEW_METRICS.studentsCount.toLocaleString('en-US')} طالباً، {DEMO_PREVIEW_METRICS.teachersCount} معلماً، {DEMO_PREVIEW_METRICS.adminsCount} إدارياً) و<strong className="text-cyan-600 dark:text-cyan-400 font-bold">{displayedPuzzlesCount.toLocaleString('en-US')} لغزاً ومسألة تجريبية</strong> لاختبار وتقييم واجهات اللوحة الرسومية عند التوسّع؛ وللاطلاع على الأرقام الحية الفعلية من Supabase يمكن إيقاف وضع التجربة في أي لحظة.
+                </>
+              ) : (
+                <>
+                  تسجل المنصة اليوم استقراراً تشغيلياً بنسبة <strong className="text-emerald-600 dark:text-emerald-400 font-bold">99.98%</strong> مع جاهزية تامة لكافة المختبرات الافتراضية الـ 49، وبنك الألغاز العلمي المعتمد الذي يضم <strong className="text-cyan-600 dark:text-cyan-400 font-bold">{realPuzzlesCount} لغزاً ومسألة تفاعلية</strong> موثقة في قاعدة بيانات Supabase. تم تنظيف كافة الحسابات والبيانات الوهمية السابقة بالكامل، وترتبط لوحة الإدارة بقاعدة البيانات الحية مباشرة لعرض المستخدمين الحقيقيين المسجلين فقط دون أي حسابات مصطنعة.
+                </>
+              )}
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
@@ -253,20 +360,36 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
       {/* 8-Card Detailed KPI Metric Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Users */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 hover:border-cyan-400/40 transition-all">
+        <div className={`p-5 rounded-3xl bg-white dark:bg-slate-900 border shadow-sm space-y-2 transition-all ${
+          isDemoMode
+            ? 'border-amber-400/50 hover:border-amber-400'
+            : 'border-slate-200 dark:border-slate-800 hover:border-cyan-400/40'
+        }`}>
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-bold">المستخدمون الموثقون</span>
+            <span className="font-bold">{isDemoMode ? 'المستخدمون (عرض تجريبي)' : 'المستخدمون الموثقون'}</span>
             <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{realUsersCount}</span>
-            <span className="text-[11px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full flex items-center">
-              موثق Supabase
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+              {displayedUsersCount.toLocaleString('en-US')}
             </span>
+            {isDemoMode ? (
+              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full flex items-center">
+                بيانات تجريبية • Demo
+              </span>
+            ) : (
+              <span className="text-[11px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full flex items-center">
+                موثق Supabase
+              </span>
+            )}
           </div>
-          <p className="text-[11px] text-slate-500">تسجيل حقيقي &bull; بدون بيانات وهمية</p>
+          <p className="text-[11px] text-slate-500">
+            {isDemoMode
+              ? `معاينة اختبارية: ${DEMO_PREVIEW_METRICS.studentsCount.toLocaleString('en-US')} طالباً • ${DEMO_PREVIEW_METRICS.teachersCount} معلماً • ${DEMO_PREVIEW_METRICS.adminsCount} إدارياً`
+              : 'تسجيل حقيقي • بدون بيانات وهمية'}
+          </p>
         </div>
 
         {/* Card 2: LCM Courses */}
@@ -312,12 +435,20 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{realPuzzlesCount}</span>
-            <span className="text-[11px] font-bold text-purple-600 bg-purple-500/10 px-2 py-0.5 rounded-full">
-              Supabase DB
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+              {displayedPuzzlesCount.toLocaleString('en-US')}
+            </span>
+            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+              isDemoMode
+                ? 'text-amber-700 dark:text-amber-300 bg-amber-500/15'
+                : 'text-purple-600 bg-purple-500/10'
+            }`}>
+              {isDemoMode ? 'بيانات Demo' : 'Supabase DB'}
             </span>
           </div>
-          <p className="text-[11px] text-slate-500">مسترجعة حياً من جدول subject_puzzles</p>
+          <p className="text-[11px] text-slate-500">
+            {isDemoMode ? 'أرقام تجريبية لمعاينة بنك الأسئلة' : 'مسترجعة حياً من جدول subject_puzzles'}
+          </p>
         </div>
 
         {/* Card 5: Mastery Rate */}
@@ -346,12 +477,20 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{realFacultyCount}</span>
-            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-              معتمد
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+              {displayedFacultyCount.toLocaleString('en-US')}
+            </span>
+            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+              isDemoMode
+                ? 'text-amber-700 dark:text-amber-300 bg-amber-500/15'
+                : 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800'
+            }`}>
+              {isDemoMode ? 'عرض تجريبي' : 'معتمد'}
             </span>
           </div>
-          <p className="text-[11px] text-slate-500">المشرف العام والكوادر المعتمدة</p>
+          <p className="text-[11px] text-slate-500">
+            {isDemoMode ? 'توزيع افتراضي للهيئة التدريسية' : 'المشرف العام والكوادر المعتمدة'}
+          </p>
         </div>
 
         {/* Card 7: AI Prompts */}
@@ -363,7 +502,7 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">14.2K</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{displayedAiQueries}</span>
             <span className="text-[11px] font-bold text-indigo-600 bg-indigo-500/10 px-2 py-0.5 rounded-full">
               340ms رد
             </span>
@@ -539,7 +678,7 @@ export const ExecutiveOverviewTab: React.FC<ExecutiveOverviewTabProps> = ({ onNa
 
           <div className="h-[290px] w-full pt-2" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={SUBJECT_PERFORMANCE_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+              <BarChart data={subjectPerformanceData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                 <XAxis dataKey="subject" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" interval={0} />
                 <YAxis domain={[50, 100]} tick={{ fontSize: 11 }} />

@@ -88,6 +88,7 @@ import RoleTasksIntelligenceHub from '@/components/team/RoleTasksIntelligenceHub
 import DayOffAdminPanel from '@/components/team/DayOffControls';
 import TerminalAdminPanel from '@/components/admin/TerminalAdminPanel';
 import { ExecutiveOverviewTab } from '@/components/admin/lcm/ExecutiveOverviewTab';
+import { DEMO_MODE_STORAGE_KEY, DEMO_PREVIEW_METRICS } from '@/components/admin/lcm/demoPreviewConfig';
 import { LCMContentManager } from '@/components/admin/lcm/LCMContentManager';
 import { FacultyStaffManager } from '@/components/admin/lcm/FacultyStaffManager';
 import { SchoolBroadcastsManager, type Announcement } from '@/components/admin/lcm/SchoolBroadcastsManager';
@@ -307,6 +308,28 @@ export const SuperAdminControlHub: React.FC = () => {
   });
   const [realFacultyCount, setRealFacultyCount] = useState<number>(1);
   const [realPuzzlesCount, setRealPuzzlesCount] = useState<number>(158);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(DEMO_MODE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleDemoMode = () => {
+    setIsDemoMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DEMO_MODE_STORAGE_KEY, String(next));
+      } catch {}
+      toast.info(
+        next
+          ? 'تم تفعيل وضع العرض التجريبي (Demo Mode) للمعاينة وتجربة التصميم فقط'
+          : 'تمت العودة إلى البيانات الحية الموثقة من Supabase'
+      );
+      return next;
+    });
+  };
 
   // Service States
   const [settings, setSettings] = useState<PlatformSettings>(() => platformSettings.getSettings());
@@ -716,13 +739,13 @@ export const SuperAdminControlHub: React.FC = () => {
     {
       title: 'إدارة النظام والبنية التحتية والذكاء',
       tabs: [
-        { id: 'users', label: 'المستخدمين والصلاحيات (RBAC)', icon: Users, badge: `${realUsersCount} موثق`, description: 'إدارة حسابات الطلاب، المعلمين، وصلاحيات الوصول' },
+        { id: 'users', label: 'المستخدمين والصلاحيات (RBAC)', icon: Users, badge: isDemoMode ? `${DEMO_PREVIEW_METRICS.totalUsers.toLocaleString('en-US')} تجريبي` : `${realUsersCount} موثق`, description: 'إدارة حسابات الطلاب، المعلمين، وصلاحيات الوصول' },
         { id: 'ai-agents', label: 'إدارة الوكلاء والذكاء الاصطناعي', icon: Bot, badge: '86 وكيل', description: 'لوحة التحكم المركزية لكافة وكلاء ونماذج الذكاء الاصطناعي بالمنصة' },
         { id: 'footer', label: 'محرر الفوتر وهوية المنصة', icon: Sliders, description: 'تعديل التذييل، نصوص المدرسة المنشئة، وروابط التواصل' },
         { id: 'copilot', label: 'مساعد تعديل المنصة الذكي', icon: Code2, badge: 'AI Copilot', description: 'مساعد الذكاء الاصطناعي لتعديل وهندسة مكونات المنصة' },
       ]
     }
-  ], [auditLogs.length, realFacultyCount, realPuzzlesCount, supportSessions, realUsersCount]);
+  ], [auditLogs.length, realFacultyCount, realPuzzlesCount, supportSessions, realUsersCount, isDemoMode]);
 
   // Command Palette Items Filter
   const filteredCommandItems = useMemo(() => {
@@ -949,6 +972,22 @@ export const SuperAdminControlHub: React.FC = () => {
             <span>نسخة كاملة</span>
           </Button>
 
+          {/* Demo Mode Toggle */}
+          <Button
+            onClick={toggleDemoMode}
+            variant={isDemoMode ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl text-xs gap-1.5 transition-all ${
+              isDemoMode
+                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold border-amber-400 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:border-amber-400'
+            }`}
+            title="تبديل وضع المعاينة التجريبي لعرض بيانات اختبارية وتجربة التصميم"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{isDemoMode ? 'وضع تجريبي (Demo)' : 'عرض تجريبي'}</span>
+          </Button>
+
           <ThemeToggle />
 
           <Link to="/" target="_blank">
@@ -1075,8 +1114,10 @@ export const SuperAdminControlHub: React.FC = () => {
                 <span className="text-[10px] text-emerald-600 font-mono">Uptime 99.98%</span>
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>المستخدمون الموثقون:</span>
-                <span className="font-bold text-purple-600 dark:text-purple-400">{realUsersCount}</span>
+                <span>{isDemoMode ? 'المستخدمون (تجريبي):' : 'المستخدمون الموثقون:'}</span>
+                <span className={`font-bold tabular-nums ${isDemoMode ? 'text-amber-600 dark:text-amber-400' : 'text-purple-600 dark:text-purple-400'}`}>
+                  {(isDemoMode ? DEMO_PREVIEW_METRICS.totalUsers : realUsersCount).toLocaleString('en-US')}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>المختبرات 3D النشطة:</span>
@@ -1119,7 +1160,10 @@ export const SuperAdminControlHub: React.FC = () => {
                       </span>
                     </button>
                   ))}
-                  <ExecutiveOverviewTab onNavigateTab={(tab) => {
+                  <ExecutiveOverviewTab
+                    demoMode={isDemoMode}
+                    onToggleDemoMode={toggleDemoMode}
+                    onNavigateTab={(tab) => {
                   const section = TEAM_TAB_SECTION[tab];
                   if (section) {
                     const url = new URL(window.location.href);
@@ -1280,13 +1324,23 @@ export const SuperAdminControlHub: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <div className={`p-5 rounded-3xl bg-white dark:bg-slate-900 border shadow-sm space-y-2 ${
+                      isDemoMode ? 'border-amber-400/50' : 'border-slate-200 dark:border-slate-800'
+                    }`}>
                       <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="font-bold">المستخدمون الحقيقيون</span>
+                        <span className="font-bold">
+                          {isDemoMode ? 'المستخدمون (عرض تجريبي)' : 'المستخدمون الحقيقيون'}
+                        </span>
                         <Users className="w-4 h-4 text-purple-500" />
                       </div>
-                      <div className="text-3xl font-black text-slate-900 dark:text-white">{realUsersCount}</div>
-                      <span className="text-[11px] text-purple-600 font-bold">100% موثق في Supabase</span>
+                      <div className="text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+                        {(isDemoMode ? DEMO_PREVIEW_METRICS.totalUsers : realUsersCount).toLocaleString('en-US')}
+                      </div>
+                      <span className={`text-[11px] font-bold ${
+                        isDemoMode ? 'text-amber-600 dark:text-amber-400' : 'text-purple-600'
+                      }`}>
+                        {isDemoMode ? 'وضع معاينة Demo • بيانات غير حية' : '100% موثق في Supabase'}
+                      </span>
                     </div>
 
                     <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
@@ -1294,8 +1348,14 @@ export const SuperAdminControlHub: React.FC = () => {
                         <span className="font-bold">الألغاز والمسائل العلمية</span>
                         <BrainCircuit className="w-4 h-4 text-amber-500" />
                       </div>
-                      <div className="text-3xl font-black text-slate-900 dark:text-white">{realPuzzlesCount}</div>
-                      <span className="text-[11px] text-amber-600 font-bold">مسترجعة من Supabase</span>
+                      <div className="text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+                        {(isDemoMode ? DEMO_PREVIEW_METRICS.puzzlesCount : realPuzzlesCount).toLocaleString('en-US')}
+                      </div>
+                      <span className={`text-[11px] font-bold ${
+                        isDemoMode ? 'text-amber-600 dark:text-amber-400' : 'text-amber-600'
+                      }`}>
+                        {isDemoMode ? 'بيانات معاينة Demo' : 'مسترجعة من Supabase'}
+                      </span>
                     </div>
 
                     <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
