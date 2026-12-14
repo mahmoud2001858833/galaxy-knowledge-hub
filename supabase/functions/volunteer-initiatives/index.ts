@@ -13,6 +13,7 @@
 //   POST {action:"admin_decide_hours", id, decision:"approve"|"reject", note?}        platform admin only (JWT)
 //
 // Phones and emails stay here: responses never include them.
+import { handleHikaya } from "./hikaya.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const ADMIN_EMAIL = "jowmahmoud6@gmail.com";
@@ -437,6 +438,7 @@ async function guide(req: Request, b: Row) {
 }
 
 Deno.serve(async (req) => {
+  if (new URL(req.url).pathname.endsWith("/hikaya")) return handleHikaya(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const url = new URL(req.url);
   try {

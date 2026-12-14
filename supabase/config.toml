@@ -306,9 +306,6 @@ verify_jwt = true
 [functions.volunteer-initiatives]
 verify_jwt = false
 
-[functions.hikayat-watan]
-verify_jwt = false
-
 [functions.reference-books]
 verify_jwt = true
 

@@ -1,6 +1,6 @@
 -- حكاية وطن (hikayat-watan): what students add to the shared parts of the site: olives on the tree, the
 -- فزعة register, family memories and museum pieces. Nothing is public until a platform admin approves it
--- in /admin → حكاية وطن. All access goes through the hikayat-watan Edge Function (service role);
+-- in /admin → حكاية وطن. All access goes through volunteer-initiatives/hikaya (service role);
 -- platform admins may read the table.
 
 CREATE TABLE IF NOT EXISTS public.hikaya_entries (

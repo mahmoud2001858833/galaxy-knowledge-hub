@@ -10,7 +10,7 @@ import { hikayaChanged } from './useHikayaWaiting';
 /**
  * Admin → «حكاية وطن»: what students add to the site (olives, فزعة register, family memories, museum
  * pieces). Nothing shows on the site before it is approved here. Reads go straight to hikaya_entries
- * (RLS: platform admins only); decisions go through the hikayat-watan function, which re-checks the admin.
+ * (RLS: platform admins only); decisions go through volunteer-initiatives/hikaya, which re-checks the admin.
  */
 
 const db = supabase as unknown as SupabaseClient;
@@ -54,7 +54,7 @@ function describe({ kind, doc }: Entry): { title: string; text: string; meta: st
 }
 
 async function decideApi(decision: Decision, items: Pick<Entry, 'kind' | 'id'>[]) {
-  const { data, error } = await supabase.functions.invoke('hikayat-watan', { body: { action: 'admin_decide', decision, items } });
+  const { data, error } = await supabase.functions.invoke('volunteer-initiatives/hikaya', { body: { action: 'admin_decide', decision, items } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const msg = ctx && typeof ctx.json === 'function' ? await ctx.json().then((j: { error?: string }) => j?.error).catch(() => null) : null;

@@ -1,4 +1,5 @@
 // «حكاية وطن» — shared parts of the site (no login for students).
+// Served at volunteer-initiatives/hikaya: the project has reached its plan's maximum number of functions.
 //
 //   POST {action:"list", mine?:[{kind,id}]}     everything approved + the status of this device's own entries
 //   POST {action:"add", kind, id, doc, photo?}  → pending until a platform admin approves it
@@ -198,7 +199,7 @@ async function adminDecide(req: Request, b: Row) {
   return json({ ok: true, changed });
 }
 
-Deno.serve(async (req) => {
+export async function handleHikaya(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return fail("method", 405);
   try {
@@ -214,4 +215,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return fail("خطأ غير متوقع.", 500);
   }
-});
+}
