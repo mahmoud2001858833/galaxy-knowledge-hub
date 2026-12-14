@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
-  LayoutDashboard, HandHeart,
+  LayoutDashboard, HandHeart, Landmark,
   Atom, 
   HelpCircle, 
   Users, 
@@ -110,9 +110,11 @@ import SafeBoundary from '@/components/common/SafeBoundary';
 import StudentMasteryPassportCard from '@/components/profile/StudentMasteryPassportCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useKhutaWaiting } from '@/features/khuta/admin/useKhutaWaiting';
+import { useHikayaWaiting } from '@/features/hikaya/admin/useHikayaWaiting';
 // admin-only and heavy: loaded when its tab is opened
 const LabsAdmin = React.lazy(() => import('@/features/labs/admin/LabsAdmin'));
 const KhutaAdmin = React.lazy(() => import('@/features/khuta/admin/KhutaAdmin'));
+const HikayaAdmin = React.lazy(() => import('@/features/hikaya/admin/HikayaAdmin'));
 
 export type AdminTab = 
   | 'overview'
@@ -126,6 +128,7 @@ export type AdminTab =
   | 'challenges'
   | 'labs-curriculum'
   | 'khuta'
+  | 'hikaya'
   | 'tasks-hub'
   | 'collective-tasks'
   | 'points'
@@ -280,6 +283,8 @@ export const SuperAdminControlHub: React.FC = () => {
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const khutaWaiting = useKhutaWaiting();
+  const hikayaWaiting = useHikayaWaiting();
+  const waitingByTab: Partial<Record<AdminTab, number>> = { khuta: khutaWaiting, hikaya: hikayaWaiting };
 
   // Live Telemetry States
   const [dbLatency, setDbLatency] = useState<number | null>(null);
@@ -704,6 +709,7 @@ export const SuperAdminControlHub: React.FC = () => {
         { id: 'community', label: 'مجتمع الطلاب والرقابة الحية', icon: MessageSquare, badge: 'رصد فوري', description: 'مراقبة منشورات الطلاب والتعليقات والالتزام الأخلاقي' },
         { id: 'support', label: 'جلسات التواصل والدعم المباشر', icon: MessageSquare, badge: `${supportSessions.filter(s => s.unreadForAdmin).length || ''}`, description: 'الرد الفوري على تذاكر واستفسارات الطلاب والمعلمين' },
         { id: 'khuta', label: 'خطى التطوع: المبادرات والمتطوعين', icon: HandHeart, badge: 'تطوع', description: 'المبادرات المقترحة على منصة خطى التطوع: موافقة ورفض وإلغاء مع ملاحظة، ومين انضم لكل مبادرة' },
+        { id: 'hikaya', label: 'حكاية وطن: مشاركات الطلاب', icon: Landmark, badge: 'موافقة', description: 'حبات الزيتونة وسجل الفزعة والذكريات وقطع المتحف: ما بيظهر إشي بالموقع قبل الموافقة عليه' },
         { id: 'partnerships', label: 'الشراكات والمؤسسات والداعمين', icon: Building2, badge: 'GJU 3030', description: 'شراكات الجامعات، الوزارة، ومسابقات الابتكار' },
       ]
     },
@@ -1033,12 +1039,12 @@ export const SuperAdminControlHub: React.FC = () => {
                         )}
                       </div>
 
-                      {tab.id === 'khuta' && khutaWaiting > 0 ? (
+                      {waitingByTab[tab.id] ? (
                         <span
                           className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground"
-                          aria-label={`${khutaWaiting} طلب بانتظار قرارك`}
+                          aria-label={`${waitingByTab[tab.id]} بانتظار قرارك`}
                         >
-                          {khutaWaiting}
+                          {waitingByTab[tab.id]}
                         </span>
                       ) : sidebarOpen && tab.badge && (
                         <span
@@ -1091,24 +1097,28 @@ export const SuperAdminControlHub: React.FC = () => {
             {currentTab === 'overview' && (
               <SafeBoundary name="ExecutiveOverviewTab">
                 <div className="space-y-8">
-                  {khutaWaiting > 0 && (
+                  {([
+                    { id: 'khuta', label: 'خطى التطوع', hint: 'مبادرات أو ساعات تطوع جديدة. افتحها ووافق أو ارفض.', icon: HandHeart },
+                    { id: 'hikaya', label: 'حكاية وطن', hint: 'مشاركات جديدة من الطلاب. ما بتظهر بالموقع قبل موافقتك.', icon: Landmark },
+                  ] as const).map(({ id, label, hint, icon: Icon }) => !!waitingByTab[id] && (
                     <button
+                      key={id}
                       type="button"
                       onClick={() => {
-                        setCurrentTab('khuta');
+                        setCurrentTab(id);
                         const url = new URL(window.location.href);
-                        url.searchParams.set('tab', 'khuta');
+                        url.searchParams.set('tab', id);
                         window.history.replaceState({}, '', url.toString());
                       }}
                       className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-start text-foreground transition-colors hover:bg-muted"
                     >
-                      <HandHeart className="h-6 w-6 shrink-0 text-primary" />
+                      <Icon className="h-6 w-6 shrink-0 text-primary" />
                       <span className="flex-1">
-                        <span className="block font-bold">خطى التطوع: {khutaWaiting} بانتظار قرارك</span>
-                        <span className="block text-sm text-muted-foreground">مبادرات أو ساعات تطوع جديدة. افتحها ووافق أو ارفض.</span>
+                        <span className="block font-bold">{label}: {waitingByTab[id]} بانتظار قرارك</span>
+                        <span className="block text-sm text-muted-foreground">{hint}</span>
                       </span>
                     </button>
-                  )}
+                  ))}
                   <ExecutiveOverviewTab onNavigateTab={(tab) => {
                   const section = TEAM_TAB_SECTION[tab];
                   if (section) {
@@ -1489,6 +1499,14 @@ export const SuperAdminControlHub: React.FC = () => {
               <SafeBoundary name="KhutaAdmin">
                 <React.Suspense fallback={<div className="p-8 text-center text-muted-foreground text-sm">…</div>}>
                   <KhutaAdmin />
+                </React.Suspense>
+              </SafeBoundary>
+            )}
+
+            {currentTab === 'hikaya' && (
+              <SafeBoundary name="HikayaAdmin">
+                <React.Suspense fallback={<div className="p-8 text-center text-muted-foreground text-sm">…</div>}>
+                  <HikayaAdmin />
                 </React.Suspense>
               </SafeBoundary>
             )}
