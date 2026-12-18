@@ -95,32 +95,51 @@ ${request ? `طلب خاص: ${request}\n` : ""}${previous ? `الرحلة الس
 القائمة (id | الاسم | المحافظة | النوع | مدة الزيارة | القيادة من البداية):
 ${catalog}`;
 
-  const msg = await callGateway({
-    service, providers: providers(), fnName: "hikaya-guide-plan", userId: null, maxTokens: 6000, temperature: 0.7,
-    messages: [{ role: "system", content: system }, { role: "user", content: user }],
-  });
-  const raw = parseJson(msg.content ?? "");
-  if (!raw || !Array.isArray(raw.days)) return { ok: false, error: "ما طلعت الرحلة صح هالمرة، جرّب كمان مرة." };
-
-  // every stop must be a real site; driving times come from the coordinates, not from the model
-  const used = new Set<string>();
-  const outDays = raw.days.slice(0, days).map((d: Row, i: number) => {
-    let prev = i === 0 ? start : null as null | { lat: number; lon: number };
-    let drive = 0;
-    const stops = (Array.isArray(d.stops) ? d.stops : []).map((s: Row) => {
-      const site = SITE_BY_ID.get(String(s.id));
-      if (!site || used.has(site.id)) return null;
-      used.add(site.id);
-      const leg = prev ? driveMinutes(prev, site) : null;
-      if (leg) drive += leg.min;
-      prev = site;
-      return {
-        id: site.id, name: site.n, lat: site.lat, lon: site.lon, time: str(s.time, 5), minutes: Math.min(600, Math.max(20, Number(s.minutes) || site.min)),
-        story: str(s.story, 400), tip: str(s.tip, 200), drive: leg, season: site.season ?? null,
-      };
-    }).filter(Boolean);
-    return { title: str(d.title, 80), theme: str(d.theme, 30), night: str(d.night, 40), food: str(d.food, 120), tip: str(d.tip, 220), stops, drive };
-  }).filter((d: Row) => d.stops.length);
+  // every stop must be a real site; driving times come from the coordinates, not from the model.
+  // A day continues from where the last one ended (the night is near the last stop).
+  const build = (raw: Row) => {
+    const used = new Set<string>();
+    let prev: { lat: number; lon: number } = start;
+    return raw.days.slice(0, days).map((d: Row) => {
+      let drive = 0;
+      const stops = (Array.isArray(d.stops) ? d.stops : []).map((s: Row) => {
+        const site = SITE_BY_ID.get(String(s.id));
+        if (!site || used.has(site.id)) return null;
+        used.add(site.id);
+        const leg = driveMinutes(prev, site);
+        const shown = leg.km >= 3 ? leg : null;
+        drive += leg.min;
+        prev = site;
+        return {
+          id: site.id, name: site.n, lat: site.lat, lon: site.lon, time: str(s.time, 5), minutes: Math.min(600, Math.max(20, Number(s.minutes) || site.min)),
+          story: str(s.story, 400), tip: str(s.tip, 200), drive: shown, season: site.season ?? null,
+        };
+      }).filter(Boolean) as Row[];
+      return { title: str(d.title, 80), theme: str(d.theme, 30), night: str(d.night, 40), food: str(d.food, 120), tip: str(d.tip, 220), stops, drive };
+    }).filter((d: Row) => d.stops.length);
+  };
+  const MAX_DAY = 270; // the prompt asks for 4 h; the estimate gets a little slack
+  const fmt = (m: number) => `${Math.floor(m / 60)}س ${m % 60}د`;
+  const messages: Row[] = [{ role: "system", content: system }, { role: "user", content: user }];
+  let raw: Row | null = null, outDays: Row[] = [], worst = Infinity;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const msg = await callGateway({ service, providers: providers(), fnName: "hikaya-guide-plan", userId: null, maxTokens: 6000, temperature: attempt ? 0.5 : 0.7, messages });
+    const got = parseJson(msg.content ?? "");
+    if (!got || !Array.isArray(got.days)) { if (raw) break; continue; }
+    const built = build(got);
+    const max = Math.max(0, ...built.map((d: Row) => d.drive));
+    if (!built.length) continue;
+    if (max < worst) { raw = got; outDays = built; worst = max; }
+    const long: { d: Row; i: number }[] = built.map((d: Row, i: number) => ({ d, i })).filter((x: { d: Row }) => x.d.drive > MAX_DAY);
+    if (!long.length) break;
+    // the model ignored the driving rule: show it the real numbers and ask again once
+    messages.push({ role: "assistant", content: msg.content ?? "" }, {
+      role: "user",
+      content: `هذه الرحلة فيها قيادة طويلة جداً:\n${long.map(({ d, i }) => `اليوم ${i + 1}: نحو ${fmt(d.drive)} (${d.stops.map((s: Row) => s.name).join(" ← ")})`).join("\n")}\nأعد تصميم الرحلة كاملة بحيث لا يتجاوز أي يوم 4 ساعات قيادة: وزّع المسافة الطويلة على يومين، أو اجعل المبيت في منتصف الطريق، أو احذف موقعاً بعيداً. حافظ على طلب المسافر وعدد الأيام. أعد JSON فقط بنفس الشكل.`,
+    });
+  }
+  if (!raw) return { ok: false, error: "ما طلعت الرحلة صح هالمرة، جرّب كمان مرة." };
+  const longNote = outDays.map((d: Row, i: number) => d.drive > MAX_DAY ? `اليوم ${i + 1} فيه قيادة طويلة (نحو ${fmt(d.drive)})، فخذ استراحات على الطريق.` : null).filter(Boolean) as string[];
   if (!outDays.length) return { ok: false, error: "ما قدرت أبني رحلة من المواقع المتاحة، غيّر الاهتمامات وجرّب." };
 
   return {
@@ -128,7 +147,7 @@ ${catalog}`;
     plan: {
       title: str(raw.title, 90), summary: str(raw.summary, 400), image_prompt: str(raw.image_prompt, 900),
       start, days: outDays, pack: (Array.isArray(raw.pack) ? raw.pack : []).map((x: unknown) => str(x, 60)).filter(Boolean).slice(0, 8),
-      notes: (Array.isArray(raw.notes) ? raw.notes : []).map((x: unknown) => str(x, 200)).filter(Boolean).slice(0, 5),
+      notes: [...longNote, ...(Array.isArray(raw.notes) ? raw.notes : []).map((x: unknown) => str(x, 200)).filter(Boolean)].slice(0, 5),
       meta: { days, interests, pace, group, month },
     },
   };
