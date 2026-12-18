@@ -4,7 +4,7 @@
 //   POST {action:"list", mine?:[{kind,id}]}     everything approved + the status of this device's own entries
 //   POST {action:"add", kind, id, doc, photo?}  → pending until a platform admin approves it
 //   POST {action:"stamps", first, father, stamps}   passport progress, kept on the student's olive
-//   POST {action:"guide_plan"|"guide_image"|"guide_identify", ...}   «دليل الحكاية», see hikaya-guide.ts
+//   POST {action:"guide_plan"|"guide_image"|"guide_identify"|"guide_chat", ...}   «دليل الحكاية», see hikaya-guide.ts
 //   POST {action:"admin_decide", decision:"approve"|"reject", items:[{kind,id}]}   platform admin only (JWT)
 //   POST {action:"rag_search"|"live_token"|"voice_turn"|"heritage_vision_edit"|"admin_reindex"|"judge_check"}   AI features
 import {
@@ -22,7 +22,7 @@ import {
 import { deactivateIndexedEntry, handleAdminReindex, handleRagSearch, handleRagStats, indexApprovedEntry } from "./hikaya-rag.ts";
 import { handleLiveToken, handleVoiceTurn } from "./hikaya-live.ts";
 import { handleHeritageVisionEdit } from "./hikaya-restore.ts";
-import { guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
+import { guideChat, guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
 
 const KINDS = ["stitches", "fazaa", "memories", "museum"];
 const GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
@@ -256,6 +256,7 @@ export async function handleHikaya(req: Request): Promise<Response> {
       case "guide_plan": return json(await guidePlan(await callerId(req), b));
       case "guide_image": return json(await guideImage(await callerId(req), b));
       case "guide_identify": return json(await guideIdentify(await callerId(req), b));
+      case "guide_chat": return json(await guideChat(await callerId(req), b));
       case "admin_reindex": return await handleAdminReindex(req);
       case "rag_search": return await handleRagSearch(b);
       case "rag_stats": return await handleRagStats();

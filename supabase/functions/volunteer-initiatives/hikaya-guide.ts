@@ -5,6 +5,8 @@
 //          every id and computes the driving times, so nothing on the plan is a made-up place.
 //   POST {action:"guide_image", prompt?, site?, style}   → {image: data URL}, an AI illustration (no text in it)
 //   POST {action:"guide_identify", image: data URL}      → which heritage site / object the photo shows
+//   POST {action:"guide_chat", messages[], loc?{lat,lon}, plan?} → the chat guide: a reply plus UI actions
+//        (show sites on the map, route to one, ask for the location, or build a full trip with guidePlan)
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callGateway, geminiProvider, logAiUsage, type Provider } from "../_shared/ai-gateway.ts";
@@ -15,8 +17,8 @@ type Row = Record<string, any>;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v : "").trim().slice(0, max);
 
 // a public page pays with our keys: per visitor per hour on this instance, and a daily cap for everyone
-const HOURLY: Record<string, number> = { plan: 12, image: 6, identify: 20 };
-const DAILY: Record<string, number> = { plan: 600, image: 200, identify: 600 };
+const HOURLY: Record<string, number> = { plan: 12, image: 6, identify: 20, chat: 60 };
+const DAILY: Record<string, number> = { plan: 600, image: 200, identify: 600, chat: 3000 };
 const hits = new Map<string, number[]>();
 async function allowed(caller: string, kind: string): Promise<string | null> {
   const now = Date.now(), key = `${kind}:${caller}`;
@@ -232,4 +234,98 @@ export async function guideIdentify(caller: string, b: Row) {
       fact: str(raw.fact, 240), site: site ? { lat: site.lat, lon: site.lon, n: site.n } : null,
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The chat guide. One model call returns {reply, actions}; the code checks every site id, computes
+// distances itself, and runs guidePlan when the visitor asks for a trip, so the map and the plan
+// never show a place or a number the model made up.
+const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const inJordan = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && lat > 28.9 && lat < 33.5 && lon > 34.8 && lon < 39.4;
+
+export async function guideChat(caller: string, b: Row) {
+  const history = (Array.isArray(b.messages) ? b.messages : [])
+    .filter((m: Row) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
+    .slice(-12)
+    .map((m: Row) => ({ role: m.role, content: str(m.content, m.role === "user" ? 600 : 1200) }))
+    .filter((m: Row) => m.content);
+  if (!history.length || history[history.length - 1].role !== "user") return { ok: false, error: "اكتب سؤالك للدليل." };
+  const why = await allowed(caller, "chat");
+  if (why) return { ok: false, error: why };
+
+  const lat = Number(b.loc?.lat), lon = Number(b.loc?.lon);
+  const loc = inJordan(lat, lon) ? { lat, lon } : null;
+  const near = loc ? [...SITES].map((s) => ({ s, d: driveMinutes(loc, s) })).sort((a, c) => a.d.km - c.d.km) : [];
+  const catalog = SITES.map((s) => {
+    const d = loc ? driveMinutes(loc, s) : null;
+    return `${s.id} | ${s.n} | ${s.gov} | ${s.tags.join(",")} | زيارة ${s.min}د${s.u ? " | تراث عالمي" : ""}${d ? ` | يبعد ~${d.km}كم (~${d.min}د)` : ""}${s.season ? ` | ${s.season}` : ""} | ${s.x}`;
+  }).join("\n");
+  const planCtx = b.plan && typeof b.plan === "object"
+    ? JSON.stringify({ title: b.plan.title, days: b.plan.days?.map((d: Row) => ({ title: d.title, stops: d.stops?.map((s: Row) => s.id) })) }).slice(0, 2000)
+    : "";
+  const month = new Date().getMonth() + 1;
+
+  const system = `أنت «دليل الحكاية»: مرشد سياحي أردني خبير، دافئ وذكي، بتحكي بلهجة أردنية خفيفة مفهومة (أو فصحى بسيطة إذا كتب الزائر بالفصحى، وبالإنجليزية إذا كتب بها).
+بتعرف مواقع الأردن وحكاياتها، وبتساعد الزائر يختار وين يروح، كيف يوصل، ويرتب رحلته.
+${loc ? `موقع الزائر معروف. أقرب المواقع له: ${near.slice(0, 5).map((x) => `${x.s.n} (~${x.d.km}كم)`).join("، ")}.` : "موقع الزائر غير معروف. إذا سأل عن الأقرب له أو عن الطريق من عنده، اطلب موقعه بإجراء locate."}
+الشهر الحالي: ${MONTHS[month - 1]}.
+${planCtx ? `عند الزائر رحلة حالية: ${planCtx}` : ""}
+
+قواعد صارمة:
+- اعتمد فقط على «القائمة» للمواقع ومعلوماتها. لا تخترع مواقع أو أرقاماً. المسافات من القائمة فقط، وقل «تقريباً».
+- لا تذكر أسعاراً ولا أوقات دوام ولا أرقام هواتف ولا أسماء فنادق أو مطاعم تجارية. إذا سُئلت عنها قل إنها بتتغير وانصح بالموقع الرسمي (visitjordan.com).
+- الرد قصير ومرتب: من سطر إلى 6 أسطر، ويمكن نقاط قصيرة تبدأ بـ «• ». لا تستعمل Markdown غير ذلك.
+- إذا السؤال خارج السياحة والتراث في الأردن، رجّع الحديث بلطف للسياحة.
+- اختم غالباً باقتراح خطوة تالية واحدة.
+
+الإجراءات (actions) اللي بتقدر تطلبها من الواجهة:
+- {"type":"show","ids":["petra","rum"]}: اعرض هالمواقع على الخريطة (حطها كل ما ذكرت مواقع محددة).
+- {"type":"route","id":"jerash"}: ارسم الطريق من موقع الزائر لهالموقع (فقط إذا الموقع معروف، وإلا استعمل locate).
+- {"type":"locate"}: اطلب موقع الزائر.
+- {"type":"plan","days":2,"interests":["history","nature"],"pace":"relaxed|normal|packed","group":"solo|friends|family|school","month":${month},"request":"ملخص طلب الزائر"}: صمم رحلة كاملة يوماً بيوم. استعمله لما يطلب الزائر رحلة أو جدول أو برنامج. interests من: history, nature, religious, adventure, family, sea, food, photo. إذا ما حدد عدد الأيام اختر 2. إذا عنده رحلة حالية وطلب تعديلها، حط "change":"التعديل المطلوب".
+- {"type":"suggest","items":["سؤال قصير","سؤال قصير"]}: 2–3 أسئلة متابعة قصيرة يقدر الزائر يضغطها.
+
+أعد JSON واحداً فقط: {"reply":"نص الرد","actions":[...]}
+
+القائمة (id | الاسم | المحافظة | النوع | مدة الزيارة | ... | نبذة):
+${catalog}`;
+
+  const msg = await callGateway({
+    service, providers: providers(), fnName: "hikaya-guide-chat", userId: null, maxTokens: 1800, temperature: 0.6,
+    messages: [{ role: "system", content: system }, ...history],
+  });
+  const raw = parseJson(msg.content ?? "") ?? { reply: str(msg.content, 1500), actions: [] };
+  let reply = str(raw.reply, 1500);
+
+  const actions: Row[] = [];
+  let plan: Row | null = null;
+  for (const a of (Array.isArray(raw.actions) ? raw.actions : []).slice(0, 5)) {
+    const type = String(a?.type ?? "");
+    if (type === "show") {
+      const ids = (Array.isArray(a.ids) ? a.ids : []).map(String).filter((id: string) => SITE_BY_ID.has(id)).slice(0, 12);
+      if (ids.length) actions.push({ type, ids });
+    } else if (type === "route") {
+      const id = String(a.id ?? "");
+      if (SITE_BY_ID.has(id)) actions.push(loc ? { type, id } : { type: "locate", then: { type, id } });
+    } else if (type === "locate") {
+      if (!loc) actions.push({ type });
+    } else if (type === "suggest") {
+      const items = (Array.isArray(a.items) ? a.items : []).map((x: unknown) => str(x, 60)).filter(Boolean).slice(0, 3);
+      if (items.length) actions.push({ type, items });
+    } else if (type === "plan" && !plan) {
+      const res = await guidePlan(caller, {
+        days: a.days, interests: a.interests, pace: a.pace, group: a.group, month: a.month || month,
+        request: str(a.request, 300), start: loc ?? undefined, startName: loc ? "موقعك الحالي" : undefined,
+        previous: a.change && b.plan ? b.plan : undefined, change: str(a.change, 300),
+      });
+      if (res.ok) { plan = res.plan as Row; actions.push({ type: "plan" }); }
+      else reply = `${reply}\n\n${res.error}`.trim();
+    }
+  }
+  if (!reply) reply = plan ? "جهّزتلك الرحلة، شوفها تحت." : "تمام.";
+  return { ok: true, reply, actions, plan };
 }
