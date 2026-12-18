@@ -279,6 +279,7 @@ ${contextBlock}
 
   const textModels = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   let reply = "";
+  let usedModel = "";
   for (const m of textModels) {
     try {
       const r = await fetch(
@@ -298,6 +299,7 @@ ${contextBlock}
       const t = gj?.candidates?.[0]?.content?.parts?.map((p: Row) => p.text || "").join("") || "";
       if (t.trim()) {
         reply = t.trim();
+        usedModel = m;
         break;
       }
     } catch (e) {
@@ -311,6 +313,7 @@ ${contextBlock}
 
   return json({
     ok: true,
+    model: usedModel,
     transcript: queryForRag,
     reply,
     ragMode: mode,

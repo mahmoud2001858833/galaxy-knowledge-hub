@@ -162,8 +162,8 @@ export async function deactivateIndexedEntry(kind: string, id: string): Promise<
     .eq("source_key", sourceKey);
 }
 
-/** Local keyword fallback when pgvector table isn't seeded yet. */
-function localKeywordFallback(query: string, gov: string | null, limit: number): RagMatch[] {
+/** Local keyword fallback when pgvector table isn't seeded yet (includes live approved student entries). */
+async function localKeywordFallback(query: string, gov: string | null, limit: number): Promise<RagMatch[]> {
   const q = query.trim().toLowerCase();
   const tokens = q.split(/\s+/).filter((t) => t.length >= 2);
   const pool: RagMatch[] = [];
@@ -183,7 +183,7 @@ function localKeywordFallback(query: string, gov: string | null, limit: number):
         title: `${s.n} (${s.en})`,
         content: `${s.x}${s.u ? " مُدرج على قائمة التراث العالمي لليونسكو." : ""}`,
         attribution: "دليل معالم الأردن الموثّق — حكاية وطن",
-        score: hits * 0.2 + (gov && s.gov === gov ? 0.3 : 0),
+        score: Math.min(0.95, 0.35 + hits * 0.16 + (gov && s.gov === gov ? 0.2 : 0)),
       });
     }
   }
@@ -203,7 +203,37 @@ function localKeywordFallback(query: string, gov: string | null, limit: number):
         title: h.title,
         content: h.content,
         attribution: h.attribution,
-        score: hits * 0.2 + (gov && h.gov === gov ? 0.25 : 0),
+        score: Math.min(0.94, 0.32 + hits * 0.16 + (gov && h.gov === gov ? 0.18 : 0)),
+      });
+    }
+  }
+
+  // Also check live approved student entries in hikaya_entries even before reindex
+  const { data: liveEntries } = await service
+    .from(TABLE)
+    .select("kind,id,doc")
+    .eq("status", "approved")
+    .in("kind", ["memories", "museum", "fazaa"])
+    .limit(120);
+
+  for (const row of (liveEntries ?? []) as Row[]) {
+    const built = buildEntryDocument(String(row.kind), String(row.id), (row.doc ?? {}) as Row);
+    if (!built) continue;
+    if (gov && built.gov !== gov && built.gov !== "jordan") continue;
+    const hay = `${built.title} ${built.content} ${built.attribution}`.toLowerCase();
+    const hits = tokens.filter((t) => hay.includes(t)).length;
+    if (hits > 0 || (gov && built.gov === gov)) {
+      pool.push({
+        source_key: built.sourceKey,
+        source_type: "hikaya_entry",
+        entry_kind: String(row.kind),
+        entry_id: String(row.id),
+        gov: built.gov,
+        gov_ar: GOVERNORATES[built.gov] || "الأردن",
+        title: built.title,
+        content: built.content,
+        attribution: built.attribution,
+        score: Math.min(0.98, 0.4 + hits * 0.18 + (gov && built.gov === gov ? 0.2 : 0)),
       });
     }
   }
@@ -254,8 +284,22 @@ export async function searchHeritage(
   }
 
   // Fallback to verified in-memory seed + approved entries text match
-  const fallback = localKeywordFallback(effectiveQuery, cleanGov, maxRows);
+  const fallback = await localKeywordFallback(effectiveQuery, cleanGov, maxRows);
   return { matches: fallback, mode: "keyword_fallback" };
+}
+
+export async function handleRagStats(): Promise<Response> {
+  const [{ count: vectorCount }, { count: approvedCount }] = await Promise.all([
+    service.from("hikaya_knowledge_chunks").select("id", { count: "exact", head: true }).eq("is_active", true),
+    service.from(TABLE).select("id", { count: "exact", head: true }).eq("status", "approved").in("kind", ["memories", "museum", "fazaa"]),
+  ]);
+  return json({
+    ok: true,
+    sites: GUIDE_SITES.length,
+    folklore: HERITAGE_SEED.length,
+    approvedEntries: approvedCount ?? 0,
+    vectorChunks: vectorCount ?? 0,
+  });
 }
 
 export async function handleRagSearch(b: Row): Promise<Response> {
@@ -268,55 +312,62 @@ export async function handleRagSearch(b: Row): Promise<Response> {
   return json({ ok: true, mode, matches });
 }
 
+async function runInBatches<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += size) {
+    const chunk = await Promise.all(items.slice(i, i + size).map(fn));
+    out.push(...chunk);
+  }
+  return out;
+}
+
 export async function handleAdminReindex(req: Request): Promise<Response> {
   const auth = await requirePlatformAdmin(req);
   if (!auth.ok) return auth.res;
 
-  let indexedSites = 0;
-  let indexedFolklore = 0;
-  let indexedEntries = 0;
+  const nowIso = new Date().toISOString();
 
-  for (const s of GUIDE_SITES) {
+  const siteRowsRaw = await runInBatches(GUIDE_SITES, 8, async (s) => {
     const govAr = GOVERNORATES[s.gov] || "الأردن";
     const title = `${s.n} (${s.en}) — ${govAr}`;
     const content = `الموقع: ${s.n} (${s.en}) في محافظة ${govAr}. الوصف: ${s.x}${s.u ? " مصنف ضمن التراث العالمي لليونسكو." : ""}${s.season ? ` تنبيه موسمي: ${s.season}.` : ""} المدة المقترحة للزيارة: ${s.min} دقيقة.`;
     const vec = await embedText(`${title}\n${content}`, "RETRIEVAL_DOCUMENT");
-    if (!vec) continue;
-    const { error } = await service.from("hikaya_knowledge_chunks").upsert(
-      {
-        source_key: `site:${s.id}`,
-        source_type: "landmark_seed",
-        gov: s.gov,
-        title,
-        content,
-        attribution: "دليل معالم الأردن الموثّق — حكاية وطن",
-        embedding: vectorLiteral(vec),
-        is_active: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "source_key" },
-    );
-    if (!error) indexedSites++;
+    if (!vec) return null;
+    return {
+      source_key: `site:${s.id}`,
+      source_type: "landmark_seed",
+      gov: s.gov,
+      title,
+      content,
+      attribution: "دليل معالم الأردن الموثّق — حكاية وطن",
+      embedding: vectorLiteral(vec),
+      is_active: true,
+      updated_at: nowIso,
+    };
+  });
+  const siteRows = siteRowsRaw.filter((r): r is NonNullable<typeof r> => Boolean(r));
+  if (siteRows.length) {
+    await service.from("hikaya_knowledge_chunks").upsert(siteRows, { onConflict: "source_key" });
   }
 
-  for (const h of HERITAGE_SEED) {
+  const folkRowsRaw = await runInBatches(HERITAGE_SEED, 8, async (h) => {
     const vec = await embedText(`${h.title}\n${h.content}\n${h.attribution}`, "RETRIEVAL_DOCUMENT");
-    if (!vec) continue;
-    const { error } = await service.from("hikaya_knowledge_chunks").upsert(
-      {
-        source_key: h.key,
-        source_type: "folklore_note",
-        gov: h.gov,
-        title: h.title,
-        content: h.content,
-        attribution: h.attribution,
-        embedding: vectorLiteral(vec),
-        is_active: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "source_key" },
-    );
-    if (!error) indexedFolklore++;
+    if (!vec) return null;
+    return {
+      source_key: h.key,
+      source_type: "folklore_note",
+      gov: h.gov,
+      title: h.title,
+      content: h.content,
+      attribution: h.attribution,
+      embedding: vectorLiteral(vec),
+      is_active: true,
+      updated_at: nowIso,
+    };
+  });
+  const folkRows = folkRowsRaw.filter((r): r is NonNullable<typeof r> => Boolean(r));
+  if (folkRows.length) {
+    await service.from("hikaya_knowledge_chunks").upsert(folkRows, { onConflict: "source_key" });
   }
 
   const { data: entries } = await service
@@ -326,19 +377,18 @@ export async function handleAdminReindex(req: Request): Promise<Response> {
     .in("kind", ["memories", "museum", "fazaa"])
     .limit(500);
 
-  for (const row of (entries ?? []) as Row[]) {
-    if (await indexApprovedEntry(String(row.kind), String(row.id), (row.doc ?? {}) as Row)) {
-      indexedEntries++;
-    }
-  }
+  const entryResults = await runInBatches((entries ?? []) as Row[], 6, (row) =>
+    indexApprovedEntry(String(row.kind), String(row.id), (row.doc ?? {}) as Row),
+  );
+  const indexedEntries = entryResults.filter(Boolean).length;
 
   return json({
     ok: true,
     indexed: {
-      sites: indexedSites,
-      folklore: indexedFolklore,
+      sites: siteRows.length,
+      folklore: folkRows.length,
       entries: indexedEntries,
-      total: indexedSites + indexedFolklore + indexedEntries,
+      total: siteRows.length + folkRows.length + indexedEntries,
     },
   });
 }

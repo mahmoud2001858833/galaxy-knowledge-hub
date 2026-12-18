@@ -19,7 +19,7 @@ import {
   str,
   TABLE,
 } from "./hikaya-shared.ts";
-import { deactivateIndexedEntry, handleAdminReindex, handleRagSearch, indexApprovedEntry } from "./hikaya-rag.ts";
+import { deactivateIndexedEntry, handleAdminReindex, handleRagSearch, handleRagStats, indexApprovedEntry } from "./hikaya-rag.ts";
 import { handleLiveToken, handleVoiceTurn } from "./hikaya-live.ts";
 import { handleHeritageVisionEdit } from "./hikaya-restore.ts";
 import { guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
@@ -258,6 +258,7 @@ export async function handleHikaya(req: Request): Promise<Response> {
       case "guide_identify": return json(await guideIdentify(await callerId(req), b));
       case "admin_reindex": return await handleAdminReindex(req);
       case "rag_search": return await handleRagSearch(b);
+      case "rag_stats": return await handleRagStats();
       case "live_token": return await handleLiveToken(req, b);
       case "voice_turn": return await handleVoiceTurn(req, b);
       case "heritage_vision_edit": return await handleHeritageVisionEdit(req, b);
