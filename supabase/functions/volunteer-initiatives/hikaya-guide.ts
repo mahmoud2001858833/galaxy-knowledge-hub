@@ -115,8 +115,17 @@ ${catalog}`;
           story: str(s.story, 400), tip: str(s.tip, 200), drive: shown, season: site.season ?? null,
         };
       }).filter(Boolean) as Row[];
-      return { title: str(d.title, 80), theme: str(d.theme, 30), night: str(d.night, 40), food: str(d.food, 120), tip: str(d.tip, 220), stops, drive };
-    }).filter((d: Row) => d.stops.length);
+      return { title: str(d.title, 80), theme: str(d.theme, 30), night: str(d.night, 40), food: str(d.food, 120), tip: str(d.tip, 220), stops, drive, back: null as null | Row };
+    }).filter((d: Row) => d.stops.length).map((d: Row, i: number, all: Row[]) => {
+      // the trip ends where it started: the drive home belongs to the last day
+      const norm = (t: string) => t.replace(/[أإآ]/g, "ا").replace(/ّ/g, "");
+      if (i === all.length - 1 && d.night && norm(d.night).includes(norm(start.name))) {
+        const last = d.stops[d.stops.length - 1];
+        const leg = driveMinutes(last, start);
+        if (leg.km >= 10) { d.back = { to: start.name, ...leg }; d.drive += leg.min; }
+      }
+      return d;
+    });
   };
   const MAX_DAY = 270; // the prompt asks for 4 h; the estimate gets a little slack
   const fmt = (m: number) => `${Math.floor(m / 60)}س ${m % 60}د`;
@@ -135,7 +144,7 @@ ${catalog}`;
     // the model ignored the driving rule: show it the real numbers and ask again once
     messages.push({ role: "assistant", content: msg.content ?? "" }, {
       role: "user",
-      content: `هذه الرحلة فيها قيادة طويلة جداً:\n${long.map(({ d, i }) => `اليوم ${i + 1}: نحو ${fmt(d.drive)} (${d.stops.map((s: Row) => s.name).join(" ← ")})`).join("\n")}\nأعد تصميم الرحلة كاملة بحيث لا يتجاوز أي يوم 4 ساعات قيادة: وزّع المسافة الطويلة على يومين، أو اجعل المبيت في منتصف الطريق، أو احذف موقعاً بعيداً. حافظ على طلب المسافر وعدد الأيام. أعد JSON فقط بنفس الشكل.`,
+      content: `هذه الرحلة فيها قيادة طويلة جداً:\n${long.map(({ d, i }) => `اليوم ${i + 1}: نحو ${fmt(d.drive)} (${d.stops.map((s: Row) => s.name).join(" ← ")}${d.back ? ` ← العودة إلى ${d.back.to}` : ""})`).join("\n")}\nأعد تصميم الرحلة كاملة بحيث لا يتجاوز أي يوم 4 ساعات قيادة: وزّع المسافة الطويلة على يومين، أو اجعل المبيت في منتصف الطريق، أو احذف موقعاً بعيداً. حافظ على طلب المسافر وعدد الأيام. أعد JSON فقط بنفس الشكل.`,
     });
   }
   if (!raw) return { ok: false, error: "ما طلعت الرحلة صح هالمرة، جرّب كمان مرة." };
