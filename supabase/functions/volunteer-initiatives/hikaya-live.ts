@@ -95,23 +95,23 @@ export async function handleLiveToken(req: Request, b: Row): Promise<Response> {
             uses: 1,
             expireTime,
             newSessionExpireTime,
-            liveConnectConstraints: {
+            bidiGenerateContentSetup: {
               model,
-              config: {
+              generationConfig: {
                 responseModalities: ["AUDIO"],
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-                sessionResumption: {},
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: { voiceName: "Aoede" },
                   },
                 },
-                systemInstruction: {
-                  parts: [{ text: instruction }],
-                },
-                tools: [SEARCH_TOOL_DECL],
               },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              sessionResumption: {},
+              systemInstruction: {
+                parts: [{ text: instruction }],
+              },
+              tools: [SEARCH_TOOL_DECL],
             },
           }),
         },
