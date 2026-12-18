@@ -11,7 +11,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callGateway, callGatewayMeta, geminiProvider, type Provider } from "../_shared/ai-gateway.ts";
 import { speak as speakShared } from "../_shared/tts.ts";
-import { formatReferenceContext, searchReferenceBooks } from "../_shared/reference-knowledge.ts";
+import { buildSearchQuery, formatReferenceContext, searchReferenceBooks } from "../_shared/reference-knowledge.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -90,24 +90,28 @@ const TOOLS = [
     edges: { type: "array", description: "Each: {from: node id, to: node id, label: relationship in Arabic, e.g. يؤثر على}.", items: { type: "object" } },
   }, ["title", "nodes", "edges"]),
   fn("generate_flashcards", "Elegant study flashcards (بطاقات تعليمية / بطاقات مراجعة / بطاقات حفظ / flashcards) for a lesson: term or question on the front, the book's answer on the back. The app builds them ONLY from the uploaded book pages on the topic; you just pick the topic.", {
-    topic: { type: "string", description: "The lesson/topic in Arabic" },
+    topic: { type: "string", description: "The lesson/topic in Arabic, in the student's own words (keep the exact concepts they asked about)" },
+    subject: { type: "string", description: "The school subject the student is studying in THIS conversation, in Arabic, e.g. الأحياء / الكيمياء / الفيزياء / الرياضيات. Never switch to another subject." },
+    grade: { type: "string", description: "The grade if known, e.g. الثاني عشر (الثاني ثانوي = الثاني عشر، الأول ثانوي = الحادي عشر)" },
     count: { type: "number", description: "6-24, default 12" },
-  }, ["topic"]),
+  }, ["topic", "subject"]),
   fn("generate_quiz", "Quiz the admin on a lesson (when they say اختبرني / امتحني / بدي أسئلة / quiz me): ministry-style questions built ONLY from the book pages cited in this conversation for that topic. The app builds and grades the quiz; you just pick the topic.", {
-    topic: { type: "string", description: "The lesson/topic in Arabic, e.g. نظريات الحموض والقواعد" },
+    topic: { type: "string", description: "The lesson/topic in Arabic, in the student's own words, e.g. قاعدة الضرب وقاعدة الجمع في احتمالات الوراثة. Keep exactly what they asked about; never invent a different lesson." },
+    subject: { type: "string", description: "The school subject the student is studying in THIS conversation, in Arabic, e.g. الأحياء / الكيمياء / الفيزياء / الرياضيات. Never switch to another subject." },
+    grade: { type: "string", description: "The grade if known, e.g. الثاني عشر (الثاني ثانوي = الثاني عشر، الأول ثانوي = الحادي عشر)" },
     count: { type: "number", description: "3-12, default 6" },
     difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
-  }, ["topic"]),
+  }, ["topic", "subject"]),
   fn("generate_exam_paper", "Teacher tool: a printable ministry-style exam or worksheet (with answer key, PDF/Word, optional online link), built by the platform's Exam Creator engine ONLY from the uploaded reference books' pages on the topic. Use for «اعمل امتحان/اختبار للطباعة/ورقة عمل/امتحان شهري». (For the admin practising himself, use generate_quiz instead.)", {
     kind: { type: "string", enum: ["exam", "worksheet"] },
     topic: { type: "string", description: "Lesson/unit in Arabic" },
     total: { type: "number", description: "Number of questions, 5-40 (default 15 exam / 10 worksheet)" },
     difficulty: { type: "string", enum: ["easy", "medium", "hard", "mixed"] },
     grade: { type: "string", description: "e.g. الثاني عشر" },
-    subject: { type: "string", description: "e.g. الكيمياء" },
+    subject: { type: "string", description: "The subject of THIS conversation, e.g. الكيمياء. Never switch to another subject." },
     exam_name: { type: "string", description: "e.g. الامتحان الشهري الأول" },
     request: { type: "string", description: "Any extra instruction from the admin, verbatim" },
-  }, ["kind", "topic"]),
+  }, ["kind", "topic", "subject"]),
   fn("show_experiment", "Show a real interactive experiment for the topic. kind=\"inline\": a quick computed simulation (pick experiment from the fixed list). kind=\"link\": a full lab page — path MUST be one returned by find_experiment in this same conversation, never guessed.", {
     kind: { type: "string", enum: ["inline", "link"] },
     experiment: { type: "string", enum: INLINE_EXPERIMENTS, description: "Required when kind=inline" },
@@ -179,6 +183,9 @@ ${voiceMode ? `
   وزّعي دروس المادة المذكورة في المحادثة أو المراجع، واتركي آخر يوم أو يومين لمراجعة شاملة وحل أسئلة. إن لم تُذكر المدة افترضي 7 أيام.
 - بطاقات تعليمية للمراجعة والحفظ (عند «بطاقات» أو «فلاش كارد»): generate_flashcards.
 - اختبار على الدرس من صفحات الكتاب نفسها (عند «اختبرني» أو «امتحني» أو «بدي أسئلة»): generate_quiz.
+- في generate_quiz وgenerate_flashcards وgenerate_exam_paper: «topic» هو ما طلبه الطالب بكلماته (نفس المفاهيم بالضبط)،
+  و«subject» مادة هذه المحادثة نفسها. لا تغيّري المادة أبداً ولا تخترعي درساً آخر. إن قال «الدرس الأول من الوحدة الثالثة»
+  دون اسم الدرس، فاكتبي ذلك في topic مع مادة المحادثة (مثل: الأحياء، الوحدة الثالثة، الدرس الأول)، لا تخمّني كتاباً آخر.
 - أداة المعلّم: امتحان أو ورقة عمل للطباعة بنمط الوزارة مع نموذج إجابة وWord وPDF (عند «اعمل امتحان» أو «ورقة عمل»): generate_exam_paper.
 - تجربة تفاعلية: ابحثي أولاً بـ find_experiment، ثم show_experiment (inline لتجربة محسوبة فورية، أو link لمختبر كامل بالمسار الذي أعاده find_experiment حرفياً — لا تخترعي مساراً أبداً).
 - قد يُرفق المدير صورة أو ملفاً مع سؤاله؛ إن وُجد صف "محتوى مرفق" بالرسالة فحلّليه وأجيبي بناءً عليه.
@@ -482,15 +489,79 @@ async function expandNode(uid: string, path: string[]) {
 const QUIZ_SUBJECTS = ["physics", "chemistry", "biology", "math", "arabic", "english", "islamic", "history", "geography", "other"];
 type QuizSource = { bookId: string; bookTitle: string; page: number | null; text: string };
 
+/** «احياء» / «العلوم الحياتية» / «biology» → the subject name the books are stored under. */
+function canonSubject(raw: unknown): string | null {
+  const t = String(raw ?? "").replace(/[\u064B-\u0652\u0640]/g, "").trim().toLowerCase();
+  if (!t) return null;
+  const map: [RegExp, string][] = [
+    [/احياء|أحياء|حياتي|biolog/, "الأحياء"], [/كيمي|chem/, "الكيمياء"], [/فيزي|phys/, "الفيزياء"],
+    [/رياضي|math/, "الرياضيات"], [/علوم الأرض|علوم الارض|جيولوج|earth|geolog/, "علوم الأرض"],
+    [/انجليز|إنجليز|english/, "اللغة الإنجليزية"], [/عربي|arab/, "اللغة العربية"], [/اسلامي|إسلامي|islam/, "التربية الإسلامية"],
+    [/تاريخ|histor/, "التاريخ"], [/جغراف|geograph/, "الجغرافيا"], [/حاسوب|comput/, "الحاسوب"], [/مالي|financ/, "الثقافة المالية"],
+    [/^(ال)?علوم$|^science$/, "العلوم"],
+  ];
+  return map.find(([re]) => re.test(t))?.[1] ?? null;
+}
+
+/** «الثاني ثانوي» / «12» / «توجيهي» → «الصف الثاني عشر», as the books store it. */
+function canonGrade(raw: unknown): string | null {
+  const t = String(raw ?? "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").trim();
+  if (!t) return null;
+  const map: [RegExp, string][] = [
+    [/ثاني عشر|12|توجيهي|ثاني ثانوي/, "الصف الثاني عشر"], [/حادي عشر|11|اول ثانوي/, "الصف الحادي عشر"],
+    [/عاشر|10/, "الصف العاشر"], [/تاسع|9/, "الصف التاسع"], [/ثامن|8/, "الصف الثامن"], [/سابع|7/, "الصف السابع"],
+    [/سادس|6/, "الصف السادس"], [/خامس|5/, "الصف الخامس"], [/رابع|4/, "الصف الرابع"],
+  ];
+  return map.find(([re]) => re.test(t))?.[1] ?? null;
+}
+
+type Shelf = { ids: string[]; titles: Map<string, string> };
+/** The ready books of a subject (of the grade when it has some), or null when the subject is unknown. */
+async function subjectShelf(subjectRaw: unknown, gradeRaw: unknown): Promise<Shelf | null> {
+  const subject = canonSubject(subjectRaw);
+  if (!subject) return null;
+  const { data } = await service.from("reference_books").select("id, title, grade").eq("status", "ready").eq("subject", subject);
+  let rows = (data ?? []) as { id: string; title: string; grade: string | null }[];
+  const grade = canonGrade(gradeRaw);
+  if (grade && rows.some((b) => b.grade === grade)) rows = rows.filter((b) => b.grade === grade);
+  if (!rows.length) return null;
+  return { ids: rows.map((b) => b.id), titles: new Map(rows.map((b) => [b.id, b.title])) };
+}
+
+/** Book search inside one subject's books only, ranked by how many of the topic's words each page has. */
+async function searchShelf(topic: string, shelf: Shelf, limit = 8): Promise<{ bookId: string; bookTitle: string; pageNumber: number | null; content: string }[]> {
+  const norm = (x: string) => x.normalize("NFKC").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا");
+  const words = buildSearchQuery(topic).split(" or ").map(norm).filter((w) => w.length >= 2);
+  // many books' PDF text has Arabic letters out of order (الجيني → اجليني، احتمالات → احتامالت، في → يف):
+  // search for that spelling too, or the right page is never found
+  const pdf = (w: string) => w.replace(/ال([جحخم])/g, "ا$1ل").replace(/ما/g, "ام").replace(/لا/g, "ال").replace(/^في$/, "يف");
+  const terms = [...new Set(words.flatMap((w) => [w, pdf(w)]))];
+  const { data } = await service.from("reference_book_chunks").select("book_id, page_number, content")
+    .in("book_id", shelf.ids).textSearch("search", terms.join(" or "), { config: "arabic", type: "websearch" }).limit(400);
+  const rows = (data ?? []) as { book_id: string; page_number: number | null; content: string }[];
+  const stem = (w: string) => { const x = w.replace(/^(وال|بال|فال|لل|ال|وا|و)/, ""); return x.length >= 5 ? x.replace(/(ات|ة|ين|ون|ها)$/, "") : x; };
+  // one concept per topic word (its normal and PDF spellings), rarer concepts count more («قواعد» is on every page)
+  const concepts = words.map((w) => [...new Set([stem(w), stem(pdf(w))])]).filter((c) => c[0].length >= 3);
+  const texts = rows.map((c) => norm(c.content));
+  const has = (t: string, c: string[]) => c.some((x) => t.includes(x));
+  const weight = concepts.map((c) => Math.log(1 + texts.length / Math.max(1, texts.filter((t) => has(t, c)).length)));
+  return rows
+    .map((c, i) => ({ c, score: concepts.reduce((n, k, j) => n + (has(texts[i], k) ? weight[j] : 0), 0) }))
+    .sort((a, b) => b.score - a.score).slice(0, limit)
+    .map(({ c }) => ({ bookId: c.book_id, bookTitle: shelf.titles.get(c.book_id) ?? "كتاب", pageNumber: c.page_number, content: c.content }));
+}
+
 /** The text the quiz must come from: the pages the answer cited (±1 page for context), or a book
  * search on the topic when nothing was cited. Capped so the prompt stays affordable. */
-async function quizSourceText(topic: string, sources: { bookId?: string; pageNumber?: number | null }[], trustSources = false): Promise<QuizSource[]> {
+async function quizSourceText(topic: string, sources: { bookId?: string; pageNumber?: number | null }[], trustSources = false, subject?: unknown, grade?: unknown): Promise<QuizSource[]> {
   const parts: QuizSource[] = [];
-  let picked = sources.filter((s) => typeof s?.bookId === "string" && s.bookId).slice(0, 4);
+  // the subject's own books only: «قاعدة الضرب والجمع» in biology once matched a physics page on significant figures
+  const shelf = await subjectShelf(subject, grade);
+  let picked = sources.filter((s) => typeof s?.bookId === "string" && s.bookId && (!shelf || shelf.ids.includes(s.bookId))).slice(0, 4);
   // The cited pages are the conversation's LAST answer, which may be about something else entirely
   // («بطاقات عن الحموض» right after a maths answer built maths cards). Use them only when the topic's
   // own book search lands in the same books; otherwise the topic wins.
-  const topicHits = topic ? await searchReferenceBooks(topic, 8).catch(() => []) : [];
+  const topicHits = !topic ? [] : shelf ? await searchShelf(topic, shelf, 8).catch(() => []) : await searchReferenceBooks(topic, 8).catch(() => []);
   // (the «اختبرني على هذا» / «بطاقات» buttons sit under one answer and pass exactly its pages: trusted)
   if (!trustSources && picked.length && topicHits.length && !picked.some((p) => topicHits.some((h) => h.bookId === p.bookId))) picked = [];
   if (picked.length) {
@@ -568,7 +639,7 @@ async function quizCreate(uid: string, b: Record<string, unknown>) {
   if (!topic) return { error: "no topic" };
   const count = Math.min(12, Math.max(3, Number(b.count) || 6));
   const difficulty = ["easy", "medium", "hard"].includes(String(b.difficulty)) ? String(b.difficulty) : "medium";
-  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true);
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true, b.subject, b.grade);
   if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها اختباراً." };
   const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
   const providers = chatProviders();
@@ -578,7 +649,9 @@ async function quizCreate(uid: string, b: Record<string, unknown>) {
       {
         role: "system",
         content: `أنتِ معلّمة أردنية تكتب اختباراً بنمط امتحانات وزارة التربية والتعليم الأردنية. الأسئلة تُبنى حصراً من «المادة»
-أدناه (صفحات الكتاب المدرسي)، ولا معلومة من خارجها. أعيدي فقط كائن JSON واحداً بلا أي نص قبله أو بعده ولا علامات \`\`\`:
+أدناه (صفحات الكتاب المدرسي)، ولا معلومة من خارجها. كل سؤال يجب أن يكون عن «الموضوع» نفسه بالضبط: تجاهلي أي مقطع من المادة
+لا يخصّ الموضوع (حتى لو كان من نفس الكتاب). إن لم يكن في المادة ما يكفي عن الموضوع نفسه فأعيدي {"questions": [], "not_covered": true}
+بدل أن تكتبي أسئلة عن شيء آخر. أعيدي فقط كائن JSON واحداً بلا أي نص قبله أو بعده ولا علامات \`\`\`:
 {"title": "عنوان قصير للاختبار", "subject": "${QUIZ_SUBJECTS.join("|")}", "questions": [ ... ]}
 عدد الأسئلة ${count}، الصعوبة ${difficulty === "easy" ? "سهلة" : difficulty === "hard" ? "عالية (تحليل وتطبيق)" : "متوسطة"}، بهذا التوزيع تقريباً:
 - 60% اختيار من متعدد: {"type":"mcq","question":"...","options":["أ","ب","ج","د"],"answer":رقم_الصحيح_من_0_إلى_3,"explanation":"لماذا هذا الصحيح","page":رقم_الصفحة}
@@ -592,6 +665,7 @@ async function quizCreate(uid: string, b: Record<string, unknown>) {
   });
   const parsed = firstJsonObject(String((msg as { content?: string }).content ?? ""));
   const questions = validateQuestions(parsed?.questions, sources, count);
+  if (parsed?.not_covered === true) return { error: `صفحات الكتب المرفوعة اللي لقيتها ما بتشرح «${topic}». اذكر اسم الدرس أو رقم الصفحة من كتابك وبعمل الاختبار منها.` };
   if (questions.length < 2) return { error: "تعذّر بناء أسئلة صالحة من هذه الصفحات، جرّب موضوعاً أوضح." };
   const title = String(parsed?.title ?? `اختبار: ${topic}`).trim().slice(0, 160);
   const subject = QUIZ_SUBJECTS.includes(String(parsed?.subject)) ? String(parsed.subject) : "other";
@@ -693,7 +767,7 @@ async function deckCreate(uid: string, b: Record<string, unknown>) {
   const topic = String(b.topic ?? "").trim().slice(0, 300);
   if (!topic) return { error: "no topic" };
   const count = Math.min(24, Math.max(6, Number(b.count) || 12));
-  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true);
+  const sources = await quizSourceText(topic, Array.isArray(b.sources) ? b.sources as { bookId?: string; pageNumber?: number | null }[] : [], b.record === true, b.subject, b.grade);
   if (!sources.length) return { error: "ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع لأبني منها بطاقات." };
   const material = sources.map((s) => `[«${s.bookTitle}» — صفحة ${s.page ?? "?"}]\n${s.text}`).join("\n\n");
   const msg = await callGateway({
@@ -802,8 +876,10 @@ Deno.serve(async (req) => {
       case "library": return json(await library());
       // book pages for a topic when the chat hasn't cited any yet (exam papers built from the books only)
       case "topic_sources": {
-        const hits = await searchReferenceBooks(String(body.topic ?? "").slice(0, 300), 10).catch(() => []);
-        return json({ sources: hits.map((h) => ({ bookId: h.bookId, bookTitle: h.bookTitle, pageNumber: h.pageNumber })) });
+        const topic = String(body.topic ?? "").slice(0, 300);
+        const shelf = await subjectShelf(body.subject, body.grade);
+        const hits = shelf ? await searchShelf(topic, shelf, 10).catch(() => []) : await searchReferenceBooks(topic, 10).catch(() => []);
+        return json({ sources: hits.map((h) => ({ bookId: h.bookId, bookTitle: h.bookTitle, pageNumber: h.pageNumber })), bookIds: shelf?.ids ?? null });
       }
     }
     return json(await chat(uid, body));

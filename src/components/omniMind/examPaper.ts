@@ -56,8 +56,11 @@ function windows(sources: PaperRequest['sources']) {
 export async function buildExamPaper(r: PaperRequest): Promise<PaperResult> {
   // the conversation's last cited pages may be about another lesson: keep them only if the topic's own
   // book search lands in the same books
-  const topicSources: PaperRequest['sources'] = (await callOmniMind({ action: 'topic_sources', topic: r.topic })).sources ?? [];
-  let sources = r.sources;
+  const found = await callOmniMind({ action: 'topic_sources', topic: r.topic, subject: r.subject, grade: r.grade });
+  const topicSources: PaperRequest['sources'] = found.sources ?? [];
+  // only the subject's own books: a chemistry exam once took pages from a physics book cited earlier in the chat
+  const own: string[] | null = Array.isArray(found.bookIds) ? found.bookIds : null;
+  let sources = own ? r.sources.filter((s) => own.includes(s.bookId)) : r.sources;
   if (!sources.length || (topicSources.length && !sources.some((s) => topicSources.some((t) => t.bookId === s.bookId)))) sources = topicSources;
   if (!sources.length) throw new Error('ما لقيت صفحات بالكتب المرفوعة عن هذا الموضوع — ارفع الكتاب أولاً أو حدّد الدرس أوضح.');
 

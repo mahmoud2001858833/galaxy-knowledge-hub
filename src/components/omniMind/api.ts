@@ -61,7 +61,7 @@ export interface Quiz {
 export const quizApi = {
   create: async (p: {
     topic: string; sources?: { bookId: string; pageNumber: number | null }[]; count?: number;
-    difficulty?: 'easy' | 'medium' | 'hard'; session_id?: string | null; record?: boolean;
+    difficulty?: 'easy' | 'medium' | 'hard'; session_id?: string | null; record?: boolean; subject?: string; grade?: string;
   }): Promise<Quiz> => {
     const r = await callOmniMind({ action: 'quiz', ...p });
     if (r.error) throw new Error(r.error);
@@ -117,7 +117,7 @@ export interface Deck {
 }
 
 export const deckApi = {
-  create: async (p: { topic: string; sources?: { bookId: string; pageNumber: number | null }[]; count?: number; session_id?: string | null; record?: boolean }): Promise<Deck> => {
+  create: async (p: { topic: string; sources?: { bookId: string; pageNumber: number | null }[]; count?: number; session_id?: string | null; record?: boolean; subject?: string; grade?: string }): Promise<Deck> => {
     const r = await callOmniMind({ action: 'flashcards', ...p });
     if (r.error) throw new Error(r.error);
     return r.deck;

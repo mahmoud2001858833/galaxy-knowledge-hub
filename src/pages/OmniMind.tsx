@@ -435,6 +435,7 @@ function OmniMindChat() {
         try {
           const deck = await deckApi.create({
             topic: String(args.topic ?? ''), sources: latestSources(), count: Number(args.count) || 12, session_id: sessionIdRef.current, record: false,
+            subject: args.subject ? String(args.subject) : undefined, grade: args.grade ? String(args.grade) : undefined,
           });
           addTurn('assistant', '', { kind: 'flashcards', deckId: deck.id, title: deck.title, deck });
           return { ok: true, shown_to_admin: true, deck_id: deck.id, title: deck.title, cards: deck.cards.length };
@@ -450,6 +451,7 @@ function OmniMindChat() {
           const quiz = await quizApi.create({
             topic: String(args.topic ?? ''), sources: latestSources(), difficulty,
             count: Number(args.count) || 6, session_id: sessionIdRef.current, record: false,
+            subject: args.subject ? String(args.subject) : undefined, grade: args.grade ? String(args.grade) : undefined,
           });
           addTurn('assistant', '', { kind: 'quiz', quizId: quiz.id, title: quiz.title, quiz });
           return { ok: true, shown_to_admin: true, quiz_id: quiz.id, questions: quiz.questions.length };
