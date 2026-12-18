@@ -30,17 +30,17 @@ export const str = (v: unknown, max: number) =>
 
 export function getGeminiKey(): string {
   const k =
-    Deno.env.get("GEMINI_API_KEY") ||
     Deno.env.get("GOOGLE_API_KEY") ||
     Deno.env.get("GEMINI_API_KEY_NEW") ||
+    Deno.env.get("GEMINI_API_KEY") ||
     Deno.env.get("GOOGLE_AI_API_KEY") ||
     "";
-  if (!k) throw new Error("GEMINI_API_KEY is not configured");
+  if (!k) throw new Error("GOOGLE_API_KEY is not configured");
   return k;
 }
 
 export function getImageGeminiKey(): string {
-  return Deno.env.get("IMAGE_GENERATOR_API_KEY") || getGeminiKey();
+  return Deno.env.get("GOOGLE_API_KEY") || Deno.env.get("IMAGE_GENERATOR_API_KEY") || getGeminiKey();
 }
 
 export async function callerId(req: Request): Promise<string> {
