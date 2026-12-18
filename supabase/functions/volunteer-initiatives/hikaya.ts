@@ -4,8 +4,10 @@
 //   POST {action:"list", mine?:[{kind,id}]}     everything approved + the status of this device's own entries
 //   POST {action:"add", kind, id, doc, photo?}  → pending until a platform admin approves it
 //   POST {action:"stamps", first, father, stamps}   passport progress, kept on the student's olive
+//   POST {action:"guide_plan"|"guide_image"|"guide_identify", ...}   «دليل الحكاية», see hikaya-guide.ts
 //   POST {action:"admin_decide", decision:"approve"|"reject", items:[{kind,id}]}   platform admin only (JWT)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
 
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const service = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE_KEY, { auth: { persistSession: false } });
@@ -209,6 +211,9 @@ export async function handleHikaya(req: Request): Promise<Response> {
       case "add": return await add(req, b);
       case "stamps": return await stamps(b);
       case "admin_decide": return await adminDecide(req, b);
+      case "guide_plan": return json(await guidePlan(await callerId(req), b));
+      case "guide_image": return json(await guideImage(await callerId(req), b));
+      case "guide_identify": return json(await guideIdentify(await callerId(req), b));
       default: return fail("unknown action");
     }
   } catch (e) {
