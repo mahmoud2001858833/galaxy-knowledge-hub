@@ -20,7 +20,7 @@ import {
   TABLE,
 } from "./hikaya-shared.ts";
 import { deactivateIndexedEntry, handleAdminReindex, handleRagSearch, handleRagStats, indexApprovedEntry } from "./hikaya-rag.ts";
-import { handleLiveToken, handleVoiceTurn } from "./hikaya-live.ts";
+import { handleGrandmaQuiz, handleLiveToken, handleVoiceTurn } from "./hikaya-live.ts";
 import { handleHeritageVisionEdit } from "./hikaya-restore.ts";
 import { guideChat, guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
 
@@ -262,6 +262,7 @@ export async function handleHikaya(req: Request): Promise<Response> {
       case "rag_stats": return await handleRagStats();
       case "live_token": return await handleLiveToken(req, b);
       case "voice_turn": return await handleVoiceTurn(req, b);
+      case "grandma_quiz": return await handleGrandmaQuiz(req, b);
       case "heritage_vision_edit": return await handleHeritageVisionEdit(req, b);
       case "judge_check": return json({ ok: true, valid: isJudgePasscode(b.judgePasscode) });
       default: return fail("unknown action");

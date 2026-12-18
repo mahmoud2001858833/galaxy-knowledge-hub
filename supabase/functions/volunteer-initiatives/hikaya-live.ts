@@ -1,4 +1,4 @@
-import { GOVERNORATES } from "./hikaya-sites.ts";
+import { GOVERNORATES, HERITAGE_SEED, SITES } from "./hikaya-sites.ts";
 import { searchHeritage, type RagMatch } from "./hikaya-rag.ts";
 import {
   callerId,
@@ -209,6 +209,13 @@ export async function handleVoiceTurn(req: Request, b: Row): Promise<Response> {
     : "audio/webm";
   const wantAudio = b.wantAudio !== false;
 
+  // Direct narration helper for Studio fact cards (no extra chat LLM call)
+  if (b.speakOnly === true && userText) {
+    const tts = await synthesizeTts(userText, lang);
+    if (!tts) return fail("تعذّر تشغيل القراءة الصوتية الآن.", 503);
+    return json({ ok: true, audioBase64: tts.audioBase64, audioMime: tts.mime, judge: quota.judge });
+  }
+
   if (!userText && !audioBase64) {
     return fail("أرسل سؤالاً مكتوباً أو تسجيلاً صوتياً.");
   }
@@ -309,6 +316,19 @@ ${contextBlock}
 
   if (!reply) return fail("تعذّر توليد الرد الآن، حاول مرة أخرى.", 503);
 
+  const TOURIST_PHRASES: { phraseAr: string; translit: string; meaning: Record<string, string> }[] = [
+    { phraseAr: "أهلاً وسهلاً في الأردن", translit: "Ahlan wa Sahlan", meaning: { en: "Welcome warmly in Jordan", fr: "Bienvenue chaleureusement en Jordanie", es: "Bienvenido calurosamente a Jordania" } },
+    { phraseAr: "تفضّل على القهوة", translit: "Tafaddal 'ala al-qahwa", meaning: { en: "Come join us for Arabic coffee (classic hospitality)", fr: "Venez prendre un café arabe (hospitalité jordanienne)", es: "Acompáñanos a tomar café árabe" } },
+    { phraseAr: "يعطيك العافية", translit: "Ya'tik al-'afiya", meaning: { en: "Thank you / May you be granted health & strength", fr: "Merci / Bon courage", es: "Gracias / Salud y fortaleza" } },
+    { phraseAr: "نورت المكان", translit: "Nawwart al-makan", meaning: { en: "You lit up this place with your visit", fr: "Vous illuminez cet endroit par votre visite", es: "Iluminaste este lugar con tu visita" } },
+  ];
+  const culturalTip = lang !== "ar"
+    ? (() => {
+        const p = TOURIST_PHRASES[Math.abs(queryForRag.length + reply.length) % TOURIST_PHRASES.length];
+        return { phraseAr: p.phraseAr, translit: p.translit, meaning: p.meaning[lang] || p.meaning.en };
+      })()
+    : null;
+
   const tts = wantAudio ? await synthesizeTts(reply, lang) : null;
 
   return json({
@@ -316,10 +336,147 @@ ${contextBlock}
     model: usedModel,
     transcript: queryForRag,
     reply,
+    culturalTip,
     ragMode: mode,
     sources: matches,
     audioBase64: tts?.audioBase64 ?? null,
     audioMime: tts?.mime ?? null,
     judge: quota.judge,
+  });
+}
+
+/** Interactive «تحدي التراث مع الجدة» grounded strictly in verified 31 SITES + 14 HERITAGE_SEED. */
+export async function handleGrandmaQuiz(req: Request, b: Row): Promise<Response> {
+  const caller = await callerId(req);
+  const quota = await consumeQuota(caller, "live_voice", 24, 600, b.judgePasscode);
+  if (!quota.allowed) {
+    return fail("وصلت حد التحدي لهذه الساعة، حاول بعد قليل أو أدخل رمز التحكيم.", 429, "rate_limit");
+  }
+
+  const key = getGeminiKey();
+  const phase = b.phase === "grade" ? "grade" : "ask";
+  const lang = typeof b.lang === "string" && LANG_LABEL[b.lang] ? b.lang : "ar";
+
+  const pool = [
+    ...SITES.map((s) => ({
+      id: `site:${s.id}`,
+      gov: s.gov,
+      govAr: GOVERNORATES[s.gov] || "الأردن",
+      answer: s.n,
+      alt: s.en,
+      fact: `${s.n} (${s.en}) في محافظة ${GOVERNORATES[s.gov] || "الأردن"}: ${s.x}`,
+    })),
+    ...HERITAGE_SEED.map((h) => ({
+      id: h.key,
+      gov: h.gov,
+      govAr: GOVERNORATES[h.gov] || "الأردن",
+      answer: h.title,
+      alt: h.attribution,
+      fact: `${h.title}: ${h.content}`,
+    })),
+  ];
+
+  if (phase === "ask") {
+    const seen = new Set(Array.isArray(b.seenIds) ? b.seenIds.map(String) : []);
+    const govFilter = typeof b.gov === "string" && GOVERNORATES[b.gov] ? b.gov : "";
+    let candidates = pool.filter((item) => !seen.has(item.id) && (!govFilter || item.gov === govFilter));
+    if (!candidates.length) candidates = pool;
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+
+    // Build 3 distractors from other entries
+    const distractors = pool
+      .filter((p) => p.id !== picked.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map((p) => p.answer);
+    const options = [picked.answer, ...distractors].sort(() => Math.random() - 0.5);
+
+    let question = `ما المعلم أو التراث الأردني في محافظة ${picked.govAr} الذي يتميز بأنّه: ${picked.fact.slice(picked.fact.indexOf(":") + 1).trim()}؟`;
+    let hint = `يقع في ${picked.govAr}`;
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [{
+                text: `حوّل هذه الحقيقة التراثية الأردنية إلى لغز/سؤال دافئ وممتع بصوت جدة أردنية (${LANG_LABEL[lang] || LANG_LABEL.ar}) دون ذكر الإجابة "${picked.answer}" إطلاقاً، وأعطِ تلميحاً لطيفاً بصيغة JSON: { "question": string, "hint": string }.\nالحقيقة: ${picked.fact}`,
+              }],
+            }],
+            generationConfig: { temperature: 0.5, responseMimeType: "application/json", maxOutputTokens: 220 },
+          }),
+        },
+      );
+      if (r.ok) {
+        const j = await r.json();
+        const parsed = JSON.parse(j?.candidates?.[0]?.content?.parts?.[0]?.text || "{}") as Row;
+        if (typeof parsed.question === "string" && parsed.question.trim()) question = str(parsed.question, 260);
+        if (typeof parsed.hint === "string" && parsed.hint.trim()) hint = str(parsed.hint, 120);
+      }
+    } catch {}
+
+    return json({
+      ok: true,
+      questionId: picked.id,
+      govAr: picked.govAr,
+      question,
+      hint,
+      options,
+    });
+  }
+
+  const questionId = str(b.questionId, 80);
+  const userAnswer = str(b.userAnswer, 180);
+  const target = pool.find((p) => p.id === questionId);
+  if (!target || !userAnswer) return fail("أرسل إجابتك ومعرف السؤال.");
+
+  const exactMatch =
+    userAnswer.includes(target.answer) ||
+    target.answer.includes(userAnswer) ||
+    (target.alt && userAnswer.toLowerCase().includes(target.alt.toLowerCase()));
+
+  let correct = exactMatch;
+  let feedback = exactMatch
+    ? `أحسنت يا بطل! الإجابة الصحيحة هي «${target.answer}» في ${target.govAr}. ${target.fact}`
+    : `قريبة يا عيوني! الإجابة الصحيحة هي «${target.answer}». ${target.fact}`;
+
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `الإجابة المرجعية: "${target.answer}" (${target.alt}). الحقيقة: ${target.fact}\nإجابة الطالب/السائح: "${userAnswer}"\nقيّم صحة الإجابة بمرونة دلالية وأرجع JSON فقط: { "correct": boolean, "feedback": "رد دافئ بصوت الجدة في جملتين باللغة ${LANG_LABEL[lang] || LANG_LABEL.ar} يذكر المعلومة الصحيحة" }`,
+            }],
+          }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 250 },
+        }),
+      },
+    );
+    if (r.ok) {
+      const j = await r.json();
+      const parsed = JSON.parse(j?.candidates?.[0]?.content?.parts?.[0]?.text || "{}") as Row;
+      if (typeof parsed.correct === "boolean") correct = parsed.correct || exactMatch;
+      if (typeof parsed.feedback === "string" && parsed.feedback.trim()) feedback = str(parsed.feedback, 320);
+    }
+  } catch {}
+
+  const tts = b.wantAudio !== false ? await synthesizeTts(feedback, lang) : null;
+  return json({
+    ok: true,
+    correct,
+    correctAnswer: target.answer,
+    govAr: target.govAr,
+    fact: target.fact,
+    feedback,
+    audioBase64: tts?.audioBase64 ?? null,
+    audioMime: tts?.mime ?? null,
   });
 }

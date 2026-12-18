@@ -14,6 +14,14 @@ import {
 } from "./hikaya-shared.ts";
 
 export type RestoreMode = "restore" | "reconstruct";
+export type RestoreIntensity = "conservative" | "vivid";
+
+export interface Hotspot {
+  x: number;
+  y: number;
+  labelAr: string;
+  detailAr: string;
+}
 
 export interface HistoricalCard {
   detectedElement: string;
@@ -24,6 +32,7 @@ export interface HistoricalCard {
   changesSummaryEn: string;
   didYouKnowAr: string;
   suggestedQuestionAr: string;
+  hotspots: Hotspot[];
 }
 
 function parseBase64Image(raw: unknown): { bytes: Uint8Array; b64: string; mime: "image/jpeg" | "image/webp" | "image/png" } | null {
@@ -71,7 +80,8 @@ async function precheckAndAnalyze(
 - changesSummaryAr (string): وصف بصيغة الحاضر أو الماضي المنجز لما أُعيد إعماره أو ترميمه في الصورة الناتجة بدقة علمية (جملتان).
 - changesSummaryEn (string): 1-2 sentence English historical caption describing what was restored or reconstructed.
 - didYouKnowAr (string): معلومة تاريخية أو سياحية شيّقة وموثّقة من جملة واحدة عن هذا النوع من التراث الأردني.
-- suggestedQuestionAr (string): سؤال مباشر بالعربية يمكن للطالب طرحه الآن على «جدة الأردن الذكية» حول هذا المعلم أو القطعة.`;
+- suggestedQuestionAr (string): سؤال مباشر بالعربية يمكن للطالب طرحه الآن على «جدة الأردن الذكية» حول هذا المعلم أو القطعة.
+- hotspots (array): مصفوفة من 3 نقاط تفاعلية داخل الصورة توضّح أبرز الأجزاء الأثرية أو العناصر التراثية: لكل عنصر { x: number (12..88 كنسبة مئوية من اليسار), y: number (12..88 كنسبة مئوية من الأعلى), labelAr: string (اسم الجزء في 3 كلمات), detailAr: string (شرح تاريخي/ترميمي من جملة) }.`;
 
   const userText = `الوضع المطلوب: ${mode === "restore" ? "ترميم وتلوين صورة قديمة أو قطعة تراثية" : "إعادة إعمار بصري لمعلم أثري متهدم"}.
 المحافظة (إن وجدت): ${govAr || "غير محددة"}.
@@ -99,7 +109,7 @@ async function precheckAndAnalyze(
             generationConfig: {
               temperature: 0.1,
               responseMimeType: "application/json",
-              maxOutputTokens: 700,
+              maxOutputTokens: 900,
             },
           }),
         },
@@ -112,6 +122,16 @@ async function precheckAndAnalyze(
       const details = Array.isArray(parsed.restoredDetails)
         ? parsed.restoredDetails.map((d: unknown) => str(d, 110)).filter(Boolean).slice(0, 3)
         : [];
+      const rawSpots = Array.isArray(parsed.hotspots) ? parsed.hotspots : [];
+      const hotspots: Hotspot[] = rawSpots
+        .map((s: Row, idx: number) => ({
+          x: Math.max(12, Math.min(88, Math.round(Number(s?.x ?? (25 + idx * 25))))),
+          y: Math.max(14, Math.min(86, Math.round(Number(s?.y ?? (35 + (idx % 2) * 20))))),
+          labelAr: str(s?.labelAr, 45),
+          detailAr: str(s?.detailAr, 160),
+        }))
+        .filter((s: Hotspot) => s.labelAr && s.detailAr)
+        .slice(0, 3);
       return {
         safe: parsed.safe !== false,
         relevant: parsed.relevant !== false,
@@ -129,6 +149,7 @@ async function precheckAndAnalyze(
           changesSummaryEn: str(parsed.changesSummaryEn, 340) || "Restored surface details and historical clarity while preserving original authenticity.",
           didYouKnowAr: str(parsed.didYouKnowAr, 240) || "يحفظ التراث الأردني ذاكرة الحضارات المتعاقبة عبر الحجر والحكاية والفنون اليدوية.",
           suggestedQuestionAr: str(parsed.suggestedQuestionAr, 160) || `احكيلي يا جدة عن ${elName}`,
+          hotspots,
         },
       };
     } catch (e) {
@@ -155,25 +176,39 @@ async function precheckAndAnalyze(
         : "Visual historical reconstruction of collapsed architectural sections from the same camera perspective.",
       didYouKnowAr: "يحفظ التراث الأردني ذاكرة الحضارات المتعاقبة عبر الحجر والحكاية والفنون اليدوية.",
       suggestedQuestionAr: siteHint ? `احكيلي عن ${siteHint}` : "احكيلي قصة عن التراث الأردني",
+      hotspots: [],
     },
   };
 }
 
-function buildImagePrompt(mode: RestoreMode, govAr: string, siteHint: string, card: HistoricalCard): string {
+function buildImagePrompt(
+  mode: RestoreMode,
+  intensity: RestoreIntensity,
+  govAr: string,
+  siteHint: string,
+  card: HistoricalCard,
+): string {
   if (mode === "restore") {
+    const colorRule = intensity === "vivid"
+      ? "Apply rich, crisp natural Levantine heritage colors (vibrant wool embroidery, warm copper, natural sunlit skin and stone hues) while repairing all fading and damage."
+      : "Apply understated, museum-conservative natural Levantine tones strictly faithful to photographic archival toning; prioritize pure scratch/blur repair over heavy recoloring.";
     return `Restore and naturally colorize this historical photograph or heritage artifact (${card.detectedElement}${govAr ? `, from ${govAr}, Jordan` : ""}${siteHint ? `, context: ${siteHint}` : ""}).
 STRICT FIDELITY RULES:
 - Preserve 100% of original facial identities, expressions, posture, inscriptions, embroidery patterns, pottery shapes, and camera composition edge-to-edge.
 - Repair scratches, tears, dust, grain, moisture stains, blur, and fading cleanly.
-- If black-and-white or sepia, apply historically accurate, subtle, natural Levantine/Jordanian colors (natural skin tones, limestone, wool, olive wood, linen, traditional fabrics).
+- ${colorRule}
 - Do NOT invent modern objects, extra people, or artificial background elements.
 - CRITICAL FRAMING: Output MUST match the exact input image aspect ratio and edge-to-edge pixel alignment with ZERO added borders, margins, frames, captions, or watermarks.`;
   }
 
+  const sceneRule = intensity === "vivid"
+    ? "Bring the historical monument vividly to life in its golden prime: complete its grand architectural facade, stone paving, carved reliefs, warm sunlight patina, and add a few subtle, period-authentic figures in modest classical/Nabataean/Islamic attire to give scale without obscuring the monument."
+    : "Keep the scene strictly architectural without adding extra people or clutter; focus cleanly on completing eroded walls, capitals, columns, arches, roofs, and masonry in matching weathered-to-intact stone.";
   return `Create an educational historical architectural reconstruction based strictly on this photograph of a ruined or weathered heritage site (${card.detectedElement}${govAr ? `, in ${govAr}, Jordan` : ""}${siteHint ? `, landmark: ${siteHint}` : ""}, era: ${card.historicalEra}, materials: ${card.architecturalMaterials}).
 STRICT FIDELITY RULES:
 - Keep the exact camera angle, horizon, clouds/sky, surrounding hills, and surviving stone foundations in the exact same pixel positions.
-- Reconstruct ONLY the missing, collapsed, or eroded architectural parts (columns, capitals, arches, roofs, carved stone facades, reliefs, paving, lime plaster) in authentic period-accurate materials (${card.architecturalMaterials}).
+- Reconstruct missing, collapsed, or eroded architectural parts (columns, capitals, arches, roofs, carved stone facades, reliefs, paving, lime plaster) in authentic period-accurate materials (${card.architecturalMaterials}).
+- ${sceneRule}
 - Natural daylight matching the original lighting direction. Avoid futuristic artifacts, modern fences/signs, or fantasy elements.
 - CRITICAL FRAMING: Output MUST stay edge-to-edge full bleed with exact same composition and pixel alignment as the input image so a Before/After slider aligns cleanly. Do NOT add ANY text labels, Arabic/English captions, borders, frames, or watermarks.`;
 }
@@ -270,6 +305,7 @@ async function generateEditedImage(
 
 export async function handleHeritageVisionEdit(req: Request, b: Row): Promise<Response> {
   const mode: RestoreMode = b.mode === "reconstruct" ? "reconstruct" : "restore";
+  const intensity: RestoreIntensity = b.intensity === "vivid" ? "vivid" : "conservative";
   const parsed = parseBase64Image(b.image);
   if (!parsed) {
     return fail("أرسل صورة صالحة بصيغة JPEG أو PNG أو WebP وبحجم مناسب.", 400, "invalid_image");
@@ -281,7 +317,7 @@ export async function handleHeritageVisionEdit(req: Request, b: Row): Promise<Re
 
   const imgHash = await sha256Hex(parsed.bytes);
   const hintKey = siteHint.toLowerCase().replace(/\s+/g, "_").slice(0, 40);
-  const cacheKey = `v2:${mode}:${gov || "any"}:${hintKey}:${imgHash}`;
+  const cacheKey = `v3:${mode}:${intensity}:${gov || "any"}:${hintKey}:${imgHash}`;
 
   // 1) Cache lookup before consuming quota
   const { data: cached } = await service
@@ -329,7 +365,7 @@ export async function handleHeritageVisionEdit(req: Request, b: Row): Promise<Re
   }
 
   // 4) Run image restoration / visual reconstruction
-  const prompt = buildImagePrompt(mode, govAr, siteHint, precheck.card);
+  const prompt = buildImagePrompt(mode, intensity, govAr, siteHint, precheck.card);
   const edited = await generateEditedImage(prompt, parsed.b64, parsed.mime);
   if (!edited) {
     return fail("تعذّر إتمام المعالجة البصرية حالياً. حاول بصورة أوضح بعد قليل.", 503);
