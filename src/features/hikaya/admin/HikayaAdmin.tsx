@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Check, ExternalLink, HeartHandshake, Landmark, Leaf, Loader2, MessageCircle, RefreshCw, X } from 'lucide-react';
+import { Check, ExternalLink, HeartHandshake, Landmark, Leaf, Loader2, MessageCircle, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -68,15 +68,30 @@ const EntryRow: React.FC<{ entry: Entry; busy: boolean; onDecide: (d: Decision, 
   const { label, icon: Icon } = KINDS.find((k) => k.id === entry.kind)!;
   return (
     <li className="flex flex-wrap items-start gap-4 p-4">
-      {entry.doc.photo && (
-        <a href={photoUrl(String(entry.doc.photo))} target="_blank" rel="noreferrer" className="shrink-0">
-          <img src={photoUrl(String(entry.doc.photo))} alt={`صورة ${title}`} loading="lazy" className="h-28 w-36 rounded-2xl border border-border object-cover" />
-        </a>
+      {(entry.doc.photo || entry.doc.restoredPhoto) && (
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {entry.doc.photo && (
+            <a href={photoUrl(String(entry.doc.photo))} target="_blank" rel="noreferrer" title="الصورة الأصلية">
+              <img src={photoUrl(String(entry.doc.photo))} alt={`صورة ${title}`} loading="lazy" className="h-28 w-36 rounded-2xl border border-border object-cover" />
+            </a>
+          )}
+          {entry.doc.restoredPhoto && (
+            <a href={photoUrl(String(entry.doc.restoredPhoto))} target="_blank" rel="noreferrer" title="الصورة المعالجة بالذكاء الاصطناعي" className="relative">
+              <img src={photoUrl(String(entry.doc.restoredPhoto))} alt={`معالجة AI: ${title}`} loading="lazy" className="h-28 w-36 rounded-2xl border-2 border-primary/50 object-cover" />
+              <span className="absolute bottom-1.5 right-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                {entry.doc.restoreMode === 'reconstruct' ? 'إعمار AI' : 'ترميم AI'}
+              </span>
+            </a>
+          )}
+        </div>
       )}
       <div className="min-w-0 flex-1 basis-60 space-y-1">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-4 w-4 text-primary" />{label} · {when(entry.created_at)}</p>
         <h3 className="break-words font-bold text-foreground">{title}</h3>
         {text && <p className="whitespace-pre-line break-words text-sm leading-7 text-foreground">{text}</p>}
+        {entry.doc.restoreSummary && (
+          <p className="text-xs text-primary">ملخص المعالجة بالذكاء الاصطناعي: {String(entry.doc.restoreSummary)}</p>
+        )}
         {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -111,10 +126,26 @@ const HikayaAdmin: React.FC = () => {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
+  const [reindexing, setReindexing] = useState(false);
+
+  const reindexRag = async () => {
+    setReindexing(true);
+    try {
+      const { data, error: e } = await supabase.functions.invoke('volunteer-initiatives/hikaya', { body: { action: 'admin_reindex' } });
+      if (e || !data?.ok) throw new Error(data?.error || e?.message || 'تعذّر تحديث الفهرس');
+      const idx = data.indexed || {};
+      toast.success(`تم تحديث فهرس الـ RAG: ${idx.total ?? 0} سجلاً (${idx.sites ?? 0} معلماً، ${idx.folklore ?? 0} تراثاً، ${idx.entries ?? 0} مشاركة)`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setReindexing(false);
+    }
+  };
+
   const decide = async (decision: Decision, entries: Entry[]) => {
     const many = entries.length > 1;
     if (many && !window.confirm(`الموافقة على ${entries.length} مشاركات ظاهرة قدامك؟ رح تطلع كلها بالموقع.`)) return;
-    if (decision === 'reject' && entries[0].doc.photo && !window.confirm('رفض القطعة بيحذف صورتها نهائياً. متأكد؟')) return;
+    if (decision === 'reject' && (entries[0].doc.photo || entries[0].doc.restoredPhoto) && !window.confirm('رفض القطعة بيحذف صورتها نهائياً. متأكد؟')) return;
     setBusy(true);
     try {
       await decideApi(decision, entries.map(({ kind: k, id }) => ({ kind: k, id })));
@@ -143,7 +174,10 @@ const HikayaAdmin: React.FC = () => {
           <h2 className="text-lg font-bold text-foreground">حكاية وطن</h2>
           <p className="text-sm text-muted-foreground">مشاركات الطلاب بالموقع. ما بيظهر إشي للناس قبل ما توافق عليه من هون.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => void reindexRag()} disabled={reindexing || loading}>
+            {reindexing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-primary" />} تحديث فهرس الـ RAG
+          </Button>
           <Button size="sm" variant="outline" onClick={() => { void reload(); hikayaChanged(); }} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} /> تحديث
           </Button>

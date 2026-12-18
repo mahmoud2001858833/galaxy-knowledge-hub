@@ -1,9 +1,25 @@
 // «دليل الحكاية» — the heritage sites the guide may use. The site (hikayat-watan/guide/sites.js) has the
 // same list; keep the two in step. Facts here are checked by hand: the AI orders and narrates, it never
-// adds a site, a price or an opening time.
+// adds a site, a price or an opening time. Also provides verified heritage seed records for RAG indexing.
 export type Site = {
   id: string; n: string; en: string; lat: number; lon: number; gov: string;
   tags: string[]; min: number; u?: boolean; season?: string; x: string;
+};
+export type GuideSite = Site;
+
+export const GOVERNORATES: Record<string, string> = {
+  amman: "عمّان",
+  irbid: "إربد",
+  zarqa: "الزرقاء",
+  balqa: "البلقاء",
+  mafraq: "المفرق",
+  jerash: "جرش",
+  ajloun: "عجلون",
+  madaba: "مادبا",
+  karak: "الكرك",
+  tafilah: "الطفيلة",
+  maan: "معان",
+  aqaba: "العقبة",
 };
 
 export const SITES: Site[] = [
@@ -40,6 +56,7 @@ export const SITES: Site[] = [
   { id: "jimal", n: "أم الجمال", en: "Umm al-Jimal", lat: 32.328, lon: 36.368, gov: "mafraq", tags: ["history"], min: 75, u: true, x: "«الواحة السوداء»: بلدة من حجر البازلت سكنها الناس من العهد النبطي إلى الأموي. تراث عالمي منذ 2024." },
 ];
 
+export const GUIDE_SITES: Site[] = SITES;
 export const SITE_BY_ID = new Map(SITES.map((s) => [s.id, s]));
 
 /** Road distance is about 1.3× the straight line in Jordan; average ~65 km/h outside cities. */
@@ -50,3 +67,112 @@ export function driveMinutes(a: { lat: number; lon: number }, b: { lat: number; 
   const km = 2 * R * Math.asin(Math.sqrt(h)) * 1.3;
   return { km: Math.round(km), min: Math.round((km / 65) * 60) };
 }
+
+export interface HeritageSeedRecord {
+  key: string;
+  gov: string;
+  title: string;
+  content: string;
+  attribution: string;
+}
+
+export const HERITAGE_SEED: HeritageSeedRecord[] = [
+  {
+    key: "folklore:ain_ghazal",
+    gov: "amman",
+    title: "تماثيل عين غزال في عمّان",
+    content: "تماثيل عين غزال من الجص الجيري فوق حزم القصب، صُنعت نحو 6500 قبل الميلاد قرب عمّان، وتُعدّ من أقدم التماثيل البشرية الكبيرة في العالم. اكتُشفت عام 1985 وتُعرض في متحف الأردن وجبل القلعة.",
+    attribution: "أرشيف المتحف المصغّر — حكاية وطن",
+  },
+  {
+    key: "folklore:hijaz_railway",
+    gov: "amman",
+    title: "سكة حديد الحجاز في الأردن",
+    content: "مدّت سكة حديد الحجاز مطلع القرن العشرين وربطت دمشق بالمدينة المنورة مروراً بالمفرق والزرقاء وعمّان والقطرانة ومعان، وما زالت محطاتها الحجرية في الأردن شاهداً على تاريخ السفر والتجارة.",
+    attribution: "سلسلة الأردن في دقيقة — حكاية وطن",
+  },
+  {
+    key: "folklore:mesha_stele",
+    gov: "madaba",
+    title: "مسلة الملك ميشع المؤابي في ذيبان",
+    content: "حجر بازلتي أسود نقش عليه الملك ميشع ملك مؤاب 34 سطراً بالخط المؤابي في منتصف القرن التاسع قبل الميلاد في ذيبان، يروي بناء المدن وشق الطرق وحفر الآبار.",
+    attribution: "أرشيف المتحف المصغّر — حكاية وطن",
+  },
+  {
+    key: "folklore:nabataean_water",
+    gov: "maan",
+    title: "هندسة المياه والسدود عند الأنباط في البترا",
+    content: "برع الأنباط في جمع مياه الأمطار عبر القنوات الفخارية والحجرية المنحوتة في صخور السيق والصهاريج والخرسانات المائية، فحوّلوا الصحراء الوردية إلى عاصمة تجارية مزدهرة.",
+    attribution: "أرشيف السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:coffee_dallah",
+    gov: "jordan",
+    title: "دلّة القهوة العربية وقيم الكرم",
+    content: "القهوة العربية رمز للكرم والضيافة في البيوت والمضافات الأردنية، ومدرجة في قائمة اليونسكو للتراث الثقافي غير المادي. تُقدّم باليد اليمنى ويُبدأ بكبار السن والضيوف.",
+    attribution: "تراث حي — حكاية وطن",
+  },
+  {
+    key: "folklore:embroidery_olive",
+    gov: "ajloun",
+    title: "التطريز الأردني وشجرة الزيتون في عجلون والشمال",
+    content: "شجرة الزيتون المعمّرة في عجلون وإربد وجرش جزء أصيل من ذاكرة القرية الأردنية وموسم القطاف والعونة؛ كما تحفظ غرز التطريز اليدوي رموز السنابل والسرو والنجمة في الأثواب التراثية.",
+    attribution: "زيتونة الحكاية — حكاية وطن",
+  },
+  {
+    key: "folklore:al_awneh_fazaa",
+    gov: "jordan",
+    title: "العونة والفزعة والنخوة في المجتمع الأردني",
+    content: "العونة تعاون الجيران دون أجر في الحصاد أو بناء البيوت، والفزعة هبّة الناس لنجدة المحتاج، والنخوة الاستجابة لنداء الأهل والجار، وهي قيم متوارثة يوثقها الطلاب في سجل الفزعة.",
+    attribution: "كلمة اليوم وسجل الفزعة — حكاية وطن",
+  },
+  {
+    key: "folklore:mansaf_jameed",
+    gov: "karak",
+    title: "المنسف والجميد الكركي",
+    content: "المنسف طبق الضيافة الأول في الأردن ويُحضّر باللبن الجميد المجفف الذي تشتهر بصناعته الكرك والبادية الأردنية، وأدرجته اليونسكو ضمن التراث الثقافي غير المادي.",
+    attribution: "التراث الشعبي الأردني — حكاية وطن",
+  },
+  {
+    key: "folklore:salt_yellow_stone",
+    gov: "balqa",
+    title: "العمارة الصفراء والمدارس التاريخية في السلط",
+    content: "تشتهر السلط القديمة ببيوتها المبنية من الحجر الجيري الأصفر وأدراجها الجبلية ومضافة التسامح، وتضم مدرسة السلط الثانوية التي خرّجت أجيالاً من بناة الأردن الحديث.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:mafraq_basalt",
+    gov: "mafraq",
+    title: "عمارة البازلت الأسود في أم الجمال",
+    content: "بُنيت بيوت وكنائس وقنوات أم الجمال في المفرق من حجارة البازلت البركاني الأسود الذي يقاوم الزمن، وشهدت تعاقب الحضارات النبطية والرومانية والبيزنطية والأموية.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:tafilah_dana",
+    gov: "tafilah",
+    title: "قرية ضانا الحجرية وتنوعها الحيوي",
+    content: "تُطل قرية ضانا الحجرية في الطفيلة على أربعة أقاليم حيوية متجاورة وتضم مئات الأنواع النباتية والطيور، ومارس سكانها الزراعة المدرجة والحرف التراثية.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:jerash_oval_plaza",
+    gov: "jerash",
+    title: "الساحة البيضاوية وشارع الأعمدة في جرش",
+    content: "تُعد الساحة البيضاوية المحاطة بأعمدة أيونية في جرش تحفة معمارية تربط معبد زيوس بشارع الكاردو الرئيسي المرصوف بالحجارة، وبنيت لتجمعات المدينة منذ العهد الروماني.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:zarqa_desert_castles",
+    gov: "zarqa",
+    title: "القصور الصحراوية في الزرقاء والبادية",
+    content: "تنتشر في البادية الشرقية قصور أموية مثل قصير عمرة الشهير برسوماته الفلكية وجدارياته، وقلعة الأزرق البازلتية التي استقر بها قادة الثورة العربية الكبرى.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+  {
+    key: "folklore:aqaba_heritage",
+    gov: "aqaba",
+    title: "آيلة الإسلامية وقلعة العقبة على البحر الأحمر",
+    content: "تضم العقبة آثار مدينة آيلة الإسلامية من العهد الأموي والعباسي وقلعة العقبة المملوكية، وكانت محطة رئيسية لقوافل الحجاج وميناء الأردن الوحيد على خليج العقبة.",
+    attribution: "السردية الأردنية — حكاية وطن",
+  },
+];

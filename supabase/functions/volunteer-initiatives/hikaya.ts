@@ -1,4 +1,4 @@
-// «حكاية وطن» — shared parts of the site (no login for students).
+// «حكاية وطن» — shared parts of the site + AI endpoints (Voice Grandma + RAG + Restoration + Guide).
 // Served at volunteer-initiatives/hikaya: the project has reached its plan's maximum number of functions.
 //
 //   POST {action:"list", mine?:[{kind,id}]}     everything approved + the status of this device's own entries
@@ -6,34 +6,36 @@
 //   POST {action:"stamps", first, father, stamps}   passport progress, kept on the student's olive
 //   POST {action:"guide_plan"|"guide_image"|"guide_identify", ...}   «دليل الحكاية», see hikaya-guide.ts
 //   POST {action:"admin_decide", decision:"approve"|"reject", items:[{kind,id}]}   platform admin only (JWT)
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+//   POST {action:"rag_search"|"live_token"|"voice_turn"|"heritage_vision_edit"|"admin_reindex"|"judge_check"}   AI features
+import {
+  callerId,
+  CORS,
+  fail,
+  isJudgePasscode,
+  json,
+  requirePlatformAdmin,
+  type Row,
+  service,
+  str,
+  TABLE,
+} from "./hikaya-shared.ts";
+import { deactivateIndexedEntry, handleAdminReindex, handleRagSearch, indexApprovedEntry } from "./hikaya-rag.ts";
+import { handleLiveToken, handleVoiceTurn } from "./hikaya-live.ts";
+import { handleHeritageVisionEdit } from "./hikaya-restore.ts";
 import { guideIdentify, guideImage, guidePlan } from "./hikaya-guide.ts";
 
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const service = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE_KEY, { auth: { persistSession: false } });
-const T = "hikaya_entries";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
-const fail = (error: string, status = 400, code?: string) => json({ ok: false, error, code }, status);
-
-type Row = Record<string, any>;
 const KINDS = ["stitches", "fazaa", "memories", "museum"];
 const GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
 const GOVS = ["amman", "irbid", "zarqa", "balqa", "mafraq", "jerash", "ajloun", "madaba", "karak", "tafilah", "maan", "aqaba"];
 const TREE_MAX = 100;
 const WORD = /^[\p{L}\p{M}]{2,20}$/u;
 const ID = /^[a-z0-9]{4,40}$/;
-const str = (v: unknown, max: number) => (typeof v === "string" ? v : "").trim().slice(0, max);
+const RESTORED_PATH = /^ai-restored\/[0-9a-f-]{36}\.(jpg|webp|png)$/;
 
 // same as nameKey/hashId on the site: one olive per name, however it is spelled
 const normName = (t: string) =>
   t.normalize("NFKC").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "").toLowerCase();
+
 function oliveId(first: string, father: string) {
   let h1 = 0x811c9dc5, h2 = 0x1b873593;
   for (const ch of (normName(first) + "|" + normName(father)).split("")) {
@@ -44,10 +46,15 @@ function oliveId(first: string, father: string) {
   return "s" + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
 }
 
-async function callerId(req: Request) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`hikaya:${ip}:${SERVICE_KEY.slice(-12)}`));
-  return btoa(String.fromCharCode(...new Uint8Array(d))).slice(0, 22);
+/** Optional AI restoration attachment metadata for memories / museum entries. */
+function attachRestoredFields(doc: Row, d: Row): Row {
+  if (typeof d.restoredPhoto === "string" && RESTORED_PATH.test(d.restoredPhoto)) {
+    doc.restoredPhoto = d.restoredPhoto;
+    doc.restoreMode = d.restoreMode === "reconstruct" ? "reconstruct" : "restore";
+    const summary = str(d.restoreSummary, 240);
+    if (summary) doc.restoreSummary = summary;
+  }
+  return doc;
 }
 
 /** The cleaned document for a kind, or the reason it is refused. Unknown fields are dropped. */
@@ -65,12 +72,24 @@ function cleanDoc(kind: string, d: Row): Row | string {
     return doc.text.length >= 5 ? doc : "اكتب ماذا حدث.";
   }
   if (kind === "memories") {
-    const doc = { q: str(d.q, 120), text: str(d.text, 400), who: str(d.who, 20), grade: str(d.grade, 14), gov: str(d.gov, 12), x: Math.round(Number(d.x)), y: Math.round(Number(d.y)) };
+    const doc = attachRestoredFields({
+      q: str(d.q, 120),
+      text: str(d.text, 400),
+      who: str(d.who, 20),
+      grade: str(d.grade, 14),
+      gov: str(d.gov, 12),
+      x: Math.round(Number(d.x)),
+      y: Math.round(Number(d.y)),
+    }, d);
     if (!GOVS.includes(doc.gov) || !(doc.x >= 0 && doc.x < 5000) || !(doc.y >= 0 && doc.y < 5000)) return "حدد المكان على الخريطة.";
     if (doc.grade && !GRADES.includes(doc.grade)) return "اختر صفك.";
     return doc.text.length >= 2 ? doc : "اكتب الجواب.";
   }
-  const doc = { title: str(d.title, 60), by: str(d.by, 40), story: str(d.story, 500) };
+  const doc = attachRestoredFields({
+    title: str(d.title, 60),
+    by: str(d.by, 40),
+    story: str(d.story, 500),
+  }, d);
   return doc.title.length >= 2 && doc.by.length >= 2 && doc.story.length >= 5 ? doc : "اكتب اسم القطعة وصاحبها وحكايتها.";
 }
 
@@ -78,9 +97,17 @@ function cleanDoc(kind: string, d: Row): Row | string {
 async function savePhoto(b64: unknown): Promise<string | null> {
   if (typeof b64 !== "string" || !b64 || b64.length > 1_400_000) return null;
   let bytes: Uint8Array;
-  try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { return null; }
+  try {
+    bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
   const ascii = (a: number, b: number) => String.fromCharCode(...bytes.slice(a, b));
-  const type = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? "jpeg" : ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP" ? "webp" : null;
+  const type = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    ? "jpeg"
+    : ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP"
+      ? "webp"
+      : null;
   if (!type) return null;
   const path = `${crypto.randomUUID()}.${type === "jpeg" ? "jpg" : "webp"}`;
   const { error } = await service.storage.from("hikaya").upload(path, bytes, { contentType: `image/${type}`, cacheControl: "31536000" });
@@ -90,11 +117,14 @@ async function savePhoto(b64: unknown): Promise<string | null> {
 
 async function list(b: Row) {
   const one = (kind: string, limit: number) =>
-    service.from(T).select("id,doc,stamps,created_at").eq("kind", kind).eq("status", "approved").order("created_at", { ascending: kind === "stitches" }).limit(limit);
+    service.from(TABLE).select("id,doc,stamps,created_at").eq("kind", kind).eq("status", "approved").order("created_at", { ascending: kind === "stitches" }).limit(limit);
   const mine = (Array.isArray(b.mine) ? b.mine : []).filter((m: Row) => KINDS.includes(m?.kind) && ID.test(String(m?.id))).slice(0, 120);
   const [s, f, m, p, own] = await Promise.all([
-    one("stitches", TREE_MAX), one("fazaa", 300), one("memories", 300), one("museum", 200),
-    mine.length ? service.from(T).select("kind,id,status").in("id", mine.map((x: Row) => x.id)) : Promise.resolve({ data: [], error: null }),
+    one("stitches", TREE_MAX),
+    one("fazaa", 300),
+    one("memories", 300),
+    one("museum", 200),
+    mine.length ? service.from(TABLE).select("kind,id,status").in("id", mine.map((x: Row) => x.id)) : Promise.resolve({ data: [], error: null }),
   ]);
   const error = s.error ?? f.error ?? m.error ?? p.error ?? own.error;
   if (error) {
@@ -105,7 +135,11 @@ async function list(b: Row) {
     (rows ?? []).map((r) => ({ ...r.doc, id: r.id, createdAt: Date.parse(r.created_at), ...(withStamps ? { stamps: r.stamps } : {}) }));
   const asked = new Set(mine.map((x: Row) => `${x.kind}:${x.id}`));
   return json({
-    ok: true, stitches: view(s.data, true), fazaa: view(f.data).reverse(), memories: view(m.data).reverse(), museum: view(p.data).reverse(),
+    ok: true,
+    stitches: view(s.data, true),
+    fazaa: view(f.data).reverse(),
+    memories: view(m.data).reverse(),
+    museum: view(p.data).reverse(),
     mine: ((own.data ?? []) as Row[]).filter((r) => asked.has(`${r.kind}:${r.id}`)),
   });
 }
@@ -118,18 +152,18 @@ async function add(req: Request, b: Row) {
   const id = kind === "stitches" ? oliveId(doc.first, doc.father) : String(b.id);
   if (!ID.test(id)) return fail("طلب غير صحيح.", 400, "invalid");
 
-  const { data: old, error: readError } = await service.from(T).select("status").eq("kind", kind).eq("id", id).maybeSingle();
+  const { data: old, error: readError } = await service.from(TABLE).select("status").eq("kind", kind).eq("id", id).maybeSingle();
   if (readError) return fail("تعذّر الحفظ. حاول بعد قليل.", 500);
   if (old && (old as Row).status !== "rejected") {
-    // a retry of something that did arrive is fine; a second olive for the same name is not
-    return kind === "stitches" ? fail(`الاسم ${doc.first} ${doc.father} له حبة على الزيتونة، ولكل اسم حبة واحدة.`, 409, "duplicate") : json({ ok: true, id, status: (old as Row).status });
+    return kind === "stitches"
+      ? fail(`الاسم ${doc.first} ${doc.father} له حبة على الزيتونة، ولكل اسم حبة واحدة.`, 409, "duplicate")
+      : json({ ok: true, id, status: (old as Row).status });
   }
   if (old && kind !== "stitches") return fail("هذه المشاركة لم تُقبل.", 409, "duplicate");
 
-  // a whole class can share one internet address, so the per-caller limit is generous
   const caller = await callerId(req);
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();
-  const count = () => service.from(T).select("id", { count: "exact", head: true });
+  const count = () => service.from(TABLE).select("id", { count: "exact", head: true });
   const [mine, waiting, hung] = await Promise.all([
     count().eq("caller", caller).gte("created_at", hourAgo),
     count().eq("status", "pending"),
@@ -138,33 +172,30 @@ async function add(req: Request, b: Row) {
   if ((mine.count ?? 0) >= 150 || (waiting.count ?? 0) >= 1500) return fail("وصلت مشاركات كثيرة الآن. حاول بعد قليل.", 429);
   if ((hung.count ?? 0) >= TREE_MAX) return fail("اكتملت الزيتونة بمئة حبة.", 409, "full");
 
-  if (kind === "museum") {
+  if (kind === "museum" || kind === "memories") {
     const photo = await savePhoto(b.photo);
     if (photo) doc.photo = photo;
   }
   const row = { kind, id, doc, caller, status: "pending", stamps: 0, decided_at: null, decided_by: null, created_at: new Date().toISOString() };
-  const { error } = old ? await service.from(T).update(row).eq("kind", kind).eq("id", id) : await service.from(T).insert(row);
+  const { error } = old ? await service.from(TABLE).update(row).eq("kind", kind).eq("id", id) : await service.from(TABLE).insert(row);
   if (error) {
     console.error("add", error);
     if (doc.photo) await service.storage.from("hikaya").remove([doc.photo]);
     return fail("تعذّر الحفظ. حاول بعد قليل.", 500);
   }
-  return json({ ok: true, id, status: "pending", photo: !!doc.photo });
+  return json({ ok: true, id, status: "pending", photo: !!doc.photo, restoredPhoto: !!doc.restoredPhoto });
 }
 
 async function stamps(b: Row) {
   const n = Math.min(12, Math.max(0, Math.floor(Number(b.stamps) || 0)));
   const first = str(b.first, 20), father = str(b.father, 20);
-  if (n && first && father) await service.from(T).update({ stamps: n }).eq("kind", "stitches").eq("id", oliveId(first, father)).lt("stamps", n);
+  if (n && first && father) await service.from(TABLE).update({ stamps: n }).eq("kind", "stitches").eq("id", oliveId(first, father)).lt("stamps", n);
   return json({ ok: true });
 }
 
 async function adminDecide(req: Request, b: Row) {
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const { data: u } = token ? await service.auth.getUser(token) : { data: { user: null } };
-  if (!u?.user) return fail("سجّل الدخول أولاً.", 401);
-  const { data: isAdmin } = await service.rpc("is_platform_admin", { _user_id: u.user.id });
-  if (isAdmin !== true) return fail("هذه العملية للإدارة فقط.", 403);
+  const auth = await requirePlatformAdmin(req);
+  if (!auth.ok) return auth.res;
 
   const next = ({ approve: "approved", reject: "rejected" } as Record<string, string>)[String(b.decision)];
   const items = (Array.isArray(b.items) ? b.items : []).filter((x: Row) => KINDS.includes(x?.kind) && ID.test(String(x?.id))).slice(0, 200);
@@ -173,7 +204,7 @@ async function adminDecide(req: Request, b: Row) {
   if (next === "approved") {
     const olives = items.filter((x: Row) => x.kind === "stitches").length;
     if (olives) {
-      const { count } = await service.from(T).select("id", { count: "exact", head: true }).eq("kind", "stitches").eq("status", "approved");
+      const { count } = await service.from(TABLE).select("id", { count: "exact", head: true }).eq("kind", "stitches").eq("status", "approved");
       if ((count ?? 0) + olives > TREE_MAX) return fail(`باقي على الزيتونة ${Math.max(0, TREE_MAX - (count ?? 0))} حبة فقط.`, 409);
     }
   }
@@ -181,20 +212,31 @@ async function adminDecide(req: Request, b: Row) {
   for (const kind of KINDS) {
     const ids = items.filter((x: Row) => x.kind === kind).map((x: Row) => x.id);
     if (!ids.length) continue;
-    const { data, error } = await service.from(T)
-      .update({ status: next, decided_at: new Date().toISOString(), decided_by: u.user.id })
+    const { data, error } = await service.from(TABLE)
+      .update({ status: next, decided_at: new Date().toISOString(), decided_by: auth.userId })
       .eq("kind", kind).in("id", ids).neq("status", next).select("id,doc");
     if (error) {
       console.error("decide", error);
       return fail("تعذّر حفظ القرار.", 500);
     }
     changed += data?.length ?? 0;
-    if (next === "rejected" && kind === "museum") {
+
+    // Keep RAG index synced with approved/rejected status
+    for (const r of (data ?? []) as Row[]) {
+      if (next === "approved" && kind !== "stitches") {
+        await indexApprovedEntry(kind, String(r.id), (r.doc ?? {}) as Row);
+      } else if (next === "rejected") {
+        await deactivateIndexedEntry(kind, String(r.id));
+      }
+    }
+
+    if (next === "rejected" && (kind === "museum" || kind === "memories")) {
       for (const r of (data ?? []) as Row[]) {
-        if (!r.doc.photo) continue;
-        await service.storage.from("hikaya").remove([r.doc.photo]);
-        const { photo: _gone, ...doc } = r.doc;
-        await service.from(T).update({ doc }).eq("kind", kind).eq("id", r.id);
+        const toRemove = [r.doc?.photo, r.doc?.restoredPhoto].filter((p): p is string => typeof p === "string" && p.length > 0);
+        if (!toRemove.length) continue;
+        await service.storage.from("hikaya").remove(toRemove);
+        const { photo: _p, restoredPhoto: _rp, ...doc } = r.doc;
+        await service.from(TABLE).update({ doc }).eq("kind", kind).eq("id", r.id);
       }
     }
   }
@@ -214,6 +256,12 @@ export async function handleHikaya(req: Request): Promise<Response> {
       case "guide_plan": return json(await guidePlan(await callerId(req), b));
       case "guide_image": return json(await guideImage(await callerId(req), b));
       case "guide_identify": return json(await guideIdentify(await callerId(req), b));
+      case "admin_reindex": return await handleAdminReindex(req);
+      case "rag_search": return await handleRagSearch(b);
+      case "live_token": return await handleLiveToken(req, b);
+      case "voice_turn": return await handleVoiceTurn(req, b);
+      case "heritage_vision_edit": return await handleHeritageVisionEdit(req, b);
+      case "judge_check": return json({ ok: true, valid: isJudgePasscode(b.judgePasscode) });
       default: return fail("unknown action");
     }
   } catch (e) {
