@@ -27,7 +27,7 @@ import { guideChat, guideIdentify, guideImage, guidePlan } from "./hikaya-guide.
 const KINDS = ["stitches", "fazaa", "memories", "museum"];
 const GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
 const GOVS = ["amman", "irbid", "zarqa", "balqa", "mafraq", "jerash", "ajloun", "madaba", "karak", "tafilah", "maan", "aqaba"];
-const TREE_MAX = 100;
+const TREE_MAX = 1000;
 const WORD = /^[\p{L}\p{M}]{2,20}$/u;
 const ID = /^[a-z0-9]{4,40}$/;
 const RESTORED_PATH = /^ai-restored\/[0-9a-f-]{36}\.(jpg|webp|png)$/;
@@ -170,7 +170,7 @@ async function add(req: Request, b: Row) {
     kind === "stitches" ? count().eq("kind", "stitches").eq("status", "approved") : Promise.resolve({ count: 0 }),
   ]);
   if ((mine.count ?? 0) >= 150 || (waiting.count ?? 0) >= 1500) return fail("وصلت مشاركات كثيرة الآن. حاول بعد قليل.", 429);
-  if ((hung.count ?? 0) >= TREE_MAX) return fail("اكتملت الزيتونة بمئة حبة.", 409, "full");
+  if ((hung.count ?? 0) >= TREE_MAX) return fail("اكتملت الزيتونة بألف حبة.", 409, "full");
 
   if (kind === "museum" || kind === "memories") {
     const photo = await savePhoto(b.photo);
