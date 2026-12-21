@@ -136,6 +136,7 @@ const HumanBodySimulation = wrap(lazy(() => import("./pages/HumanBodySimulation"
 const AdvancedNuclearSimulation = wrap(lazy(() => import("./pages/AdvancedNuclearSimulation")));
 const DigitalElectronicsSimulation = wrap(lazy(() => import("./pages/DigitalElectronicsSimulation")));
 const EarthSciencesSimulation = wrap(lazy(() => import("./pages/EarthSciencesSimulation")));
+const PlateTectonicsSimulation = wrap(lazy(() => import("./pages/PlateTectonicsSimulation")));
 const AdvancedOpticsSimulation = wrap(lazy(() => import("./pages/AdvancedOpticsSimulation")));
 const MaterialsScienceSimulation = wrap(lazy(() => import("./pages/MaterialsScienceSimulation")));
 const Thermodynamics3D = wrap(lazy(() => import("./pages/Thermodynamics3D")));
@@ -974,6 +975,14 @@ const router = createBrowserRouter([
       {
         path: 'simulation/earth-sciences',
         element: <PublicRoute><EarthSciencesSimulation /></PublicRoute>,
+      },
+      {
+        path: 'simulation/plate-tectonics',
+        element: <PublicRoute><PlateTectonicsSimulation /></PublicRoute>,
+      },
+      {
+        path: 'plate-tectonics',
+        element: <PublicRoute><PlateTectonicsSimulation /></PublicRoute>,
       },
       {
         path: 'simulation/rocket-science',

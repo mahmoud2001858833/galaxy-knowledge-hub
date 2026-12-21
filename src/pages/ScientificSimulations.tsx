@@ -327,6 +327,15 @@ const ScientificSimulations = () => {
       features: ['بوابات AND, OR, NOT, XOR', 'الجامع النصفي', 'عداد 8-بت', 'خلية ذاكرة 8-بت']
     },
     {
+      id: 'plate-tectonics',
+      title: 'نظرية الصفائح التكتونية وكوكب الأرض 3D',
+      description: 'كوكب أرض ثلاثي الأبعاد يتفكك تلقائياً إلى 10 صفائح متحركة عند التقريب مع مختبر استنتاجي للمغناطيسية القديمة',
+      icon: <Globe className="w-12 h-12" />,
+      color: 'from-emerald-600 via-amber-500 to-orange-600',
+      route: '/simulation/plate-tectonics',
+      features: ['تقريب ذكي يفكك الأرض لصفائح 3D', 'حركة حقيقية حول أقطاب أويلر', 'مقاطع الحدود التكتونية الأربعة', 'مسبار استنتاج توسع قاع المحيط']
+    },
+    {
       id: 'earth-sciences',
       title: 'مختبر علوم الأرض',
       description: 'محاكاة الزلازل والبراكين والصفائح التكتونية ودورة الصخور',

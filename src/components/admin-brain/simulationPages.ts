@@ -29,6 +29,8 @@ export const SIMULATION_PAGES: { title: string; path: string }[] = [
   { title: 'تجربة: الفيزياء النووية المتقدمة (Advanced Nuclear)', path: '/simulation/advanced-nuclear' },
   { title: 'تجربة: الإلكترونيات الرقمية (Digital Electronics)', path: '/simulation/digital-electronics' },
   { title: 'تجربة: علوم الأرض (Earth Sciences)', path: '/simulation/earth-sciences' },
+  { title: 'تجربة: نظرية الصفائح التكتونية وكوكب الأرض 3D (Plate Tectonics 3D)', path: '/simulation/plate-tectonics' },
+  { title: 'تجربة: نظرية الصفائح التكتونية وكوكب الأرض 3D (Plate Tectonics 3D)', path: '/plate-tectonics' },
   { title: 'تجربة: البصريات المتقدمة (Advanced Optics)', path: '/simulation/advanced-optics' },
   { title: 'تجربة: علم المواد (Materials Science)', path: '/simulation/materials-science' },
   { title: 'تجربة: النسبية الخاصة (Special Relativity)', path: '/simulation/special-relativity' },

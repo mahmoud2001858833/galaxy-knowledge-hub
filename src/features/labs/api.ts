@@ -98,8 +98,52 @@ async function all<T>(q: PromiseLike<{ data: T[] | null; error: { message: strin
   return data ?? [];
 }
 
-export const fetchLabExperiments = () =>
-  all<LabExperiment>(db.from('lab_experiments').select('*').order('sort_order').order('title'));
+const BUILT_IN_LAB_EXPERIMENTS: LabExperiment[] = [
+  {
+    id: 'local-plate-tectonics-3d',
+    slug: 'plate-tectonics-3d',
+    title: 'نظرية الصفائح التكتونية وكوكب الأرض 3D',
+    description:
+      'قرّب نحو كوكب الأرض ثلاثي الأبعاد لتتفكك القشرة تلقائياً إلى 10 صفائح صخرية متحركة حول أقطاب أويلر، واستنتج سرعة توسع المحيطات ونوع الحدود الزلزالية.',
+    concept: 'نظرية الصفائح التكتونية، توسع قاع المحيط، المغناطيسية القديمة، وصدع البحر الميت التحويلي',
+    subject: 'earth',
+    grades: [7, 8, 9, 10, 11, 12],
+    units: ['الصفائح التكتونية وحركة القارات', 'بنية الأرض وديناميكيتها'],
+    kind: '3d',
+    route: '/simulation/plate-tectonics',
+    html_file: null,
+    video_url: null,
+    duration_min: 15,
+    difficulty: 'medium',
+    perf_weight: 2,
+    offline: true,
+    quiz_ref: null,
+    thumbnail_url: null,
+    aliases: [
+      'الصفائح التكتونية',
+      'حركة الصفائح',
+      'انجراف القارات',
+      'بانجيا',
+      'صدع البحر الميت',
+      'توسع المحيطات',
+      'plate tectonics',
+    ],
+    is_published: true,
+    sort_order: 1,
+  },
+];
+
+export const fetchLabExperiments = async (): Promise<LabExperiment[]> => {
+  const rows = await all<LabExperiment>(
+    db.from('lab_experiments').select('*').order('sort_order').order('title')
+  );
+  const existingSlugs = new Set(rows.map((r) => r.slug));
+  const existingRoutes = new Set(rows.map((r) => r.route).filter(Boolean));
+  const extras = BUILT_IN_LAB_EXPERIMENTS.filter(
+    (b) => !existingSlugs.has(b.slug) && (!b.route || !existingRoutes.has(b.route))
+  );
+  return [...extras, ...rows];
+};
 
 export const fetchCurriculumExperiments = (opts: { includeRejected?: boolean } = {}) => {
   let q = db.from('curriculum_experiments').select('*').order('grade').order('subject').order('semester').order('unit_no').order('page');

@@ -47,6 +47,7 @@ type TypeFilter = '3d' | 'light' | 'offline';
 
 /** Hand-picked interactive tools shown above the catalogue (they are also in the registry). */
 const FEATURED: { title: string; description: string; to: string; icon: LucideIcon; accent: string; badge: string }[] = [
+  { title: 'الصفائح التكتونية 3D', description: 'قرّب على كوكب الأرض لتتفكك قشرته لصفائح متحركة واستنتج قوانين انجراف القارات', to: '/simulation/plate-tectonics', icon: Globe2, accent: '--gold', badge: 'استنتاجية 3D' },
   { title: 'الدوال ثلاثية الأبعاد', description: 'اكتب أي دالة بمتغيّرين وشوف سطحها يتشكّل وتدوّره بإيدك', to: '/3d-function-visualizer', icon: Layers, accent: '--brand-to', badge: 'ثلاثية الأبعاد' },
   { title: 'رسم الدوال', description: 'ارسم عدة دوال مع بعض، وحرّك المعاملات وشوف أثرها لحظياً', to: '/mathematics/graph-visualizer', icon: LineChart, accent: '--chart-5', badge: 'تفاعلية' },
   { title: 'مرآة التشريح', description: 'عظام إيدك وجمجمتك بتتحرك معك قدّام الكاميرا', to: '/anatomy-mirror', icon: Bone, accent: '--brand-from', badge: 'بالكاميرا' },
@@ -391,7 +392,7 @@ const LabsPage: React.FC = () => {
       {/* ── featured interactive tools ── */}
       {!q && !bookView && (
         <PageSection title="مختبرات تفاعلية مميزة">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {FEATURED.map((f) => <FeaturedCard key={f.to} {...f} />)}
           </div>
         </PageSection>

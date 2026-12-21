@@ -265,6 +265,16 @@ const ScientificSimulationsHub = () => {
       features: ['الشق المزدوج', 'النفق الكمي', 'التراكب']
     },
     {
+      id: 'plate-tectonics',
+      title: 'نظرية الصفائح التكتونية 3D',
+      description: 'أرض ثلاثية الأبعاد تتقسم لصفائح متحركة عند التقريب مع مختبر استنتاجي',
+      icon: <Globe className="w-8 h-8" />,
+      color: 'from-emerald-600 to-amber-500',
+      route: '/simulation/plate-tectonics',
+      category: 'astronomy',
+      features: ['تفكك الصفائح بالتقريب', 'صدع البحر الميت والأردن', 'المغناطيسية القديمة']
+    },
+    {
       id: 'earth-sciences',
       title: 'علوم الأرض',
       description: 'الزلازل والبراكين والصفائح التكتونية',

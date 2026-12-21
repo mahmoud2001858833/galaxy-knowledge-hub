@@ -76,6 +76,7 @@ const simulationTools = [
   { title: 'جسم الإنسان', description: 'استكشاف أجهزة الجسم: الدوران والتنفس والعصبي', icon: Heart, gradient: 'from-red-600 to-pink-500', link: '/simulation/human-body' },
   { title: 'الفيزياء النووية المتقدمة', description: 'الاضمحلال الإشعاعي والانشطار وعمر النصف', icon: Atom, gradient: 'from-lime-600 to-emerald-500', link: '/simulation/advanced-nuclear' },
   { title: 'الإلكترونيات الرقمية', description: 'بوابات المنطق والجامعات والعدادات', icon: Cpu, gradient: 'from-slate-600 to-zinc-500', link: '/simulation/digital-electronics' },
+  { title: 'نظرية الصفائح التكتونية 3D', description: 'أرض ثلاثية الأبعاد تتفكك لصفائح متحركة بالتقريب مع مختبر استنتاجي', icon: Globe, gradient: 'from-emerald-600 to-amber-500', link: '/simulation/plate-tectonics' },
   { title: 'علوم الأرض', description: 'محاكاة الزلازل والبراكين والصفائح التكتونية', icon: Mountain, gradient: 'from-amber-700 to-red-600', link: '/simulation/earth-sciences' },
   { title: 'علوم الصواريخ والفضاء', description: 'إطلاق الصواريخ والمدارات الفضائية', icon: Rocket, gradient: 'from-sky-600 to-indigo-500', link: '/simulation/rocket-science' },
   { title: 'البصريات المتقدمة', description: 'تشتت المنشور والعدسات والتداخل والاستقطاب', icon: Eye, gradient: 'from-cyan-600 to-emerald-500', link: '/simulation/advanced-optics' },

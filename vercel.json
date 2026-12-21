@@ -320,6 +320,14 @@
       "destination": "/simulation/earth-sciences/index.html"
     },
     {
+      "source": "/simulation/plate-tectonics",
+      "destination": "/simulation/plate-tectonics/index.html"
+    },
+    {
+      "source": "/plate-tectonics",
+      "destination": "/plate-tectonics/index.html"
+    },
+    {
       "source": "/simulation/advanced-optics",
       "destination": "/simulation/advanced-optics/index.html"
     },
