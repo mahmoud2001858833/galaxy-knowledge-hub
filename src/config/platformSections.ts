@@ -126,6 +126,7 @@ export const CORE_SECTIONS: PlatformSection[] = [
     icon: FlaskConical,
     pages: [
       { title: 'التجارب العلمية', description: 'كل التجارب حسب الصف والمادة، مع تجارب كتابك المدرسي', path: '/labs', icon: FlaskConical },
+      { title: 'المختبر التفاعلي', description: '16 أداة: المقذوفات والدارات، موازنة المعادلات، مربع بانيت، المصفوفات', path: '/science-tools', icon: Sparkles },
       { title: 'الدوال ثلاثية الأبعاد', description: 'ارسم وحرّك الدوال في الفضاء', path: '/3d-function-visualizer', icon: LineChart },
       { title: 'رسم الدوال', description: 'رسم بياني تفاعلي للدوال', path: '/mathematics/graph-visualizer', icon: Sigma },
       { title: 'مرآة التشريح', description: 'شوف عظام إيدك وجمجمتك تتحرك معك بالكاميرا', path: '/anatomy-mirror', icon: Bone },
@@ -263,6 +264,7 @@ export const HOME_SECTIONS: HomeSection[] = [
       {
         pages: [
           { title: 'كل التجارب حسب صفك', description: 'فيزياء وكيمياء وأحياء ورياضيات وعلوم أرض', path: '/labs', icon: FlaskConical },
+          { title: 'المختبر التفاعلي', description: '16 أداة تفاعلية بالقوانين والخطوات', path: '/science-tools', icon: Sparkles },
           { title: 'الدوال ثلاثية الأبعاد', description: 'ارسم سطح أي دالة ودوّره بإيدك', path: '/3d-function-visualizer', icon: LineChart },
           { title: 'تجارب كتابك المدرسي', description: 'تجارب الكتاب حسب الوحدة والصفحة', path: '/labs?view=book', icon: BookOpen },
         ],

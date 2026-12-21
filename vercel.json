@@ -144,6 +144,74 @@
       "destination": "/anatomy-mirror/index.html"
     },
     {
+      "source": "/science-tools",
+      "destination": "/science-tools/index.html"
+    },
+    {
+      "source": "/science-tools/projectile",
+      "destination": "/science-tools/projectile/index.html"
+    },
+    {
+      "source": "/science-tools/circuit",
+      "destination": "/science-tools/circuit/index.html"
+    },
+    {
+      "source": "/science-tools/vectors",
+      "destination": "/science-tools/vectors/index.html"
+    },
+    {
+      "source": "/science-tools/waves",
+      "destination": "/science-tools/waves/index.html"
+    },
+    {
+      "source": "/science-tools/balancer",
+      "destination": "/science-tools/balancer/index.html"
+    },
+    {
+      "source": "/science-tools/molar-mass",
+      "destination": "/science-tools/molar-mass/index.html"
+    },
+    {
+      "source": "/science-tools/ph",
+      "destination": "/science-tools/ph/index.html"
+    },
+    {
+      "source": "/science-tools/electron-config",
+      "destination": "/science-tools/electron-config/index.html"
+    },
+    {
+      "source": "/science-tools/punnett",
+      "destination": "/science-tools/punnett/index.html"
+    },
+    {
+      "source": "/science-tools/dna-protein",
+      "destination": "/science-tools/dna-protein/index.html"
+    },
+    {
+      "source": "/science-tools/cell",
+      "destination": "/science-tools/cell/index.html"
+    },
+    {
+      "source": "/science-tools/population",
+      "destination": "/science-tools/population/index.html"
+    },
+    {
+      "source": "/science-tools/equation-solver",
+      "destination": "/science-tools/equation-solver/index.html"
+    },
+    {
+      "source": "/science-tools/matrices",
+      "destination": "/science-tools/matrices/index.html"
+    },
+    {
+      "source": "/science-tools/statistics",
+      "destination": "/science-tools/statistics/index.html"
+    },
+    {
+      "source": "/science-tools/unit-circle",
+      "destination": "/science-tools/unit-circle/index.html"
+    },
+    {
       "source": "/robotics",
       "destination": "/robotics/index.html"
     },

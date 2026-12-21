@@ -11,6 +11,7 @@ const QuestionBank = lazy(() => import('@/components/shared/QuestionBank'));
 const Physics: React.FC = () => (
   <SubjectPlatform
     kind="physics"
+    lab="physics"
     title="منصة الفيزياء"
     tagline="الميكانيكا والكهرباء والبصريات والفيزياء الحديثة: احسب، اسأل، وتعرّف على العلماء، وجرّب بنفسك بالمختبر."
     accent={['--brand-to', '--chart-4']}

@@ -6,6 +6,7 @@ import { SubjectPlatform } from '@/components/subjects/SubjectPlatform';
 const Mathematics: React.FC = () => (
   <SubjectPlatform
     kind="math"
+    lab="math"
     title="منصة الرياضيات"
     tagline="احسب وارسم الدوال وحلّ المسائل خطوة بخطوة، وتعرّف على أعلام الرياضيات."
     accent={['--chart-5', '--gold']}

@@ -12,6 +12,7 @@ const QuestionBank = lazy(() => import('@/components/shared/QuestionBank'));
 const Biology: React.FC = () => (
   <SubjectPlatform
     kind="biology"
+    lab="biology"
     title="منصة الأحياء"
     tagline="الخلية والوراثة وجسم الإنسان: احسب، اسأل، واستكشف الأمراض والعلماء، وجرّب بالمختبر."
     accent={['--brand-from', '--brand-to']}

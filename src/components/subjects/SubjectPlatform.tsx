@@ -6,6 +6,8 @@ import { PageShell } from '@/components/layout/PageShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { SubjectArt, type SubjectArtKind } from './SubjectArt';
+import { labToolsFor, type LabSubject } from '@/features/science-lab/registry';
+import { LabToolCard } from '@/features/science-lab/LabToolCard';
 
 /**
  * One layout for the subject platforms (الفيزياء، الكيمياء، الأحياء، الرياضيات…): a gradient hero with the
@@ -42,10 +44,13 @@ interface Props {
   tools: SubjectTool[];
   links?: SubjectLink[];
   stats?: { value: string; label: string }[];
+  /** Shows this subject's interactive tools (المختبر التفاعلي). */
+  lab?: LabSubject;
   seo: { title: string; description: string; keywords?: string; path: string };
 }
 
-export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent: [a, b], parent, tools, links = [], stats = [], seo }) => {
+export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent: [a, b], parent, tools, links = [], stats = [], lab, seo }) => {
+  const labTools = lab ? labToolsFor(lab) : [];
   const [params, setParams] = useSearchParams();
   const toolId = params.get('tool');
   const active = tools.find((t) => t.id === toolId && t.render) ?? null;
@@ -170,12 +175,30 @@ export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent:
         )}
       </div>
 
+      {/* ── interactive lab ── */}
+      {labTools.length > 0 && (
+        <section aria-labelledby="subject-lab" className="mb-10">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 id="subject-lab" className="flex items-center gap-3 text-xl font-black text-foreground">
+              <span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />
+              المختبر التفاعلي
+            </h2>
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">جديد · {labTools.length} أدوات</span>
+            <span aria-hidden className="h-px flex-1 bg-border" />
+            <Link to="/science-tools" className="text-xs font-bold text-primary hover:underline">كل الأدوات التفاعلية</Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {labTools.map((t) => <LabToolCard key={t.id} tool={t} to={`/science-tools/${t.id}`} />)}
+          </div>
+        </section>
+      )}
+
       {/* ── related ── */}
       {links.length > 0 && (
         <section aria-labelledby="subject-links">
           <h2 id="subject-links" className="mb-4 flex items-center gap-3 text-xl font-black text-foreground">
             <span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />
-            كمان من المنصة
+            المزيد من المنصة
             <span aria-hidden className="h-px flex-1 bg-border" />
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

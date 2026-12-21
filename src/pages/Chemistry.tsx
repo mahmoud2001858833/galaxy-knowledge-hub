@@ -12,6 +12,7 @@ const QuestionBank = lazy(() => import('@/components/shared/QuestionBank'));
 const Chemistry: React.FC = () => (
   <SubjectPlatform
     kind="chemistry"
+    lab="chemistry"
     title="منصة الكيمياء"
     tagline="الجدول الدوري التفاعلي والحسابات الكيميائية والتفاعلات: تعلّم الكيمياء وجرّبها بأمان."
     accent={['--chart-4', '--brand-to']}
