@@ -47,7 +47,7 @@ const ToolPage: React.FC<{ id: string }> = ({ id }) => {
           <span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />أدوات أخرى في {subj.title}<span aria-hidden className="h-px flex-1 bg-border" />
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {siblings.map((t) => <LabToolCard key={t.id} tool={t} to={`/science-tools/${t.id}`} />)}
+          {siblings.map((t) => <LabToolCard key={t.id} tool={t} accent={LAB_SUBJECTS[t.subject].accent} to={`/science-tools/${t.id}`} />)}
         </div>
         <Link to={subj.platform} className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
           كل أدوات منصة {subj.title}<ArrowLeft className="h-4 w-4" aria-hidden />
@@ -118,7 +118,7 @@ const Hub: React.FC = () => {
               <Link to={S.platform} className="text-xs font-bold text-primary hover:underline">منصة {S.title}</Link>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {list.filter((t) => t.subject === s).map((t) => <LabToolCard key={t.id} tool={t} to={`/science-tools/${t.id}`} />)}
+              {list.filter((t) => t.subject === s).map((t) => <LabToolCard key={t.id} tool={t} accent={LAB_SUBJECTS[t.subject].accent} to={`/science-tools/${t.id}`} />)}
             </div>
           </section>
         );

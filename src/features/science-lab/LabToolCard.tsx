@@ -2,11 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { LAB_SUBJECTS, type LabToolMeta } from './registry';
+import type { LabToolMeta } from './registry';
+
+type CardTool = Pick<LabToolMeta, 'title' | 'description' | 'icon' | 'grades'>;
 
 /** A tool card: gradient icon in the subject's colours, title, one line, grade chip. */
-export const LabToolCard: React.FC<{ tool: LabToolMeta; to?: string; onClick?: () => void; active?: boolean; className?: string }> = ({ tool, to, onClick, active, className }) => {
-  const [a, b] = LAB_SUBJECTS[tool.subject].accent;
+export const LabToolCard: React.FC<{ tool: CardTool; accent: [string, string]; to?: string; onClick?: () => void; active?: boolean; className?: string }> = ({ tool, accent: [a, b], to, onClick, active, className }) => {
   const grad = `linear-gradient(135deg, hsl(var(${a})), hsl(var(${b})))`;
   const body = (
     <>

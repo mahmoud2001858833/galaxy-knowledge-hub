@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  */
 
 export const LabLayout: React.FC<{ controls: React.ReactNode; stage: React.ReactNode; footer?: React.ReactNode }> = ({ controls, stage, footer }) => (
-  <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
+  <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
     <div className="order-2 space-y-4 lg:order-1">{controls}</div>
     <div className="order-1 space-y-4 lg:order-2">
       <div className="overflow-hidden rounded-3xl border border-border bg-background shadow-inner">{stage}</div>

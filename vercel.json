@@ -108,6 +108,74 @@
       "destination": "/literary-platforms/index.html"
     },
     {
+      "source": "/english-tools",
+      "destination": "/english-tools/index.html"
+    },
+    {
+      "source": "/english-tools/tenses",
+      "destination": "/english-tools/tenses/index.html"
+    },
+    {
+      "source": "/english-tools/irregular-verbs",
+      "destination": "/english-tools/irregular-verbs/index.html"
+    },
+    {
+      "source": "/english-tools/passive",
+      "destination": "/english-tools/passive/index.html"
+    },
+    {
+      "source": "/english-tools/conditionals",
+      "destination": "/english-tools/conditionals/index.html"
+    },
+    {
+      "source": "/english-tools/reported-speech",
+      "destination": "/english-tools/reported-speech/index.html"
+    },
+    {
+      "source": "/english-tools/sentence-builder",
+      "destination": "/english-tools/sentence-builder/index.html"
+    },
+    {
+      "source": "/english-tools/flashcards",
+      "destination": "/english-tools/flashcards/index.html"
+    },
+    {
+      "source": "/english-tools/dictation",
+      "destination": "/english-tools/dictation/index.html"
+    },
+    {
+      "source": "/islamic-tools/prayer-times",
+      "destination": "/islamic-tools/prayer-times/index.html"
+    },
+    {
+      "source": "/islamic-tools/qibla",
+      "destination": "/islamic-tools/qibla/index.html"
+    },
+    {
+      "source": "/islamic-tools/hijri-converter",
+      "destination": "/islamic-tools/hijri-converter/index.html"
+    },
+    {
+      "source": "/islamic-tools/zakat",
+      "destination": "/islamic-tools/zakat/index.html"
+    },
+    {
+      "source": "/islamic-tools/inheritance",
+      "destination": "/islamic-tools/inheritance/index.html"
+    },
+    {
+      "source": "/islamic-tools/tajweed",
+      "destination": "/islamic-tools/tajweed/index.html"
+    },
+    {
+      "source": "/islamic-tools/surahs",
+      "destination": "/islamic-tools/surahs/index.html"
+    },
+    {
+      "source": "/islamic-tools/seerah",
+      "destination": "/islamic-tools/seerah/index.html"
+    },
+    {
       "source": "/visual-library",
       "destination": "/visual-library/index.html"
     },

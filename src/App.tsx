@@ -90,6 +90,7 @@ const Contact = wrap(lazy(() => import("./pages/Contact")));
 const PuzzleDetails = wrap(lazy(() => import("./pages/PuzzleDetails")));
 const EducationalVideos = wrap(lazy(() => import("./pages/EducationalVideos")));
 const ScientificPlatforms = wrap(lazy(() => import("./pages/ScientificPlatforms")));
+const LiteraryTools = wrap(lazy(() => import("./pages/LiteraryTools")));
 const ScienceTools = wrap(lazy(() => import("./pages/ScienceTools")));
 const LiteraryPlatforms = wrap(lazy(() => import("./pages/LiteraryPlatforms")));
 const IslamicEducation = wrap(lazy(() => import("./pages/IslamicEducation")));
@@ -553,6 +554,14 @@ const router = createBrowserRouter([
       {
         path: 'literary-platforms',
         element: <PublicRoute><LiteraryPlatforms /></PublicRoute>,
+      },
+      {
+        path: 'english-tools/:toolId?',
+        element: <PublicRoute><LiteraryTools subject="english" /></PublicRoute>,
+      },
+      {
+        path: 'islamic-tools/:toolId?',
+        element: <PublicRoute><LiteraryTools subject="islamic" /></PublicRoute>,
       },
       {
         path: 'islamic-education',

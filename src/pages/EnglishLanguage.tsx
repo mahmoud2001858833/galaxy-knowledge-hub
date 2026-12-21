@@ -12,6 +12,8 @@ import EnglishQuestionBank from '@/components/english/EnglishQuestionBank';
 import { ArrowLeft, ArrowRight, Bot, ChevronLeft, Languages, Globe, Headphones, GraduationCap, FileText, FileQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SEO } from '@/components/SEO';
+import { LabToolCard } from '@/features/science-lab/LabToolCard';
+import { LITERARY_SUBJECTS, literaryToolsFor } from '@/features/literary-lab/registry';
 
 const EnglishLanguage = () => {
   const navigate = useNavigate();
@@ -196,6 +198,19 @@ const EnglishLanguage = () => {
           </div>
         </div>
       </section>
+
+      {!activeComponent && (
+        <section aria-labelledby="english-tools" className="mb-10">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 id="english-tools" className="flex items-center gap-3 text-xl font-black text-foreground"><span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />الأدوات التفاعلية</h2>
+            <span aria-hidden className="h-px flex-1 bg-border" />
+            <Link to="/english-tools" className="text-xs font-bold text-primary hover:underline">صفحة الأدوات</Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {literaryToolsFor('english').map((t) => <LabToolCard key={t.id} tool={t} accent={LITERARY_SUBJECTS.english.accent} to={`/english-tools/${t.id}`} />)}
+          </div>
+        </section>
+      )}
 
       <div className={textAlign} dir={dir}>
         {!activeComponent ? (

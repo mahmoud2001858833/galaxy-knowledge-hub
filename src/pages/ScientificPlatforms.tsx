@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Atom, FlaskConical, Microscope, Sigma, Sparkles } from 'lucide-react';
-import { LAB_TOOLS } from '@/features/science-lab/registry';
+import { LAB_SUBJECTS, LAB_TOOLS } from '@/features/science-lab/registry';
 import { LabToolCard } from '@/features/science-lab/LabToolCard';
 import { PlatformsCatalog } from '@/components/subjects/PlatformsCatalog';
 
@@ -39,7 +39,7 @@ const ScientificPlatforms: React.FC = () => (
         </Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURED.map((id) => LAB_TOOLS.find((t) => t.id === id)).filter(Boolean).map((t) => <LabToolCard key={t!.id} tool={t!} to={`/science-tools/${t!.id}`} />)}
+        {FEATURED.map((id) => LAB_TOOLS.find((t) => t.id === id)).filter(Boolean).map((t) => <LabToolCard key={t!.id} tool={t!} accent={LAB_SUBJECTS[t!.subject].accent} to={`/science-tools/${t!.id}`} />)}
       </div>
     </section>
   </PlatformsCatalog>

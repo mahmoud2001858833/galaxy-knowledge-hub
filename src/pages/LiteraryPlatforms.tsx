@@ -21,8 +21,8 @@ const LiteraryPlatforms: React.FC = () => (
     }}
     platforms={[
       { id: 'arabic', kind: 'arabic', title: 'منصة اللغة العربية', tagline: 'جمال العربية وأدبها بدروس وأنشطة تفاعلية', accent: ['--gold', '--chart-5'], icon: BookMarked, href: 'https://alarobh.store/', tools: ['النحو', 'الصرف', 'البلاغة', 'العروض', 'الأدب والنقد'] },
-      { id: 'english', kind: 'english', title: 'منصة اللغة الإنجليزية', tagline: 'القواعد والكتابة والمحادثة مع مساعد ذكي', accent: ['--chart-4', '--brand-to'], icon: Languages, to: '/english-language', requiresAuth: true, tools: ['Grammar', 'Writing', 'المساعد الذكي', 'بنك الأسئلة'] },
-      { id: 'islamic', kind: 'islamic', title: 'التربية الإسلامية', tagline: 'السيرة والأحداث الهجرية والعصور الإسلامية', accent: ['--brand-from', '--gold'], icon: Moon, to: '/islamic-education', tools: ['الأحداث الهجرية', 'العصور الإسلامية', 'المساعد الذكي'] },
+      { id: 'english', kind: 'english', title: 'منصة اللغة الإنجليزية', tagline: 'القواعد والكتابة والمحادثة مع مساعد ذكي', accent: ['--chart-4', '--brand-to'], icon: Languages, to: '/english-language', requiresAuth: true, tools: ['مختبر الأزمنة', 'الأفعال الشاذة', 'المفردات', 'الاستماع', 'المساعد الذكي', 'بنك الأسئلة'] },
+      { id: 'islamic', kind: 'islamic', title: 'التربية الإسلامية', tagline: 'التجويد والزكاة والمواريث والمواقيت والسيرة', accent: ['--brand-from', '--gold'], icon: Moon, to: '/islamic-education', tools: ['أحكام التجويد', 'الزكاة', 'المواريث', 'مواقيت الصلاة', 'السيرة', 'سور القرآن'] },
       {
         id: 'bayan', kind: 'bayan', title: 'بيان', tagline: 'اكتب موضوع التعبير وخذ تصحيحاً وعلامة بمعايير الوزارة، بالعربي والإنجليزي', accent: ['--chart-5', '--brand-to'], icon: PenTool,
         ...(bayanHref ? { href: bayanHref } : { soon: true }),

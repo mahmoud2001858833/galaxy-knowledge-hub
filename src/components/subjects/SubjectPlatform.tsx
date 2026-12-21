@@ -6,7 +6,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { SubjectArt, type SubjectArtKind } from './SubjectArt';
-import { labToolsFor, type LabSubject } from '@/features/science-lab/registry';
+import { LAB_SUBJECTS, labToolsFor, type LabSubject } from '@/features/science-lab/registry';
 import { LabToolCard } from '@/features/science-lab/LabToolCard';
 
 /**
@@ -69,7 +69,7 @@ export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent:
   };
 
   const grad = `linear-gradient(120deg, hsl(var(${a})), hsl(var(${b})))`;
-  const cols = tools.length >= 5 ? 'lg:grid-cols-5' : tools.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
+  const cols = tools.length % 4 === 0 ? 'lg:grid-cols-4' : tools.length >= 5 ? 'lg:grid-cols-5' : tools.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
 
   return (
     <PageShell>
@@ -188,7 +188,7 @@ export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent:
             <Link to="/science-tools" className="text-xs font-bold text-primary hover:underline">كل الأدوات التفاعلية</Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {labTools.map((t) => <LabToolCard key={t.id} tool={t} to={`/science-tools/${t.id}`} />)}
+            {labTools.map((t) => <LabToolCard key={t.id} tool={t} accent={LAB_SUBJECTS[t.subject].accent} to={`/science-tools/${t.id}`} />)}
           </div>
         </section>
       )}
