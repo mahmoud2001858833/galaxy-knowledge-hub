@@ -36,6 +36,458 @@
       "destination": "/bayan/index.html"
     },
     {
+      "source": "/learn",
+      "destination": "/learn/index.html"
+    },
+    {
+      "source": "/subjects",
+      "destination": "/subjects/index.html"
+    },
+    {
+      "source": "/subjects/physics",
+      "destination": "/subjects/physics/index.html"
+    },
+    {
+      "source": "/subjects/chemistry",
+      "destination": "/subjects/chemistry/index.html"
+    },
+    {
+      "source": "/subjects/biology",
+      "destination": "/subjects/biology/index.html"
+    },
+    {
+      "source": "/subjects/math",
+      "destination": "/subjects/math/index.html"
+    },
+    {
+      "source": "/subjects/arabic",
+      "destination": "/subjects/arabic/index.html"
+    },
+    {
+      "source": "/subjects/english",
+      "destination": "/subjects/english/index.html"
+    },
+    {
+      "source": "/subjects/islamic",
+      "destination": "/subjects/islamic/index.html"
+    },
+    {
+      "source": "/islamic-education",
+      "destination": "/islamic-education/index.html"
+    },
+    {
+      "source": "/btec",
+      "destination": "/btec/index.html"
+    },
+    {
+      "source": "/btec/information-technology",
+      "destination": "/btec/information-technology/index.html"
+    },
+    {
+      "source": "/btec/it/programming",
+      "destination": "/btec/it/programming/index.html"
+    },
+    {
+      "source": "/btec/it/code-fixer",
+      "destination": "/btec/it/code-fixer/index.html"
+    },
+    {
+      "source": "/btec/it/student-projects",
+      "destination": "/btec/it/student-projects/index.html"
+    },
+    {
+      "source": "/btec/art",
+      "destination": "/btec/art/index.html"
+    },
+    {
+      "source": "/scientific-platforms",
+      "destination": "/scientific-platforms/index.html"
+    },
+    {
+      "source": "/literary-platforms",
+      "destination": "/literary-platforms/index.html"
+    },
+    {
+      "source": "/visual-library",
+      "destination": "/visual-library/index.html"
+    },
+    {
+      "source": "/scientific-journal",
+      "destination": "/scientific-journal/index.html"
+    },
+    {
+      "source": "/exams",
+      "destination": "/exams/index.html"
+    },
+    {
+      "source": "/join",
+      "destination": "/join/index.html"
+    },
+    {
+      "source": "/spaced-repetition",
+      "destination": "/spaced-repetition/index.html"
+    },
+    {
+      "source": "/forgetting-curve",
+      "destination": "/forgetting-curve/index.html"
+    },
+    {
+      "source": "/labs",
+      "destination": "/labs/index.html"
+    },
+    {
+      "source": "/3d-function-visualizer",
+      "destination": "/3d-function-visualizer/index.html"
+    },
+    {
+      "source": "/anatomy-mirror",
+      "destination": "/anatomy-mirror/index.html"
+    },
+    {
+      "source": "/robotics",
+      "destination": "/robotics/index.html"
+    },
+    {
+      "source": "/robotics/world",
+      "destination": "/robotics/world/index.html"
+    },
+    {
+      "source": "/robotics/simulation",
+      "destination": "/robotics/simulation/index.html"
+    },
+    {
+      "source": "/robotics/generator",
+      "destination": "/robotics/generator/index.html"
+    },
+    {
+      "source": "/ai",
+      "destination": "/ai/index.html"
+    },
+    {
+      "source": "/ai-assistant-section",
+      "destination": "/ai-assistant-section/index.html"
+    },
+    {
+      "source": "/omni-mind",
+      "destination": "/omni-mind/index.html"
+    },
+    {
+      "source": "/lesson-mindmap-studio",
+      "destination": "/lesson-mindmap-studio/index.html"
+    },
+    {
+      "source": "/ai-image-generator",
+      "destination": "/ai-image-generator/index.html"
+    },
+    {
+      "source": "/organize",
+      "destination": "/organize/index.html"
+    },
+    {
+      "source": "/school",
+      "destination": "/school/index.html"
+    },
+    {
+      "source": "/connect",
+      "destination": "/connect/index.html"
+    },
+    {
+      "source": "/communication-bridge",
+      "destination": "/communication-bridge/index.html"
+    },
+    {
+      "source": "/community",
+      "destination": "/community/index.html"
+    },
+    {
+      "source": "/environmental-sustainability",
+      "destination": "/environmental-sustainability/index.html"
+    },
+    {
+      "source": "/institutional-partnerships",
+      "destination": "/institutional-partnerships/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact/index.html"
+    },
+    {
+      "source": "/damij",
+      "destination": "/damij/index.html"
+    },
+    {
+      "source": "/sign-language",
+      "destination": "/sign-language/index.html"
+    },
+    {
+      "source": "/simulation/blackbody-radiation",
+      "destination": "/simulation/blackbody-radiation/index.html"
+    },
+    {
+      "source": "/simulation/build-atom",
+      "destination": "/simulation/build-atom/index.html"
+    },
+    {
+      "source": "/lhc-simulation",
+      "destination": "/lhc-simulation/index.html"
+    },
+    {
+      "source": "/electromagnetic-waves",
+      "destination": "/electromagnetic-waves/index.html"
+    },
+    {
+      "source": "/nuclear-reactions",
+      "destination": "/nuclear-reactions/index.html"
+    },
+    {
+      "source": "/chemical-reactions",
+      "destination": "/chemical-reactions/index.html"
+    },
+    {
+      "source": "/fourier-series",
+      "destination": "/fourier-series/index.html"
+    },
+    {
+      "source": "/simulation/optics-lab",
+      "destination": "/simulation/optics-lab/index.html"
+    },
+    {
+      "source": "/simulation/circuit-builder",
+      "destination": "/simulation/circuit-builder/index.html"
+    },
+    {
+      "source": "/simulation/solar-system",
+      "destination": "/simulation/solar-system/index.html"
+    },
+    {
+      "source": "/simulation/genetics-lab",
+      "destination": "/simulation/genetics-lab/index.html"
+    },
+    {
+      "source": "/simulation/ecosystem",
+      "destination": "/simulation/ecosystem/index.html"
+    },
+    {
+      "source": "/simulation/electromagnetism",
+      "destination": "/simulation/electromagnetism/index.html"
+    },
+    {
+      "source": "/simulation/waves-sound",
+      "destination": "/simulation/waves-sound/index.html"
+    },
+    {
+      "source": "/simulation/static-electricity",
+      "destination": "/simulation/static-electricity/index.html"
+    },
+    {
+      "source": "/simulation/advanced-astronomy",
+      "destination": "/simulation/advanced-astronomy/index.html"
+    },
+    {
+      "source": "/simulation/quantum-mechanics",
+      "destination": "/simulation/quantum-mechanics/index.html"
+    },
+    {
+      "source": "/simulation/analytical-chemistry",
+      "destination": "/simulation/analytical-chemistry/index.html"
+    },
+    {
+      "source": "/simulation/electrochemistry",
+      "destination": "/simulation/electrochemistry/index.html"
+    },
+    {
+      "source": "/simulation/molecular-biology",
+      "destination": "/simulation/molecular-biology/index.html"
+    },
+    {
+      "source": "/simulation/human-body",
+      "destination": "/simulation/human-body/index.html"
+    },
+    {
+      "source": "/simulation/advanced-nuclear",
+      "destination": "/simulation/advanced-nuclear/index.html"
+    },
+    {
+      "source": "/simulation/digital-electronics",
+      "destination": "/simulation/digital-electronics/index.html"
+    },
+    {
+      "source": "/simulation/earth-sciences",
+      "destination": "/simulation/earth-sciences/index.html"
+    },
+    {
+      "source": "/simulation/advanced-optics",
+      "destination": "/simulation/advanced-optics/index.html"
+    },
+    {
+      "source": "/simulation/materials-science",
+      "destination": "/simulation/materials-science/index.html"
+    },
+    {
+      "source": "/simulation/special-relativity",
+      "destination": "/simulation/special-relativity/index.html"
+    },
+    {
+      "source": "/special-relativity",
+      "destination": "/special-relativity/index.html"
+    },
+    {
+      "source": "/simulation/interference-diffraction",
+      "destination": "/simulation/interference-diffraction/index.html"
+    },
+    {
+      "source": "/simulation/plasma-physics",
+      "destination": "/simulation/plasma-physics/index.html"
+    },
+    {
+      "source": "/simulation/chemical-kinetics",
+      "destination": "/simulation/chemical-kinetics/index.html"
+    },
+    {
+      "source": "/simulation/organic-chemistry",
+      "destination": "/simulation/organic-chemistry/index.html"
+    },
+    {
+      "source": "/simulation/states-of-matter",
+      "destination": "/simulation/states-of-matter/index.html"
+    },
+    {
+      "source": "/simulation/acids-bases",
+      "destination": "/simulation/acids-bases/index.html"
+    },
+    {
+      "source": "/simulation/nuclear-applications",
+      "destination": "/simulation/nuclear-applications/index.html"
+    },
+    {
+      "source": "/simulation/living-cell",
+      "destination": "/simulation/living-cell/index.html"
+    },
+    {
+      "source": "/simulation/cell-division",
+      "destination": "/simulation/cell-division/index.html"
+    },
+    {
+      "source": "/simulation/photosynthesis-respiration",
+      "destination": "/simulation/photosynthesis-respiration/index.html"
+    },
+    {
+      "source": "/simulation/immune-system",
+      "destination": "/simulation/immune-system/index.html"
+    },
+    {
+      "source": "/simulation/evolution",
+      "destination": "/simulation/evolution/index.html"
+    },
+    {
+      "source": "/simulation/spatial-geometry",
+      "destination": "/simulation/spatial-geometry/index.html"
+    },
+    {
+      "source": "/simulation/probability",
+      "destination": "/simulation/probability/index.html"
+    },
+    {
+      "source": "/simulation/mechanical-engineering",
+      "destination": "/simulation/mechanical-engineering/index.html"
+    },
+    {
+      "source": "/simulation/photoelectric-effect",
+      "destination": "/simulation/photoelectric-effect/index.html"
+    },
+    {
+      "source": "/simulation/millikan-oil-drop",
+      "destination": "/simulation/millikan-oil-drop/index.html"
+    },
+    {
+      "source": "/simulation/black-hole-relativity",
+      "destination": "/simulation/black-hole-relativity/index.html"
+    },
+    {
+      "source": "/black-hole",
+      "destination": "/black-hole/index.html"
+    },
+    {
+      "source": "/simulation/rutherford-scattering",
+      "destination": "/simulation/rutherford-scattering/index.html"
+    },
+    {
+      "source": "/simulation/chemical-equilibrium",
+      "destination": "/simulation/chemical-equilibrium/index.html"
+    },
+    {
+      "source": "/simulation/crispr-gene-editing",
+      "destination": "/simulation/crispr-gene-editing/index.html"
+    },
+    {
+      "source": "/simulation/xray-diffraction",
+      "destination": "/simulation/xray-diffraction/index.html"
+    },
+    {
+      "source": "/simulation/aerodynamics-wind-tunnel",
+      "destination": "/simulation/aerodynamics-wind-tunnel/index.html"
+    },
+    {
+      "source": "/aerodynamics-wind-tunnel-simulation",
+      "destination": "/aerodynamics-wind-tunnel-simulation/index.html"
+    },
+    {
+      "source": "/aerodynamics-wind-tunnel",
+      "destination": "/aerodynamics-wind-tunnel/index.html"
+    },
+    {
+      "source": "/simulation/superconductivity",
+      "destination": "/simulation/superconductivity/index.html"
+    },
+    {
+      "source": "/simulation/orbital-mechanics",
+      "destination": "/simulation/orbital-mechanics/index.html"
+    },
+    {
+      "source": "/orbital-mechanics",
+      "destination": "/orbital-mechanics/index.html"
+    },
+    {
+      "source": "/simulation/quantum-wave-interference",
+      "destination": "/simulation/quantum-wave-interference/index.html"
+    },
+    {
+      "source": "/simulation/quantum-interference",
+      "destination": "/simulation/quantum-interference/index.html"
+    },
+    {
+      "source": "/simulation/energy-skate-park",
+      "destination": "/simulation/energy-skate-park/index.html"
+    },
+    {
+      "source": "/simulation/circuit-construction-kit-dc",
+      "destination": "/simulation/circuit-construction-kit-dc/index.html"
+    },
+    {
+      "source": "/simulation/circuit-builder-interactive",
+      "destination": "/simulation/circuit-builder-interactive/index.html"
+    },
+    {
+      "source": "/simulation/membrane-transport",
+      "destination": "/simulation/membrane-transport/index.html"
+    },
+    {
+      "source": "/simulation/models-of-the-hydrogen-atom",
+      "destination": "/simulation/models-of-the-hydrogen-atom/index.html"
+    },
+    {
+      "source": "/simulation/hydrogen-atom-models",
+      "destination": "/simulation/hydrogen-atom-models/index.html"
+    },
+    {
+      "source": "/simulation/laser-physics",
+      "destination": "/simulation/laser-physics/index.html"
+    },
+    {
       "source": "/((?!assets/|bayan/_next/).*)",
       "destination": "/index.html"
     }

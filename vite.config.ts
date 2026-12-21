@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { seoPagesPlugin } from "./scripts/seo/seoPagesPlugin";
 
 const apiDevMiddlewarePlugin = () => ({
   name: 'zarwat-api-dev-middleware',
@@ -54,6 +55,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     apiDevMiddlewarePlugin(),
+    seoPagesPlugin(),
     mode === 'development' &&
     componentTagger(),
   ].filter(Boolean),
