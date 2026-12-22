@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import SafeCodeEditor from "@/components/code/SafeCodeEditor";
 import {
   ChevronLeft, Sparkles, Wrench, Bot, Code2, Save, Download, Upload,
-  Loader2, Send, Eye, FileCode, RefreshCcw, Copy, Trash2, Cpu, Zap,
+  Loader2, Send, Eye, FileCode, RefreshCcw, Copy, Trash2, Cpu, Zap, Terminal, Globe, ArrowLeft,
 } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { SEO } from "@/components/SEO";
@@ -50,7 +50,7 @@ const isGJUPath = () => {
 const TechCodingPlatform = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const isGJU = isGJUPath();
-  const allowedTabs: Tab[] = isGJU ? ["fix-code", "platform-eval"] : ["ai-code", "fix-code", "build-platform"];
+  const allowedTabs: Tab[] = isGJU ? ["fix-code", "platform-eval"] : ["ai-code", "build-platform"];
   const requestedTab = searchParams.get("tab");
   const initial: Tab =
     requestedTab && TAB_ALIASES[requestedTab] && allowedTabs.includes(TAB_ALIASES[requestedTab])
@@ -71,11 +71,14 @@ const TechCodingPlatform = () => {
     setSearchParams({ tab: newTab }, { replace: true });
   };
 
+  // The fixer has its own page; old links to the tab still work.
+  if (!isGJU && requestedTab && TAB_ALIASES[requestedTab] === "fix-code") return <Navigate to="/btec/it/code-fixer" replace />;
+
   return (
     <PageShell className="max-w-[1400px]">
       <SEO
         title="تعلّم البرمجة | آفاق العلم"
-        description="بيئة برمجة متكاملة بالذكاء الاصطناعي: توليد الكود، تصحيحه، وبناء منصات كاملة"
+        description="صف ما تريد بالعربية واحصل على شيفرة مشروحة تجرّبها في المتصفح، أو ابنِ صفحة تفاعلية خطوة بخطوة مع المساعد البرمجي."
         canonicalUrl="/btec/it/programming"
       />
 
@@ -106,19 +109,26 @@ const TechCodingPlatform = () => {
             </span>
             <h1 className="text-3xl font-black leading-tight sm:text-5xl">تعلّم البرمجة</h1>
             <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
-              منصة البرمجة الذكية: توليد الكود، تصحيحه، وبناء منصات كاملة بالذكاء الاصطناعي.
+              صف ما تريد بالعربية، واقرأ شرح الشيفرة، ثم غيّرها وجرّبها بنفسك في المتصفح.
             </p>
-          </div>
-
-          <div
-            className="inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 ring-1 ring-white/30 backdrop-blur-sm"
-            style={{ backgroundColor: "rgb(255 255 255 / 0.16)" }}
-          >
-            <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-            <span className="text-xs font-bold text-white">AI متصل (Multi-Model)</span>
           </div>
         </div>
       </section>
+
+      {!isGJU && (
+        <div className="mb-8 grid gap-3 sm:grid-cols-2">
+          {[
+            { to: "/btec/it/tools/python", icon: Terminal, title: "تتعلّم من البداية؟ مختبر بايثون", text: "دروس قصيرة تكتب فيها الشيفرة بنفسك وتصحّح نفسها" },
+            { to: "/btec/it/tools/web", icon: Globe, title: "محرر المواقع", text: "HTML وCSS وجافاسكربت مع معاينة فورية ودروس" },
+          ].map((x) => (
+            <Link key={x.to} to={x.to} className="group flex items-center gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground"><x.icon className="h-5 w-5" aria-hidden /></span>
+              <span className="min-w-0 flex-1"><b className="block text-card-foreground">{x.title}</b><span className="text-sm text-muted-foreground">{x.text}</span></span>
+              <ArrowLeft className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:-translate-x-1" aria-hidden />
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* Tab switcher */}
       <motion.div
@@ -128,9 +138,9 @@ const TechCodingPlatform = () => {
       >
         {(
           [
-            { id: "ai-code" as Tab, icon: Sparkles, label: "كتابة الكود بالذكاء الاصطناعي" },
+            { id: "ai-code" as Tab, icon: Sparkles, label: "المساعد البرمجي" },
             { id: "fix-code" as Tab, icon: Wrench, label: "تصليح الكود" },
-            { id: "build-platform" as Tab, icon: Bot, label: "بناء منصة كاملة بالـAI" },
+            { id: "build-platform" as Tab, icon: Bot, label: "ابنِ صفحة تفاعلية" },
             { id: "platform-eval" as Tab, icon: Sparkles, label: "تقييم المنصات" },
           ] as const
         ).filter((t) => allowedTabs.includes(t.id)).map((t) => {
@@ -180,7 +190,7 @@ const TechCodingPlatform = () => {
 const AICodeStudio = () => {
   const [language, setLanguage] = useState("javascript");
   const [prompt, setPrompt] = useState("");
-  const [code, setCode] = useState("// اكتب وصفاً للكود الذي تريده وسيقوم الذكاء الاصطناعي بتوليده هنا\n");
+  const [code, setCode] = useState("// ستظهر الشيفرة هنا\n");
   const [explanation, setExplanation] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
@@ -216,7 +226,7 @@ const AICodeStudio = () => {
         setCode(cleaned);
         setExplanation("تم توليد الكود بنجاح.");
       }
-      toast.success("تم توليد الكود ✨");
+      toast.success("الشيفرة جاهزة");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "فشل التوليد");
     } finally {
@@ -250,7 +260,7 @@ const AICodeStudio = () => {
         file_type: language,
         content: code,
       });
-      toast.success("تم حفظ المشروع بنجاح 🚀");
+      toast.success("حُفظ المشروع");
       setProjectTitle("");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "فشل الحفظ");
@@ -288,7 +298,7 @@ const AICodeStudio = () => {
             <div className="afaq-on-color w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-from to-brand-to text-white flex items-center justify-center shadow-sm">
               <Sparkles className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-card-foreground">مساعد البرمجة الذكي</h2>
+            <h2 className="text-lg font-bold text-card-foreground">المساعد البرمجي</h2>
           </div>
 
           <label className="text-xs text-muted-foreground mb-1 block font-semibold">لغة البرمجة</label>
@@ -317,7 +327,7 @@ const AICodeStudio = () => {
             className="w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            <span className="mr-2">{loading ? "جارٍ التوليد..." : "توليد الكود"}</span>
+            <span className="mr-2">{loading ? "جارٍ الكتابة..." : "اكتب الشيفرة"}</span>
           </Button>
         </div>
 
@@ -327,7 +337,7 @@ const AICodeStudio = () => {
             animate={{ opacity: 1 }}
             className="rounded-3xl border border-border bg-card p-5 shadow-sm"
           >
-            <h3 className="text-sm font-bold text-primary mb-2">شرح الكود</h3>
+            <h3 className="text-sm font-bold text-primary mb-2">شرح الشيفرة</h3>
             <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">{explanation}</p>
           </motion.div>
         )}
@@ -335,7 +345,7 @@ const AICodeStudio = () => {
         {/* Save as project */}
         <div className="rounded-3xl border border-border bg-card p-5 space-y-3 shadow-sm">
           <h3 className="text-sm font-bold flex items-center gap-2 text-card-foreground">
-            <Save className="w-4 h-4 text-primary" /> رفع كمشروع
+            <Save className="w-4 h-4 text-primary" /> احفظ في مشاريعك
           </h3>
           <Input
             value={projectTitle}
@@ -350,7 +360,7 @@ const AICodeStudio = () => {
             className="w-full rounded-2xl border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            <span className="mr-2">حفظ كمشروع</span>
+            <span className="mr-2">حفظ</span>
           </Button>
         </div>
       </div>
@@ -517,20 +527,19 @@ const CodeFixerStudio = () => {
     if (!code.trim()) return toast.error("ألصق الكود أو ارفع ملفاً");
     setLoading(true);
     try {
-      // كانت التعليمات تنبعت عبر مسار بيحوّلها لرسالة مستخدم، فيرجع رد مش JSON و«JSON.parse» يفشل
-      // والمحرر يضل أسود (ملاحظة المدقق 6أ). dev-assistant-service (tech-code-fix) مجرّبة وبترجع الحقول جاهزة.
+      // dev-assistant-service (tech-code-fix) returns ready fields; asking the chat stream for JSON failed to parse.
       const { data, error } = await supabase.functions.invoke("dev-assistant-service", {
         body: { action: "tech-code-fix", code, language, errorMessage: errMsg },
       });
       if (error || data?.error) {
         let reason = data?.error ?? "";
         try { const j = await (error as { context?: Response } | null)?.context?.json(); reason = j?.error ?? reason; } catch { /* ignore */ }
-        throw new Error(reason || "ما قدرنا نوصل لمصحح الكود، جرّب بعد شوي.");
+        throw new Error(reason || "تعذّر الوصول إلى مصحّح الشيفرة. حاول بعد قليل.");
       }
-      if (!data?.fixedCode && !data?.analysis) throw new Error("ما رجع المصحح أي نتيجة، جرّب مرة ثانية.");
+      if (!data?.fixedCode && !data?.analysis) throw new Error("لم يُرجع المصحّح نتيجة. حاول مرة أخرى.");
       setFixed(String(data.fixedCode ?? ""));
       setAnalysis(String(data.analysis || "تم تصحيح الكود."));
-      toast.success("تم تحليل وتصحيح الكود ✨");
+      toast.success("انتهى التصحيح");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "فشل التصحيح");
     } finally {
@@ -662,16 +671,18 @@ function wrapWithSafeShell(raw: string): string {
   let html = raw.trim();
   html = html.replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/i, "").trim();
 
+  // Generated pages run without this site's origin, so they can never read the student's session; give them a storage that lasts for the visit.
+  const storage = `<script>try{window.localStorage}catch(e){["localStorage","sessionStorage"].forEach(function(n){var m=new Map();Object.defineProperty(window,n,{value:{getItem:function(k){return m.has(String(k))?m.get(String(k)):null},setItem:function(k,v){m.set(String(k),String(v))},removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]||null},get length(){return m.size}}})})}</script>`;
   const baseStyle = `<style id="__safe_shell__">html,body{background:hsl(0 0% 100%);color:hsl(222 47% 11%);margin:0;min-height:100vh;font-family:'Cairo','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}body:empty::before{content:'جارٍ تشغيل المنصة...';display:flex;align-items:center;justify-content:center;min-height:100vh;color:hsl(263 83% 58%);font-size:1.1rem;font-weight:700}img{max-width:100%}</style>`;
   const viewport = `<meta name="viewport" content="width=device-width,initial-scale=1">`;
   const cairo = `<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">`;
 
   if (/<head[^>]*>/i.test(html)) {
-    html = html.replace(/<head([^>]*)>/i, `<head$1>${viewport}${cairo}${baseStyle}`);
+    html = html.replace(/<head([^>]*)>/i, `<head$1>${viewport}${storage}${cairo}${baseStyle}`);
   } else if (/<html[^>]*>/i.test(html)) {
-    html = html.replace(/<html([^>]*)>/i, `<html$1><head>${viewport}${cairo}${baseStyle}</head>`);
+    html = html.replace(/<html([^>]*)>/i, `<html$1><head>${viewport}${storage}${cairo}${baseStyle}</head>`);
   } else {
-    html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${viewport}${cairo}${baseStyle}</head><body>${html}</body></html>`;
+    html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${viewport}${storage}${cairo}${baseStyle}</head><body>${html}</body></html>`;
   }
   return html;
 }
@@ -717,9 +728,9 @@ const PlatformBuilder = () => {
       setHtml(cleanedHtml);
       setMessages([
         ...newMessages,
-        { role: "assistant", content: "تم بناء المنصة بنجاح! شاهد المعاينة التفاعلية الحية على اليسار، ويمكنك طلب أي تعديلات إضافية." },
+        { role: "assistant", content: "الصفحة جاهزة في المعاينة. جرّبها، ثم اطلب التعديل الذي تريده." },
       ]);
-      toast.success("تم البناء 🎉");
+      toast.success("الصفحة جاهزة");
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "فشل البناء";
       toast.error(msg);
@@ -730,7 +741,7 @@ const PlatformBuilder = () => {
   };
 
   const saveProject = async () => {
-    if (!html) return toast.error("ابنِ المنصة أولاً");
+    if (!html) return toast.error("ابنِ الصفحة أولًا");
     if (!projectTitle.trim()) return toast.error("أدخل اسم المشروع");
     setSaving(true);
     try {
@@ -760,7 +771,7 @@ const PlatformBuilder = () => {
         file_type: "html",
         content: html,
       });
-      toast.success("تم حفظ المنصة بنجاح 🚀");
+      toast.success("حُفظت الصفحة");
       setProjectTitle("");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "فشل الحفظ");
@@ -786,18 +797,9 @@ const PlatformBuilder = () => {
       exit={{ opacity: 0, y: -20 }}
       className="space-y-4"
     >
-      {/* Capabilities banner */}
-      <div className="rounded-3xl border border-border bg-card p-4 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <span className="font-bold text-card-foreground">قدرات المنصة المُولّدة:</span>
-          <span className="px-3 py-1 rounded-full bg-secondary text-secondary-foreground border border-border font-semibold">🗄️ قاعدة بيانات</span>
-          <span className="px-3 py-1 rounded-full bg-success/10 text-success border border-success/20 font-semibold">🔐 تسجيل دخول</span>
-          <span className="px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 font-semibold">🤖 مساعد AI</span>
-          <span className="px-3 py-1 rounded-full bg-warning/10 text-warning border border-warning/20 font-semibold">🐍 Python</span>
-          <span className="px-3 py-1 rounded-full bg-accent text-accent-foreground border border-border font-semibold">⚙️ C++</span>
-          <span className="px-3 py-1 rounded-full bg-secondary text-secondary-foreground border border-border font-semibold">📱 Responsive</span>
-        </div>
-      </div>
+      <p className="rounded-3xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground shadow-sm">
+        يكتب المساعد صفحة واحدة تعمل في المتصفح: واجهة وتفاعل دون خادم ولا حسابات حقيقية. افتح الشيفرة واقرأها وغيّر فيها، فهي نقطة بداية للتعلّم وليست مهمتك الجاهزة.
+      </p>
 
       <div className="grid lg:grid-cols-[380px_1fr] gap-4">
         {/* Chat panel */}
@@ -807,8 +809,8 @@ const PlatformBuilder = () => {
               <Bot className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-card-foreground">باني المنصات الذكي</h2>
-              <p className="text-xs text-muted-foreground">صف منصتك وسأبنيها كاملة</p>
+              <h2 className="text-lg font-bold text-card-foreground">باني الصفحات</h2>
+              <p className="text-xs text-muted-foreground">صف الصفحة واطلب التعديلات خطوة بخطوة</p>
             </div>
           </div>
 
@@ -816,13 +818,13 @@ const PlatformBuilder = () => {
             {messages.length === 0 && (
               <div className="text-center py-8 text-muted-foreground text-sm space-y-3">
                 <Bot className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-foreground">اكتب وصفاً لمنصتك</p>
+                <p className="font-semibold text-foreground">اكتب وصفًا لصفحتك</p>
                 <div className="text-xs space-y-2 text-right bg-secondary/60 rounded-2xl p-3 border border-border text-muted-foreground">
                   <p className="text-primary font-bold">أمثلة:</p>
-                  <p>• منصة لإدارة المهام مع AI لاقتراح الأولويات</p>
-                  <p>• متجر إلكتروني بسلة مشتريات وقاعدة منتجات</p>
-                  <p>• منصة تعليم برمجة بمحرر Python و C++</p>
-                  <p>• شبكة اجتماعية مصغرة بمنشورات ومحادثات</p>
+                  <p>• قائمة مهام مع عدد المنجز والمتبقي</p>
+                  <p>• صفحة متجر فيها سلة مشتريات تحسب المجموع</p>
+                  <p>• اختبار قصير من خمسة أسئلة مع النتيجة</p>
+                  <p>• صفحة تعريف بنادٍ مدرسي مع نموذج تسجيل</p>
                 </div>
               </div>
             )}
@@ -843,7 +845,7 @@ const PlatformBuilder = () => {
               <div className="flex justify-start">
                 <div className="bg-secondary border border-border rounded-2xl px-4 py-2.5 text-sm flex items-center gap-2 text-foreground">
                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                  جارٍ بناء المنصة الكاملة...
+                  جارٍ كتابة الصفحة...
                 </div>
               </div>
             )}
@@ -860,7 +862,7 @@ const PlatformBuilder = () => {
                     send();
                   }
                 }}
-                placeholder="اوصف منصتك بالتفصيل..."
+                placeholder="صف الصفحة بالتفصيل..."
                 className="bg-background border-border text-foreground min-h-[70px] resize-none rounded-2xl"
               />
               <Button
@@ -879,10 +881,10 @@ const PlatformBuilder = () => {
           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/40 text-foreground">
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">معاينة حية تفاعلية</span>
+              <span className="text-sm font-medium">المعاينة</span>
               {html && (
                 <span className="text-xs text-success bg-success/10 px-2 py-0.5 rounded-full border border-success/20">
-                  ● جاهزة
+                  جاهزة
                 </span>
               )}
             </div>
@@ -904,13 +906,11 @@ const PlatformBuilder = () => {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    const blob = new Blob([safeHtml], { type: "text/html;charset=utf-8" });
-                    const url = URL.createObjectURL(blob);
-                    const w = window.open(url, "_blank");
-                    if (!w) {
-                      const w2 = window.open("", "_blank");
-                      if (w2) { w2.document.open(); w2.document.write(safeHtml); w2.document.close(); }
-                    }
+                    // A page opened from a blob has this site's origin, so the generated code stays inside a sandboxed frame.
+                    const inner = safeHtml.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+                    const shell = `<!doctype html><meta charset="utf-8"><title>معاينة</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc="${inner}"></iframe>`;
+                    const url = URL.createObjectURL(new Blob([shell], { type: "text/html;charset=utf-8" }));
+                    if (!window.open(url, "_blank")) toast.info("إن لم تُفتح النافذة فاسمح بالنوافذ المنبثقة لهذا الموقع.");
                     setTimeout(() => URL.revokeObjectURL(url), 60_000);
                   }}
                   className="text-muted-foreground hover:text-foreground"
@@ -931,13 +931,13 @@ const PlatformBuilder = () => {
                     <span className="w-2.5 h-2.5 rounded-full bg-success/70" />
                   </div>
                   <div className="flex-1 mx-3 px-3 py-1 rounded-md bg-card border border-border text-[10px] text-muted-foreground font-mono truncate" dir="ltr">
-                    preview · ai-platform.local
+                    preview
                   </div>
                 </div>
                 <iframe
                   key={safeHtml.length}
                   srcDoc={safeHtml}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"
+                  sandbox="allow-scripts allow-forms allow-modals"
                   title="platform-preview"
                   className="flex-1 w-full bg-background border-0"
                   onLoad={() => setPreviewError(false)}
@@ -949,8 +949,7 @@ const PlatformBuilder = () => {
               <Code2 className="w-20 h-20 mb-4 opacity-40" />
               <p className="text-sm font-semibold text-foreground mb-2">المعاينة الحية ستظهر هنا</p>
               <p className="text-xs text-center max-w-md leading-relaxed">
-                ستحصل على منصة كاملة بقاعدة بيانات محلية، تسجيل دخول، مساعد AI مدمج،
-                ومحرر يُنفّذ Python و C++ مباشرة في المتصفح.
+                ستجرّب الصفحة هنا كما تظهر في المتصفح، ثم تنزّلها ملف HTML واحدًا.
               </p>
             </div>
           )}

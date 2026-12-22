@@ -18,12 +18,12 @@ interface LiveTrack { id: string; title: string; en: string; text: string; to: s
 const LIVE: LiveTrack[] = [
   {
     id: 'it', title: 'تكنولوجيا المعلومات', en: 'Information Technology', icon: Laptop, art: 'it', accent: ['--primary', '--brand-to'], to: '/btec/information-technology',
-    text: 'تعلّم البرمجة خطوة بخطوة، صلّح كودك بالذكاء الاصطناعي، افهم أساسيات الحاسوب والشبكات، واعرض مشروعك.',
-    tools: ['تعلّم البرمجة', 'مصلّح الكود', 'تقنية المعلومات', 'مشاريع الطلبة'],
+    text: '35 وحدة بمعاييرها المشروحة، ومتابعة أدلتك، وحاسبة لشهادتك، مع أدوات البرمجة والشبكات.',
+    tools: ['الوحدات والمعايير', 'حاسبة الشهادة', 'أفعال التقييم', 'تعلّم البرمجة', 'مشاريع الطلبة'],
   },
   {
     id: 'art', title: 'الفن والتصميم', en: 'Art and Design', icon: Palette, art: 'art', accent: ['--chart-5', '--gold'], to: '/btec/art',
-    text: 'اعرض أعمالك واسمع رأي الذكاء الاصطناعي فيها، تعرّف على الفنانين، تحدَّ زملاءك، وولّد صوراً بالذكاء الاصطناعي.',
+    text: 'اعرض أعمالك واحصل على رأي الذكاء الاصطناعي فيها، وتعرّف إلى الفنانين، وتحدَّ زملاءك.',
     tools: ['معرض الأعمال', 'قيّم عملك', 'تحدّي فني', 'الفنانون', 'توليد الصور'],
   },
 ];
@@ -43,7 +43,7 @@ const LATER: { title: string; en: string; icon: LucideIcon }[] = [
 ];
 
 const FACTS = [
-  { n: '١٠', t: 'المستوى الثاني بالصف العاشر' },
+  { n: '١٠', t: 'المستوى الثاني في الصف العاشر' },
   { n: '١١–١٢', t: 'المستوى الثالث على سنتين' },
   { n: '٧٠٪', t: 'من العلامة مشاريع وعمل تطبيقي' },
   { n: '٢', t: 'شهادتان: الوزارة وبيرسون' },
@@ -53,7 +53,7 @@ const BTEC: React.FC = () => (
   <PageShell>
     <SEO
       title="مسارات BTEC في الأردن: تكنولوجيا المعلومات والفن والتصميم | آفاق العلم"
-      description="مسارات BTEC في المدارس الأردنية: أدوات تفاعلية لمسار تكنولوجيا المعلومات (تعلّم البرمجة، مصلّح الكود، مشاريع الطلبة) ومسار الفن والتصميم، وباقي المسارات قريباً."
+      description="مسارات BTEC في المدارس الأردنية: وحدات تكنولوجيا المعلومات ومعاييرها وحاسبة الشهادة ومسار الفن والتصميم، وباقي المسارات قريباً."
       keywords="BTEC, بتك, مسارات بتك الأردن, تكنولوجيا المعلومات, الفن والتصميم, التعليم المهني, وزارة التربية والتعليم, آفاق العلم"
       canonicalUrl="/btec"
     />
@@ -72,7 +72,7 @@ const BTEC: React.FC = () => (
         </nav>
         <h1 className="text-4xl font-black leading-tight sm:text-5xl">مسارات BTEC</h1>
         <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
-          التعليم المهني التطبيقي بمدارس الأردن: تتعلّم بالمشاريع وبتطلع بشهادتين. اختار مسارك، وكل أدواته بمكان واحد.
+          التعليم المهني التطبيقي في مدارس الأردن: تتعلّم بالمشاريع وتتخرّج بشهادتين. اختر مسارك لتجد أدواته في مكان واحد.
         </p>
       </div>
     </section>
@@ -113,8 +113,8 @@ const BTEC: React.FC = () => (
     </div>
 
     <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-      <h2 className="text-xl font-black">باقي مسارات BTEC بالأردن</h2>
-      <p className="text-sm text-muted-foreground">بنضيف أدواتها لاحقاً</p>
+      <h2 className="text-xl font-black">بقية مسارات BTEC في الأردن</h2>
+      <p className="text-sm text-muted-foreground">نضيف أدواتها لاحقًا</p>
     </div>
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {LATER.map((t) => (

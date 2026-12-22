@@ -1101,3 +1101,20 @@ html[data-perf-tier='light'] .afaq-panel-in { animation: none; }
 }
 html[data-perf-tier='light'] :is(.afaq-art-spin, .afaq-art-bubble, .afaq-art-float, .afaq-art-sway) { animation: none; }
 html[data-perf-tier='light'] .afaq-art-draw { animation: none; stroke-dashoffset: 0; }
+
+/* Tool frames (.lab-tool): status words are text, not decoration, so they use deeper shades that pass WCAG AA
+   on cards and on their own tinted chips. The tokens themselves stay as they are for fills and borders. */
+.lab-tool { --gold-ink: 38 80% 28%; --warning-ink: 30 88% 29%; --destructive-ink: 0 72% 39%; --success-ink: 152 60% 23%; }
+.dark .lab-tool { --gold-ink: var(--gold); --warning-ink: var(--warning); --destructive-ink: 0 88% 74%; --success-ink: 152 52% 56%; }
+.lab-tool .text-gold { color: hsl(var(--gold-ink)); }
+.lab-tool .text-warning { color: hsl(var(--warning-ink)); }
+.lab-tool .text-destructive { color: hsl(var(--destructive-ink)); }
+.lab-tool .text-success { color: hsl(var(--success-ink)); }
+/* Drawings in the art tools place their labels by physical left and right; Arabic still reads right to left. */
+.lab-tool[data-track='art'] svg text { direction: ltr; unicode-bidi: plaintext; }
+
+/* A tool that has a printable sheet (.print-sheet) prints that sheet alone. */
+@media print {
+  body:has(.print-sheet) :is(nav, footer, .fixed, .no-print) { display: none !important; }
+  .lab-tool:has(.print-sheet) { border: 0; box-shadow: none; padding: 0; }
+}

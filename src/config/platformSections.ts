@@ -347,7 +347,7 @@ export const HOME_SECTIONS: HomeSection[] = [
     groups: [
       {
         pages: [
-          { title: 'تكنولوجيا المعلومات', description: 'تعلّم البرمجة، مصلّح الكود، تقنية المعلومات، ومشاريع الطلبة', path: '/btec/information-technology', icon: Cpu },
+          { title: 'تكنولوجيا المعلومات', description: 'الوحدات ومعاييرها، متابعة الأدلة، حاسبة الشهادة، وأدوات البرمجة', path: '/btec/information-technology', icon: Cpu },
           { title: 'الفن والتصميم', description: 'معرض الأعمال، تحديات الرسم، الفنانون، ومساعد الفن', path: '/btec/art', icon: Palette },
         ],
       },

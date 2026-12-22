@@ -42,7 +42,15 @@ export const SEO_PAGES: SeoPage[] = [
   { path: '/btec', title: 'مسارات BTEC', parent: '/learn', priority: 0.8,
     description: 'مسارات BTEC في الأردن: تكنولوجيا المعلومات والبرمجة والفن والتصميم، مع وحدات ومهام وأدوات عملية ومشاريع طلابية حقيقية.' },
   { path: '/btec/information-technology', title: 'BTEC تكنولوجيا المعلومات', parent: '/btec', priority: 0.7,
-    description: 'مسار BTEC لتكنولوجيا المعلومات: تعلّم البرمجة خطوة بخطوة، وأصلح الأخطاء البرمجية بمساعد ذكي، واطّلع على مشاريع طلاب المسار.' },
+    description: 'وحدات BTEC لتكنولوجيا المعلومات للمستويين الثاني والثالث: معايير النجاح والجدارة والامتياز بلغة بسيطة، ومتابعة الأدلة، وحاسبة الشهادة.' },
+  { path: '/btec/it/tools', title: 'المختبر التقني: أدوات BTEC لتكنولوجيا المعلومات', parent: '/btec/information-technology', priority: 0.7,
+    description: 'أدوات BTEC لتكنولوجيا المعلومات بالعربية: بايثون وSQL ومحرر المواقع والجداول الإلكترونية ومحاكي الشبكات والأمن السيبراني والذكاء الاصطناعي.' },
+  { path: '/btec/art/tools', title: 'المرسم التفاعلي: أدوات الفن والتصميم BTEC', parent: '/btec/art', priority: 0.7,
+    description: 'أدوات الفن والتصميم بالعربية: عجلة الألوان والمنظور والضوء والظل والزخرفة الإسلامية والتطريز وفن البكسل والملصقات ودفتر الفنان.' },
+  { path: '/btec/it/grades', title: 'حاسبة شهادة BTEC لتكنولوجيا المعلومات', parent: '/btec/information-technology', priority: 0.7,
+    description: 'احسب درجتك المتوقعة في BTEC لتكنولوجيا المعلومات للمستويين الثاني والثالث حسب جداول بيرسون المنشورة، واعرف ما ينقصك للدرجة التالية.' },
+  { path: '/btec/it/verbs', title: 'أفعال التقييم في BTEC: صِف واشرح وحلّل وقيّم', parent: '/btec/information-technology', priority: 0.6,
+    description: 'ما الفرق بين صِف واشرح وحلّل وقيّم في مهمات BTEC؟ شرح مبسّط لكل فعل مع المثال نفسه في كل مستوى، واختبار قصير يدرّبك على التمييز بينها.' },
   { path: '/btec/it/programming', title: 'تعلّم البرمجة بالعربية', parent: '/btec/information-technology', priority: 0.7,
     description: 'منصة لتعلّم البرمجة بالعربية لطلاب BTEC والمدارس: دروس تفاعلية ومحرر شيفرة وتمارين من المستوى المبتدئ حتى بناء المشاريع.' },
   { path: '/btec/it/code-fixer', title: 'مصلّح الشيفرة البرمجية', parent: '/btec/information-technology', priority: 0.6,
@@ -194,6 +202,10 @@ export const SEO_PAGES: SeoPage[] = [
   { path: '/sign-language', title: 'مترجم لغة الإشارة', parent: '/damij', priority: 0.6,
     description: 'قاموس لغة الإشارة العربية ومترجم تجريبي يتعرّف على إشارات اليد عبر الكاميرا، لدعم التواصل والتعليم الدامج للصم.' },
 ];
+
+/** One BTEC unit's search description. */
+export const btecUnitDescription = (title: string, en: string, level: 2 | 3) =>
+  `معايير النجاح والجدارة والامتياز في وحدة ${title} (${en}) من BTEC المستوى ${level === 2 ? 'الثاني' : 'الثالث'} بلغة بسيطة، مع قائمة متابعة ومهمة تدريبية.`;
 
 /** Description template for a simulation page from `SIMULATION_PAGES` (title already stripped of « تجربة: »). */
 export const simulationDescription = (name: string) =>

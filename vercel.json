@@ -84,6 +84,22 @@
       "destination": "/btec/information-technology/index.html"
     },
     {
+      "source": "/btec/it/tools",
+      "destination": "/btec/it/tools/index.html"
+    },
+    {
+      "source": "/btec/art/tools",
+      "destination": "/btec/art/tools/index.html"
+    },
+    {
+      "source": "/btec/it/grades",
+      "destination": "/btec/it/grades/index.html"
+    },
+    {
+      "source": "/btec/it/verbs",
+      "destination": "/btec/it/verbs/index.html"
+    },
+    {
       "source": "/btec/it/programming",
       "destination": "/btec/it/programming/index.html"
     },
@@ -358,6 +374,298 @@
     {
       "source": "/sign-language",
       "destination": "/sign-language/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-1",
+      "destination": "/btec/it/units/l2-1/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-2",
+      "destination": "/btec/it/units/l2-2/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-3",
+      "destination": "/btec/it/units/l2-3/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-4",
+      "destination": "/btec/it/units/l2-4/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-5",
+      "destination": "/btec/it/units/l2-5/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-6",
+      "destination": "/btec/it/units/l2-6/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-7",
+      "destination": "/btec/it/units/l2-7/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-8",
+      "destination": "/btec/it/units/l2-8/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-9",
+      "destination": "/btec/it/units/l2-9/index.html"
+    },
+    {
+      "source": "/btec/it/units/l2-10",
+      "destination": "/btec/it/units/l2-10/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-1",
+      "destination": "/btec/it/units/l3-1/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-2",
+      "destination": "/btec/it/units/l3-2/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-3",
+      "destination": "/btec/it/units/l3-3/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-4",
+      "destination": "/btec/it/units/l3-4/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-5",
+      "destination": "/btec/it/units/l3-5/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-6",
+      "destination": "/btec/it/units/l3-6/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-7",
+      "destination": "/btec/it/units/l3-7/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-8",
+      "destination": "/btec/it/units/l3-8/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-9",
+      "destination": "/btec/it/units/l3-9/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-10",
+      "destination": "/btec/it/units/l3-10/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-11",
+      "destination": "/btec/it/units/l3-11/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-12",
+      "destination": "/btec/it/units/l3-12/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-13",
+      "destination": "/btec/it/units/l3-13/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-14",
+      "destination": "/btec/it/units/l3-14/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-15",
+      "destination": "/btec/it/units/l3-15/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-16",
+      "destination": "/btec/it/units/l3-16/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-17",
+      "destination": "/btec/it/units/l3-17/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-18",
+      "destination": "/btec/it/units/l3-18/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-19",
+      "destination": "/btec/it/units/l3-19/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-20",
+      "destination": "/btec/it/units/l3-20/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-21",
+      "destination": "/btec/it/units/l3-21/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-22",
+      "destination": "/btec/it/units/l3-22/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-23",
+      "destination": "/btec/it/units/l3-23/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-24",
+      "destination": "/btec/it/units/l3-24/index.html"
+    },
+    {
+      "source": "/btec/it/units/l3-25",
+      "destination": "/btec/it/units/l3-25/index.html"
+    },
+    {
+      "source": "/btec/it/tools/python",
+      "destination": "/btec/it/tools/python/index.html"
+    },
+    {
+      "source": "/btec/it/tools/sql",
+      "destination": "/btec/it/tools/sql/index.html"
+    },
+    {
+      "source": "/btec/it/tools/web",
+      "destination": "/btec/it/tools/web/index.html"
+    },
+    {
+      "source": "/btec/it/tools/spreadsheet",
+      "destination": "/btec/it/tools/spreadsheet/index.html"
+    },
+    {
+      "source": "/btec/it/tools/statistics",
+      "destination": "/btec/it/tools/statistics/index.html"
+    },
+    {
+      "source": "/btec/it/tools/erd",
+      "destination": "/btec/it/tools/erd/index.html"
+    },
+    {
+      "source": "/btec/it/tools/network",
+      "destination": "/btec/it/tools/network/index.html"
+    },
+    {
+      "source": "/btec/it/tools/ip",
+      "destination": "/btec/it/tools/ip/index.html"
+    },
+    {
+      "source": "/btec/it/tools/flowchart",
+      "destination": "/btec/it/tools/flowchart/index.html"
+    },
+    {
+      "source": "/btec/it/tools/algorithms",
+      "destination": "/btec/it/tools/algorithms/index.html"
+    },
+    {
+      "source": "/btec/it/tools/cyber",
+      "destination": "/btec/it/tools/cyber/index.html"
+    },
+    {
+      "source": "/btec/it/tools/risk",
+      "destination": "/btec/it/tools/risk/index.html"
+    },
+    {
+      "source": "/btec/it/tools/gantt",
+      "destination": "/btec/it/tools/gantt/index.html"
+    },
+    {
+      "source": "/btec/it/tools/test-plan",
+      "destination": "/btec/it/tools/test-plan/index.html"
+    },
+    {
+      "source": "/btec/it/tools/wireframe",
+      "destination": "/btec/it/tools/wireframe/index.html"
+    },
+    {
+      "source": "/btec/it/tools/ai",
+      "destination": "/btec/it/tools/ai/index.html"
+    },
+    {
+      "source": "/btec/it/tools/iot",
+      "destination": "/btec/it/tools/iot/index.html"
+    },
+    {
+      "source": "/btec/it/tools/robot",
+      "destination": "/btec/it/tools/robot/index.html"
+    },
+    {
+      "source": "/btec/art/tools/color-wheel",
+      "destination": "/btec/art/tools/color-wheel/index.html"
+    },
+    {
+      "source": "/btec/art/tools/palette",
+      "destination": "/btec/art/tools/palette/index.html"
+    },
+    {
+      "source": "/btec/art/tools/light",
+      "destination": "/btec/art/tools/light/index.html"
+    },
+    {
+      "source": "/btec/art/tools/perspective",
+      "destination": "/btec/art/tools/perspective/index.html"
+    },
+    {
+      "source": "/btec/art/tools/composition",
+      "destination": "/btec/art/tools/composition/index.html"
+    },
+    {
+      "source": "/btec/art/tools/proportions",
+      "destination": "/btec/art/tools/proportions/index.html"
+    },
+    {
+      "source": "/btec/art/tools/grid",
+      "destination": "/btec/art/tools/grid/index.html"
+    },
+    {
+      "source": "/btec/art/tools/sketch",
+      "destination": "/btec/art/tools/sketch/index.html"
+    },
+    {
+      "source": "/btec/art/tools/eye",
+      "destination": "/btec/art/tools/eye/index.html"
+    },
+    {
+      "source": "/btec/art/tools/principles",
+      "destination": "/btec/art/tools/principles/index.html"
+    },
+    {
+      "source": "/btec/art/tools/typography",
+      "destination": "/btec/art/tools/typography/index.html"
+    },
+    {
+      "source": "/btec/art/tools/poster",
+      "destination": "/btec/art/tools/poster/index.html"
+    },
+    {
+      "source": "/btec/art/tools/islamic-pattern",
+      "destination": "/btec/art/tools/islamic-pattern/index.html"
+    },
+    {
+      "source": "/btec/art/tools/cross-stitch",
+      "destination": "/btec/art/tools/cross-stitch/index.html"
+    },
+    {
+      "source": "/btec/art/tools/repeat",
+      "destination": "/btec/art/tools/repeat/index.html"
+    },
+    {
+      "source": "/btec/art/tools/print",
+      "destination": "/btec/art/tools/print/index.html"
+    },
+    {
+      "source": "/btec/art/tools/pixel",
+      "destination": "/btec/art/tools/pixel/index.html"
+    },
+    {
+      "source": "/btec/art/tools/animation",
+      "destination": "/btec/art/tools/animation/index.html"
+    },
+    {
+      "source": "/btec/art/tools/storyboard",
+      "destination": "/btec/art/tools/storyboard/index.html"
+    },
+    {
+      "source": "/btec/art/tools/sketchbook",
+      "destination": "/btec/art/tools/sketchbook/index.html"
     },
     {
       "source": "/simulation/blackbody-radiation",

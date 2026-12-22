@@ -99,6 +99,10 @@ const HijriEventsExplorer = wrap(lazy(() => import("./pages/HijriEventsExplorer"
 const IslamicHistoricalEras = wrap(lazy(() => import("./pages/IslamicHistoricalEras")));
 const BTEC = wrap(lazy(() => import("./pages/BTEC")));
 const BTECInformationTechnology = wrap(lazy(() => import("./pages/BTECInformationTechnology")));
+const BtecUnitPage = wrap(lazy(() => import("./features/btec/UnitPage")));
+const BtecGradesPage = wrap(lazy(() => import("./features/btec/GradesPage")));
+const BtecVerbsPage = wrap(lazy(() => import("./features/btec/VerbsPage")));
+const BtecToolsPage = wrap(lazy(() => import("./features/btec-lab/ToolsPage")));
 const BTECArt = wrap(lazy(() => import("./pages/BTECArt")));
 const DamijIntro = wrap(lazy(() => import("./pages/projects/DamijIntro")));
 const DadIntro = wrap(lazy(() => import("./pages/projects/DadIntro")));
@@ -620,6 +624,26 @@ const router = createBrowserRouter([
       {
         path: 'about',
         element: <PublicRoute><AboutPage /></PublicRoute>,
+      },
+      {
+        path: 'btec/it/units/:unitId',
+        element: <PublicRoute><BtecUnitPage /></PublicRoute>,
+      },
+      {
+        path: 'btec/it/tools/:toolId?',
+        element: <PublicRoute><BtecToolsPage track="it" /></PublicRoute>,
+      },
+      {
+        path: 'btec/art/tools/:toolId?',
+        element: <PublicRoute><BtecToolsPage track="art" /></PublicRoute>,
+      },
+      {
+        path: 'btec/it/grades',
+        element: <PublicRoute><BtecGradesPage /></PublicRoute>,
+      },
+      {
+        path: 'btec/it/verbs',
+        element: <PublicRoute><BtecVerbsPage /></PublicRoute>,
       },
       {
         path: 'btec/it/programming',

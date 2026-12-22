@@ -25,7 +25,7 @@ const Numbers: React.FC = () => {
   };
   return (
     <div className="space-y-5">
-      <p className="text-sm leading-relaxed text-muted-foreground">الحاسوب بيفهم بس ٠ و١ (بت). ٨ بتات = بايت، وبتمثل أي رقم من ٠ لـ ٢٥٥. اضغط على أي بت لتقلبه:</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">يتعامل الحاسوب مع 0 و1 فقط (بت). كل 8 بتات تساوي بايتًا، ويمثّل البايت أي عدد من 0 إلى 255. اضغط على أي بت لتقلبه:</p>
       <div className="flex justify-center gap-1.5 sm:gap-2" dir="ltr">
         {bits.map((b, i) => (
           <button key={i} type="button" onClick={() => setBits(bits.map((x, j) => (j === i ? 1 - x : x)))} aria-label={`البت ${2 ** (7 - i)}: ${b}`}
@@ -64,11 +64,11 @@ const Numbers: React.FC = () => {
 /* ── logic gates ── */
 type Gate = 'AND' | 'OR' | 'NOT' | 'XOR' | 'NAND' | 'NOR';
 const GATES: Record<Gate, { ar: string; fn: (a: number, b: number) => number; text: string }> = {
-  AND: { ar: 'و', fn: (a, b) => a & b, text: 'بتطلع ١ بس إذا الدخلين ١.' },
-  OR: { ar: 'أو', fn: (a, b) => a | b, text: 'بتطلع ١ إذا واحد منهم على الأقل ١.' },
-  NOT: { ar: 'نفي', fn: (a) => 1 - a, text: 'بتعكس الدخل: ١ بيصير ٠ و٠ بيصير ١.' },
-  XOR: { ar: 'أو الحصرية', fn: (a, b) => a ^ b, text: 'بتطلع ١ إذا الدخلين مختلفين.' },
-  NAND: { ar: 'نفي و', fn: (a, b) => 1 - (a & b), text: 'عكس AND. من بوابات NAND لحالها بتقدر تبني أي دارة.' },
+  AND: { ar: 'و', fn: (a, b) => a & b, text: 'الخرج 1 إذا كان المدخلان كلاهما 1.' },
+  OR: { ar: 'أو', fn: (a, b) => a | b, text: 'الخرج 1 إذا كان أحد المدخلين على الأقل 1.' },
+  NOT: { ar: 'نفي', fn: (a) => 1 - a, text: 'تعكس المدخل: 1 يصبح 0، و0 يصبح 1.' },
+  XOR: { ar: 'أو الحصرية', fn: (a, b) => a ^ b, text: 'الخرج 1 إذا اختلف المدخلان.' },
+  NAND: { ar: 'نفي و', fn: (a, b) => 1 - (a & b), text: 'عكس AND. ويمكن بناء أي دارة منطقية من بوابات NAND وحدها.' },
   NOR: { ar: 'نفي أو', fn: (a, b) => 1 - (a | b), text: 'عكس OR.' },
 };
 const Gates: React.FC = () => {
@@ -107,7 +107,7 @@ const Gates: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           <span className={cn('grid h-16 w-16 place-items-center rounded-full font-mono text-2xl font-black transition', out ? 'bg-gold text-gold-foreground shadow-[0_0_30px_hsl(var(--gold)/0.6)]' : 'bg-secondary text-muted-foreground')}>{out}</span>
-          <span className="text-sm text-muted-foreground">{out ? 'اللمبة شغّالة' : 'اللمبة مطفية'}</span>
+          <span className="text-sm text-muted-foreground">{out ? 'المصباح مضاء' : 'المصباح مطفأ'}</span>
         </div>
       </div>
       <p className="text-sm text-foreground">{g.text}</p>
@@ -130,19 +130,19 @@ const Gates: React.FC = () => {
 
 /* ── hardware ── */
 const PARTS: { icon: LucideIcon; name: string; en: string; role: string; kind: 'in' | 'proc' | 'store' | 'out' }[] = [
-  { icon: Send, name: 'أجهزة الإدخال', en: 'Input', role: 'لوحة المفاتيح، الفأرة، الميكروفون، الكاميرا: بتدخل البيانات.', kind: 'in' },
-  { icon: Cpu, name: 'المعالج', en: 'CPU', role: 'عقل الحاسوب: بينفذ التعليمات ملايين المرات بالثانية (سرعته بالـ GHz).', kind: 'proc' },
-  { icon: MemoryStick, name: 'الذاكرة العشوائية', en: 'RAM', role: 'مؤقتة وسريعة: فيها البرامج المفتوحة هلأ، وبتنمسح لما يطفى الجهاز.', kind: 'store' },
-  { icon: HardDrive, name: 'وحدة التخزين', en: 'SSD / HDD', role: 'دائمة: ملفاتك وبرامجك بتضل حتى لو طفى الجهاز.', kind: 'store' },
-  { icon: Monitor, name: 'أجهزة الإخراج', en: 'Output', role: 'الشاشة، السماعات، الطابعة: بتعرض النتيجة.', kind: 'out' },
-  { icon: Power, name: 'مزوّد الطاقة واللوحة الأم', en: 'PSU & Motherboard', role: 'اللوحة الأم بتوصل كل القطع ببعض، ومزود الطاقة بيغذيها.', kind: 'proc' },
+  { icon: Send, name: 'أجهزة الإدخال', en: 'Input', role: 'لوحة المفاتيح، الفأرة، الميكروفون، الكاميرا: تُدخل البيانات.', kind: 'in' },
+  { icon: Cpu, name: 'المعالج', en: 'CPU', role: 'ينفّذ التعليمات، مليارات منها في الثانية. تُقاس سرعة ساعته بوحدة GHz.', kind: 'proc' },
+  { icon: MemoryStick, name: 'الذاكرة العشوائية', en: 'RAM', role: 'سريعة ومؤقتة: فيها البرامج المفتوحة الآن، وتُمحى عند إطفاء الجهاز.', kind: 'store' },
+  { icon: HardDrive, name: 'وحدة التخزين', en: 'SSD / HDD', role: 'دائمة: تبقى ملفاتك وبرامجك بعد إطفاء الجهاز.', kind: 'store' },
+  { icon: Monitor, name: 'أجهزة الإخراج', en: 'Output', role: 'الشاشة، السماعات، الطابعة: تعرض النتيجة.', kind: 'out' },
+  { icon: Power, name: 'مزوّد الطاقة واللوحة الأم', en: 'PSU & Motherboard', role: 'تصل اللوحة الأم القطع بعضها ببعض، ويغذّيها مزوّد الطاقة بالكهرباء.', kind: 'proc' },
 ];
 const Hardware: React.FC = () => {
   const [sel, setSel] = useState(1);
   const tone = { in: '--chart-4', proc: '--primary', store: '--gold', out: '--chart-5' } as const;
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">كل حاسوب بيشتغل بنفس الدورة: إدخال ← معالجة وتخزين ← إخراج. اضغط على أي قطعة:</p>
+      <p className="text-sm text-muted-foreground">يعمل كل حاسوب بالدورة نفسها: إدخال ← معالجة وتخزين ← إخراج. اضغط على أي قطعة:</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {PARTS.map((p, i) => (
           <button key={p.en} type="button" onClick={() => setSel(i)}
@@ -159,10 +159,10 @@ const Hardware: React.FC = () => {
 
 /* ── network layers ── */
 const LAYERS = [
-  { name: 'التطبيق', en: 'Application', what: 'المتصفح أو واتساب بيجهّز رسالتك (HTTP, DNS).' },
-  { name: 'النقل', en: 'Transport', what: 'بيقسم الرسالة لقطع مرقّمة وبيتأكد إنها توصل كاملة (TCP).' },
-  { name: 'الشبكة', en: 'Internet', what: 'كل قطعة بتاخذ عنوان المرسل والمستقبل (IP) والراوتر بيختار الطريق.' },
-  { name: 'الربط المادي', en: 'Link', what: 'بتتحول لإشارات كهربائية أو ضوئية أو موجات واي فاي.' },
+  { name: 'التطبيق', en: 'Application', what: 'يجهّز المتصفح أو تطبيق المراسلة رسالتك (HTTP, DNS).' },
+  { name: 'النقل', en: 'Transport', what: 'تُقسم الرسالة إلى قطع مرقّمة، ويُتحقق من وصولها كاملة (TCP).' },
+  { name: 'الشبكة', en: 'Internet', what: 'تحمل كل قطعة عنواني المرسل والمستقبل (IP)، ويختار الموجّه الطريق.' },
+  { name: 'الربط المادي', en: 'Link', what: 'تتحوّل القطع إلى إشارات كهربائية أو ضوئية أو لاسلكية.' },
 ];
 const NetworkLayers: React.FC = () => {
   const [step, setStep] = useState(0);
@@ -176,11 +176,11 @@ const NetworkLayers: React.FC = () => {
   }, [layer]);
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">لما تبعت «{msg}» لصاحبك، الرسالة بتنزل طبقات عند جهازك (كل طبقة بتضيف غلاف)، وبتطلع طبقات عند جهازه:</p>
+      <p className="text-sm text-muted-foreground">عندما ترسل «{msg}» إلى زميلك تنزل الرسالة عبر الطبقات في جهازك، وتضيف كل طبقة غلافًا، ثم تصعد عبر الطبقات في جهازه:</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {[0, 1].map((side) => (
           <div key={side} className="rounded-2xl border border-border p-3">
-            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">{side === 0 ? 'جهازك (إرسال)' : 'جهاز صاحبك (استقبال)'}</p>
+            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">{side === 0 ? 'جهازك (إرسال)' : 'جهاز زميلك (استقبال)'}</p>
             <ol className="space-y-1.5">
               {LAYERS.map((l, i) => {
                 const active = (side === 0) === down && i === layer;
@@ -200,7 +200,7 @@ const NetworkLayers: React.FC = () => {
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="rounded-2xl border border-border px-4 py-2 text-sm font-bold disabled:opacity-40">السابق</button>
-        <button type="button" onClick={() => setStep((s) => (s + 1) % total)} className="rounded-2xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">{step === total - 1 ? 'من الأول' : 'التالي'}</button>
+        <button type="button" onClick={() => setStep((s) => (s + 1) % total)} className="rounded-2xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">{step === total - 1 ? 'من البداية' : 'التالي'}</button>
         <span className="self-center text-xs font-bold text-muted-foreground">{step + 1}/{total}</span>
       </div>
     </div>

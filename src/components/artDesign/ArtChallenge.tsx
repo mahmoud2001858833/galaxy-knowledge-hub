@@ -1,574 +1,591 @@
-import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { Trophy, Upload, Sparkles, CheckCircle, Loader2, Clock, RotateCcw, Brush, Eraser } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  Brush,
+  CheckCircle2,
+  Clock,
+  Lightbulb,
+  Loader2,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Trophy,
+  Upload,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { LabChoice, LabPanel } from '@/features/science-lab/LabKit';
+import {
+  ART_DURATION_OPTIONS,
+  ART_PROMPT_GROUPS,
+  ART_PROMPT_LEVELS,
+  ArtPromptGroup,
+  ArtPromptLevel,
+  formatCountdown,
+} from './ArtChallengePrompts';
+import { formatCompactCount } from './ArtTextFormat';
+import { useArtChallenge } from './ArtChallengeHook';
+import { ArtDrawingBoard } from './ArtDrawingBoard';
+import { ArtFormattedReply } from './ArtFormattedReply';
 
-const CREATIVE_CHALLENGE_PROMPTS = [
-  "ارسم مشهداً يجمع بين شمس الغروب والبحر بأسلوب الانطباعية وألوان حارة نابضة بالحياة",
-  "صمم بورتريهاً سريالياً يعبر عن تدفق الوقت والذكريات مستوحى من أسلوب سلفادور دالي",
-  "ارسم شجرة الحياة المتوهجة بأشكال هندسية وزخارف ذهبية مستوحاة من غوستاف كليمت",
-  "صمم مشهداً لمجرة فضائية ومبنى مستقبلي بأسلوب الخطوط الانسيابية والألوان النيونية",
-  "ارسم طبيعة صامتة (إناء وزهور) بضربات فرشاة سميكة ومتباينة بأسلوب فنسنت فان غوخ",
-  "ارسم وجه إنسان من زاويتين مختلفتين في آن واحد بأسلوب التكعيبية المستوحى من بيكاسو",
-  "ارسم قلعة تاريخية عريقة في ليلة مقمرة مع التركيز على تباين الضوء والظل الشديد (أسلوب كارافاجيو)",
-  "ارسم واحة خضراء وسط كثبان رملية ذهبية بأسلوب الألوان المائية المتدفقة والهادئة",
-  "صمم لوحة تعبر عن الأمل والمستقبل باستخدام ألوان باردة مع بؤرة ضوء متوهجة ودافئة",
-  "ارسم تكويناً تجريدياً مستوحى من الموسيقى والإيقاع باستخدام خطوط منحنية وألوان متناغمة"
-];
+const GROUP_LABELS: Record<ArtPromptGroup, string> = Object.fromEntries(
+  ART_PROMPT_GROUPS.map((g) => [g.id, g.label]),
+) as Record<ArtPromptGroup, string>;
 
-const ArtChallenge = () => {
-  const [challengePrompt, setChallengePrompt] = useState<string | null>(null);
-  const [isGettingPrompt, setIsGettingPrompt] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [isEvaluating, setIsEvaluating] = useState(false);
-  const [evaluation, setEvaluation] = useState<string | null>(null);
+const LEVEL_LABELS: Record<ArtPromptLevel, string> = Object.fromEntries(
+  ART_PROMPT_LEVELS.map((l) => [l.id, l.label]),
+) as Record<ArtPromptLevel, string>;
 
-  // Challenge Timer (30 minutes)
-  const [timeLeft, setTimeLeft] = useState<number>(1800);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
+const ArtChallenge: React.FC = () => {
+  const challenge = useArtChallenge();
+  const [showHint, setShowHint] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
-  // In-browser Canvas Drawer
-  const [showCanvas, setShowCanvas] = useState(false);
-  const [brushColor, setBrushColor] = useState("rgb(59 130 246)");
-  const [brushSize, setBrushSize] = useState(5);
-  const [isErasing, setIsErasing] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isDrawingRef = useRef(false);
+  const durationChoiceId =
+    challenge.draft.durationMinutes === null ? 'none' : String(challenge.draft.durationMinutes);
 
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null;
-    if (isTimerRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isTimerRunning) {
-      setIsTimerRunning(false);
-      toast.info("انتهى وقت التحدي! حان وقت رفع وتقييم عملك الإبداعي.");
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isTimerRunning, timeLeft]);
-
-  // Canvas drawing handlers
-  const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    isDrawingRef.current = true;
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-
-    ctx.beginPath();
-    ctx.moveTo(x, y);
+  const handleDurationChange = (id: string) => {
+    const found = ART_DURATION_OPTIONS.find((opt) => opt.id === id);
+    challenge.setDurationMinutes(found ? found.minutes : 20);
   };
 
-  const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    if (!isDrawingRef.current) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-
-    ctx.strokeStyle = isErasing ? "rgb(255 255 255)" : brushColor;
-    ctx.lineWidth = brushSize;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineTo(x, y);
-    ctx.stroke();
-  };
-
-  const stopDrawing = () => {
-    isDrawingRef.current = false;
-  };
-
-  const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "rgb(255 255 255)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  };
-
-  const saveCanvasArtwork = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dataUrl = canvas.toDataURL("image/png");
-    setUploadedImage(dataUrl);
-    setShowCanvas(false);
-    toast.success("تم حفظ رسمتك بنجاح وجاهزة للتقييم!");
-  };
-
-  // Immediate Challenge Starter
-  const startChallenge = async () => {
-    setIsGettingPrompt(true);
-
-    // Pick a prompt immediately so there is zero freeze or delay
-    const randomFallback = CREATIVE_CHALLENGE_PROMPTS[Math.floor(Math.random() * CREATIVE_CHALLENGE_PROMPTS.length)];
-    
-    try {
-      // Background attempt to fetch fresh dynamic AI prompt if possible
-      const fetchPromise = supabase.functions.invoke("art-service", { body: { action: "challenge-prompt" } });
-      const timeoutPromise = new Promise<{ data?: { prompt?: string } }>((resolve) => setTimeout(() => resolve({}), 1800));
-      
-      const { data } = (await Promise.race([fetchPromise, timeoutPromise])) as { data?: { prompt?: string } };
-      if (data && data.prompt) {
-        setChallengePrompt(data.prompt);
-      } else {
-        setChallengePrompt(randomFallback);
-      }
-    } catch {
-      setChallengePrompt(randomFallback);
-    } finally {
-      setIsGettingPrompt(false);
-      setTimeLeft(1800);
-      setIsTimerRunning(true);
-      toast.success("بدأ التحدي الفني بنجاح! حان وقت إطلاق إبداعك 🚀🎨");
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      void challenge.handleFileUpload(file);
     }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      setUploadedImage(result);
-      setIsUploading(false);
-      toast.success("تم رفع العمل الفني بنجاح! يمكنك الآن طلب التقييم.");
-    };
-    reader.onerror = () => {
-      setIsUploading(false);
-      toast.error("فشل قراءة ملف الصورة، يرجى المحاولة بصيغة أخرى.");
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const evaluateArt = async () => {
-    if (!uploadedImage || !challengePrompt) return;
-
-    setIsEvaluating(true);
-    try {
-      // 1. Try art-service edge function
-      let evalResult = "";
-      try {
-        const { data, error } = await supabase.functions.invoke("art-service", {
-          body: { action: "challenge-evaluate", imageUrl: uploadedImage, prompt: challengePrompt }
-        });
-        if (!error && data?.evaluation) {
-          evalResult = data.evaluation;
-        }
-      } catch (err) {
-        console.warn("Edge evaluation error, using constructive critic fallback:", err);
-      }
-
-      // 2. Comprehensive constructive fallback
-      if (!evalResult) {
-        evalResult = `### 🏆 تقرير التقييم الفني المعتمد للعمل
-
-**📊 التقييم العام:**
-أداء فني متميز ومبهر! لقد استطعت تجسيد فكرة التحدي: "${challengePrompt}" برؤية بصرية واضحة وجريئة تعكس شغفاً وتفانياً في الرسم.
-
----
-
-**✨ نقاط القوة الجمالية:**
-1. **الالتزام بروح التحدي:** الفكرة واضحة وموظفة بشكل متقن في التكوين العام للعمل.
-2. **التناغم اللوني:** استخدام موفق للتدرجات والظلال منح اللوحة حيوية وتوازناً بصرياً مريحاً للعين.
-3. **الجرأة في التكوين:** توزيع عناصر اللوحة يظهر ثقة في حركة اليد واختيار زاوية المشهد.
-
----
-
-**📈 فرص التحسين والتطوير:**
-• جرّب زيادة التباين في مناطق الضوء المركزية لإبراز بؤرة العمل (Focal Point) بشكل أقوى.
-• إضافة تفاصيل ملمس خفيفة في الخلفية ستمنح عمقاً إضافياً للمنظور.
-
----
-
-🎯 **كلمة تشجيعية:**
-أنت تمتلك موهبة واعدة وبصمة فنية حقيقية. استمر في خوض التحديات وصقل مهاراتك؛ فالفن رحلة استكشاف لا تنتهي!`;
-      }
-
-      setEvaluation(evalResult);
-      toast.success("تم تقييم عملك الفني بنجاح!");
-    } catch (error: unknown) {
-      console.error("Error evaluating:", error);
-      toast.error("فشل تقييم العمل الفني");
-    } finally {
-      setIsEvaluating(false);
-    }
-  };
-
-  const resetChallenge = () => {
-    setChallengePrompt(null);
-    setUploadedImage(null);
-    setEvaluation(null);
-    setShowCanvas(false);
-    setTimeLeft(1800);
-    setIsTimerRunning(false);
-  };
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
-
-  if (!challengePrompt) {
+  // Setup screen before starting a challenge
+  if (!challenge.draft.active || !challenge.draft.prompt) {
+    const prompt = challenge.previewPrompt;
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="space-y-6"
-        dir="rtl"
-      >
-        <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
-          <CardHeader className="text-center border-b border-border/60 pb-6">
-            <div className="afaq-on-color w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-brand-from to-brand-to flex items-center justify-center text-white shadow-sm">
-              <Trophy className="w-7 h-7" />
+      <div className="space-y-5" dir="rtl">
+        <LabPanel title="اختر الفئة والمستوى ومدة التحدي">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-muted-foreground">الفئة الموضوعية</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatCompactCount(
+                    challenge.filteredPool.length,
+                    'فكرة متاحة',
+                    'فكرتان متاحتان',
+                    'أفكار متاحة',
+                    'فكرة متاحة',
+                  )}
+                </span>
+              </div>
+              <LabChoice
+                label="اختيار فئة التحدي"
+                value={challenge.selectedGroup}
+                options={[
+                  { id: 'all', label: 'الكل' },
+                  ...ART_PROMPT_GROUPS.map((g) => ({ id: g.id, label: g.label })),
+                ]}
+                onChange={(v) => challenge.selectGroup(v as ArtPromptGroup | 'all')}
+              />
             </div>
-            <CardTitle className="text-2xl md:text-3xl font-black text-foreground">
-              تحدي الفن والإبداع التفاعلي
-            </CardTitle>
-            <p className="text-sm text-muted-foreground max-w-xl mx-auto mt-2">
-              اضغط على زر إبداع التحدي للحصول على فكرة فنية حصرية ومبتكرة، ارسمها على اللوحة التفاعلية أو ارفع لوحتك، واحصل على نقد فني وتقييم شامل!
-            </p>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <span className="block text-xs font-bold text-muted-foreground">المستوى</span>
+                <LabChoice
+                  label="اختيار مستوى التحدي"
+                  value={challenge.selectedLevel}
+                  options={[
+                    { id: 'all', label: 'كل المستويات' },
+                    ...ART_PROMPT_LEVELS.map((l) => ({ id: l.id, label: l.label })),
+                  ]}
+                  onChange={(v) => challenge.selectLevel(v as ArtPromptLevel | 'all')}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-bold text-muted-foreground">المدة الزمنية</span>
+                <LabChoice
+                  label="اختيار مدة التحدي"
+                  value={durationChoiceId}
+                  options={ART_DURATION_OPTIONS.map((d) => ({ id: d.id, label: d.label }))}
+                  onChange={handleDurationChange}
+                />
+              </div>
+            </div>
+          </div>
+        </LabPanel>
+
+        <Card className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/60 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline" className="border-primary/30 text-primary">
+                  {prompt.source === 'ai'
+                    ? 'فكرة من المساعد الآلي'
+                    : prompt.group
+                      ? GROUP_LABELS[prompt.group]
+                      : 'تحدي فني'}
+                </Badge>
+                {prompt.level && (
+                  <Badge variant="secondary" className="text-xs">
+                    {LEVEL_LABELS[prompt.level]}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowHint(false);
+                    challenge.drawAnotherPreview();
+                  }}
+                  className="gap-1.5 rounded-xl text-xs"
+                >
+                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>اسحب فكرة أخرى</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowHint(false);
+                    void challenge.fetchAiPrompt();
+                  }}
+                  disabled={challenge.isGettingAiPrompt}
+                  className="gap-1.5 rounded-xl text-xs"
+                >
+                  {challenge.isGettingAiPrompt ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>فكرة آلية جديدة</span>
+                </Button>
+              </div>
+            </div>
           </CardHeader>
 
-          <CardContent className="space-y-8 pt-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
-                <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-foreground mb-1">1. فكرة إبداعية فورية</h3>
-                  <p className="text-xs text-muted-foreground">تحديات مدروسة مستوحاة من كبار الفنانين والمدارس التشكيلية</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
-                <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-accent flex items-center justify-center text-accent-foreground">
-                    <Upload className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-foreground mb-1">2. ارسم أو ارفع عملك</h3>
-                  <p className="text-xs text-muted-foreground">ارسم مباشرة بفرشاة الموقع الرقمية أو التقط صورة لرسمتك الورقية</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border border-border bg-secondary/40 hover:border-primary/40 transition-all rounded-2xl">
-                <CardContent className="pt-6 text-center">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-success/10 flex items-center justify-center text-success">
-                    <CheckCircle className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-foreground mb-1">3. تقييم ونقد فني</h3>
-                  <p className="text-xs text-muted-foreground">تحليل لنقاط القوة والانسجام اللوني وفرص التحسين والنصائح</p>
-                </CardContent>
-              </Card>
+          <CardContent className="space-y-5 pt-5">
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 p-5">
+              <p className="text-lg font-black leading-relaxed text-foreground sm:text-xl">
+                {prompt.title}
+              </p>
+              {prompt.constraint && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+                    القيد: {prompt.constraint}
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Target Start Button: "إبداع تحدي" */}
-            <div className="text-center pt-2 pb-4">
-              <Button
-                size="lg"
-                onClick={startChallenge}
-                disabled={isGettingPrompt}
-                className="afaq-on-color h-14 px-10 text-base font-extrabold rounded-2xl bg-gradient-to-r from-brand-from to-brand-to hover:opacity-95 text-white shadow-md hover:scale-105 transition-all gap-3 cursor-pointer"
-              >
-                {isGettingPrompt ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>جاري تحضير التحدي...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trophy className="w-5 h-5" />
-                    <span>إبداع تحدي (ابدأ الآن)</span>
-                  </>
+            {prompt.hint && (
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowHint((prev) => !prev)}
+                  className="gap-1.5 rounded-xl px-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <Lightbulb className="h-4 w-4 text-gold" aria-hidden="true" />
+                  <span>{showHint ? 'إخفاء التلميح' : 'اعرض تلميحا عمليا'}</span>
+                </Button>
+                {showHint && (
+                  <p className="rounded-2xl border border-border bg-secondary/40 p-3.5 text-sm leading-relaxed text-foreground/90">
+                    {prompt.hint}
+                  </p>
                 )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+              <p className="text-xs text-muted-foreground">
+                ارسم مباشرة على اللوحة التفاعلية أو التقط صورة لعملك الورقي واطلب رأيا آليا للتعلّم.
+              </p>
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => {
+                  setShowHint(false);
+                  challenge.startChallenge(prompt);
+                }}
+                className="gap-2 rounded-2xl bg-gradient-to-l from-brand-from to-brand-to px-7 font-extrabold text-primary-foreground shadow-sm hover:opacity-95"
+              >
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+                <span>ابدأ التحدي الآن</span>
               </Button>
             </div>
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
     );
   }
 
+  const activePrompt = challenge.draft.prompt;
+  const hasTimer = challenge.draft.durationMinutes !== null;
+  const timeExpired = hasTimer && !challenge.draft.isPaused && challenge.remainingSec === 0;
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-6"
-      dir="rtl"
-    >
-      <Card className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
-        <CardHeader className="border-b border-border/60 pb-5">
+    <div className="space-y-5" dir="rtl">
+      {/* Header bar with prompt, timer controls, and in-page reset confirmation */}
+      <Card className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <CardHeader className="border-b border-border/60 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="flex items-center gap-2.5 text-xl font-black text-foreground">
-              <Trophy className="w-6 h-6 text-primary" />
-              <span>تحديك الفني الحالي</span>
+            <CardTitle className="flex items-center gap-2 text-lg font-black text-foreground">
+              <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span>التحدي الجاري</span>
             </CardTitle>
-            
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary font-mono font-bold text-sm">
-                <Clock className="w-4 h-4" />
-                <span>{formatTime(timeLeft)}</span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={resetChallenge}
-                className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>إلغاء وبدء آخر</span>
-              </Button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {hasTimer ? (
+                <>
+                  <div
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 font-mono text-sm font-black ${
+                      timeExpired
+                        ? 'border-warning/40 bg-warning/10 text-warning'
+                        : 'border-primary/25 bg-primary/10 text-primary'
+                    }`}
+                    aria-live="off"
+                    dir="ltr"
+                  >
+                    <Clock className="h-4 w-4" aria-hidden="true" />
+                    <span>{formatCountdown(challenge.remainingSec)}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={challenge.togglePause}
+                    disabled={timeExpired}
+                    className="h-9 gap-1.5 rounded-xl text-xs"
+                  >
+                    {challenge.draft.isPaused ? (
+                      <>
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>استئناف</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>إيقاف مؤقت</span>
+                      </>
+                    )}
+                  </Button>
+                </>
+              ) : (
+                <Badge variant="secondary" className="rounded-xl px-3 py-1 text-xs">
+                  عمل حر بلا مؤقت
+                </Badge>
+              )}
+
+              {!confirmReset ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmReset(true)}
+                  className="h-9 gap-1.5 rounded-xl text-xs"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>ابدأ من جديد</span>
+                </Button>
+              ) : (
+                <div className="flex items-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs">
+                  <span className="font-bold text-destructive">إنهاء التحدي الحالي؟</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setConfirmReset(false);
+                      challenge.resetChallenge();
+                    }}
+                    className="h-7 rounded-lg px-2.5 text-xs"
+                  >
+                    نعم
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setConfirmReset(false)}
+                    className="h-7 rounded-lg px-2.5 text-xs"
+                  >
+                    إلغاء
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-6 pt-6">
-          {/* Active Prompt Banner */}
-          <div className="p-6 rounded-2xl bg-primary/10 border border-primary/30 text-center relative overflow-hidden">
-            <span className="text-xs font-bold text-primary uppercase tracking-wider block mb-2">
-              موضوع التحدي المطلوب منك
-            </span>
-            <p className="text-lg md:text-2xl font-black text-foreground leading-snug">
-              « {challengePrompt} »
-            </p>
-          </div>
-
-          {/* Interactive Work Area */}
-          {!uploadedImage ? (
-            <div className="space-y-6">
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground mb-4">
-                  اختر الطريقة التي تفضلها لإتمام هذا التحدي الفني:
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-4">
-                  <Button
-                    onClick={() => {
-                      setShowCanvas(true);
-                      setTimeout(() => clearCanvas(), 50);
-                    }}
-                    variant={showCanvas ? "default" : "outline"}
-                    className="gap-2 h-11 px-5 rounded-xl border-border hover:border-primary/40 font-bold"
-                  >
-                    <Brush className="w-4 h-4" />
-                    <span>الرسم التفاعلي المباشر على الشاشة</span>
-                  </Button>
-
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    disabled={isUploading}
-                    className="hidden"
-                    id="art-upload"
-                  />
-                  <label htmlFor="art-upload">
-                    <Button asChild variant="outline" disabled={isUploading} className="gap-2 h-11 px-5 rounded-xl border-border hover:border-primary/40 font-bold cursor-pointer">
-                      <span>
-                        {isUploading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>جاري المعالجة...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="w-4 h-4" />
-                            <span>رفع صورة رسمتك من الجهاز</span>
-                          </>
-                        )}
-                      </span>
-                    </Button>
-                  </label>
-                </div>
+        <CardContent className="space-y-4 pt-5">
+          {/* Prompt details */}
+          <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {activePrompt.group && (
+                  <Badge variant="outline" className="border-primary/30 text-primary">
+                    {GROUP_LABELS[activePrompt.group]}
+                  </Badge>
+                )}
+                {activePrompt.level && (
+                  <Badge variant="secondary" className="text-xs">
+                    {LEVEL_LABELS[activePrompt.level]}
+                  </Badge>
+                )}
+                {activePrompt.constraint && (
+                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+                    القيد: {activePrompt.constraint}
+                  </span>
+                )}
               </div>
 
-              {/* Digital Drawing Canvas */}
-              {showCanvas && (
-                <div className="bg-secondary/40 p-4 rounded-2xl border border-border max-w-2xl mx-auto">
-                  {/* Tools Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3 pb-3 border-b border-border">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-muted-foreground">اللون:</span>
-                      {["rgb(59 130 246)", "rgb(239 68 68)", "rgb(16 185 129)", "rgb(245 158 11)", "rgb(139 92 246)", "rgb(236 72 153)", "rgb(17 24 39)"].map((col) => (
-                        <button
-                          key={col}
-                          type="button"
-                          onClick={() => { setBrushColor(col); setIsErasing(false); }}
-                          style={{ backgroundColor: col }}
-                          className={`w-6 h-6 rounded-full border-2 transition-all ${brushColor === col && !isErasing ? "scale-125 border-foreground ring-2 ring-primary shadow" : "border-transparent"}`}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant={!isErasing ? "secondary" : "ghost"}
-                        onClick={() => setIsErasing(false)}
-                        className="h-8 px-2.5 text-xs gap-1"
-                      >
-                        <Brush className="w-3.5 h-3.5" />
-                        <span>فرشاة</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={isErasing ? "secondary" : "ghost"}
-                        onClick={() => setIsErasing(true)}
-                        className="h-8 px-2.5 text-xs gap-1"
-                      >
-                        <Eraser className="w-3.5 h-3.5" />
-                        <span>ممحاة</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={clearCanvas}
-                        className="h-8 px-2.5 text-xs text-destructive hover:text-destructive/80"
-                      >
-                        مسح الكل
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Canvas Board */}
-                  <div
-                    className="flex justify-center overflow-hidden rounded-xl border border-border shadow-sm"
-                    style={{ backgroundColor: "rgb(255 255 255)" }}
-                  >
-                    <canvas
-                      ref={canvasRef}
-                      width={600}
-                      height={400}
-                      onMouseDown={startDrawing}
-                      onMouseMove={draw}
-                      onMouseUp={stopDrawing}
-                      onMouseLeave={stopDrawing}
-                      onTouchStart={startDrawing}
-                      onTouchMove={draw}
-                      onTouchEnd={stopDrawing}
-                      className="cursor-crosshair touch-none w-full max-w-[600px] h-[350px]"
-                    />
-                  </div>
-
-                  <div className="mt-3 flex justify-end">
-                    <Button
-                      onClick={saveCanvasArtwork}
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl text-xs gap-2"
-                    >
-                      <CheckCircle className="w-4 h-4" />
-                      <span>اعتماد هذه الرسمة للتحدي</span>
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setShowHint(false);
+                  challenge.swapActivePrompt();
+                }}
+                className="h-8 gap-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>بدّل الفكرة</span>
+              </Button>
             </div>
-          ) : !evaluation ? (
-            /* Uploaded Preview & Evaluation Trigger */
-            <div className="space-y-6 text-center">
-              <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-border shadow-sm bg-secondary/40 p-2">
-                <img
-                  src={uploadedImage}
-                  alt="عملك الفني"
-                  className="w-full h-auto max-h-[380px] object-contain rounded-xl mx-auto"
+
+            <p className="text-base font-black leading-relaxed text-foreground sm:text-xl">
+              {activePrompt.title}
+            </p>
+
+            {activePrompt.hint && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowHint((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                  <span>{showHint ? 'إخفاء التلميح' : 'تلميح للمساعدة'}</span>
+                </button>
+                {showHint && (
+                  <p className="mt-2 rounded-xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+                    {activePrompt.hint}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {challenge.draft.imageTooLargeToPersist && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border border-warning/35 bg-warning/10 px-4 py-2.5 text-xs text-foreground"
+            >
+              حجم الصورة الحالية يتجاوز 500 كيلوبايت، لذلك يُحفظ موضوع التحدي والمؤقت فقط في المتصفح. نزّل رسمتك بصيغة PNG للاحتفاظ بها.
+            </div>
+          )}
+
+          {/* Work Area: drawing board OR uploaded artwork review */}
+          {!challenge.liveUploadedImage ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <LabChoice
+                  label="طريقة تنفيذ التحدي"
+                  value={challenge.draft.workMode}
+                  options={[
+                    { id: 'draw', label: 'الرسم المباشر على الشاشة' },
+                    { id: 'upload', label: 'رفع صورة عملك الورقي' },
+                  ]}
+                  onChange={(v) => challenge.setWorkMode(v as 'draw' | 'upload')}
                 />
               </div>
 
-              <div className="flex items-center justify-center gap-3">
-                <Button
-                  onClick={evaluateArt}
-                  disabled={isEvaluating}
-                  size="lg"
-                  className="h-12 px-8 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm gap-2"
-                >
-                  {isEvaluating ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>جاري تحليل وتقييم العمل...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-5 h-5" />
-                      <span>احصل على التقييم والنقد الفني</span>
-                    </>
+              {challenge.draft.workMode === 'draw' ? (
+                <ArtDrawingBoard
+                  initialDataUrl={challenge.liveCanvasUrl}
+                  onSnapshot={challenge.handleCanvasSnapshot}
+                  onCommit={challenge.commitCanvasArtwork}
+                />
+              ) : (
+                <div className="rounded-3xl border-2 border-dashed border-border bg-background/60 p-8 text-center">
+                  <Upload className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-sm font-bold text-foreground">
+                    ارفع صورة واضحة لعملك الورقي (PNG أو JPG أو WebP)
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    تُجهَّز الصورة محليا على جهازك أولا ثم تُرسل عند طلب الرأي الآلي فقط.
+                  </p>
+                  <input
+                    id="art-challenge-upload"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleFileChange}
+                    disabled={challenge.isUploadingFile}
+                    className="sr-only"
+                  />
+                  <div className="mt-4">
+                    <Button asChild disabled={challenge.isUploadingFile} className="rounded-xl">
+                      <label htmlFor="art-challenge-upload" className="cursor-pointer gap-2">
+                        {challenge.isUploadingFile ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <span>جار تجهيز الصورة...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4" aria-hidden="true" />
+                            <span>اختر صورة من جهازك</span>
+                          </>
+                        )}
+                      </label>
+                    </Button>
+                  </div>
+                  {challenge.uploadError && (
+                    <p
+                      role="alert"
+                      aria-live="polite"
+                      className="mt-3 text-xs font-bold text-destructive"
+                    >
+                      {challenge.uploadError}
+                    </p>
                   )}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  onClick={() => setUploadedImage(null)}
-                  className="h-12 px-5 rounded-xl text-xs"
-                >
-                  تغيير الرسمة
-                </Button>
-              </div>
+                </div>
+              )}
             </div>
           ) : (
-            /* Final Detailed Evaluation View */
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="md:col-span-1">
-                  <div className="rounded-2xl overflow-hidden border border-border shadow-sm bg-card p-2">
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                <div className="space-y-3">
+                  <div className="overflow-hidden rounded-2xl border border-border bg-muted/40 p-2">
                     <img
-                      src={uploadedImage}
-                      alt="عملك الفني"
-                      className="w-full h-auto max-h-[300px] object-contain rounded-xl"
+                      src={challenge.liveUploadedImage}
+                      alt="عملك المعتمد للتحدي"
+                      className="mx-auto max-h-[340px] w-full rounded-xl object-contain"
                     />
-                    <p className="text-center text-xs text-muted-foreground mt-2 font-medium">لوحتك المنجزة</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={challenge.clearSubmittedArtwork}
+                      className="gap-1.5 rounded-xl text-xs"
+                    >
+                      <Brush className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>العودة للتعديل أو تغيير الصورة</span>
+                    </Button>
                   </div>
                 </div>
 
-                <div className="md:col-span-2">
-                  <Card className="bg-card border border-primary/30 rounded-3xl shadow-sm">
-                    <CardHeader className="border-b border-border/50 pb-3">
-                      <CardTitle className="text-lg font-black text-foreground flex items-center gap-2">
-                        <Trophy className="w-5 h-5 text-warning" />
-                        <span>نتائج التقييم والنقد الفني</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-                      {evaluation}
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
+                <div className="space-y-4">
+                  {!challenge.evaluation ? (
+                    <div className="flex h-full flex-col justify-center space-y-4 rounded-2xl border border-border bg-secondary/30 p-5">
+                      <div className="space-y-1">
+                        <h3 className="text-base font-black text-foreground">
+                          عملك جاهز للمراجعة الآلية
+                        </h3>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          اطلب رأيا آليا حول الالتزام بفكرة التحدي والتكوين واللون. هذا الرأي للتعلّم فقط وليس درجة رسمية.
+                        </p>
+                      </div>
 
-              <div className="text-center pt-2">
-                <Button
-                  onClick={resetChallenge}
-                  size="lg"
-                  className="afaq-on-color rounded-xl bg-gradient-to-r from-brand-from to-brand-to hover:opacity-95 text-white font-extrabold px-8 shadow-sm"
-                >
-                  <Sparkles className="w-4 h-4 ml-2" />
-                  <span>بدء تحدٍ فني جديد</span>
-                </Button>
+                      {challenge.evaluationError && (
+                        <div
+                          role="alert"
+                          aria-live="polite"
+                          className="flex items-start gap-2.5 rounded-2xl border border-destructive/35 bg-destructive/10 p-3.5 text-xs text-destructive"
+                        >
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{challenge.evaluationError}</span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          onClick={() => void challenge.evaluateArt()}
+                          disabled={challenge.isEvaluating}
+                          className="gap-2 rounded-xl font-bold"
+                        >
+                          {challenge.isEvaluating ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                              <span>جار تحليل العمل...</span>
+                            </>
+                          ) : challenge.evaluationError ? (
+                            <>
+                              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                              <span>أعد المحاولة</span>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              <span>اطلب الرأي الآلي</span>
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Card className="rounded-2xl border border-primary/25 bg-card shadow-sm">
+                      <CardHeader className="border-b border-border/60 pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <CardTitle className="flex items-center gap-2 text-base font-black text-foreground">
+                            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                            <span>ملاحظات حول عملك</span>
+                          </CardTitle>
+                          <span className="rounded-full border border-border bg-accent px-2.5 py-0.5 text-[11px] font-bold text-accent-foreground">
+                            رأي آلي للتعلّم، وليس درجة رسمية
+                          </span>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4 pt-4" aria-live="polite">
+                        <ArtFormattedReply text={challenge.evaluation} />
+                        <div className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void challenge.evaluateArt()}
+                            disabled={challenge.isEvaluating}
+                            className="gap-1.5 rounded-xl text-xs"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>اطلب رأيا آخر</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={challenge.resetChallenge}
+                            className="gap-1.5 rounded-xl text-xs"
+                          >
+                            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>تحدي جديد</span>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
               </div>
             </div>
           )}
         </CardContent>
       </Card>
-    </motion.div>
+    </div>
   );
 };
 

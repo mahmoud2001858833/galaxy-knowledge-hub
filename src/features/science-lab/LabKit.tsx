@@ -84,12 +84,18 @@ const TONE: Record<NonNullable<Readout['tone']>, string> = {
   destructive: 'text-destructive',
 };
 
+const ARABIC = /[\u0621-\u064A]/;
+
 export const LabReadouts: React.FC<{ items: Readout[] }> = ({ items }) => (
   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
     {items.map((r) => (
       <div key={r.label} className="rounded-2xl border border-border bg-card px-3 py-2.5">
         <div className="text-[11px] font-bold text-muted-foreground">{r.label}</div>
-        <div className={cn('mt-0.5 font-mono text-lg font-black', TONE[r.tone ?? 'primary'])} dir="ltr">
+        {/* Arabic words read right to left in the page font; numbers and formulas stay LTR and monospaced. */}
+        <div
+          className={cn('mt-0.5 text-lg font-black', !ARABIC.test(r.value) && 'font-mono', TONE[r.tone ?? 'primary'])}
+          dir={ARABIC.test(r.value) ? 'rtl' : 'ltr'}
+        >
           {r.value}{r.unit && <span className="ms-1 text-xs font-bold text-muted-foreground">{r.unit}</span>}
         </div>
       </div>

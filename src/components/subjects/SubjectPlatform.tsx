@@ -46,10 +46,12 @@ interface Props {
   stats?: { value: string; label: string }[];
   /** Shows this subject's interactive tools (المختبر التفاعلي). */
   lab?: LabSubject;
+  /** Shown between the hero and the tools. */
+  children?: React.ReactNode;
   seo: { title: string; description: string; keywords?: string; path: string };
 }
 
-export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent: [a, b], parent, tools, links = [], stats = [], lab, seo }) => {
+export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent: [a, b], parent, tools, links = [], stats = [], lab, children, seo }) => {
   const labTools = lab ? labToolsFor(lab) : [];
   const [params, setParams] = useSearchParams();
   const toolId = params.get('tool');
@@ -105,6 +107,8 @@ export const SubjectPlatform: React.FC<Props> = ({ kind, title, tagline, accent:
           <SubjectArt kind={kind} className="mx-auto hidden h-52 w-52 text-white/90 drop-shadow md:block lg:h-64 lg:w-64" />
         </div>
       </section>
+
+      {children}
 
       {/* ── tools ── */}
       <section aria-labelledby="subject-tools" className="mb-8">

@@ -89,7 +89,7 @@ const BuildPlatformSection = () => {
 
       if (error) throw error;
 
-      toast({ title: "رائع!", description: "تم إنشاء منصتك بنجاح" });
+      toast({ title: "حُفظت", description: "أُضيفت منصتك إلى القائمة" });
       setIsDialogOpen(false);
       setFormData({ name: '', description: '', language: '', custom_code: '' });
       fetchPlatforms();
@@ -122,8 +122,8 @@ const BuildPlatformSection = () => {
   return (
     <PageShell>
       <SEO
-        title="طوّر المنصة بإيدك | آفاق العلم"
-        description="أنشئ عالمك الخاص داخل المنصة بمساعدة الذكاء الاصطناعي"
+        title="طوّر المنصة بنفسك | آفاق العلم"
+        description="اعرض فكرتك وشيفرتك في صفحة خاصة داخل المنصة، واسأل المساعد حين تتوقف."
         keywords="بناء منصة, تطوير, برمجة, AI assistant, مشاريع"
         canonicalUrl="/btec/it/build-platform"
       />
@@ -144,7 +144,7 @@ const BuildPlatformSection = () => {
             <ChevronLeft className="h-3 w-3" aria-hidden />
             <Link to="/btec/information-technology" className="hover:text-white">تكنولوجيا المعلومات</Link>
             <ChevronLeft className="h-3 w-3" aria-hidden />
-            <span className="text-white">طوّر المنصة بإيدك</span>
+            <span className="text-white">طوّر المنصة بنفسك</span>
           </nav>
           <span
             className="mb-4 grid h-14 w-14 place-items-center rounded-2xl ring-1 ring-white/30 backdrop-blur-sm"
@@ -152,9 +152,9 @@ const BuildPlatformSection = () => {
           >
             <Rocket className="h-7 w-7" aria-hidden />
           </span>
-          <h1 className="text-3xl font-black leading-tight sm:text-5xl">طوّر المنصة بإيدك</h1>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">طوّر المنصة بنفسك</h1>
           <p className="mt-3 text-base leading-relaxed text-white/90 sm:text-lg">
-            أنشئ عالمك الخاص داخل المنصة بمساعدة الذكاء الاصطناعي
+            اعرض فكرتك وشيفرتك في صفحة خاصة داخل المنصة، واسأل المساعد حين تتوقف.
           </p>
         </div>
       </section>
@@ -183,8 +183,8 @@ const BuildPlatformSection = () => {
             </DialogTrigger>
             <DialogContent className="max-w-3xl rounded-3xl bg-card text-card-foreground border border-border max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle className="text-foreground">أنشئ عالمك الخاص</DialogTitle>
-                <DialogDescription className="text-muted-foreground">ابدأ بإنشاء منصتك المخصصة</DialogDescription>
+                <DialogTitle className="text-foreground">منصة جديدة</DialogTitle>
+                <DialogDescription className="text-muted-foreground">اكتب اسم فكرتك ووصفها، ثم أضف شيفرتها.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
@@ -237,7 +237,7 @@ const BuildPlatformSection = () => {
         <Dialog open={aiAssistantOpen} onOpenChange={setAiAssistantOpen}>
           <DialogContent className="max-w-2xl rounded-3xl bg-card text-card-foreground border border-border">
             <DialogHeader>
-              <DialogTitle className="text-foreground">مساعد البرمجة الذكي</DialogTitle>
+              <DialogTitle className="text-foreground">المساعد البرمجي</DialogTitle>
               <DialogDescription className="text-muted-foreground">اسأل أي سؤال عن بناء منصتك</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -252,7 +252,7 @@ const BuildPlatformSection = () => {
                 disabled={aiLoading}
                 className="w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                {aiLoading ? 'جاري المعالجة...' : 'اسأل المساعد'}
+                {aiLoading ? 'جارٍ المعالجة...' : 'اسأل المساعد'}
               </Button>
               {aiResponse && (
                 <div className="bg-secondary/60 border border-border p-4 rounded-2xl max-h-[300px] overflow-y-auto">
@@ -264,7 +264,7 @@ const BuildPlatformSection = () => {
         </Dialog>
 
         {loading ? (
-          <p className="text-center text-muted-foreground py-12">جاري التحميل...</p>
+          <p className="text-center text-muted-foreground py-12">جارٍ التحميل...</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {platforms.map((platform) => (

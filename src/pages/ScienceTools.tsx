@@ -39,7 +39,7 @@ const ToolPage: React.FC<{ id: string }> = ({ id }) => {
         <p className="relative mt-3 max-w-2xl text-sm text-white/90 sm:text-base">{tool.description}</p>
       </header>
 
-      <section aria-label={tool.title} className="mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
+      <section aria-label={tool.title} className="lab-tool mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
         <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><ToolPractice subject={subj.title} title={tool.title} path={`/science-tools/${tool.id}`}><Tool /></ToolPractice></Suspense>
       </section>
 

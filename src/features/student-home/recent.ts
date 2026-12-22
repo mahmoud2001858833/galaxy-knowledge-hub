@@ -28,7 +28,7 @@ const LABS = new Map(
     .map((p) => [p.path.toLowerCase(), p.title.replace(/^تجربة:\s*/, '').replace(/\s*\([^()]*\)\s*$/, '').trim()]),
 );
 /** Pages with an id in the path; their name comes from the page's own title. */
-const DETAIL = /^\/(subjects\/[^/]+\/[^/]+|(science|english|islamic)-tools\/[^/]+|simulation\/.+)$/;
+const DETAIL = /^\/(subjects\/[^/]+\/[^/]+|(science|english|islamic)-tools\/[^/]+|btec\/(it|art)\/tools\/[^/]+|btec\/it\/units\/[^/]+|simulation\/.+)$/;
 
 export const cleanPath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
 

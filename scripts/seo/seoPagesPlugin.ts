@@ -15,7 +15,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { SEO_PAGES, simulationDescription, type SeoPage } from '../../src/config/seoPages';
+import { SEO_PAGES, btecUnitDescription, simulationDescription, type SeoPage } from '../../src/config/seoPages';
+import { BTEC_UNITS } from '../../src/features/btec/units';
+import { BTEC_TOOL_LIST, BTEC_TRACKS, btecToolPath } from '../../src/features/btec-lab/catalog';
 import { SIMULATION_PAGES } from '../../src/components/admin-brain/simulationPages';
 
 const SITE = 'https://www.afaqalilm.com';
@@ -63,6 +65,15 @@ interface BuiltPage extends SeoPage { kind: 'page' | 'simulation' }
 
 function buildList(): BuiltPage[] {
   const pages: BuiltPage[] = SEO_PAGES.map((p) => ({ ...p, kind: 'page' }));
+  for (const u of BTEC_UNITS) {
+    pages.push({
+      kind: 'page', path: `/btec/it/units/${u.id}`, title: `${u.title} (BTEC المستوى ${u.level === 2 ? 'الثاني' : 'الثالث'}، الوحدة ${u.n})`,
+      description: btecUnitDescription(u.title, u.en, u.level), parent: '/btec/information-technology', priority: 0.6,
+    });
+  }
+  for (const t of BTEC_TOOL_LIST) {
+    pages.push({ kind: 'page', path: btecToolPath(t), title: `${t.title} | ${BTEC_TRACKS[t.track].title}`, description: t.seo, parent: BTEC_TRACKS[t.track].tools, priority: 0.6 });
+  }
   const seen = new Set(pages.map((p) => p.path));
   for (const s of SIMULATION_PAGES) {
     if (seen.has(s.path)) continue;

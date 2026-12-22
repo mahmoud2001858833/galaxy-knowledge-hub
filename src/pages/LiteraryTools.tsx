@@ -64,7 +64,7 @@ const LiteraryTools: React.FC<{ subject: LiterarySubject }> = ({ subject }) => {
       <Hero subject={subject} title={tool.title} text={tool.description} crumbs={[...crumbs, { label: S.title, to: S.hub }]}>
         <span className="mt-4 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-bold">{tool.grades}</span>
       </Hero>
-      <section aria-label={tool.title} className="mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
+      <section aria-label={tool.title} className="lab-tool mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
         <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><ToolPractice key={tool.id} subject={S.title} title={tool.title} path={`${S.tools}/${tool.id}`}><Tool /></ToolPractice></Suspense>
       </section>
       <h2 className="mb-4 flex items-center gap-3 text-xl font-black text-foreground"><span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />أدوات أخرى<span aria-hidden className="h-px flex-1 bg-border" /></h2>
