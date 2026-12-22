@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { LAB_SUBJECTS, LAB_TOOLS, labTool, labToolsFor, type LabSubject } from '@/features/science-lab/registry';
 import { LabToolCard } from '@/features/science-lab/LabToolCard';
+import { ToolPractice } from '@/features/science-lab/ToolPractice';
 
 /** /science-tools: كل الأدوات التفاعلية، و/science-tools/:toolId: أداة واحدة بصفحتها. */
 
@@ -39,7 +40,7 @@ const ToolPage: React.FC<{ id: string }> = ({ id }) => {
       </header>
 
       <section aria-label={tool.title} className="mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
-        <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><Tool /></Suspense>
+        <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><ToolPractice subject={subj.title} title={tool.title} path={`/science-tools/${tool.id}`}><Tool /></ToolPractice></Suspense>
       </section>
 
       <section aria-labelledby="more-tools">

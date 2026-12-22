@@ -2,6 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, RotateCcw, Search, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts, fmt } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import {
   SURAHS,
   buildSurahQuiz,
@@ -19,6 +20,7 @@ import {
 type TabMode = 'index' | 'stats' | 'quiz';
 
 const SurahsLab: React.FC = () => {
+  const practice = useToolPractice();
   const [tab, setTab] = useState<TabMode>('index');
   const [query, setQuery] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<'all' | RevelationType>('all');
@@ -75,6 +77,7 @@ const SurahsLab: React.FC = () => {
   const handleAnswer = (optId: string) => {
     if (picked !== null || finished) return;
     setPicked(optId);
+    practice.attempt(quiz[qIndex].id, optId === quiz[qIndex].correctId);
     if (optId === quiz[qIndex].correctId) {
       setScore((s) => s + 1);
     }

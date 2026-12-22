@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { cn } from '@/lib/utils';
 import { canSpeak, speak } from './speak';
 import {
@@ -73,6 +74,7 @@ function initSentenceState(item: SentenceItem) {
 }
 
 const SentenceBuilderLab: React.FC = () => {
+  const practice = useToolPractice();
   const [level, setLevel] = useState<BuilderLevel>('beginner');
   const [sentenceIndex, setSentenceIndex] = useState(0);
   const [solvedIds, setSolvedIds] = useState<string[]>(() => loadSolvedIds());
@@ -161,6 +163,7 @@ const SentenceBuilderLab: React.FC = () => {
   const handleHint = () => {
     const nextWord = getNextHintToken(placedTokens, currentItem);
     if (!nextWord) return;
+    practice.skip(currentItem.id);
     // Check if the current prefix has a mistake before giving the next token
     const check = checkSentenceOrder(placedTokens, currentItem);
     if (check.matchingPrefixLength < placedTokens.length) {
@@ -189,6 +192,7 @@ const SentenceBuilderLab: React.FC = () => {
     if (placedTokens.length !== currentItem.tokens.length) return;
     setAttempts((a) => a + 1);
     const res = checkSentenceOrder(placedTokens, currentItem);
+    practice.attempt(currentItem.id, res.correct);
     if (res.correct) {
       setPuzzle((prev) => ({
         ...prev,
@@ -210,6 +214,7 @@ const SentenceBuilderLab: React.FC = () => {
   };
 
   const handleReveal = () => {
+    practice.skip(currentItem.id);
     // Map canonical order back to distinct token indices
     const used = new Set<number>();
     const canonicalIndices: number[] = [];

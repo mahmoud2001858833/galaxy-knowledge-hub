@@ -137,15 +137,21 @@ const SUBJECT_PAGE: Record<string, string> = {
 export interface Action { label: string; to: string }
 export interface Recommendation { title: string; why: string; actions: Action[] }
 
-export function recommendations(data: Pick<GrowthData, 'units' | 'daily' | 'alerts'>, today: string): Recommendation[] {
+/** `toolPath` finds the interactive tool behind a unit, when the unit is a tool. */
+export function recommendations(
+  data: Pick<GrowthData, 'units' | 'daily' | 'alerts'>, today: string,
+  toolPath?: (subject: string, unit: string) => string | undefined,
+): Recommendation[] {
   const out: Recommendation[] = [];
   const { weak } = unitStats(data.units);
   for (const u of weak.slice(0, 3)) {
     const page = SUBJECT_PAGE[u.subject];
+    const tool = toolPath?.(u.subject, u.unit);
     out.push({
       title: `راجع «${u.unit}»`,
       why: `${u.acc}% صحيح في آخر ${u.g} إجابات${u.prevAcc !== null ? ` (كانت ${u.prevAcc}%)` : ''}.`,
       actions: [
+        ...(tool ? [{ label: 'تدرّب عليها بالأداة', to: tool }] : []),
         { label: 'اسأل المساعد الأردني عنها', to: '/jordanian-assistant' },
         ...(page ? [{ label: `دروس ${u.subject}`, to: page }] : []),
         { label: 'بطاقات المراجعة المتباعدة', to: '/spaced-repetition' },
@@ -187,8 +193,8 @@ export function alertText(a: AlertRow, audience: 'student' | 'adult'): string {
 }
 
 export const KIND_AR: Record<EventKind, string> = {
-  exam_answer: 'سؤال امتحان', puzzle: 'لغز', sim_quiz: 'سؤال محاكاة', video: 'فيديو', review: 'مراجعة بطاقة',
-  challenge: 'تحدٍّ', assignment: 'واجب', lab: 'تجربة محاكاة',
+  exam_answer: 'سؤال امتحان', puzzle: 'لغز', sim_quiz: 'سؤال تدريبي', video: 'فيديو', review: 'مراجعة بطاقة',
+  challenge: 'تحدٍّ', assignment: 'واجب', lab: 'تجربة تفاعلية',
 };
 
 // ───── الرتبة (من النقاط الحقيقية في profiles.score) ─────

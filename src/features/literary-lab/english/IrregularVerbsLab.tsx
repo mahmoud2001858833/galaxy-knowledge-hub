@@ -2,6 +2,7 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Eye, RotateCcw, Search, Trash2, Volume2, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts, fmt } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { cn } from '@/lib/utils';
 import { canSpeak, speak } from './speak';
 import { VERBS, type VerbEntry } from './verbs';
@@ -134,6 +135,7 @@ const SCOPE_OPTIONS: { id: DrillScope; label: string }[] = [
 ];
 
 const IrregularVerbsLab: React.FC = () => {
+  const practice = useToolPractice();
   const [mode, setMode] = useState<Mode>('table');
   const [search, setSearch] = useState('');
   const [pattern, setPattern] = useState<PatternFilter>('all');
@@ -219,6 +221,7 @@ const IrregularVerbsLab: React.FC = () => {
   };
 
   const recordOutcome = (verb: VerbEntry, correct: boolean, pastOk: boolean, ppOk: boolean) => {
+    practice.attempt(verb.base, correct);
     const prev = progress[verb.base] ?? { correct: 0, wrong: 0, streak: 0 };
     const nextEntry: VerbProgress = correct
       ? { correct: prev.correct + 1, wrong: prev.wrong, streak: prev.streak + 1 }

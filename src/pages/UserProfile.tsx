@@ -18,6 +18,7 @@ import { fetchClassAlerts, fetchGrowth } from '@/lib/learning/events';
 import {
   ammanToday, heatmap, KIND_AR, rankOf, recommendations, streak, unitStats, weekSummary, type EventKind, type GrowthData,
 } from '@/lib/learning/growth';
+import { toolPathForUnit } from '@/features/science-lab/toolPath';
 import { listChallenges, type ChallengeRow } from '@/features/challenges/api';
 import { useTeamRoles } from '@/components/team/teamApi';
 import { TeamDashboard, teamTabsFor } from '@/components/team/TeamPortal';
@@ -160,7 +161,7 @@ const UserProfile: React.FC = () => {
       week: weekSummary(growth.daily, today),
       heat: heatmap(growth.daily, today, 84),
       units: unitStats(growth.units),
-      recs: recommendations(growth, today).slice(0, 3),
+      recs: recommendations(growth, today, toolPathForUnit).slice(0, 3),
     };
   }, [growth, today]);
 

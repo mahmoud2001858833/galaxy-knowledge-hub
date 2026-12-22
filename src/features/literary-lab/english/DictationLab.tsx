@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts, fmt } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { canSpeak, speak } from './speak';
 import {
   DICTATION_LEVELS,
@@ -79,6 +80,7 @@ const AudioWaveSvg: React.FC<{ active: boolean; speed: SpeedMode; wordCount: num
 };
 
 const DictationLab: React.FC = () => {
+  const practice = useToolPractice();
   const inputId = useId();
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const audioSupported = useMemo(() => canSpeak(), []);
@@ -145,6 +147,7 @@ const DictationLab: React.FC = () => {
     if (!answer.trim()) return;
     const diff = diffDictation(current.text, answer);
     setResult(diff);
+    practice.attempt(current.id, diff.isPerfect);
 
     setAttempts((prev) => {
       const existing = prev[current.id];
@@ -330,7 +333,10 @@ const DictationLab: React.FC = () => {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setRevealFallback((v) => !v)}
+                    onClick={() => {
+                      practice.skip(current.id);
+                      setRevealFallback((v) => !v);
+                    }}
                   >
                     {revealFallback ? 'إخفاء النص للكتابة' : 'إظهار النص مؤقتاً (بديل بدون صوت)'}
                   </Button>

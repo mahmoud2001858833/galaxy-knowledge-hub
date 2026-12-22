@@ -14,6 +14,7 @@ import {
   alertText, ammanToday, heatmap, KIND_AR, rankOf, recommendations, streak, subjectStats, unitStats, weeklySeries,
   type GrowthData, type SubjectStat,
 } from '@/lib/learning/growth';
+import { toolPathForUnit } from '@/features/science-lab/toolPath';
 
 const chartConfig = {
   activities: { label: 'نشاط', color: 'hsl(var(--chart-1))' },
@@ -59,7 +60,7 @@ const Growth: React.FC = () => {
       units: unitStats(data.units),
       weeks: weeklySeries(data.daily, today, 8).map((w) => ({ ...w, label: shortDate(w.start) })),
       cal: heatmap(data.daily, today, 84),
-      recs: recommendations(data, today),
+      recs: recommendations(data, today, toolPathForUnit),
       rank: rankOf(data.profile?.score ?? 0),
       activities30: subjects.reduce((a, s) => a + s.activities, 0),
       minutes30: subjects.reduce((a, s) => a + s.minutes, 0),

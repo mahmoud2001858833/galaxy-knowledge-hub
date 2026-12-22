@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, GitBranch, RotateCcw, Shuffle, Volume2, VolumeX, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { cn } from '@/lib/utils';
 import { canSpeak, speak } from './speak';
 import {
@@ -36,6 +37,7 @@ function shuffleQuiz(items: readonly ConditionalQuizItem[]): ConditionalQuizItem
 }
 
 const ConditionalsLab: React.FC = () => {
+  const practice = useToolPractice();
   const [mode, setMode] = useState<Mode>('learn');
   const [selectedType, setSelectedType] = useState<ConditionalType>('zero');
   const [clauseOrder, setClauseOrder] = useState<ClauseOrder>('if-first');
@@ -61,6 +63,7 @@ const ConditionalsLab: React.FC = () => {
   const handleSelectAnswer = (optionIdx: number) => {
     if (typeof answers[currentQuestion.id] === 'number') return;
     setAnswers((prev) => ({ ...prev, [currentQuestion.id]: optionIdx }));
+    practice.attempt(currentQuestion.id, optionIdx === currentQuestion.correctIndex);
   };
 
   const handleRestartQuiz = (shouldShuffle: boolean) => {

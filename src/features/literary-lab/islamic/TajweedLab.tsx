@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import {
   ARABIC_LETTERS,
   MADD_TYPES,
@@ -39,6 +40,7 @@ function ruleToken(ruleId: string): string {
 }
 
 const TajweedLab: React.FC = () => {
+  const practice = useToolPractice();
   const [mode, setMode] = useState<ViewMode>('letters');
   const [sakinah, setSakinah] = useState<SakinahKind>('noon');
   const [selectedLetter, setSelectedLetter] = useState<string>('ع');
@@ -79,6 +81,7 @@ const TajweedLab: React.FC = () => {
   const handleAnswer = (optId: string) => {
     if (pickedOption !== null || finished) return;
     setPickedOption(optId);
+    practice.attempt(quiz[qIndex].id, optId === quiz[qIndex].correctId);
     if (optId === quiz[qIndex].correctId) {
       setScore((s) => s + 1);
     }

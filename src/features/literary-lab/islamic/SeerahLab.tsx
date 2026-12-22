@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts, fmt } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import {
   SEERAH_BY_YEAR,
   SEERAH_EVENTS,
@@ -167,6 +168,7 @@ const TimelineSvg: React.FC<{
 };
 
 const SeerahLab: React.FC = () => {
+  const practice = useToolPractice();
   const searchId = useId();
   const [mode, setMode] = useState<LabMode>('timeline');
 
@@ -257,6 +259,7 @@ const SeerahLab: React.FC = () => {
   const handleCheckOrder = () => {
     const res = checkEventOrder(roundEvents);
     setCheckResult(res);
+    practice.attempt(`order-${roundEvents.map((e) => e.id).sort().join('_')}`, res.isPerfect);
     setPickedForSwap(null);
     setRoundsPlayed((n) => n + 1);
     if (res.isPerfect) setPerfectRounds((n) => n + 1);

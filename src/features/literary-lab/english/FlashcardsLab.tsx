@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts, fmt } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { canSpeak, speak } from './speak';
 import {
   FLASHCARDS,
@@ -136,6 +137,7 @@ const LeitnerBoxesSvg: React.FC<{ counts: Record<LeitnerBox, number>; total: num
 };
 
 const FlashcardsLab: React.FC = () => {
+  const practice = useToolPractice();
   const searchId = useId();
   const [today] = useState(() => todayIso());
   const [leitner, setLeitner] = useState<LeitnerState>(() => loadLeitnerState());
@@ -221,6 +223,7 @@ const FlashcardsLab: React.FC = () => {
   const handleAnswer = useCallback(
     (remembered: boolean) => {
       if (!currentCard) return;
+      practice.selfRated(currentCard.id, remembered);
       const updatedProgress = reviewCard(leitner[currentCard.id], remembered, today);
       const nextState: LeitnerState = { ...leitner, [currentCard.id]: updatedProgress };
       setLeitner(nextState);
@@ -251,7 +254,7 @@ const FlashcardsLab: React.FC = () => {
       }
       setFlipped(false);
     },
-    [activeDeck.length, cardIndex, currentCard, leitner, mode, today],
+    [activeDeck.length, cardIndex, currentCard, leitner, mode, practice, today],
   );
 
   const handleResetProgress = () => {

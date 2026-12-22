@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { cn } from '@/lib/utils';
 import { canSpeak, speak } from './speak';
 import {
@@ -44,6 +45,7 @@ function shuffleQuiz(items: readonly ReportedQuizItem[]): ReportedQuizItem[] {
 }
 
 const ReportedSpeechLab: React.FC = () => {
+  const practice = useToolPractice();
   const [mode, setMode] = useState<Mode>('explore');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [selectedId, setSelectedId] = useState<string>(REPORTED_ITEMS[0].id);
@@ -98,6 +100,7 @@ const ReportedSpeechLab: React.FC = () => {
   const handleAnswer = (optIdx: number) => {
     if (typeof answers[currentQ.id] === 'number') return;
     setAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }));
+    practice.attempt(currentQ.id, optIdx === currentQ.correctIndex);
   };
 
   const handleResetQuiz = (shouldShuffle: boolean) => {

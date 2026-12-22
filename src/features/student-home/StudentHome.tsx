@@ -12,6 +12,7 @@ import { ar, KIND, NOUN, timeLeft } from '@/features/challenges/ui';
 import { SUBJECTS } from '@/features/subjects/subjects';
 import { fetchGrowth } from '@/lib/learning/events';
 import { ammanToday, MIN_UNIT, rankOf, recommendations, streak, unitStats, type GrowthData } from '@/lib/learning/growth';
+import { toolPathForUnit } from '@/features/science-lab/toolPath';
 import { cn } from '@/lib/utils';
 import { isLab, pageFor, readRecent, type RecentPage } from './recent';
 
@@ -249,7 +250,7 @@ const ReviewPanel: React.FC<{ growth: Load<GrowthData>; grade?: number }> = ({ g
             <ul className="space-y-4">
               {weak.slice(0, 3).map((u) => {
                 const subject = SUBJECTS.find((s) => s.title === u.subject);
-                const to = subject ? `/subjects/${subject.key}${grade && subject.grades.includes(grade) ? `/${grade}` : ''}` : '/growth';
+                const to = toolPathForUnit(u.subject, u.unit) ?? (subject ? `/subjects/${subject.key}${grade && subject.grades.includes(grade) ? `/${grade}` : ''}` : '/growth');
                 return (
                   <li key={`${u.subject}-${u.unit}`}>
                     <Link to={to} className={cn('group block rounded-xl', focus)}>
@@ -266,7 +267,7 @@ const ReviewPanel: React.FC<{ growth: Load<GrowthData>; grade?: number }> = ({ g
             </ul>
           );
         }
-        const tip = recommendations(data, ammanToday())[0];
+        const tip = recommendations(data, ammanToday(), toolPathForUnit)[0];
         return (
           <div className="space-y-4">
             <div className="flex gap-3">

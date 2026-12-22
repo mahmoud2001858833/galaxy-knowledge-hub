@@ -6,6 +6,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { SubjectArt } from '@/components/subjects/SubjectArt';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LabToolCard } from '@/features/science-lab/LabToolCard';
+import { ToolPractice } from '@/features/science-lab/ToolPractice';
 import { LITERARY_SUBJECTS, literaryToolsFor, type LiterarySubject } from '@/features/literary-lab/registry';
 
 /** /english-tools و/islamic-tools: صفحة لكل أداة، وصفحة جامعة لأدوات الإنجليزية (التربية الإسلامية صفحتها الجامعة /islamic-education). */
@@ -64,7 +65,7 @@ const LiteraryTools: React.FC<{ subject: LiterarySubject }> = ({ subject }) => {
         <span className="mt-4 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-bold">{tool.grades}</span>
       </Hero>
       <section aria-label={tool.title} className="mb-10 rounded-[2rem] border border-border bg-card p-3 shadow-sm sm:p-6">
-        <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><Tool key={tool.id} /></Suspense>
+        <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}><ToolPractice key={tool.id} subject={S.title} title={tool.title} path={`${S.tools}/${tool.id}`}><Tool /></ToolPractice></Suspense>
       </section>
       <h2 className="mb-4 flex items-center gap-3 text-xl font-black text-foreground"><span className="h-2 w-2 rotate-45 bg-gold" aria-hidden />أدوات أخرى<span aria-hidden className="h-px flex-1 bg-border" /></h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

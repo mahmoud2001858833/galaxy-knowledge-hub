@@ -96,3 +96,10 @@ test('missed homework wording', () => {
   assert.match(alertText(a, 'adult'), /^3 واجبات/);
   assert.match(alertText(a, 'student'), /أنجزته/);
 });
+
+test('a weak unit that is an interactive tool links back to the tool first', () => {
+  const data = { daily: [row(T, 'اللغة الإنجليزية', 5, 5, 1)], alerts: [], units: [{ subject: 'اللغة الإنجليزية', unit: 'مختبر الأزمنة', rg: 5, rc: 1, pg: 0, pc: 0, last: T }] };
+  const [withTool] = recommendations(data, T, (s, u) => (s === 'اللغة الإنجليزية' && u === 'مختبر الأزمنة' ? '/english-tools/tenses' : undefined));
+  assert.equal(withTool.actions[0].to, '/english-tools/tenses');
+  assert.equal(recommendations(data, T)[0].actions[0].to, '/jordanian-assistant');
+});

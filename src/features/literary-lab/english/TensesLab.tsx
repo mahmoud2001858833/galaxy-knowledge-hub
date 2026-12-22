@@ -2,6 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, Sparkles, Volume2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LabChoice, LabLaw, LabLayout, LabPanel, LabReadouts } from '@/features/science-lab/LabKit';
+import { useToolPractice } from '@/features/science-lab/toolPracticeContext';
 import { cn } from '@/lib/utils';
 import { canSpeak, speak } from './speak';
 import {
@@ -231,6 +232,7 @@ const TenseTimelineSvg: React.FC<{ meta: TenseMeta }> = ({ meta }) => {
 };
 
 const TensesLab: React.FC = () => {
+  const practice = useToolPractice();
   const [mode, setMode] = useState<LabMode>('explore');
   const [verbBase, setVerbBase] = useState<string>('write');
   const [subject, setSubject] = useState<Subject>('he');
@@ -345,7 +347,10 @@ const TensesLab: React.FC = () => {
                       disabled={locked}
                       dir="ltr"
                       lang="en"
-                      onClick={() => setAnswers((prev) => ({ ...prev, [activeQ.id]: idx }))}
+                      onClick={() => {
+                        setAnswers((prev) => ({ ...prev, [activeQ.id]: idx }));
+                        practice.attempt(activeQ.id, isCorrect);
+                      }}
                       className={cn(
                         'rounded-2xl border px-4 py-3 text-left font-mono text-sm font-bold transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         !locked && 'border-border bg-card text-foreground hover:border-primary hover:bg-accent/40',
