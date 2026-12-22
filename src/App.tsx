@@ -20,6 +20,7 @@ import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
 import SafeBoundary from '@/components/common/SafeBoundary';
 import { reloadIfNewBuild } from '@/lib/staleBuild';
 import Index from './pages/Index';
+import { useRecentTracker } from './features/student-home/useRecentTracker';
 
 // Removed: UploadTextbooks, UploadJordanianContent, ManageJordanianContent
 // Now using UploadedSourcesTab inside JordanianAssistant
@@ -364,6 +365,7 @@ const RootLayout = () => {
   const lab = isLabRoute(path);
   // a new release came out while this page was open: switch pages with a full load to pick it up
   useEffect(() => { reloadIfNewBuild(); }, [location.pathname]);
+  useRecentTracker(location.pathname);
   useEffect(() => {
     setForcedTheme(lab ? 'dark' : null);
   }, [lab, setForcedTheme]);

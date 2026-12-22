@@ -62,7 +62,7 @@ const SectionCard: React.FC<{ s: HomeSection; index: number; shown: boolean }> =
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.tagline}</p>
         </div>
 
-        <ul className={cn('grid gap-2', wide && pages.length > 2 ? 'sm:grid-cols-2' : '')}>
+        <ul className={cn('grid grid-cols-1 gap-2', wide && pages.length > 2 ? 'sm:grid-cols-2' : '')}>
           {pages.map((p) => (
             <li key={p.path}>
               <Link
@@ -112,7 +112,7 @@ export const MainSections: React.FC = () => {
         <p className="max-w-2xl text-muted-foreground">كل اللي بتحتاجه بالمدرسة قدّامك: اضغط على أي قسم، أو افتح أداته مباشرة.</p>
       </div>
 
-      <div ref={ref} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+      <div ref={ref} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
         {HOME_SECTIONS.map((s, i) => <SectionCard key={s.id} s={s} index={i} shown={shown} />)}
       </div>
     </section>

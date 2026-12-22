@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { SEO } from '@/components/SEO';
@@ -9,10 +9,14 @@ import { QuickTour } from '@/components/home/QuickTour';
 import { MainSections } from '@/components/home/MainSections';
 import { PlatformTools } from '@/components/home/PlatformTools';
 import { FutureProjects } from '@/components/home/FutureProjects';
+import { useHomeAudience } from '@/features/student-home/useHomeAudience';
+
+const StudentHome = lazy(() => import('@/features/student-home/StudentHome'));
 
 /**
  * Home page. Built only from design tokens and src/config/platformSections.ts,
  * so the sections shown here always match the navbar and the section hubs.
+ * Signed-in students get their own page first (src/features/student-home), then the same sections.
  * See docs/PLATFORM_IDENTITY.md and docs/DESIGN_SYSTEM.md.
  */
 
@@ -44,22 +48,38 @@ const ClosingBand: React.FC = () => (
   </section>
 );
 
-const Index: React.FC = () => (
-  <PageShell className="flex flex-col gap-16 sm:gap-24">
-    <SEO
-      title="آفاق العلم | منصة تعليمية أردنية تفاعلية للطالب والمعلم"
-      canonicalUrl="/"
-      description="آفاق العلم (Afaq Al-Ilm) منصة تعليمية أردنية: دروس المنهاج الأردني مع مساعد ذكي، مختبرات ومحاكاة علمية تفاعلية، امتحانات بنمط الوزارة، تحديات وألغاز، وجسر تواصل بين الطالب والمعلم وولي الأمر."
-      keywords="آفاق العلم, افاق العلم, منصة آفاق العلم, Afaq Al-Ilm, منصة تعليمية أردنية, المنهاج الأردني, التوجيهي, منشئ الامتحانات, محاكاة علمية, فيزياء, كيمياء, أحياء, رياضيات"
-    />
-    <HomeHero />
-    <PlatformsThread />
-    <QuickTour />
-    <MainSections />
-    <PlatformTools />
-    <ClosingBand />
-    <FutureProjects />
-  </PageShell>
-);
+const Loading = <div className="min-h-[70vh] animate-pulse rounded-[2rem] bg-muted" role="status" aria-label="جارٍ تحميل صفحتك" />;
+
+const Index: React.FC = () => {
+  const audience = useHomeAudience();
+  return (
+    <PageShell className="flex flex-col gap-16 sm:gap-24">
+      <SEO
+        title="آفاق العلم | منصة تعليمية أردنية تفاعلية للطالب والمعلم"
+        canonicalUrl="/"
+        description="آفاق العلم (Afaq Al-Ilm) منصة تعليمية أردنية: دروس المنهاج الأردني مع مساعد ذكي، مختبرات ومحاكاة علمية تفاعلية، امتحانات بنمط الوزارة، تحديات وألغاز، وجسر تواصل بين الطالب والمعلم وولي الأمر."
+        keywords="آفاق العلم, افاق العلم, منصة آفاق العلم, Afaq Al-Ilm, منصة تعليمية أردنية, المنهاج الأردني, التوجيهي, منشئ الامتحانات, محاكاة علمية, فيزياء, كيمياء, أحياء, رياضيات"
+      />
+      {audience.kind === 'loading' ? Loading : audience.kind === 'student' ? (
+        <>
+          <Suspense fallback={Loading}><StudentHome key={audience.userId} userId={audience.userId} student={audience.student} /></Suspense>
+          <MainSections />
+          <PlatformsThread />
+          <PlatformTools />
+        </>
+      ) : (
+        <>
+          <HomeHero />
+          <PlatformsThread />
+          <QuickTour />
+          <MainSections />
+          <PlatformTools />
+          {audience.kind === 'visitor' && <ClosingBand />}
+          <FutureProjects />
+        </>
+      )}
+    </PageShell>
+  );
+};
 
 export default Index;
