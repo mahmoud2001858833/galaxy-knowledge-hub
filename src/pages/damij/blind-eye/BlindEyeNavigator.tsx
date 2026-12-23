@@ -14,7 +14,7 @@ import { getPlace, savePlace, listPlaces, extractSaveAsName, canonicalizePlaceNa
 import { recognizeImage } from './navigation/ocr';
 import { FALL_SECONDS, fallAnswer, startFallDetection } from './navigation/fallDetection';
 import { fetchRoute, makeNavState, advanceStep, firstInstruction, type TurnByTurnState } from './navigation/turnByTurn';
-import { ensureDetector, detectFromVideo, labelToArabic, summarizeScene } from './localDetector';
+import { ensureDetector, detectFromVideo, labelToArabic, summarizeScene, resetDetector } from './localDetector';
 import { isOnline, onConnectivityChange } from './offlineMode';
 import { hapticForDirection, haptics } from './haptics';
 import BlindEyeEmergencyButton from './BlindEyeEmergencyButton';
@@ -137,6 +137,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const cloudFailsRef = useRef(0);
   const cloudDownRef = useRef(false);
   const detectorMissingSaidRef = useRef(false);
+  const detectFailsRef = useRef(0);
   const frameWatchRef = useRef(new FrameWatch());
   const blindFrameRef = useRef(false);
   const holdUntilRef = useRef(0);
@@ -656,14 +657,29 @@ const BlindEyeNavigatorInner: React.FC = () => {
             enqueueSpeech({ text: side === 'right' ? hp[1] : side === 'left' ? hp[2] : hp[3], priority: 'critical', lang: langRef.current });
           }
         }
-      } catch { /* detector not ready */ } finally {
+        detectFailsRef.current = 0;
+      } catch (e) {
+        // it stopped answering: say so (silence must not sound like "all clear") and start a new one
+        detectFailsRef.current += 1;
+        if (detectFailsRef.current >= 3 && detectorReadyRef.current) {
+          console.warn('detector stopped', e);
+          detectFailsRef.current = 0;
+          detectorReadyRef.current = false;
+          detectorMissingSaidRef.current = true;
+          setDetectorOn(false);
+          setPoints([]);
+          resetDetector();
+          say(safetyText('noDetector', langRef.current), 'critical');
+          window.setTimeout(loadDetector, 20_000);
+        }
+      } finally {
         detectBusyRef.current = false;
         // slow phone: leave the main thread free (pause about twice as long as the detection took)
         detectNextRef.current = Date.now() + Math.min(1500, (performance.now() - tStart) * 2);
       }
     }, 250);
     return () => window.clearInterval(id);
-  }, [phase, currentPose]);
+  }, [phase, currentPose, loadDetector]);
 
   // ------------------------------------------------------------------ AI map refresh while walking
   useEffect(() => {
@@ -1314,7 +1330,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 bg-black text-white select-none overflow-hidden touch-none"
+      // above the Damij header and floating buttons, which hid "back" and the emergency button
+      className="fixed inset-0 z-[90] bg-black text-white select-none overflow-hidden touch-none"
       dir={ar ? 'rtl' : 'ltr'}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
