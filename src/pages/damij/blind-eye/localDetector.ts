@@ -10,6 +10,8 @@ export type DetectedObject = {
   h: number; // normalized 0..1
 };
 
+import { talkTo, type Reply } from './workerClient.ts';
+
 type Detector = { detect: (video: HTMLVideoElement, max: number) => Promise<DetectedObject[]>; close: () => void };
 let detectorPromise: Promise<Detector> | null = null;
 
@@ -38,27 +40,8 @@ const canUseWorker = () => {
 
 /** Model and pictures live in a worker, so nothing here can hold up the page. */
 async function workerDetector(): Promise<Detector> {
-  const worker = new Worker(new URL('./detector.worker.ts', import.meta.url), { type: 'module' });
-  type Reply = { id: number; ok: boolean; error?: string; objects?: DetectedObject[] };
-  const waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
-  let next = 0;
-  const failAll = (why: string) => { waiting.forEach((w) => w.fail(new Error(why))); waiting.clear(); };
-  worker.onmessage = (e: MessageEvent<Reply>) => {
-    const w = waiting.get(e.data.id);
-    waiting.delete(e.data.id);
-    if (e.data.ok) w?.ok(e.data); else w?.fail(new Error(e.data.error));
-  };
-  worker.onerror = (e) => failAll(e.message || 'worker failed');
-  const ask = (msg: object, limitMs: number, transfer: Transferable[] = []) => new Promise<Reply>((resolve, reject) => {
-    const id = ++next;
-    const timer = setTimeout(() => { waiting.delete(id); reject(new Error('detector timeout')); }, limitMs);
-    waiting.set(id, {
-      ok: (r) => { clearTimeout(timer); resolve(r); },
-      fail: (e) => { clearTimeout(timer); reject(e); },
-    });
-    worker.postMessage({ ...msg, id }, transfer);
-  });
-  const close = () => { failAll('closed'); worker.terminate(); };
+  type Found = Reply & { objects?: DetectedObject[] };
+  const { ask, close } = talkTo<Found>(new Worker(new URL('./detector.worker.ts', import.meta.url), { type: 'module' }));
   try {
     await ask({ type: 'load' }, 180_000); // 68 MB on a slow connection
   } catch (e) {

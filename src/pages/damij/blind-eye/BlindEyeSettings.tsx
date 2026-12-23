@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Phone, MapPin, Trash2, Save, Compass, ShieldAlert, Vibrate, Siren, Plus, Star } from 'lucide-react';
+import { ArrowRight, Phone, MapPin, Trash2, Save, Compass, ShieldAlert, Vibrate, Siren, Plus, Star, Footprints } from 'lucide-react';
 import {
   listPlaces, removePlace, savePlace, canonicalizePlaceName,
   getEmergencyPhone, setEmergencyPhone, type SavedPlace,
@@ -9,6 +9,7 @@ import { requestCompassPermission } from './navigation/compass';
 import { requestMotionPermission } from './navigation/fallDetection';
 import { isHapticsEnabled, setHapticsEnabled, haptics } from './haptics';
 import { listContacts, addContact, deleteContact, type EmergencyContact } from './emergencyService';
+import { groundWatchSupported, isGroundWatchOn, setGroundWatchOn } from './groundDetector';
 import { toast } from 'sonner';
 
 const FALL_KEY = 'damij.blindEye.fallDetection.v1';
@@ -21,6 +22,9 @@ const BlindEyeSettings: React.FC = () => {
   const [fallOn, setFallOn] = useState<boolean>(() => {
     try { return localStorage.getItem(FALL_KEY) !== '0'; } catch { return true; }
   });
+  const [groundOn, setGroundOn] = useState<boolean>(() => isGroundWatchOn());
+  const [groundOk, setGroundOk] = useState<boolean | null>(null);
+  useEffect(() => { void groundWatchSupported().then(setGroundOk); }, []);
   const [haptOn, setHaptOn] = useState<boolean>(() => isHapticsEnabled());
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [cName, setCName] = useState('');
@@ -151,6 +155,26 @@ const BlindEyeSettings: React.FC = () => {
           </div>
         </section>
 
+
+        {/* Floor check on the phone itself */}
+        <section className="rounded-2xl bg-white/5 border border-white/10 p-5 mb-6">
+          <h2 className="flex items-center gap-2 text-2xl font-bold mb-3"><Footprints className="w-6 h-6 text-sky-300" /> كشف الدرج والحفر من الهاتف (تجريبي)</h2>
+          <p className="text-white/70 text-sm mb-3">
+            يفحص الأرض أمامك من الكاميرا مباشرة، ويعمل بعد انقطاع الإنترنت أيضاً. ينزّل نحو 27 ميغابايت مرة واحدة، ويستهلك البطارية أسرع.
+            أمسك الهاتف أمام صدرك مائلاً قليلاً نحو الأرض. قد يخطئ، وقد لا يرى حافة الرصيف المنخفضة أو درجاً لونه كلون الأرض، فلا تستغنِ عن العصا.
+          </p>
+          {groundOk === false ? (
+            <p className="font-bold text-amber-200">هذا الهاتف أو المتصفح لا يدعم هذه الميزة.</p>
+          ) : (
+            <button
+              aria-pressed={groundOn}
+              onClick={() => { const n = !groundOn; setGroundOn(n); setGroundWatchOn(n); }}
+              className={`px-5 py-3 rounded-xl font-bold ${groundOn ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`}
+            >
+              {groundOn ? 'مفعّل ✓' : 'معطّل'}
+            </button>
+          )}
+        </section>
 
         {/* Fall detection toggle */}
         <section className="rounded-2xl bg-white/5 border border-white/10 p-5 mb-6">

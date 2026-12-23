@@ -31,8 +31,10 @@ import { Beacon, chirp, unlockAudio } from './spatial/beacon';
 import MiniMap from './spatial/MiniMap';
 import { Guide, GUIDE_PHRASES, type GuideUpdate } from './spatial/guide';
 import { COMMON_PHRASES, HAZARD_PHRASES, SAFETY_PHRASES } from './spatial/phrases';
-import { DROP_FAR, DROP_NEAR, dropWarning, frameText, hazardRange, safetyText, sideToTry } from './spatial/safety';
+import { DROP_FAR, DROP_NEAR, dropWarning, frameText, groundWarning, hazardRange, safetyText, sideToTry } from './spatial/safety';
 import { FrameWatch, checkVideoFrame } from './spatial/frameCheck';
+import { GroundWatch, MIN_PITCH } from './spatial/ground';
+import { groundWatchSupported, isGroundWatchOn, openGroundDetector, type GroundDetector } from './groundDetector';
 
 /*
  * عين الأعمى — how it works
@@ -45,8 +47,9 @@ import { FrameWatch, checkVideoFrame } from './spatial/frameCheck';
  *    step counts, warnings for obstacles on the way, and an audio beacon panned toward the target.
  *
  * Safety rule (spatial/safety.ts): it reports what it recognised and says when it cannot see; it never
- * says that the way is clear. Stairs and steps are only recognised online, so losing the network, the
- * AI, the detector or the light is always spoken.
+ * says that the way is clear. Stairs and steps are recognised online, and on the phone itself when the
+ * user turned on the floor check (spatial/ground.ts); losing the network, the AI, a detector or the
+ * light is always spoken.
  */
 
 type Phase = 'idle' | 'starting' | 'scanning' | 'guiding' | 'stopped';
@@ -138,6 +141,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const cloudDownRef = useRef(false);
   const detectorMissingSaidRef = useRef(false);
   const detectFailsRef = useRef(0);
+  const groundOnRef = useRef(false);
+  const groundDropRef = useRef<{ dist: number; at: number } | null>(null);
   const frameWatchRef = useRef(new FrameWatch());
   const blindFrameRef = useRef(false);
   const holdUntilRef = useRef(0);
@@ -681,6 +686,128 @@ const BlindEyeNavigatorInner: React.FC = () => {
     return () => window.clearInterval(id);
   }, [phase, currentPose, loadDetector]);
 
+  // ------------------------------------------------------------------ the floor ahead (on the phone, optional)
+  const groundWanted = phase === 'guiding' || phase === 'scanning';
+  useEffect(() => {
+    if (!groundWanted || !isGroundWatchOn()) return;
+    let detector: GroundDetector | null = null;
+    let stopped = false;
+    let busy = false;
+    let nextAt = 0;
+    let fails = 0;
+    let offSaid = false;
+    let levelSince = 0;
+    let retry = 0;
+    const watch = new GroundWatch();
+    const warned = warnedRef.current;
+    const since = (prefix: string) => {
+      let t = 0;
+      warned.forEach((at, k) => { if (k.startsWith(prefix)) t = Math.max(t, at); });
+      return Date.now() - t;
+    };
+    const lost = () => {
+      detector?.close();
+      detector = null;
+      groundOnRef.current = false;
+      groundDropRef.current = null;
+      watch.reset();
+      if (stopped) return;
+      if (!offSaid) { offSaid = true; say(safetyText('groundOff', langRef.current), 'critical'); }
+      retry = window.setTimeout(open, 30_000);
+    };
+    const open = async () => {
+      if (stopped) return;
+      if (!(await groundWatchSupported())) {
+        if (!stopped && !offSaid) { offSaid = true; say(safetyText('groundOff', langRef.current), 'critical'); }
+        return;
+      }
+      try {
+        const d = await openGroundDetector();
+        if (stopped) { d.close(); return; }
+        detector = d;
+        fails = 0;
+        offSaid = false;
+        groundOnRef.current = true;
+        say(safetyText('groundOn', langRef.current), 'directional');
+      } catch (e) {
+        console.warn('ground detector', e);
+        lost();
+      }
+    };
+    /** Speak a warning about the floor, unless the same thing was said a moment ago. */
+    const warn = (key: string, text: string, repeatMs: number, urgent: boolean) => {
+      if (since(key) < repeatMs) return;
+      warned.set(key, Date.now());
+      holdUntilRef.current = Date.now() + 4500;
+      chirp.warn(0);
+      if (urgent) haptics.stop(); else haptics.alert();
+      lastSpokenRef.current = text;
+      enqueueSpeech({ text, priority: 'critical', urgent, lang: langRef.current });
+    };
+    const tick = async () => {
+      const v = videoRef.current;
+      const d = detector;
+      if (!d || busy || !v || !v.videoWidth || document.hidden || phaseRef.current !== 'guiding' || fallRef.current || Date.now() < nextAt) return;
+      busy = true;
+      const t0 = performance.now();
+      try {
+        const pose = currentPose();
+        const reading = await d.read(v, pose);
+        fails = 0;
+        if (stopped || detector !== d || phaseRef.current !== 'guiding' || fallRef.current) return;
+        const lg = langRef.current;
+        // held too level to see the floor: say how to hold it, but not over and over
+        const level = pose.pitchDown != null && pose.pitchDown < MIN_PITCH && walking();
+        if (!level) levelSince = 0;
+        else if (!levelSince) levelSince = Date.now();
+        else if (Date.now() - levelSince > 8000 && since('gaim') > 120_000) {
+          warned.set('gaim', Date.now());
+          say(safetyText('aimDown', lg), 'directional');
+        }
+        // a dark or covered picture has its own notice
+        const ahead = watch.push(blindFrameRef.current ? { state: 'aim' } : reading);
+        if (ahead.drop != null) {
+          const near = ahead.drop < DROP_NEAR;
+          groundDropRef.current = { dist: ahead.drop, at: Date.now() };
+          // the map may have named the same stairs just now
+          if ((walking() || ahead.drop < 1.2) && since('drop:') > 5000) {
+            warn(near ? 'gdrop:near' : 'gdrop:far', groundWarning('drop', ahead.drop, lg), walking() ? (near ? 5000 : 12_000) : 20_000, true);
+          }
+          return;
+        }
+        groundDropRef.current = null;
+        if (!walking()) return;
+        const named = Math.min(since('hz:'), since('blk:'), since('drop:'), since('gdrop:'));
+        if (named < 4000) return;
+        if (ahead.lost) { warn('glost', safetyText('floorLost', lg), 15_000, true); return; }
+        const range = hazardRange('', true, prefsRef.current.walking_speed);
+        if (ahead.obstacle != null && ahead.obstacle < range) warn('gobst', groundWarning('obstacle', ahead.obstacle, lg), 7000, false);
+        else if (ahead.end != null && ahead.end < range) warn('gend', groundWarning('end', ahead.end, lg), 9000, false);
+      } catch (e) {
+        if (stopped || detector !== d) return;
+        fails += 1;
+        if (fails >= 3) { console.warn('ground detector stopped', e); lost(); }
+      } finally {
+        busy = false;
+        // at most about three pictures a second, fewer on a slow phone: it must not heat up or drain
+        nextAt = Date.now() + Math.max(250, Math.min(1500, (performance.now() - t0) * 2));
+      }
+    };
+    // after the camera, the room scan pictures and the object detector have started
+    const first = window.setTimeout(open, 6000);
+    const id = window.setInterval(() => void tick(), 100);
+    return () => {
+      stopped = true;
+      window.clearTimeout(first);
+      window.clearTimeout(retry);
+      window.clearInterval(id);
+      detector?.close();
+      groundOnRef.current = false;
+      groundDropRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groundWanted, currentPose]);
+
   // ------------------------------------------------------------------ AI map refresh while walking
   useEffect(() => {
     if (phase !== 'guiding') return;
@@ -730,6 +857,12 @@ const BlindEyeNavigatorInner: React.FC = () => {
       if (drop && drop.dist < DROP_NEAR && !scanRef.current) {
         const r = map.rel(drop.m);
         setInstr({ key: 'blocked', text: dropWarning(drop.m, drop.dist, lg), dist: r.dist, rel: r.rel, arrived: false });
+        beaconRef.current.stop();
+        return;
+      }
+      const ground = groundDropRef.current;
+      if (ground && Date.now() - ground.at < 1500 && ground.dist < DROP_NEAR && !scanRef.current) {
+        setInstr({ key: 'blocked', text: groundWarning('drop', ground.dist, lg), dist: ground.dist, rel: 0, arrived: false });
         beaconRef.current.stop();
         return;
       }
@@ -912,7 +1045,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
       onlineRef.current = o;
       setOnline(o);
       if (o) { cloudFailsRef.current = 0; say(L('عاد الاتصال.', 'Back online.'), 'directional'); }
-      else say(safetyText(detectorReadyRef.current ? 'offline' : 'offlineNoDetector', langRef.current), 'critical');
+      else say(safetyText(groundOnRef.current ? 'offlineGround' : detectorReadyRef.current ? 'offline' : 'offlineNoDetector', langRef.current), 'critical');
     });
     return () => { off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

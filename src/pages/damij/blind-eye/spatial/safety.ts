@@ -26,6 +26,11 @@ export const SAFETY = {
     covered: 'لا أرى شيئاً. قد تكون الكاميرا مغطاة أو أمام حائط قريب.',
     screenMaySleep: 'قد تنطفئ شاشة الهاتف وتتوقف الكاميرا. اجعل مدة إطفاء الشاشة أطول من إعدادات هاتفك.',
     wasHidden: 'كانت الكاميرا متوقفة أثناء خروجك من الصفحة. عدت الآن.',
+    groundOn: 'كشف الدرج والحفر يعمل الآن. هو جديد وقد يخطئ، فأبقِ عصاك معك.',
+    groundOff: 'كشف الدرج والحفر لا يعمل الآن. اعتمد على عصاك.',
+    offlineGround: 'انقطع الإنترنت. ما زلت أنبهك من بعض العوائق والدرج والحفر، وقد أخطئ. اعتمد على عصاك.',
+    floorLost: 'انتبه! لا أتبين الأرض أمامك. توقف وتحسس بعصاك.',
+    aimDown: 'أمل الهاتف إلى الأسفل قليلاً كي أرى الأرض أمامك.',
     arrivedDrop: 'قف. وصلت إلى حافة الدرج. تحسسها بعصاك قبل أن تخطو.',
   },
   en: {
@@ -44,6 +49,11 @@ export const SAFETY = {
     covered: "I can't see anything. The camera may be covered, or facing a wall close by.",
     screenMaySleep: 'The phone screen may turn off and stop the camera. Set a longer screen timeout in your phone settings.',
     wasHidden: 'The camera was off while you were away from this page. I am back now.',
+    groundOn: 'Stair and hole detection is working now. It is new and can be wrong, so keep your cane with you.',
+    groundOff: 'Stair and hole detection is not working right now. Rely on your cane.',
+    offlineGround: 'The internet is off. I still warn about some obstacles, stairs and holes, and I can be wrong. Rely on your cane.',
+    floorLost: "Careful! I can't make out the floor ahead. Stop and check with your cane.",
+    aimDown: 'Tilt the phone down a little so I can see the floor ahead.',
     arrivedDrop: 'Stop. You are at the edge of the stairs. Feel it with your cane before you step.',
   },
 } as const;
@@ -70,6 +80,22 @@ export function dropWarning(m: Pick<MapObject, 'kind' | 'label'>, dist: number, 
   }
   const name = m.kind === 'step' ? 'a step' : down ? 'stairs going down' : 'stairs';
   return `${dist <= DROP_NEAR ? 'Stop!' : 'Careful!'} There ${m.kind === 'step' ? 'is' : 'are'} ${name} ahead, about ${steps} away. Check with your cane.`;
+}
+
+// ------------------------------------------------------------------ the floor ahead (ground.ts)
+
+/** What was measured, never a name: from one picture stairs, a hole and an edge look alike. */
+export function groundWarning(kind: 'drop' | 'end' | 'obstacle', dist: number, lang: string): string {
+  const l = pick(lang);
+  const steps = stepsText(dist, l);
+  if (l === 'ar') {
+    if (kind === 'end') return `أمامك حائط أو حافة، تقريباً بعد ${steps}. تحسس بعصاك.`;
+    if (kind === 'obstacle') return `انتبه! عائق أمامك، تقريباً بعد ${steps}. تحسس بعصاك.`;
+    return `${dist <= DROP_NEAR ? 'قف!' : 'انتبه!'} الأرض أمامك تنخفض، تقريباً بعد ${steps}. قد يكون درجاً نازلاً أو حفرة. تحسس بعصاك.`;
+  }
+  if (kind === 'end') return `A wall or an edge ahead, about ${steps} away. Check with your cane.`;
+  if (kind === 'obstacle') return `Careful! Something is in the way, about ${steps} ahead. Check with your cane.`;
+  return `${dist <= DROP_NEAR ? 'Stop!' : 'Careful!'} The floor drops ahead, about ${steps} away. It may be stairs going down or a hole. Check with your cane.`;
 }
 
 // ------------------------------------------------------------------ close obstacles
