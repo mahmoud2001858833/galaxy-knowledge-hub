@@ -112,9 +112,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // بيان and خطى التطوع are separate apps on this domain: keep their pages out of this app's offline
+  // بيان, خطى التطوع and the game قلعتان are separate apps on this domain: keep their pages out of this app's offline
   // shell, or opening them would replace the home page shown when the connection drops
-  if (/^\/(bayan|khuta)(\/|$)/.test(url.pathname)) return;
+  if (/^\/(bayan|khuta|qilaatan)(\/|$)/.test(url.pathname)) return;
 
   // Skip external API calls (Supabase / Gemini streaming) so they always hit live network
   if (

@@ -20,6 +20,14 @@
       "destination": "https://esifpjjehdnpkhyilctv.supabase.co/:path*"
     },
     {
+      "source": "/qilaatan",
+      "destination": "https://qilaatan.vercel.app/qilaatan/index.html"
+    },
+    {
+      "source": "/qilaatan/:path*",
+      "destination": "https://qilaatan.vercel.app/qilaatan/:path*"
+    },
+    {
       "source": "/khuta",
       "destination": "/khuta/index.html"
     },
