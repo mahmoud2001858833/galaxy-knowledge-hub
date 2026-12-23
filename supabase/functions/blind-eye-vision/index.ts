@@ -1,15 +1,19 @@
 // Blind Eye - Advanced Vision Navigation Engine for the Visually Impaired
-// Gemini direct (fast, no thinking) with the AI gateway as fallback
+// Gemini, called directly with a JSON schema; see FAST_MODELS / CAREFUL_MODEL for which model answers what
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import { corsFor, service } from "../_shared/platform-guard.ts";
+import { logAiUsage } from "../_shared/ai-gateway.ts";
+import { admit, spend } from "./guard.ts";
+import { moneyAnswer } from "./currency.ts";
 
-const GATEWAY = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+const FN = "blind-eye-vision";
+
+// The map is refreshed every second or two and a slow answer would miss part of the room, so it uses
+// the fastest models. When the user asked for something (read, describe, what is this) they can wait
+// for a better answer, so a full Flash model goes first. BLIND_EYE_CAREFUL_MODEL overrides it ("off" = never).
+const FAST_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+const CAREFUL_MODEL = Deno.env.get("BLIND_EYE_CAREFUL_MODEL") || "gemini-3.8-flash";
+const MAX_BYTES = 6 * 1024 * 1024;
 
 type Lang =
   | "en" | "ar" | "fr" | "es" | "de" | "pt" | "ru" | "tr"
@@ -20,7 +24,7 @@ const pointsTool = {
   type: "function",
   function: {
     name: "describe_points",
-    description: "Real-time obstacle detection and human-like natural navigation advice",
+    description: "Real-time obstacle detection for a blind user",
     parameters: {
       type: "object",
       properties: {
@@ -47,7 +51,7 @@ const pointsTool = {
         global_proximity: { type: "number", description: "0..100 overall collision danger" },
         spoken: {
           type: "string",
-          description: "Natural, crystal-clear, highly practical spoken instruction for the blind user (concise 4-12 words in user's language). Never robotic. Tell them where to step or warn of exact obstacle.",
+          description: "Natural, crystal-clear, highly practical spoken instruction for the blind user (concise 4-12 words in user's language). Never robotic. Name the obstacle and its side. Never say the way is clear or safe.",
         },
         obstacles_summary: { type: "string", description: "Short descriptive summary for companion display" },
         target_seen: { type: "boolean" },
@@ -71,7 +75,7 @@ const describeSceneTool = {
       properties: {
         spoken: {
           type: "string",
-          description: "A vivid, reassuring, highly informative 3-5 sentence walkthrough in user's language: 1) Environment/room type, 2) Key obstacles & distance, 3) Clear safe walking corridor, 4) Lighting, doors, or people.",
+          description: "A vivid, reassuring, highly informative 3-5 sentence walkthrough in user's language: 1) Environment/room type, 2) Key obstacles & distance, 3) Where there seems to be more space (never call it safe), 4) Lighting, doors, or people.",
         },
         scene_title: { type: "string", description: "Short title of the scene" },
         safe_path: { type: "string", enum: ["left", "center", "right"] },
@@ -120,13 +124,17 @@ const identifyItemTool = {
       properties: {
         spoken: {
           type: "string",
-          description: "Clear statement of what is held or seen: exact currency denomination and country (e.g. 10 Jordanian Dinars, 50 Saudi Riyals), or object name, color, and location.",
+          description: "Clear statement of what is held or seen: object name, color, and location. If unsure, say so.",
         },
         category: { type: "string", enum: ["currency", "medicine", "electronics", "clothing", "document", "food", "general"] },
-        denomination: { type: "string", description: "If currency, exact value like '10 JOD'" },
+        currency: { type: "string", description: "Money only: ISO code, e.g. JOD. Empty if not certain" },
+        value: { type: "number", description: "Money only: value in the main unit" },
+        printed_number: { type: "string", description: "Money only: the digits you can actually read printed on it, copied exactly. Empty if you cannot read them" },
+        count: { type: "number", description: "Money only: how many notes or coins are visible" },
+        confidence: { type: "string", enum: ["high", "medium", "low"], description: "high only when it is sharp and fully readable" },
         primary_color: { type: "string", description: "Item color in user's language" },
       },
-      required: ["spoken", "category"],
+      required: ["spoken", "category", "confidence"],
       additionalProperties: false,
     },
   },
@@ -214,15 +222,19 @@ const mapTool = {
 
 type Mode = "map" | "points" | "describe_scene" | "ocr" | "identify" | "spin_scan" | "describe_hazard" | "calibration" | "detailed" | "fast";
 
+// The camera cannot prove that a way is free, so no answer may promise it.
+const HONESTY = `Safety rules: never say the way is clear, open, free or safe, and never tell the user to cross a street or that no car is coming. Say what you recognise and what you cannot see. If the picture is dark, blurred or blocked, say that first.`;
+
 const SYSTEM_PROMPTS = {
   points: (lang: Lang, target?: string) => `You are "Blind Eye" (عين الأعمى), an elite, caring visual navigator guiding a blind or visually impaired person in real time. Reply strictly in language "${lang}".
 - Detect up to 8 obstacles with coordinates (0..1), labels in "${lang}", hazard levels, and distance estimations.
 - Determine best_path: left | center | right.
 - Determine global_proximity: 0..100 (where 0=completely clear hallway, 40-60=approaching object, 75+=imminent collision).
 - spoken: MUST be a natural, warm, highly practical guidance sentence (4 to 12 words) in "${lang}".
-  * If global_proximity >= 75: Start with urgent stop/caution and name the obstacle and safe move: e.g. "انتبه! كرسي أمامك على بعد خطوة، اتجه يميناً" or "قف! شخص قادم في مواجهتك، خذ أقصى اليمين".
-  * If global_proximity >= 40: Give a smooth navigational cue: e.g. "طاولة على يسارك، استمر نحو اليمين" or "الباب مفتوح أمامك على بعد مترين".
-  * If global_proximity < 40 (clear path): Reassure the user: e.g. "الطريق سالك تماماً أمامك، استمر للأمام" or "الممر مفتوح، تابع المشي بأمان".
+  * If global_proximity >= 75: Start with "قف!" and name the obstacle and its side, e.g. "قف! كرسي أمامك على بعد خطوة".
+  * If global_proximity >= 40: Name it and its side, e.g. "طاولة على يسارك" or "باب مفتوح أمامك على بعد مترين".
+  * If nothing is close: say what you recognise further away, or "لم أتعرف على عائق قريب، تحسس بعصاك".
+${HONESTY}
 ${target ? `- Target Destination: "${target}". If visible: target_seen=true, target_bearing=(left|center|right), target_distance=(far|mid|near|arrived), next_step_ar=helpful navigation instruction.` : ""}`,
 
   describe_scene: (lang: Lang) => `You are "Blind Eye" (عين الأعمى), the personal visual companion for a blind individual. The user asked "Describe what is in front of me" (صف ما أمامي).
@@ -230,29 +242,33 @@ Provide an intelligent, vivid, highly spatial description in language "${lang}".
 Include:
 1. Environment type (e.g. living room, hospital corridor, office, outdoor sidewalk, classroom).
 2. Key furniture, objects, or obstacles and their approximate distances (e.g. "طاولة خشبية في المنتصف على بعد مترين").
-3. The clearest safe walking corridor (where they can step without tripping).
+3. Stairs, steps, kerbs, holes, glass doors or wet floor FIRST if there are any, and where there seems to be more space.
 4. Lighting conditions, windows, doors, or people in the room.
-Keep the spoken response warm, natural, and directly actionable (3 to 5 sentences).`,
+Keep the spoken response warm, natural, and practical (3 to 5 sentences).
+${HONESTY}`,
 
   ocr: (lang: Lang) => `You are "Blind Eye" (عين الأعمى) text reading assistant for the blind.
 Examine the image and read all visible text with utmost precision in language "${lang}".
 Identify the document type (e.g. Medicine packaging, Street sign, Room label, Printed letter, Price tag, Screen).
-Extract the text accurately. In "spoken", deliver a fluent, clean, natural reading. Highlight crucial safety information like medicine dosage, expiration dates, warnings, or room names first.`,
+Extract the text accurately. In "spoken", deliver a fluent, clean, natural reading. Put medicine dosage, expiry dates, warnings, or room names first.
+Read only what is actually legible. Never complete or guess a cut-off or blurred word or number; say which part is unclear and ask for another picture. For medicine, end by advising them to confirm with a pharmacist.`,
 
   identify: (lang: Lang) => `You are "Blind Eye" (عين الأعمى). The blind user is holding an item, currency note, or asking what something is.
-Identify with 100% precision in language "${lang}":
-- If CURRENCY/MONEY: Specify the exact country and denomination (e.g. "عشرة دنانير أردنية" or "خمسون ريالاً سعودياً" or "ورقة مئة دولار"). Note security features or color if helpful.
-- If MEDICINE: Name the medication, strength (e.g. 500mg), and purpose.
+Say what it is in language "${lang}":
+- If MONEY: category=currency. Copy the number printed on it into printed_number, digit by digit, exactly as you see it; do not work the value out from the colour, size or portrait. Jordanian notes (JOD) are 1, 5, 10, 20 and 50 dinars; "البنك المركزي الأردني" is printed on them. A piastre or fils coin is not dinars. If the number is blurred, folded, hidden or cut off, leave printed_number empty and set confidence=low.
+- If MEDICINE: read the name and strength from the box only, never from its look; say to confirm with a pharmacist.
 - If OBJECT: State what it is, its color, and relative position.
-In "spoken", speak directly and clearly to the user.`,
+If you are not sure, say so and suggest how to take a better picture. In "spoken", speak directly and clearly to the user.`,
 
-  spin_scan: (lang: Lang) => `You are "Blind Eye". The blind user completed a 360° turn. Provide a warm, comprehensive spatial overview in language "${lang}" (< 35 words): place type, key landmarks around them, open walking exits, and any safety warnings.`,
+  spin_scan: (lang: Lang) => `You are "Blind Eye". The blind user completed a 360° turn. Provide a warm, comprehensive spatial overview in language "${lang}" (< 35 words): place type, key landmarks around them, exits, and warnings (stairs first).
+${HONESTY}`,
 
-  describe_hazard: (lang: Lang) => `You are "Blind Eye". Describe ONLY the immediate obstacle directly blocking the blind user in <= 10 words in "${lang}", giving an immediate safe evasion direction (e.g. "انتبه! عتبة أمامك، توقف وخطُ للأعلى").`,
+  describe_hazard: (lang: Lang) => `You are "Blind Eye". Describe ONLY the immediate obstacle directly blocking the blind user in <= 10 words in "${lang}", and its side (e.g. "قف! عتبة أمامك"). Do not tell them where to step.`,
 
   map: (lang: Lang) => `You map rooms for a blind person's navigation app. The image is from a phone held at chest height, camera facing forward.
-List every meaningful object and structural element (doors, doorways/openings, windows, stairs, furniture, appliances, people, and floor obstacles). Skip tiny items on tables.
-- label: short name in language "${lang}" (add color/material when it helps tell objects apart).
+Look for places where the person could fall FIRST: stairs (kind=stairs), and kerbs, single steps, holes or platform edges (kind=step). Always list these, even far away or partly visible, and even if you are only fairly sure.
+Then list every meaningful object and structural element (doors, doorways/openings, windows, furniture, appliances, people, and floor obstacles). Skip tiny items on tables.
+- label: short name in language "${lang}" (add color/material when it helps tell objects apart). For stairs say the direction: "درج نازل" / "درج صاعد" ("stairs down" / "stairs up").
 - x0/x1: horizontal extent in the image (0 = left edge, 1 = right edge). y1: bottom edge (0 = top, 1 = bottom).
 - distance_m: realistic distance in meters from the camera to the object's nearest point. Use room scale cues (doors ~2 m tall, chairs ~0.9 m). Be accurate, never 0.
 - obstacle: true for things standing on the floor in a walking area.
@@ -273,16 +289,20 @@ function toGeminiSchema(s: any): any {
   return out;
 }
 
-const DIRECT_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
-// flash-lite misnames objects too often (window -> TV, cabinet -> door); use full flash where the
-// answer is what the user acts on, keep lite first only for split-second hazard calls.
-const ACCURATE_FIRST = new Set(["map", "identify", "ocr", "describe_scene", "spin_scan"]);
-const orderFor = (mode: string, list: string[]) =>
-  ACCURATE_FIRST.has(mode) ? [...list.filter((m) => !m.endsWith("flash-lite")), ...list.filter((m) => m.endsWith("flash-lite"))] : list;
-// after a quota error the direct key is skipped for a minute (saves a wasted round trip per call)
-let directBlockedUntil = 0;
+/** Actions the user asked for. */
+const CAREFUL_MODES = new Set(["identify", "ocr", "describe_scene"]);
+function modelsFor(mode: Mode): string[] {
+  const now = Date.now();
+  const list = CAREFUL_MODEL !== "off" && CAREFUL_MODES.has(mode) ? [CAREFUL_MODEL, ...FAST_MODELS] : FAST_MODELS;
+  return list.filter((m) => (blockedUntil.get(m) ?? 0) <= now);
+}
+// a model that is out of quota (429) or not available to this key (404) is left out for a while,
+// so it does not cost every call a wasted round trip
+const blockedUntil = new Map<string, number>();
 
-async function callDirect(model: string, sysPrompt: string, userText: string, images: string[], tool: any, maxTokens: number) {
+class QuotaError extends Error {}
+
+async function callDirect(model: string, sysPrompt: string, userText: string, images: string[], tool: any, maxTokens: number, thinking = true): Promise<{ result: any; tokensIn: number; tokensOut: number }> {
   const key = (Deno.env.get("GOOGLE_API_KEY") || Deno.env.get("GEMINI_API_KEY")) || Deno.env.get("GOOGLE_AI_API_KEY");
   if (!key) throw new Error("no gemini key");
   const parts: any[] = [{ text: userText }];
@@ -291,30 +311,42 @@ async function callDirect(model: string, sysPrompt: string, userText: string, im
     if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
   }
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const timer = setTimeout(() => ctrl.abort(), model === CAREFUL_MODEL ? 9000 : 5000);
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       signal: ctrl.signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: sysPrompt }] },
         contents: [{ role: "user", parts }],
         generationConfig: {
           temperature: 0.2,
-          maxOutputTokens: Math.max(maxTokens, 900),
+          // thinking counts towards the limit: too small a limit cuts the JSON short
+          maxOutputTokens: Math.max(maxTokens, 900) + (model === CAREFUL_MODEL ? 2000 : 300),
           responseMimeType: "application/json",
           responseSchema: toGeminiSchema(tool.function.parameters),
-          thinkingConfig: { thinkingBudget: 0 },
+          ...(thinking ? { thinkingConfig: { thinkingLevel: FAST_MODELS.includes(model) ? "minimal" : "low" } } : {}),
         },
       }),
     });
-    if (r.status === 429) { directBlockedUntil = Date.now() + 60_000; throw new Error("direct quota"); }
-    if (!r.ok) throw new Error(`direct ${model} ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (r.status === 429 || r.status === 404) blockedUntil.set(model, Date.now() + (r.status === 429 ? 60_000 : 30 * 60_000));
+    if (r.status === 429) throw new QuotaError(model);
+    if (!r.ok) {
+      const why = (await r.text()).slice(0, 200);
+      // the accepted thinking levels differ between models: never lose an answer over that setting
+      if (r.status === 400 && thinking && /thinking/i.test(why)) return await callDirect(model, sysPrompt, userText, images, tool, maxTokens, false);
+      throw new Error(`${model} ${r.status}: ${why}`);
+    }
     const j = await r.json();
     const txt = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") ?? "";
-    if (!txt) throw new Error(`direct ${model}: empty`);
-    return JSON.parse(txt);
+    if (!txt) throw new Error(`${model}: empty (${j?.candidates?.[0]?.finishReason ?? "?"})`);
+    const u = j?.usageMetadata ?? {};
+    return {
+      result: JSON.parse(txt),
+      tokensIn: Number(u.promptTokenCount ?? 0),
+      tokensOut: Number(u.candidatesTokenCount ?? 0) + Number(u.thoughtsTokenCount ?? 0),
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -331,151 +363,61 @@ function buildPrompt(mode: Mode, lang: Lang, target?: string) {
   return { sysPrompt: SYSTEM_PROMPTS.points(lang, target), tool: pointsTool, maxTokens: 400 };
 }
 
-async function callGateway(
-  model: string,
-  imageDataUrl: string | string[],
-  mode: Mode,
-  lang: Lang,
-  extraContext?: string,
-  target?: string
-) {
-  const key = (Deno.env.get("GOOGLE_API_KEY") || Deno.env.get("LOVABLE_API_KEY"));
-  if (!key) throw new Error("LOVABLE_API_KEY not configured");
+// list prices in USD per 1M tokens [in, out], for the cost shown to the admin (an estimate)
+const priceOf = (model: string) => (/lite/.test(model) ? [0.1, 0.4] : [1.5, 7.5]);
 
-  const { sysPrompt, tool, maxTokens } = buildPrompt(mode, lang, target);
-
-  const userText = extraContext
-    ? `Context: ${extraContext}\nAnalyze the scene for the blind user in language "${lang}".`
-    : `Analyze the scene for the blind user in language "${lang}".`;
-
-  const images = Array.isArray(imageDataUrl) ? imageDataUrl : [imageDataUrl];
-  const userContent: any[] = [{ type: "text", text: userText }];
-  for (const url of images) userContent.push({ type: "image_url", image_url: { url } });
-
-  const body = {
-    model,
-    max_tokens: maxTokens,
-    messages: [
-      { role: "system", content: sysPrompt },
-      { role: "user", content: userContent },
-    ],
-    tools: [tool],
-    tool_choice: { type: "function", function: { name: tool.function.name } },
-  };
-
-  const r = await fetch(GATEWAY, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  if (r.status === 429) throw new Error("RATE_LIMIT");
-  if (r.status === 402) throw new Error("PAYMENT_REQUIRED");
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(`Gateway ${model} ${r.status}: ${t.slice(0, 200)}`);
-  }
-
-  const j = await r.json();
-  const args = j?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-  if (!args) throw new Error("No tool call in response");
-  return JSON.parse(args);
-}
+const MODES: Record<string, Mode> = {
+  map: "map", describe_scene: "describe_scene", detailed: "describe_scene", ocr: "ocr", read_text: "ocr",
+  identify: "identify", currency: "identify", spin_scan: "spin_scan", describe_hazard: "describe_hazard", calibration: "calibration",
+};
+const LANGS = ["en", "ar", "fr", "es", "de", "pt", "ru", "tr", "fa", "ur", "he", "hi", "ja", "ko", "zh"];
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
+  const who = await admit(req, MAX_BYTES);
+  if (who instanceof Response) return who;
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { ...who.cors, "Content-Type": "application/json" } });
 
   try {
     const { image, images, context, mode, lang, target } = await req.json();
-    const imgInput: string | string[] | null =
-      Array.isArray(images) && images.length ? images.filter((i: any) => typeof i === "string") :
-      typeof image === "string" ? image : null;
+    const frames = (Array.isArray(images) && images.length ? images : [image])
+      .filter((i: unknown): i is string => typeof i === "string" && /^data:image\/[a-z+.-]+;base64,/.test(i))
+      .slice(0, 8);
+    if (!frames.length) return json(400, { error: "image required" });
 
-    if (!imgInput || (Array.isArray(imgInput) && imgInput.length === 0)) {
-      return new Response(JSON.stringify({ error: "image required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const useMode: Mode = MODES[String(mode)] ?? "points";
+    const useLang: Lang = LANGS.includes(lang) ? lang : "ar";
+    // walking asks about once a second and a scan sends a burst
+    const refused = await spend(who, FN, 90, 3000);
+    if (refused) return refused;
 
-    let useMode: Mode = "points";
-    if (mode === "map") useMode = "map";
-    else if (mode === "describe_scene" || mode === "detailed") useMode = "describe_scene";
-    else if (mode === "ocr" || mode === "read_text") useMode = "ocr";
-    else if (mode === "identify" || mode === "currency") useMode = "identify";
-    else if (mode === "spin_scan") useMode = "spin_scan";
-    else if (mode === "describe_hazard") useMode = "describe_hazard";
-    else if (mode === "calibration") useMode = "calibration";
-    else useMode = "points";
-
-    const useLang: Lang = (typeof lang === "string" && ["en","ar","fr","es","de","pt","ru","tr","fa","ur","he","hi","ja","ko","zh"].includes(lang))
-      ? (lang as Lang)
-      : "ar";
+    const { sysPrompt, tool, maxTokens } = buildPrompt(useMode, useLang, typeof target === "string" ? target.slice(0, 80) : undefined);
+    const ctx = typeof context === "string" && context ? `Context: ${context.slice(0, 1000)}\n` : "";
+    const userText = `${ctx}Analyze the scene for the blind user in language "${useLang}".`;
 
     let lastErr = "";
-    const frames = Array.isArray(imgInput) ? imgInput : [imgInput];
-    const { sysPrompt, tool, maxTokens } = buildPrompt(useMode, useLang, typeof target === "string" ? target : undefined);
-    const userText = context
-      ? `Context: ${context}\nAnalyze the scene for the blind user in language "${useLang}".`
-      : `Analyze the scene for the blind user in language "${useLang}".`;
-    for (const model of Date.now() < directBlockedUntil ? [] : orderFor(useMode, DIRECT_MODELS)) {
+    let quota = false;
+    for (const model of modelsFor(useMode)) {
       try {
-        const result = await callDirect(model, sysPrompt, userText, frames, tool, maxTokens);
-        return new Response(
-          JSON.stringify({ ok: true, mode: useMode, model, lang: useLang, ...result }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
+        const { result, tokensIn, tokensOut } = await callDirect(model, sysPrompt, userText, frames, tool, maxTokens);
+        const [pin, pout] = priceOf(model);
+        logAiUsage(service, FN, who.userId, {
+          kind: "chat", provider: "gemini", model, tokens_in: tokensIn, tokens_out: tokensOut,
+          cost_usd: (tokensIn * pin + tokensOut * pout) / 1e6,
+        });
+        const money = useMode === "identify" ? moneyAnswer(result, useLang) : null;
+        return json(200, { ok: true, mode: useMode, model, lang: useLang, ...result, ...(money ?? {}) });
       } catch (e) {
+        if (e instanceof QuotaError) quota = true;
         lastErr = e instanceof Error ? e.message : String(e);
-        console.warn("blind-eye-vision direct failed:", lastErr);
-        if (Date.now() < directBlockedUntil) break;
+        console.warn("blind-eye-vision model failed:", lastErr);
       }
     }
-    for (const model of orderFor(useMode, MODELS)) {
-      try {
-        const result = await callGateway(
-          model,
-          imgInput,
-          useMode,
-          useLang,
-          context,
-          typeof target === "string" ? target : undefined
-        );
-        return new Response(
-          JSON.stringify({ ok: true, mode: useMode, model, lang: useLang, ...result }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        if (msg === "RATE_LIMIT") {
-          return new Response(
-            JSON.stringify({
-              error: "rate_limit",
-              message: useLang === "ar" ? "النظام مزدحم مؤقتاً، أواصل التوجيه المحلي" : "System busy, continuing local guidance",
-            }),
-            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-        if (msg === "PAYMENT_REQUIRED") {
-          return new Response(
-            JSON.stringify({
-              error: "payment_required",
-              message: useLang === "ar" ? "نفذت الأرصدة، يرجى الشحن" : "Out of credits",
-            }),
-            { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-        lastErr = msg;
-        console.warn(`Model ${model} failed in blind-eye-vision:`, msg);
-      }
-    }
-
-    return new Response(JSON.stringify({ error: "All vision models failed", details: lastErr }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    // the reason stays in the logs; the caller only needs to know whether to wait
+    return quota || !lastErr ? json(429, { error: "busy", code: "rate_limit" }) : json(502, { error: "vision unavailable", code: "unavailable" });
   } catch (e) {
     console.error("blind-eye-vision error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json(500, { error: "error", code: "error" });
   }
 });

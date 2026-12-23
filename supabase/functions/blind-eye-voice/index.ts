@@ -1,11 +1,8 @@
 // Blind Eye voice: text -> speech (WAV), always the same female voice. Uses the AI gateway's speech
 // model (paid, ~1-2 s); the free Gemini TTS key is only a fallback (its quota runs out quickly).
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import { corsFor } from "../_shared/platform-guard.ts";
+import { type Caller, admit, spend } from "../blind-eye-vision/guard.ts";
 
 const VOICE = "nova";
 const STYLE: Record<string, string> = {
@@ -48,9 +45,6 @@ function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
   out.set(pcm, 44);
   return out;
 }
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 async function viaGateway(text: string, lang: string): Promise<Uint8Array> {
   const key = Deno.env.get("LOVABLE_API_KEY");
@@ -99,7 +93,12 @@ async function viaGemini(text: string, lang: string): Promise<Uint8Array> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
+  const who: Caller | Response = await admit(req, 16 * 1024);
+  if (who instanceof Response) return who;
+  const corsHeaders = who.cors;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   try {
     const { text, lang } = await req.json();
     const t = typeof text === "string" ? text.trim() : "";
@@ -115,6 +114,10 @@ Deno.serve(async (req) => {
       return new Response(saved, { headers: { ...corsHeaders, "Content-Type": "audio/wav", "X-Cache": "stored" } });
     }
 
+    // only new sentences cost money: the fixed ones were stored long ago and are not counted
+    const refused = await spend(who, "blind-eye-voice", 60, 800);
+    if (refused) return refused;
+
     let lastErr = "";
     for (const [name, fn] of [["gateway", viaGatewayRetry], ["gemini", viaGemini]] as const) {
       try {
@@ -128,8 +131,9 @@ Deno.serve(async (req) => {
       }
     }
     console.warn("blind-eye-voice failed:", lastErr);
-    return json({ error: "voice unavailable", details: lastErr }, 502);
+    return json({ error: "voice unavailable" }, 502);
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "error" }, 500);
+    console.error("blind-eye-voice error:", e);
+    return json({ error: "error" }, 500);
   }
 });

@@ -82,14 +82,14 @@ const BlindEyeSettings: React.FC = () => {
         {/* Emergency */}
         <section className="rounded-2xl bg-white/5 border border-white/10 p-5 mb-6">
           <h2 className="flex items-center gap-2 text-2xl font-bold mb-3"><Phone className="w-6 h-6 text-rose-300" /> رقم الطوارئ</h2>
-          <p className="text-white/70 text-sm mb-3">يتم الاتصال به عند قول "نجدة" أو عند الكشف عن سقوط.</p>
+          <p className="text-white/70 text-sm mb-3">عند قول «نجدة» أو عند الشعور بسقوط تُفتح شاشة الاتصال بهذا الرقم، ويبقى الضغط على زر الاتصال.</p>
           <div className="flex gap-2">
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="مثال: 00962790000000"
-              className="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-lg outline-none focus:border-emerald-400"
+              className="min-w-0 flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-lg outline-none focus:border-emerald-400"
             />
             <button onClick={savePhone} className="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold flex items-center gap-1"><Save className="w-4 h-4" /> حفظ</button>
           </div>
@@ -155,7 +155,7 @@ const BlindEyeSettings: React.FC = () => {
         {/* Fall detection toggle */}
         <section className="rounded-2xl bg-white/5 border border-white/10 p-5 mb-6">
           <h2 className="flex items-center gap-2 text-2xl font-bold mb-3"><ShieldAlert className="w-6 h-6 text-amber-300" /> كشف السقوط</h2>
-          <p className="text-white/70 text-sm mb-3">يستخدم حساسات الحركة لاكتشاف السقوط ويبدأ عد تنازلي قبل الاتصال بجهة الطوارئ.</p>
+          <p className="text-white/70 text-sm mb-3">يستخدم حساسات الحركة لاكتشاف السقوط. يسألك إن كنت بخير، فإن لم تجب فتح شاشة الاتصال بالطوارئ ونادى من حولك.</p>
           <button
             onClick={toggleFall}
             className={`px-5 py-3 rounded-xl font-bold ${fallOn ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`}

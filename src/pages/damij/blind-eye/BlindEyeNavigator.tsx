@@ -12,14 +12,17 @@ import { extractGoToText, parseDestinationLoose } from './navigation/destination
 import { geocodePlace, haversine, bearing, relativeDirectionAr, formatDistanceAr, type LatLng } from './navigation/geo';
 import { getPlace, savePlace, listPlaces, extractSaveAsName, canonicalizePlaceName, getEmergencyPhone } from './navigation/savedPlaces';
 import { recognizeImage } from './navigation/ocr';
-import { startFallDetection } from './navigation/fallDetection';
+import { FALL_SECONDS, fallAnswer, startFallDetection } from './navigation/fallDetection';
 import { fetchRoute, makeNavState, advanceStep, firstInstruction, type TurnByTurnState } from './navigation/turnByTurn';
-import { ensureDetector, detectFromVideo, labelToArabic, summarizeSceneArabic } from './localDetector';
+import { ensureDetector, detectFromVideo, labelToArabic, summarizeScene } from './localDetector';
 import { isOnline, onConnectivityChange } from './offlineMode';
 import { hapticForDirection, haptics } from './haptics';
 import BlindEyeEmergencyButton from './BlindEyeEmergencyButton';
+import FallAlert from './FallAlert';
+import { keepScreenOn } from './wakeLock';
+import { getLocalPrefs } from './userPrefs';
 import { HeadingTracker, StepDetector, requestSensorPermissions, angleDiff } from './spatial/sensors';
-import {
+import { DROPS,
   WorldMap, cameraFov, summaryText, describeObject, kindFromText, kindWord, stepsText, directionText, objectsToward,
   type Instruction, type Kind, type MapObject, type CapturePose,
 } from './spatial/worldMap';
@@ -27,7 +30,9 @@ import { aiToObservations, cocoDistance, cocoToObservations } from './spatial/pe
 import { Beacon, chirp, unlockAudio } from './spatial/beacon';
 import MiniMap from './spatial/MiniMap';
 import { Guide, GUIDE_PHRASES, type GuideUpdate } from './spatial/guide';
-import { COMMON_PHRASES, HAZARD_PHRASES } from './spatial/phrases';
+import { COMMON_PHRASES, HAZARD_PHRASES, SAFETY_PHRASES } from './spatial/phrases';
+import { DROP_FAR, DROP_NEAR, dropWarning, frameText, hazardRange, safetyText, sideToTry } from './spatial/safety';
+import { FrameWatch, checkVideoFrame } from './spatial/frameCheck';
 
 /*
  * عين الأعمى — how it works
@@ -38,6 +43,10 @@ import { COMMON_PHRASES, HAZARD_PHRASES } from './spatial/phrases';
  *    the map instead of waiting seconds for the cloud.
  * 3. Guide: "خذني إلى الباب" picks the object on the map; the user hears turn/forward instructions with
  *    step counts, warnings for obstacles on the way, and an audio beacon panned toward the target.
+ *
+ * Safety rule (spatial/safety.ts): it reports what it recognised and says when it cannot see; it never
+ * says that the way is clear. Stairs and steps are only recognised online, so losing the network, the
+ * AI, the detector or the light is always spoken.
  */
 
 type Phase = 'idle' | 'starting' | 'scanning' | 'guiding' | 'stopped';
@@ -61,9 +70,10 @@ const IS_IOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navig
 const FN_URL = `${import.meta.env.VITE_SUPABASE_URL || 'https://esifpjjehdnpkhyilctv.supabase.co'}/functions/v1/blind-eye-voice`;
 const FN_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 const fetchVoice = async (text: string, lang: string): Promise<ArrayBuffer | null> => {
+  const { data } = await supabase.auth.getSession();
   const r = await fetch(FN_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: FN_KEY, Authorization: `Bearer ${FN_KEY}` },
+    headers: { 'Content-Type': 'application/json', apikey: FN_KEY, Authorization: `Bearer ${data.session?.access_token ?? FN_KEY}` },
     body: JSON.stringify({ text, lang }),
   });
   if (!r.ok || !(r.headers.get('content-type') || '').startsWith('audio/')) return null;
@@ -120,6 +130,18 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const idleHintRef = useRef(false);
   const scanSaidRef = useRef<{ t: number; names: Set<string> }>({ t: 0, names: new Set() });
   const walking = () => Date.now() - lastStepAtRef.current < 3000;
+  const prefsRef = useRef(getLocalPrefs());
+  /** Extra narration, left out for users who chose the least detail. Warnings never go through here. */
+  const narrate = (text: string) => { if (prefsRef.current.detail_level !== 'minimal') say(text, 'descriptive'); };
+  // what the app cannot do right now (each change is spoken: silence must never sound like "all clear")
+  const cloudFailsRef = useRef(0);
+  const cloudDownRef = useRef(false);
+  const detectorMissingSaidRef = useRef(false);
+  const frameWatchRef = useRef(new FrameWatch());
+  const blindFrameRef = useRef(false);
+  const holdUntilRef = useRef(0);
+  const introRef = useRef(false);
+  const fallRef = useRef(false);
 
   // geo navigation (outdoors)
   const targetGeoRef = useRef<{ name: string; dest: LatLng } | null>(null);
@@ -150,6 +172,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const [eyesOff, setEyesOff] = useState(false);
   const [sensorNote, setSensorNote] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [detectorOn, setDetectorOn] = useState(false);
+  const [fall, setFall] = useState<{ stage: 'asking' | 'calling'; left: number } | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>(defaultSuggestions[lang]);
 
   useEffect(() => { setSuggestions(defaultSuggestions[lang]); }, [lang]);
@@ -238,9 +262,31 @@ const BlindEyeNavigatorInner: React.FC = () => {
   }, [lockTarget]);
 
   // ------------------------------------------------------------------ cloud mapping
+  /** The AI is what recognises stairs and doors: say so when it stops answering, and when it is back. */
+  const cloudFailed = useCallback((why: 'busy' | 'limit' | 'error') => {
+    cloudFailsRef.current += 1;
+    if (why !== 'error') {
+      // the daily limit does not come back in a few seconds
+      cloudCooldownRef.current = Date.now() + (why === 'limit' ? 10 * 60_000 : 6000);
+      setErrMsg(why === 'limit' ? safetyText('dailyLimit', langRef.current) : BE_STRINGS[langRef.current].rateLimit);
+    }
+    if (cloudDownRef.current || !onlineRef.current || (why !== 'limit' && cloudFailsRef.current < 2)) return;
+    cloudDownRef.current = true;
+    haptics.alert();
+    say(safetyText(why === 'limit' ? 'dailyLimit' : 'cloudDown', langRef.current), 'critical');
+  }, []);
+  const cloudWorked = useCallback(() => {
+    cloudFailsRef.current = 0;
+    setErrMsg(null);
+    if (!cloudDownRef.current) return;
+    cloudDownRef.current = false;
+    say(safetyText('cloudBack', langRef.current), 'directional');
+  }, []);
+
   const cloudMap = useCallback(async (reason: 'scan' | 'walk' | 'search') => {
     if (!onlineRef.current || Date.now() < cloudCooldownRef.current) return;
-    if (cloudInflightRef.current >= (reason === 'scan' ? 4 : 2)) return;
+    // a full turn is about 9 pictures: none may be dropped while earlier ones are still being answered
+    if (cloudInflightRef.current >= (reason === 'scan' ? 9 : 2)) return;
     // 448px / q0.6 was too blurry to tell a door from a wardrobe
     const img = captureFrame(640, 0.72);
     if (!img) return;
@@ -249,18 +295,22 @@ const BlindEyeNavigatorInner: React.FC = () => {
     lastCloudRef.current = { t: Date.now(), x: pose.x, y: pose.y, heading: pose.heading };
     cloudInflightRef.current += 1;
     try {
-      const { data, error } = await supabase.functions.invoke('blind-eye-vision', {
-        body: { image: img, mode: 'map', lang: langRef.current },
-      });
-      if (error) {
-        const status = (error as any)?.context?.status ?? (error as any)?.context?.response?.status;
-        if (status === 429 || status === 402) {
-          cloudCooldownRef.current = Date.now() + 6000;
-          setErrMsg(status === 402 ? BE_STRINGS[langRef.current].outOfCredits : BE_STRINGS[langRef.current].rateLimit);
-        }
+      // an answer that takes longer than this describes a place the user has already left
+      const reply = await withTimeout(
+        supabase.functions.invoke('blind-eye-vision', {
+          body: { image: img, mode: 'map', lang: langRef.current },
+        }),
+        12_000,
+        null,
+      );
+      if (!reply || reply.error) {
+        const res = (reply?.error as { context?: Response } | null)?.context;
+        const code = res?.status === 429 ? (await res.json().catch(() => null))?.code : null;
+        cloudFailed(code === 'daily_limit' || res?.status === 402 ? 'limit' : res?.status === 429 ? 'busy' : 'error');
         return;
       }
-      setErrMsg(null);
+      cloudWorked();
+      const data = reply.data;
       const { obs, place } = aiToObservations(data, pose, langRef.current);
       const added = map.observe(pose, obs, true);
       if (place) {
@@ -288,7 +338,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
         if (fresh.length && Date.now() - ss.t > 1800) {
           fresh.forEach((n) => ss.names.add(n));
           ss.t = Date.now();
-          say(L(`أرى ${fresh.join(' و')}`, `I see ${fresh.join(' and ')}`), 'descriptive');
+          narrate(L(`أرى ${fresh.join(' و')}`, `I see ${fresh.join(' and ')}`));
         }
       } else if (phaseRef.current === 'guiding' && !targetIdRef.current) {
         // something new appeared while walking: doors/stairs anywhere, anything else when it is ahead
@@ -304,10 +354,11 @@ const BlindEyeNavigatorInner: React.FC = () => {
       }
     } catch (e) {
       console.warn('map tick failed', e);
+      cloudFailed('error');
     } finally {
       cloudInflightRef.current = Math.max(0, cloudInflightRef.current - 1);
     }
-  }, [captureFrame, currentPose, lockTarget]);
+  }, [captureFrame, currentPose, lockTarget, cloudFailed, cloudWorked]);
 
   // ------------------------------------------------------------------ scan (learn the room)
   const finishScan = useCallback(async () => {
@@ -325,11 +376,14 @@ const BlindEyeNavigatorInner: React.FC = () => {
     bump();
     const map = mapRef.current;
     const lg = langRef.current;
-    const top = map.highlights(3).map((m) => m.label);
+    const seen = map.highlights(6);
+    // stairs are described, but never offered as an example of where to go
+    const top = seen.filter((m) => !DROPS.includes(m.kind)).slice(0, 3).map((m) => m.label);
     awaitingDestinationRef.current = true;
-    if (top.length) {
-      setSuggestions(top.map((n) => (lg === 'ar' ? `خذني إلى ${n}` : `Take me to ${n}`)));
-      const text = `${L('انتهى المسح.', 'Scan complete.')} ${summaryText(map, lg)} ${L(`إلى أين تريد أن تذهب؟ مثلاً: ${top.slice(0, 2).join(' أو ')}.`, `Where would you like to go? For example: ${top.slice(0, 2).join(' or ')}.`)}`;
+    if (seen.length) {
+      if (top.length) setSuggestions(top.map((n) => (lg === 'ar' ? `خذني إلى ${n}` : `Take me to ${n}`)));
+      const example = top.length ? L(` مثلاً: ${top.slice(0, 2).join(' أو ')}.`, ` For example: ${top.slice(0, 2).join(' or ')}.`) : '';
+      const text = `${L('انتهى المسح.', 'Scan complete.')} ${summaryText(map, lg)} ${L('إلى أين تريد أن تذهب؟', 'Where would you like to go?')}${example}`;
       lastSpokenRef.current = text;
       lastUserActRef.current = Date.now();
       idleHintRef.current = false;
@@ -355,6 +409,11 @@ const BlindEyeNavigatorInner: React.FC = () => {
     const s: ScanState = { accumulated: 0, lastHeading: null, lastShotHeading: null, shots: 0, quarters: 0, manual, startedAt: Date.now(), timer: null };
     scanRef.current = s;
     cancelAllSpeech();
+    if (introRef.current) {
+      introRef.current = false;
+      say(L('مرحباً، أنا عين الأعمى.', 'Hello, this is Blind Eye.'), 'critical');
+      say(safetyText('cane', langRef.current), 'critical');
+    }
     if (!manual) {
       setSensorNote(null);
       say(L('سأتعرف على المكان من حولك. أمسك الهاتف أمام صدرك والكاميرا للأمام، واستدر حول نفسك ببطء دورة كاملة. ستسمع نقرة مع كل لقطة.',
@@ -415,6 +474,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
     }
     targetGeoRef.current = null;
     turnByTurnRef.current = null;
+    fallRef.current = false;
+    setFall(null);
     cancelAllSpeech();
     try { recRef.current?.stop(); } catch { /* ignore */ }
     setListening(false);
@@ -422,15 +483,42 @@ const BlindEyeNavigatorInner: React.FC = () => {
     setPhaseBoth('stopped');
   }, []);
 
+  const active = () => phaseRef.current === 'guiding' || phaseRef.current === 'scanning';
+
+  /** Load the on-device detector; if it is slow or fails, say that quick warnings are off, and retry. */
+  const loadDetector = useCallback(() => {
+    if (detectorReadyRef.current || !active()) return;
+    const missing = () => {
+      if (detectorReadyRef.current || detectorMissingSaidRef.current || !active()) return;
+      detectorMissingSaidRef.current = true;
+      say(safetyText('noDetector', langRef.current), 'critical');
+    };
+    const slow = window.setTimeout(missing, 25_000);
+    ensureDetector().then(() => {
+      detectorReadyRef.current = true;
+      setDetectorOn(true);
+      if (detectorMissingSaidRef.current && active()) say(safetyText('detectorBack', langRef.current), 'directional');
+      detectorMissingSaidRef.current = false;
+    }).catch(() => {
+      missing();
+      window.setTimeout(loadDetector, 20_000);
+    }).finally(() => window.clearTimeout(slow));
+  }, []);
+
   /** Must run inside a tap: iOS only grants motion/compass, sound and speech from a user gesture. */
   const begin = useCallback(() => {
     if (phaseRef.current === 'starting') return;
     setStartError(null);
     setPhaseBoth('starting');
+    prefsRef.current = getLocalPrefs();
+    introRef.current = true;
+    cloudFailsRef.current = 0;
+    cloudDownRef.current = false;
+    frameWatchRef.current = new FrameWatch();
     try { unlockAudio(); } catch { /* no audio */ }
     // audio is allowed now: load the prepared sentences in her voice (stored once on the server)
     const plg = langRef.current === 'ar' ? 'ar' : 'en';
-    prefetchSpeech([...COMMON_PHRASES[plg], ...HAZARD_PHRASES[plg], ...GUIDE_PHRASES(plg)], langRef.current);
+    prefetchSpeech([...SAFETY_PHRASES[plg], ...COMMON_PHRASES[plg], ...HAZARD_PHRASES[plg], ...GUIDE_PHRASES(plg)], langRef.current);
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(' ');
@@ -488,11 +576,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
       stepsRef.current = steps;
       if (!IS_IOS) { try { recRef.current?.start(); setListening(true); } catch { /* already running */ } }
       setPhaseBoth('guiding');
-      say(L('مرحباً، أنا عين الأعمى.', 'Hello, this is Blind Eye.'), 'critical');
       // the on-device detector is heavy to load: start it only once everything else runs
-      window.setTimeout(() => {
-        ensureDetector().then(() => { detectorReadyRef.current = true; }).catch(() => {});
-      }, 2500);
+      window.setTimeout(loadDetector, 2500);
       // wait (up to 3 s) for the first compass/gyro reading, then learn the room
       const t0 = Date.now();
       const waitSensors = window.setInterval(() => {
@@ -503,7 +588,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
       }, 150);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startScan]);
+  }, [startScan, loadDetector]);
 
   // heading changes drive the scan: one picture every ~40° of turning
   const onHeadingRef = useRef<(h: number) => void>(() => {});
@@ -549,26 +634,26 @@ const BlindEyeNavigatorInner: React.FC = () => {
           source: 'local' as const,
         })));
         // something close right in front: warn now, don't wait for the map
-        // (within ~1.3 m while walking, ~0.7 m when standing)
+        // (about 1.3 m while walking, 0.7 m when standing; vehicles and fast walkers earlier)
         let hz: (typeof objs)[number] | null = null;
         let hzDist = Infinity;
         for (const o of objs) {
           const cx = o.x + o.w / 2;
           if (o.score < 0.5 || cx < 0.25 || cx > 0.75 || o.label === 'tv' || o.label === 'laptop') continue;
           const d = cocoDistance(o, pose);
-          if (d != null && d < hzDist) { hz = o; hzDist = d; }
+          if (d != null && d < hzDist && d < hazardRange(o.label, walking(), prefsRef.current.walking_speed)) { hz = o; hzDist = d; }
         }
-        if (hz && hzDist < (walking() ? 1.3 : 0.7) && phaseRef.current === 'guiding') {
+        if (hz && phaseRef.current === 'guiding' && !fallRef.current) {
           const k = `hz:${hz.label}`;
           const last = warnedRef.current.get(k) ?? 0;
           if (Date.now() - last > 3500) {
             warnedRef.current.set(k, Date.now());
-            const right = hz.x + hz.w / 2 < 0.5;
-            chirp.warn(right ? -0.6 : 0.6);
+            const side = sideToTry(hz, objs, (o) => cocoDistance(o, pose));
+            chirp.warn(hz.x + hz.w / 2 < 0.5 ? -0.6 : 0.6);
             haptics.stop();
             const hp = HAZARD_PHRASES[langRef.current === 'ar' ? 'ar' : 'en'];
             enqueueSpeech({ text: hp[0], priority: 'critical', urgent: true, lang: langRef.current });
-            enqueueSpeech({ text: right ? hp[1] : hp[2], priority: 'critical', lang: langRef.current });
+            enqueueSpeech({ text: side === 'right' ? hp[1] : side === 'left' ? hp[2] : hp[3], priority: 'critical', lang: langRef.current });
           }
         }
       } catch { /* detector not ready */ } finally {
@@ -606,6 +691,34 @@ const BlindEyeNavigatorInner: React.FC = () => {
       const lg = langRef.current;
       const tid = targetIdRef.current;
       bump();
+      if (fallRef.current) return;
+      // stairs or a step ahead come before everything else, also on the way to another target
+      const drop = map.drops(DROP_FAR).find((d) => d.m.id !== tid);
+      if (drop && !scanRef.current && (walking() || drop.dist < DROP_NEAR)) {
+        const near = drop.dist < DROP_NEAR;
+        const k = `drop:${drop.m.id}:${near ? 'near' : 'far'}`;
+        const last = warnedRef.current.get(k);
+        // standing still next to it: once is enough
+        if (last == null || (walking() && Date.now() - last > (near ? 5000 : 12_000))) {
+          warnedRef.current.set(k, Date.now());
+          holdUntilRef.current = Date.now() + 4500;
+          chirp.warn(0);
+          haptics.stop();
+          const text = dropWarning(drop.m, drop.dist, lg);
+          lastSpokenRef.current = text;
+          enqueueSpeech({ text, priority: 'critical', urgent: true, lang: lg });
+          return;
+        }
+      }
+      // at the edge of stairs nothing may say "walk forward"; guidance goes on once they face elsewhere
+      if (drop && drop.dist < DROP_NEAR && !scanRef.current) {
+        const r = map.rel(drop.m);
+        setInstr({ key: 'blocked', text: dropWarning(drop.m, drop.dist, lg), dist: r.dist, rel: r.rel, arrived: false });
+        beaconRef.current.stop();
+        return;
+      }
+      if (tid == null) setInstr(null); // the warning goes once they face elsewhere
+      if (Date.now() < holdUntilRef.current) return;
       if (tid != null) {
         const target = map.objects.find((o) => o.id === tid);
         if (!target) {
@@ -630,7 +743,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
         });
         if (u.say.length) {
           lastSpokenRef.current = u.say.join(' ');
-          if (u.arrived) { chirp.arrived(); vibrate([120, 60, 120, 60, 200]); }
+          if (u.arrived && u.urgent) { chirp.warn(0); haptics.stop(); }
+          else if (u.arrived) { chirp.arrived(); vibrate([120, 60, 120, 60, 200]); }
           else if (u.urgent) haptics.stop();
           else if (!w.facing) hapticForDirection(w.rel > 0 ? 'right' : 'left');
           u.say.forEach((t, i) => enqueueSpeech({ text: t, priority: 'critical', urgent: !!u.urgent && i === 0, lang: lg }));
@@ -648,7 +762,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
           warnedRef.current.set(k, Date.now());
           const go = b.side >= 0 ? L('اليسار', 'left') : L('اليمين', 'right');
           haptics.alert();
-          say(L(`انتبه، ${b.m.label} أمامك بعد ${stepsText(b.along, 'ar')}. مُرّ من ${go}.`, `Careful, ${b.m.label} ahead in ${stepsText(b.along, 'en')}. Pass on the ${go}.`), 'directional');
+          say(L(`انتبه، ${b.m.label} أمامك بعد ${stepsText(b.along, 'ar')}. جرّب جهة ${go} بعصاك.`, `Careful, ${b.m.label} ahead in ${stepsText(b.along, 'en')}. Try the ${go} with your cane.`), 'directional');
           return;
         }
       }
@@ -665,9 +779,9 @@ const BlindEyeNavigatorInner: React.FC = () => {
         if (ahead.length) {
           const first = ahead[0];
           const more = ahead[1] ? L(`، ثم ${ahead[1].label}`, `, then ${ahead[1].label}`) : '';
-          say(L(`أمامك ${first.label}، ${stepsText(map.rel(first).dist, 'ar')}${more}`, `Ahead: ${first.label}, ${stepsText(map.rel(first).dist, 'en')}${more}`), 'descriptive');
-        } else if (!objectsToward(map, 0, 30, 4).length) {
-          say(L('لا شيء أمامك في هذا الاتجاه', 'Nothing ahead in this direction'), 'descriptive');
+          narrate(L(`أمامك ${first.label}، ${stepsText(map.rel(first).dist, 'ar')}${more}`, `Ahead: ${first.label}, ${stepsText(map.rel(first).dist, 'en')}${more}`));
+        } else if (!objectsToward(map, 0, 30, 4).length && !blindFrameRef.current) {
+          narrate(safetyText('nothingRecognised', lg));
         }
         return;
       }
@@ -678,14 +792,14 @@ const BlindEyeNavigatorInner: React.FC = () => {
           if (r.dist > 1.6 || Math.abs(r.rel) < 60 || Math.abs(r.rel) > 120 || ['other', 'wall', 'rug', 'person'].includes(m.kind)) continue;
           if (now - (sideSaidRef.current.get(m.id) ?? 0) < 15000) continue;
           sideSaidRef.current.set(m.id, now);
-          say(L(`${m.label} ${r.rel > 0 ? 'على يمينك' : 'على يسارك'} الآن`, `${m.label} on your ${r.rel > 0 ? 'right' : 'left'} now`), 'descriptive');
+          narrate(L(`${m.label} ${r.rel > 0 ? 'على يمينك' : 'على يسارك'} الآن`, `${m.label} on your ${r.rel > 0 ? 'right' : 'left'} now`));
           return;
         }
       }
       // after the scan, if the user says nothing, explain once what they can do
       if (!idleHintRef.current && now - lastUserActRef.current > 15000 && !isSpeaking() && map.objects.length) {
         idleHintRef.current = true;
-        const ex = map.highlights(1)[0]?.label ?? L('الباب', 'the door');
+        const ex = map.highlights(6).find((m) => !DROPS.includes(m.kind))?.label ?? L('الباب', 'the door');
         say(L(`وجّه الهاتف إلى أي اتجاه وسأخبرك بما فيه. أو قل: خذني إلى ${ex}. أو اضغط مرتين على الشاشة لتتحدث.`,
           `Point the phone in any direction and I'll tell you what's there. Or say: take me to ${ex}. Or double-tap the screen to talk.`), 'descriptive');
       }
@@ -705,7 +819,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
   useEffect(() => {
     enableNaturalVoice((text, lg) => fetchVoice(text, lg));
     const lg = lang === 'ar' ? 'ar' : 'en';
-    prefetchSpeech([...COMMON_PHRASES[lg], ...HAZARD_PHRASES[lg], ...GUIDE_PHRASES(lg)], lang);
+    prefetchSpeech([...SAFETY_PHRASES[lg], ...COMMON_PHRASES[lg], ...HAZARD_PHRASES[lg], ...GUIDE_PHRASES(lg)], lang);
     return () => enableNaturalVoice(null);
   }, [lang]);
 
@@ -744,12 +858,45 @@ const BlindEyeNavigatorInner: React.FC = () => {
     return () => window.clearInterval(id);
   }, [phase]);
 
+  const sensing = phase === 'guiding' || phase === 'scanning';
+
+  // the screen turning off stops the camera, so hold it on; and say so if the page was left
+  useEffect(() => {
+    if (!sensing) return;
+    const release = keepScreenOn(() => say(safetyText('screenMaySleep', langRef.current), 'critical'));
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 2000) say(safetyText('wasHidden', langRef.current), 'critical');
+      hiddenAt = 0;
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { release(); document.removeEventListener('visibilitychange', onVis); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sensing]);
+
+  // a dark room or a covered lens looks like "no obstacles": check for it and say it
+  useEffect(() => {
+    if (!sensing) return;
+    const id = window.setInterval(() => {
+      const v = videoRef.current;
+      if (!v || document.hidden || fallRef.current) return;
+      const state = checkVideoFrame(v);
+      blindFrameRef.current = state !== 'ok';
+      const problem = frameWatchRef.current.push(state, Date.now());
+      if (problem) { haptics.alert(); say(frameText(problem, langRef.current), 'critical'); }
+    }, 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sensing]);
+
   // connectivity
   useEffect(() => {
     const off = onConnectivityChange((o) => {
       onlineRef.current = o;
       setOnline(o);
-      say(o ? L('عاد الاتصال.', 'Back online.') : L('لا يوجد إنترنت. التحذير من العوائق القريبة ما زال يعمل.', 'Offline. Close-obstacle warnings still work.'), o ? 'directional' : 'critical');
+      if (o) { cloudFailsRef.current = 0; say(L('عاد الاتصال.', 'Back online.'), 'directional'); }
+      else say(safetyText(detectorReadyRef.current ? 'offline' : 'offlineNoDetector', langRef.current), 'critical');
     });
     return () => { off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -773,7 +920,10 @@ const BlindEyeNavigatorInner: React.FC = () => {
         text = (data?.spoken || data?.full_text || '').toString();
       }
       if (!text && mode === 'ocr') text = ((await recognizeImage(img)) || '').replace(/\s+/g, ' ').trim();
-      if (!text && mode === 'describe_scene' && videoRef.current) text = summarizeSceneArabic(await detectFromVideo(videoRef.current, 10));
+      if (!text && mode === 'describe_scene') {
+        const seen = videoRef.current && detectorReadyRef.current ? summarizeScene(await detectFromVideo(videoRef.current, 10), lg) : null;
+        text = seen ? `${seen} ${safetyText('mayMissMore', lg)}` : safetyText('sceneUnknown', lg);
+      }
       if (!text) text = mode === 'ocr' ? L('لا أرى نصاً واضحاً. قرّب الهاتف من النص وثبّت يدك.', 'No clear text. Move closer and hold steady.') : L('تعذر التعرف حالياً.', 'Could not recognise it right now.');
       setLastAnnounced(text.slice(0, 500));
       speakTracked(text.slice(0, 600), 'critical');
@@ -931,10 +1081,27 @@ const BlindEyeNavigatorInner: React.FC = () => {
     speakTracked(summaryText(map, lg, 3), 'critical');
   }, []);
 
+  // ------------------------------------------------------------------ after a possible fall
+  const helpPhone = () => getEmergencyPhone()?.trim() || '911';
+  const dialHelp = () => { try { window.location.href = `tel:${helpPhone()}`; } catch { /* no dialler */ } };
+  const endFall = useCallback(() => {
+    fallRef.current = false;
+    setFall(null);
+    cancelAllSpeech();
+    say(L('الحمد لله على سلامتك. نتابع.', "Glad you're OK. Carrying on."), 'critical');
+  }, []);
+  const callForHelp = useCallback(() => setFall({ stage: 'calling', left: 0 }), []);
+
   const handleVoiceInput = useCallback((txt: string) => {
     const text = txt.trim();
     if (!text) return;
     lastUserActRef.current = Date.now();
+    if (fallRef.current) {
+      const answer = fallAnswer(text);
+      if (answer === 'cancel') endFall();
+      else if (answer === 'call') callForHelp();
+      return;
+    }
     const targetLang = detectSwitchLang(text);
     if (targetLang && targetLang !== langRef.current) { switchLang(targetLang); return; }
     const map = mapRef.current;
@@ -975,7 +1142,6 @@ const BlindEyeNavigatorInner: React.FC = () => {
         targetGeoRef.current = null;
         turnByTurnRef.current = null;
         if (geoWatchRef.current != null) { try { navigator.geolocation.clearWatch(geoWatchRef.current); } catch { /* ignore */ } geoWatchRef.current = null; }
-        (window as any).__beFallArmedAt = 0;
         say(BE_STRINGS[langRef.current].navCancelled, 'critical');
         return;
       case 'WHERE_AM_I':
@@ -1001,9 +1167,8 @@ const BlindEyeNavigatorInner: React.FC = () => {
         return;
       }
       case 'EMERGENCY': {
-        const phone = getEmergencyPhone();
-        say(phone ? 'أتصل بجهة الطوارئ الآن' : 'لم يتم تعيين رقم طوارئ، اتصال بالإسعاف', 'critical');
-        try { window.location.href = `tel:${phone || '911'}`; } catch { /* ignore */ }
+        say(L('أفتح شاشة الاتصال بالطوارئ. اضغط زر الاتصال لإتمام المكالمة.', 'Opening the emergency dialler. Press the call button to place the call.'), 'critical');
+        dialHelp();
         return;
       }
       case 'HELP':
@@ -1015,7 +1180,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
         sendChat(text);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stopAll, begin, startScan, askVision, switchLang, goTo, clearTarget, announceStatus, sendChat]);
+  }, [stopAll, begin, startScan, askVision, switchLang, goTo, clearTarget, announceStatus, sendChat, endFall, callForHelp]);
 
   // voice recognition (re-binds when the language changes)
   const handleVoiceRef = useRef(handleVoiceInput);
@@ -1068,28 +1233,47 @@ const BlindEyeNavigatorInner: React.FC = () => {
 
   useEffect(() => () => { stopAll(); }, [stopAll]);
 
-  // fall detection: warn, then call the emergency number unless cancelled
+  // fall detection: ask, then open the dialler and keep calling for people nearby until cancelled
   useEffect(() => {
-    if (phase !== 'guiding' && phase !== 'scanning') return;
+    if (!sensing) return;
     let enabled = true;
     try { enabled = localStorage.getItem('damij.blindEye.fallDetection.v1') !== '0'; } catch { /* default on */ }
     if (!enabled) return;
-    let cancelTimer: number | null = null;
-    const stop = startFallDetection(() => {
-      say('تم اكتشاف سقوط محتمل. سأتصل بجهة الطوارئ بعد عشر ثوانٍ. قل "ألغِ التوجيه" لإيقاف الاتصال.', 'critical');
+    return startFallDetection(() => {
+      if (fallRef.current) return;
+      fallRef.current = true;
+      setFall({ stage: 'asking', left: FALL_SECONDS });
       vibrate([300, 120, 300, 120, 300]);
-      if (cancelTimer) window.clearTimeout(cancelTimer);
-      const armedAt = Date.now();
-      (window as any).__beFallArmedAt = armedAt;
-      cancelTimer = window.setTimeout(() => {
-        if ((window as any).__beFallArmedAt !== armedAt) return;
-        say('الاتصال بجهة الطوارئ الآن', 'critical');
-        try { window.location.href = `tel:${getEmergencyPhone() || '911'}`; } catch { /* ignore */ }
-      }, 10000);
+      cancelAllSpeech();
+      say(L('شعرت بسقوط محتمل. هل أنت بخير؟ قل: أنا بخير، أو اضغط النصف العلوي من الشاشة.', "I felt a possible fall. Are you all right? Say: I'm OK, or tap the top half of the screen."), 'critical', IS_IOS ? () => listenOnce() : undefined);
     });
-    return () => { stop(); if (cancelTimer) window.clearTimeout(cancelTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase === 'stopped' || phase === 'idle']);
+  }, [sensing]);
+
+  useEffect(() => {
+    if (fall?.stage !== 'asking') return;
+    const id = window.setTimeout(() => {
+      setFall((f) => (f?.stage !== 'asking' ? f : f.left <= 1 ? { stage: 'calling', left: 0 } : { ...f, left: f.left - 1 }));
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [fall]);
+
+  const calling = fall?.stage === 'calling';
+  useEffect(() => {
+    if (!calling) return;
+    // a page cannot place the call: the dialler opens and someone nearby is asked to press the button
+    const ask = () => {
+      chirp.warn(0);
+      vibrate([400, 150, 400]);
+      say(L('هذا الشخص يحتاج إلى مساعدة. اضغط زر الاتصال للاتصال بالطوارئ.', 'This person needs help. Press the call button to call emergency services.'), 'critical');
+    };
+    cancelAllSpeech();
+    ask();
+    const dial = window.setTimeout(dialHelp, 1200);
+    const id = window.setInterval(ask, 10_000);
+    return () => { window.clearTimeout(dial); window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calling]);
 
   // ------------------------------------------------------------------ touch gestures
   const lastTapRef = useRef(0);
@@ -1170,10 +1354,13 @@ const BlindEyeNavigatorInner: React.FC = () => {
       )}
 
       <BlindEyeEmergencyButton />
+      {fall && <FallAlert ar={ar} stage={fall.stage} seconds={fall.left} phone={helpPhone()} onCancel={endFall} />}
 
       {!online && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-rose-600/90 text-sm font-bold shadow-2xl">
-          {ar ? '⚠ بدون إنترنت — التحذير من العوائق القريبة يعمل' : '⚠ Offline — close-obstacle warnings still work'}
+          {detectorOn
+            ? (ar ? 'بدون إنترنت: لا أرى الدرج ولا الحفر' : "Offline: I can't see stairs or holes")
+            : (ar ? 'بدون إنترنت: لا تحذير من العوائق' : 'Offline: no obstacle warnings')}
         </div>
       )}
 
@@ -1276,7 +1463,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
       )}
 
       {/* where to: objects on the map (for a companion, or a user with some sight) */}
-      {phase === 'guiding' && !targetId && !searching && destinations.length > 0 && !eyesOff && (
+      {phase === 'guiding' && !targetId && !searching && !instr && destinations.length > 0 && !eyesOff && (
         <div
           className="absolute bottom-44 inset-x-3 z-20 flex flex-wrap justify-center gap-2"
           onTouchStart={(e) => e.stopPropagation()}
@@ -1294,7 +1481,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
         </div>
       )}
 
-      {phase === 'guiding' && !targetId && !searching && destinations.length === 0 && !eyesOff && suggestions.length > 0 && (
+      {phase === 'guiding' && !targetId && !searching && !instr && destinations.length === 0 && !eyesOff && suggestions.length > 0 && (
         <div className="absolute bottom-44 inset-x-3 z-20 flex flex-wrap justify-center gap-2" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
           {suggestions.slice(0, 3).map((s, i) => (
             <button key={`${s}-${i}`} onClick={(e) => { e.stopPropagation(); handleVoiceInput(s); }} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">

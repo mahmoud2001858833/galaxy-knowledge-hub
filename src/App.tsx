@@ -367,12 +367,14 @@ const RootLayout = () => {
   const path = (location.pathname || '').toLowerCase();
   const { setForcedTheme } = useTheme();
   const lab = isLabRoute(path);
+  // Blind Eye is drawn white on black for people with low vision: the light theme hid its words
+  const alwaysDark = lab || path.startsWith('/damij/blind-eye');
   // a new release came out while this page was open: switch pages with a full load to pick it up
   useEffect(() => { reloadIfNewBuild(); }, [location.pathname]);
   useRecentTracker(location.pathname);
   useEffect(() => {
-    setForcedTheme(lab ? 'dark' : null);
-  }, [lab, setForcedTheme]);
+    setForcedTheme(alwaysDark ? 'dark' : null);
+  }, [alwaysDark, setForcedTheme]);
   const isDamijRoute = path.startsWith('/damij');
   const isGJURoute = path.startsWith('/gju') || path === '/gju-competition';
   const isIsolatedRoute = isGJURoute || isDamijRoute;

@@ -131,7 +131,8 @@ export class StepDetector {
   private above = false;
   private peak = 0;
   private lastStep = 0;
-  constructor(private onStep: () => void) {}
+  private onStep: () => void;
+  constructor(onStep: () => void) { this.onStep = onStep; }
 
   start() { window.addEventListener('devicemotion', this.handler); }
   stop() { window.removeEventListener('devicemotion', this.handler); }

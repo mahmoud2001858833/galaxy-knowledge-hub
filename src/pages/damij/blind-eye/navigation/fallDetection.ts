@@ -4,6 +4,20 @@
 
 export type FallCallback = () => void;
 
+/** Seconds the user has to say they are fine after a possible fall. */
+export const FALL_SECONDS = 15;
+
+const CANCEL = /بخير|تمام|منيح|ألغ|الغ|إلغاء|لا داعي|\b(i'?m (ok|okay|fine)|cancel|no)\b/i;
+const CALL = /اتصل|إتصل|نجد|طوارئ|ساعد|أنقذ|انقذ|\b(call|help|emergency)\b/i;
+const NOT_OK = /(مش|مو|لست|لستُ|ما)\s+(أنا\s+)?(بخير|تمام|منيح)|\bnot (ok|okay|fine)\b/i;
+
+/** What an answer to "are you all right?" means. Asking for help wins over everything else. */
+export function fallAnswer(text: string): 'call' | 'cancel' | null {
+  if (/لا\s+تتصل|don'?t call/i.test(text)) return 'cancel';
+  if (CALL.test(text) || NOT_OK.test(text)) return 'call';
+  return CANCEL.test(text) ? 'cancel' : null;
+}
+
 export function startFallDetection(onFall: FallCallback): () => void {
   let state: 'idle' | 'freefall' | 'impact' = 'idle';
   let freefallStart = 0;

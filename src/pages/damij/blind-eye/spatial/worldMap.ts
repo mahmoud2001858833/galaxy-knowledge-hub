@@ -4,7 +4,7 @@
 // should be visible but are not fade out. Guidance is computed from the map, so it stays instant
 // while the slower AI keeps the map up to date.
 
-import { angleDiff, norm360 } from './sensors';
+import { angleDiff, norm360 } from './sensors.ts';
 
 const RAD = Math.PI / 180;
 
@@ -41,6 +41,8 @@ export type CapturePose = { x: number; y: number; heading: number; pitchDown: nu
 export const STEP_M = 0.65;
 const DYNAMIC: Kind[] = ['person', 'pet'];
 const STRUCTURAL: Kind[] = ['door', 'doorway', 'window', 'stairs', 'elevator'];
+/** Where a blind person can fall: never treated as an ordinary landmark. */
+export const DROPS: Kind[] = ['stairs', 'step'];
 
 // ------------------------------------------------------------------ camera geometry
 
@@ -123,6 +125,10 @@ const COCO_KIND: Record<string, { kind: Kind; height: number }> = {
   backpack: { kind: 'bag', height: 0.45 },
   car: { kind: 'car', height: 1.5 },
   bicycle: { kind: 'other', height: 1.0 },
+  motorcycle: { kind: 'other', height: 1.1 },
+  truck: { kind: 'car', height: 2.8 },
+  bus: { kind: 'car', height: 3 },
+  'fire hydrant': { kind: 'pillar', height: 0.75 },
 };
 
 export function cocoToKind(label: string) { return COCO_KIND[label] ?? null; }
@@ -290,6 +296,16 @@ export class WorldMap {
       if (along > 0.2 && along < limit && Math.abs(side) < 0.6) out.push({ m, along, side });
     }
     return out.sort((a, b) => a.along - b.along);
+  }
+
+  /** Stairs and steps in front of the user, nearest first (`blockers` leaves them out: one does not walk around them). */
+  drops(range: number, halfAngle = 40): { m: MapObject; dist: number }[] {
+    return this.objects
+      .filter((m) => DROPS.includes(m.kind))
+      .map((m) => ({ m, r: this.rel(m) }))
+      .filter(({ r }) => r.dist <= range && (Math.abs(r.rel) <= halfAngle || r.dist < 0.8))
+      .sort((a, b) => a.r.dist - b.r.dist)
+      .map(({ m, r }) => ({ m, dist: r.dist }));
   }
 
   /** Known objects sorted by importance for a spoken overview (one per name). */

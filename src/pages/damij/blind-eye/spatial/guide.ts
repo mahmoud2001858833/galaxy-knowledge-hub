@@ -4,8 +4,9 @@
 // and the arrival. Almost every sentence comes from a fixed list (GUIDE_PHRASES) so it can be
 // prepared ahead in the natural voice and played instantly.
 
-import { angleDiff } from './sensors';
-import { STEP_M, directionText, stepsText, type MapObject, type WorldMap } from './worldMap';
+import { angleDiff } from './sensors.ts';
+import { SAFETY } from './safety.ts';
+import { DROPS, STEP_M, directionText, stepsText, type MapObject, type WorldMap } from './worldMap.ts';
 
 type Lang = 'ar' | 'en';
 
@@ -27,7 +28,7 @@ const P = {
     arrivedRight: 'وصلت! هو على يمينك، مدّ يدك.',
     arrivedLeft: 'وصلت! هو على يسارك، مدّ يدك.',
     withYou: 'أنا معك. امشِ للأمام بهدوء.',
-    obstacle: (steps: number, goLeft: boolean) => `انتبه، يوجد عائق بعد ${stepsText(steps * STEP_M, 'ar')}. خذ خطوة إلى ${goLeft ? 'اليسار' : 'اليمين'} ثم تابع.`,
+    obstacle: (steps: number, goLeft: boolean) => `انتبه، يوجد عائق بعد ${stepsText(steps * STEP_M, 'ar')}. جرّب جهة ${goLeft ? 'اليسار' : 'اليمين'} بعصاك.`,
     passed: 'تجاوزت العائق. ارجع إلى طريقك.',
     left: (n: number) => `باقي ${stepsText(n * STEP_M, 'ar')}.`,
   },
@@ -48,7 +49,7 @@ const P = {
     arrivedRight: "You've arrived! It's on your right, reach out.",
     arrivedLeft: "You've arrived! It's on your left, reach out.",
     withYou: "I'm with you. Walk forward calmly.",
-    obstacle: (steps: number, goLeft: boolean) => `Careful, there's something in your way in ${stepsText(steps * STEP_M, 'en')}. Take a step to the ${goLeft ? 'left' : 'right'}, then carry on.`,
+    obstacle: (steps: number, goLeft: boolean) => `Careful, there's something in your way in ${stepsText(steps * STEP_M, 'en')}. Try the ${goLeft ? 'left' : 'right'} with your cane.`,
     passed: "You're past it. Back on your way.",
     left: (n: number) => `${stepsText(n * STEP_M, 'en')} to go.`,
   },
@@ -58,7 +59,7 @@ const P = {
 export function GUIDE_PHRASES(lang: Lang): string[] {
   const p = P[lang];
   const out = [p.turnRight, p.turnLeft, p.turnBackRight, p.turnBackLeft, p.keepTurning, p.stopFacing, p.walk, ...p.good, p.almost,
-    p.driftRight, p.driftLeft, p.pauseTurn, p.arrivedAhead, p.arrivedRight, p.arrivedLeft, p.withYou, p.passed];
+    p.driftRight, p.driftLeft, p.pauseTurn, p.arrivedAhead, p.arrivedRight, p.arrivedLeft, p.withYou, p.passed, SAFETY[lang].arrivedDrop];
   for (let n = 1; n <= 12; n++) out.push(p.left(n));
   for (let n = 1; n <= 3; n++) { out.push(p.obstacle(n, true)); out.push(p.obstacle(n, false)); }
   return out;
@@ -86,7 +87,13 @@ export class Guide {
   private lastStepCount = 0;
   private lastObstacleAt = 0;
 
-  constructor(private target: MapObject, private lang: Lang) {}
+  private target: MapObject;
+  private lang: Lang;
+
+  constructor(target: MapObject, lang: Lang) {
+    this.target = target;
+    this.lang = lang;
+  }
 
   /** The opening: where it is and the first thing to do. */
   intro(map: WorldMap): string[] {
@@ -132,6 +139,12 @@ export class Guide {
       return { say, display, ...extra };
     };
     const quiet = (display: string): GuideUpdate => ({ say: [], display });
+
+    // stairs: stop well before the edge, and never "reach forward"
+    if (DROPS.includes(this.target.kind) && r.dist < 1.6) {
+      const s = SAFETY[this.lang].arrivedDrop;
+      return out('arrived', [s], s, { arrived: true, urgent: true });
+    }
 
     // arrived
     if (r.dist < 0.9) {

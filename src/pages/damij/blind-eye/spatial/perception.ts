@@ -2,11 +2,11 @@
 // using the pose the phone had when the frame was taken.
 
 import type { DetectedObject } from '../localDetector';
-import { labelToArabic } from '../localDetector';
+import { labelToArabic } from '../localDetector.ts';
 import {
   asKind, cocoToKind, groundDistance, kindFromText, kindWord, offsetFromX,
   type CapturePose, type Kind, type Observation,
-} from './worldMap';
+} from './worldMap.ts';
 
 const RAD = Math.PI / 180;
 

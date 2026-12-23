@@ -54,7 +54,7 @@ const BlindEyeOnboarding: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-black text-white px-6 py-10" dir="rtl">
       <div className="max-w-2xl mx-auto">
         <h1 className="text-4xl font-black mb-2">إعداد عين الأعمى</h1>
-        <p className="text-white/60 mb-8">نخصّص التجربة لك لتعمل بأمان وكفاءة.</p>
+        <p className="text-white/60 mb-8">نخصّص التجربة لك.</p>
 
         {step === 'disclaimer' && (
           <section className="rounded-3xl bg-amber-500/10 border-2 border-amber-400/40 p-6">

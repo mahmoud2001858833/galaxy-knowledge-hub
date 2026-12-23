@@ -30,7 +30,7 @@ const BlindEyeHome: React.FC = () => {
 
     const off = onConnectivityChange(setOnline);
     const t = setTimeout(() => {
-      speak('مرحباً بك في عين الأعمى. اضغط على الزر الكبير لفتح الكاميرا. سأرشدك أولاً لأفضل وضعية للهاتف، ثم أساعدك على المشي بأمان وأتحدث معك في أي وقت.');
+      speak('مرحباً بك في عين الأعمى. اضغط على الزر الكبير لفتح الكاميرا. سأتعرف على المكان وأنت تستدير ببطء، ثم أساعدك إلى جانب عصاك، وأتحدث معك في أي وقت.');
     }, 600);
     return () => { clearTimeout(t); off(); };
   }, []);
@@ -49,7 +49,7 @@ const BlindEyeHome: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-black text-white px-6 py-8 flex flex-col" dir="rtl">
       <DamijSEO
         title="عين الأعمى — مرشد بصري صوتي | منصة دامج"
-        description="عين الأعمى من منصة دامج: مرشد بصري صوتي بالذكاء الاصطناعي للمكفوفين، يصف ما حولك ويرشدك أثناء المشي بأمان عبر كاميرا الهاتف."
+        description="عين الأعمى من منصة دامج: مرشد بصري صوتي بالذكاء الاصطناعي للمكفوفين، يصف ما حولك ويرشدك أثناء المشي إلى جانب العصا البيضاء، عبر كاميرا الهاتف."
         path="/damij/blind-eye"
         keywords="عين الأعمى, مساعد المكفوفين, ملاحة المكفوفين, AI للمكفوفين, منصة دامج عين الأعمى"
       />
@@ -70,7 +70,7 @@ const BlindEyeHome: React.FC = () => {
           </div>
           <h1 className="text-6xl font-black mb-3 tracking-tight">عين الأعمى</h1>
           <p className="text-2xl text-white/85 leading-relaxed">
-            مساعدك البصري الذكي للمشي بأمان
+            مساعد بصري ذكي إلى جانب عصاك
           </p>
         </div>
 
@@ -100,7 +100,7 @@ const BlindEyeHome: React.FC = () => {
           )}
           {!online && (
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-100 text-sm">
-              ⚠ وضع عدم الاتصال — يعمل التوجيه الأساسي محلياً
+              بدون إنترنت: لا يمكن التعرف على الدرج والأبواب
             </span>
           )}
         </div>

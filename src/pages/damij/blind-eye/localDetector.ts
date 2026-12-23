@@ -32,6 +32,8 @@ export async function ensureDetector(): Promise<cocoSsdNs.ObjectDetection> {
     loaded = true;
     return m;
   })();
+  // a failed download must not be remembered: the next call tries again
+  modelPromise.catch(() => { modelPromise = null; });
   return modelPromise;
 }
 
@@ -102,14 +104,14 @@ export function detectImmediateHazard(objs: DetectedObject[]): DetectedObject | 
   return worst;
 }
 
-/** Summarize all detected objects into a natural Arabic descriptive sentence */
-export function summarizeSceneArabic(objs: DetectedObject[]): string {
-  if (!objs || objs.length === 0) return 'المسار أمامك خالٍ ولا تظهر عوائق قريبة.';
+/** The recognised objects as a sentence, or null when there are none (which is not "the way is clear"). */
+export function summarizeScene(objs: DetectedObject[], lang: string): string | null {
+  if (!objs || objs.length === 0) return null;
   const counts: Record<string, number> = {};
   for (const o of objs) {
-    const ar = labelToArabic(o.label);
-    counts[ar] = (counts[ar] || 0) + 1;
+    const name = lang === 'ar' ? labelToArabic(o.label) : o.label;
+    counts[name] = (counts[name] || 0) + 1;
   }
   const items = Object.entries(counts).map(([name, count]) => count > 1 ? `${count} ${name}` : name);
-  return `أرى في محيطك: ${items.join('، ')}.`;
+  return lang === 'ar' ? `أرى أمامك: ${items.join('، ')}.` : `I can see: ${items.join(', ')}.`;
 }
