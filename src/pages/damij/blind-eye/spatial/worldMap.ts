@@ -25,6 +25,8 @@ export type MapObject = {
   lastSeen: number;
   obstacle: boolean;
   fromAI: boolean;
+  /** doors only: open or closed when last seen (undefined: not known) */
+  open?: boolean;
 };
 
 export type Observation = {
@@ -34,6 +36,7 @@ export type Observation = {
   distance: number; // metres
   obstacle: boolean;
   fromAI: boolean;
+  open?: boolean;
 };
 
 export type CapturePose = { x: number; y: number; heading: number; pitchDown: number | null; hfov: number; vfov: number };
@@ -41,6 +44,8 @@ export type CapturePose = { x: number; y: number; heading: number; pitchDown: nu
 export const STEP_M = 0.65;
 const DYNAMIC: Kind[] = ['person', 'pet'];
 const STRUCTURAL: Kind[] = ['door', 'doorway', 'window', 'stairs', 'elevator'];
+/** An open door is often reported as an opening, and the other way round. */
+const DOORS: Kind[] = ['door', 'doorway'];
 /** Where a blind person can fall: never treated as an ordinary landmark. */
 export const DROPS: Kind[] = ['stairs', 'step'];
 
@@ -163,9 +168,17 @@ export class WorldMap {
   place = '';
   trail: { x: number; y: number }[] = [{ x: 0, y: 0 }];
   steps = 0;
+  /** A known door that the last `observe` found opened or closed. */
+  doorChange: MapObject | null = null;
+  /** The last `observe` saw a door otherwise than before, and once is not enough to believe it. */
+  doorDoubtful = false;
+  private doorDoubt = new Map<number, boolean>();
 
   reset() {
     this.objects = [];
+    this.doorDoubt.clear();
+    this.doorDoubtful = false;
+    this.doorChange = null;
     this.place = '';
     this.trail = [{ x: this.x, y: this.y }];
   }
@@ -188,10 +201,13 @@ export class WorldMap {
   /**
    * Add what one frame showed. `full` = the AI listed everything it saw, so known objects inside
    * the view that were not listed lose confidence (they moved or were wrong).
-   * Returns objects that are new on the map.
+   * `sure` = the user stood still and the view changed, so a door seen open or closed is believed at once
+   * (otherwise it takes two looks in a row). Returns objects that are new on the map.
    */
-  observe(pose: CapturePose, obs: Observation[], full: boolean): MapObject[] {
+  observe(pose: CapturePose, obs: Observation[], full: boolean, sure = false): MapObject[] {
     const now = Date.now();
+    this.doorChange = null;
+    this.doorDoubtful = false;
     const added: MapObject[] = [];
     const matched = new Set<number>();
     const corr: { dx: number; dy: number }[] = [];
@@ -211,6 +227,14 @@ export class WorldMap {
         const limit = sameName && normAr(m.label) === sameName ? Math.max(1.8, 0.5 * d) : tol;
         if (dd < limit && dd < bestD) { best = m; bestD = dd; }
       }
+      if (!best && DOORS.includes(o.kind)) {
+        // the same place, now seen as the other of the two; not when that one is in the picture as well
+        for (const m of this.objects) {
+          if (matched.has(m.id) || m.kind === o.kind || !DOORS.includes(m.kind) || obs.some((x) => x.kind === m.kind)) continue;
+          const dd = Math.hypot(m.x - px, m.y - py);
+          if (dd < tol && dd < bestD) { best = m; bestD = dd; }
+        }
+      }
       const w = (o.fromAI ? 1 : 0.5) / (1 + 0.25 * d);
       if (best) {
         matched.add(best.id);
@@ -222,11 +246,17 @@ export class WorldMap {
         best.conf = Math.min(6, total);
         best.seen += 1;
         best.lastSeen = now;
-        if (o.fromAI) { best.label = o.label || best.label; best.fromAI = true; best.obstacle = o.obstacle; }
+        if (o.fromAI) {
+          if (DOORS.includes(best.kind)) this.seeDoor(best, o, sure);
+          // a door that is now an opening keeps its own name
+          if (best.kind === o.kind) best.label = o.label || best.label;
+          best.fromAI = true;
+          best.obstacle = o.obstacle;
+        }
       } else {
         const m: MapObject = {
           id: nextId++, kind: o.kind, label: o.label, x: px, y: py, conf: w + 0.5, seen: 1, lastSeen: now,
-          obstacle: o.obstacle, fromAI: o.fromAI,
+          obstacle: o.obstacle, fromAI: o.fromAI, open: o.open,
         };
         this.objects.push(m);
         matched.add(m.id);
@@ -251,6 +281,16 @@ export class WorldMap {
     // people move: forget them quickly; anything that lost all confidence goes
     this.objects = this.objects.filter((m) => m.conf > 0 && !(DYNAMIC.includes(m.kind) && now - m.lastSeen > 5000));
     return added;
+  }
+
+  private seeDoor(m: MapObject, o: Observation, sure: boolean) {
+    // an opening where a closed door was is that door, open
+    const open = o.open ?? (m.kind === 'door' && o.kind === 'doorway' ? true : undefined);
+    if (open == null || open === m.open) { this.doorDoubt.delete(m.id); return; }
+    if (m.open != null && !sure && this.doorDoubt.get(m.id) !== open) { this.doorDoubt.set(m.id, open); this.doorDoubtful = true; return; }
+    this.doorDoubt.delete(m.id);
+    if (m.open != null) this.doorChange = m;
+    m.open = open;
   }
 
   rel(m: { x: number; y: number }) {

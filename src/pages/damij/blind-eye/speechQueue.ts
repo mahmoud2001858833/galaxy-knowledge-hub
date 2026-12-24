@@ -5,9 +5,9 @@
 // - Long texts are spoken sentence by sentence (built-in voices cut off after ~15 s).
 // - `urgent` items (an obstacle right ahead) interrupt anything, immediately, in the built-in voice.
 
-import type { BELang } from './i18n';
-import { BE_BCP47 } from './i18n';
-import { audioContext } from './spatial/beacon';
+import type { BELang } from './i18n.ts';
+import { BE_BCP47 } from './i18n.ts';
+import { audioContext } from './spatial/beacon.ts';
 
 export type SpeechPriority = 'critical' | 'directional' | 'descriptive';
 
@@ -15,6 +15,8 @@ type SpeechItem = {
   text: string;
   priority: SpeechPriority;
   urgent?: boolean;
+  /** describes this very moment: it replaces older ones still waiting, and does not wait long for the natural voice */
+  live?: boolean;
   rate?: number;
   pitch?: number;
   pan?: number; // kept for back-compat
@@ -293,7 +295,7 @@ function drainQueue() {
     return;
   }
   // wait a little for the natural voice; long descriptions are worth a longer wait
-  const wait = text.length > 60 ? 4500 : 2800;
+  const wait = item.live ? 700 : text.length > 60 ? 4500 : 2800;
   let settled = false;
   const fallback = window.setTimeout(() => {
     if (settled || gen !== generation) return;
@@ -330,6 +332,7 @@ export function enqueueSpeech(item: Omit<SpeechItem, 'enqueuedAt'>) {
     }
     queue = item.urgent ? queue.filter((q) => q.urgent || q.priority === 'critical') : queue.filter((q) => q.priority === 'critical');
   }
+  if (item.live) queue = queue.filter((q) => !q.live || priWeight(q) > priWeight(items[0]));
   queue.push(...items);
   drainQueue();
 }

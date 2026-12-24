@@ -30,9 +30,10 @@ import { aiToObservations, cocoDistance, cocoToObservations } from './spatial/pe
 import { Beacon, chirp, unlockAudio } from './spatial/beacon';
 import MiniMap from './spatial/MiniMap';
 import { Guide, GUIDE_PHRASES, type GuideUpdate } from './spatial/guide';
-import { COMMON_PHRASES, HAZARD_PHRASES, SAFETY_PHRASES } from './spatial/phrases';
+import { COMMON_PHRASES, HAZARD_PHRASES, LIVE_PHRASES, SAFETY_PHRASES, aheadName, aheadSteps, doorText } from './spatial/phrases';
 import { DROP_FAR, DROP_NEAR, dropWarning, frameText, groundWarning, hazardRange, safetyText, sideToTry } from './spatial/safety';
 import { FrameWatch, checkVideoFrame } from './spatial/frameCheck';
+import { SceneWatch, greyFromVideo, shouldLook } from './spatial/sceneWatch';
 import { GroundWatch, MIN_PITCH } from './spatial/ground';
 import { groundWatchSupported, isGroundWatchOn, openGroundDetector, type GroundDetector } from './groundDetector';
 
@@ -41,7 +42,7 @@ import { groundWatchSupported, isGroundWatchOn, openGroundDetector, type GroundD
  * 1. Scan: the user turns in a circle; a frame is taken every ~40° of compass heading and the AI
  *    lists the objects in it with distances. Each object is placed on a virtual map (metres, north-up).
  * 2. Walk: steps (accelerometer) and heading (compass) move the user on the map; the on-device
- *    detector (~4 fps) and a slower AI pass keep refining it, so guidance is computed instantly from
+ *    detector (~4 fps) and a slower AI pass, asked for as soon as the view changes (spatial/sceneWatch.ts), keep refining it, so guidance is computed instantly from
  *    the map instead of waiting seconds for the cloud.
  * 3. Guide: "خذني إلى الباب" picks the object on the map; the user hears turn/forward instructions with
  *    step counts, warnings for obstacles on the way, and an audio beacon panned toward the target.
@@ -66,6 +67,8 @@ type ScanState = {
 };
 
 const SCAN_DEG = 340;
+/** A look while walking lists only the nearest things: a shorter answer comes back sooner. */
+const LIVE_OBJECTS = 6;
 
 const IS_IOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
@@ -113,6 +116,9 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const pendingRef = useRef<{ query: string; kind: Kind | null; name: string } | null>(null);
   const cloudInflightRef = useRef(0);
   const cloudCooldownRef = useRef(0);
+  const sceneRef = useRef(new SceneWatch());
+  const looksRef = useRef<number[]>([]);
+  const lookSeqRef = useRef({ sent: 0, shown: 0 });
   const lastCloudRef = useRef<{ t: number; x: number; y: number; heading: number }>({ t: 0, x: 0, y: 0, heading: 0 });
   const detectBusyRef = useRef(false);
   const detectorReadyRef = useRef(false);
@@ -127,7 +133,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const placeChangeRef = useRef<{ place: string; count: number }>({ place: '', count: 0 });
   const lastStepAtRef = useRef(0);
   // live narration state
-  const pointRef = useRef<{ h: number; since: number; saidAt: number; saidHeading: number | null }>({ h: 0, since: 0, saidAt: 0, saidHeading: null });
+  const pointRef = useRef<{ h: number; since: number; saidAt: number; saidHeading: number | null; saidLabel: string }>({ h: 0, since: 0, saidAt: 0, saidHeading: null, saidLabel: '' });
   const sideSaidRef = useRef<Map<number, number>>(new Map());
   const lastUserActRef = useRef(Date.now());
   const idleHintRef = useRef(false);
@@ -135,7 +141,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const walking = () => Date.now() - lastStepAtRef.current < 3000;
   const prefsRef = useRef(getLocalPrefs());
   /** Extra narration, left out for users who chose the least detail. Warnings never go through here. */
-  const narrate = (text: string) => { if (prefsRef.current.detail_level !== 'minimal') say(text, 'descriptive'); };
+  const narrate = (text: string) => { if (prefsRef.current.detail_level !== 'minimal') enqueueSpeech({ text, priority: 'descriptive', live: true, lang: langRef.current }); };
   // what the app cannot do right now (each change is spoken: silence must never sound like "all clear")
   const cloudFailsRef = useRef(0);
   const cloudDownRef = useRef(false);
@@ -292,19 +298,23 @@ const BlindEyeNavigatorInner: React.FC = () => {
   const cloudMap = useCallback(async (reason: 'scan' | 'walk' | 'search') => {
     if (!onlineRef.current || Date.now() < cloudCooldownRef.current) return;
     // a full turn is about 9 pictures: none may be dropped while earlier ones are still being answered
-    if (cloudInflightRef.current >= (reason === 'scan' ? 9 : 2)) return;
+    if (cloudInflightRef.current >= (reason === 'scan' ? 9 : 3)) return;
     // 448px / q0.6 was too blurry to tell a door from a wardrobe
     const img = captureFrame(640, 0.72);
     if (!img) return;
     const pose = currentPose();
     const map = mapRef.current;
     lastCloudRef.current = { t: Date.now(), x: pose.x, y: pose.y, heading: pose.heading };
+    looksRef.current = [...looksRef.current.filter((t) => Date.now() - t < 10_000), Date.now()];
+    const stoodStill = !walking() && sceneRef.current.changed;
+    sceneRef.current.sent();
+    const seq = ++lookSeqRef.current.sent;
     cloudInflightRef.current += 1;
     try {
       // an answer that takes longer than this describes a place the user has already left
       const reply = await withTimeout(
         supabase.functions.invoke('blind-eye-vision', {
-          body: { image: img, mode: 'map', lang: langRef.current },
+          body: { image: img, mode: 'map', lang: langRef.current, ...(reason === 'scan' ? {} : { max: LIVE_OBJECTS }) },
         }),
         12_000,
         null,
@@ -318,7 +328,17 @@ const BlindEyeNavigatorInner: React.FC = () => {
       cloudWorked();
       const data = reply.data;
       const { obs, place } = aiToObservations(data, pose, langRef.current);
-      const added = map.observe(pose, obs, true);
+      // a list cut at its limit, or an older picture answered late, says nothing about what it leaves out
+      const latest = seq > lookSeqRef.current.shown;
+      if (latest) lookSeqRef.current.shown = seq;
+      const full = reason === 'scan' || (latest && obs.length !== LIVE_OBJECTS);
+      const still = stoodStill && !walking() && Math.abs(angleDiff(map.heading, pose.heading)) < 8;
+      const added = map.observe(pose, latest || reason === 'scan' ? obs : obs.map((o) => ({ ...o, open: undefined })), full, still);
+      const door = map.doorChange;
+      // the names are recorded while the user is still turning towards them
+      if (prefsRef.current.detail_level !== 'minimal') {
+        prefetchSpeech(added.filter((m) => m.kind !== 'other').slice(0, 4).map((m) => aheadName(m.label, langRef.current)), langRef.current);
+      }
       if (place) {
         if (!map.place) map.place = place;
         else if (place !== map.place && reason === 'walk') {
@@ -346,11 +366,25 @@ const BlindEyeNavigatorInner: React.FC = () => {
           ss.t = Date.now();
           narrate(L(`أرى ${fresh.join(' و')}`, `I see ${fresh.join(' and ')}`));
         }
+      } else if (phaseRef.current === 'guiding' && door && Math.abs(map.rel(door).rel) < 40 && map.rel(door).dist < 5) {
+        // someone opened or closed it: said also on the way to a target, it may be that very door
+        enqueueSpeech({ text: doorText(!!door.open, langRef.current), priority: 'directional', live: true, lang: langRef.current });
       } else if (phaseRef.current === 'guiding' && !targetIdRef.current) {
         // something new appeared while walking: doors/stairs anywhere, anything else when it is ahead
         const key = added.find((m) => ['door', 'doorway', 'stairs', 'step', 'elevator'].includes(m.kind))
           ?? added.find((m) => m.kind !== 'other' && Math.abs(map.rel(m).rel) < 35 && map.rel(m).dist < 3.5);
-        if (key) say(L(`${key.label} ${directionText(map.rel(key).rel, 'ar')}، على بعد ${stepsText(map.rel(key).dist, 'ar')}`, `${key.label} ${directionText(map.rel(key).rel, 'en')}, ${stepsText(map.rel(key).dist, 'en')} away`), 'descriptive');
+        if (key) {
+          const r = map.rel(key);
+          const lg = langRef.current;
+          const front = Math.abs(r.rel) <= 20;
+          // straight ahead: the prepared words, and the pointing narration need not repeat them
+          if (front) pointRef.current = { ...pointRef.current, saidAt: Date.now(), saidHeading: map.heading, saidLabel: key.label };
+          enqueueSpeech({
+            text: front ? `${aheadName(key.label, lg)} ${aheadSteps(r.dist, lg)}`
+              : L(`${key.label} ${directionText(r.rel, 'ar')}، على بعد ${stepsText(r.dist, 'ar')}`, `${key.label} ${directionText(r.rel, 'en')}, ${stepsText(r.dist, 'en')} away`),
+            priority: 'descriptive', live: true, lang: lg,
+          });
+        }
       }
       // the thing we were looking for showed up
       const p = pendingRef.current;
@@ -524,7 +558,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
     try { unlockAudio(); } catch { /* no audio */ }
     // audio is allowed now: load the prepared sentences in her voice (stored once on the server)
     const plg = langRef.current === 'ar' ? 'ar' : 'en';
-    prefetchSpeech([...SAFETY_PHRASES[plg], ...COMMON_PHRASES[plg], ...HAZARD_PHRASES[plg], ...GUIDE_PHRASES(plg)], langRef.current);
+    prefetchSpeech([...SAFETY_PHRASES[plg], ...HAZARD_PHRASES[plg], ...LIVE_PHRASES[plg], ...COMMON_PHRASES[plg], ...GUIDE_PHRASES(plg)], langRef.current);
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(' ');
@@ -812,17 +846,26 @@ const BlindEyeNavigatorInner: React.FC = () => {
   useEffect(() => {
     if (phase !== 'guiding') return;
     const id = window.setInterval(() => {
+      const v = videoRef.current;
+      if (!v || document.hidden) return;
       const map = mapRef.current;
       const last = lastCloudRef.current;
-      const since = Date.now() - last.t;
-      const moved = Math.hypot(map.x - last.x, map.y - last.y);
-      const turned = Math.abs(angleDiff(map.heading, last.heading));
-      if (pendingRef.current) {
-        if (since > 1000 && (turned > 15 || moved > 0.4 || since > 3000)) cloudMap('search');
-      } else if (since > 1200 && (moved > 0.5 || turned > 15 || since > 5000)) {
-        cloudMap('walk');
-      }
-    }, 300);
+      const scene = sceneRef.current;
+      const grey = greyFromVideo(v);
+      if (grey) scene.push(grey);
+      const now = Date.now();
+      const searching = !!pendingRef.current;
+      if (shouldLook({
+        since: now - last.t,
+        changed: scene.changed,
+        steady: scene.steady,
+        moved: Math.hypot(map.x - last.x, map.y - last.y),
+        turned: Math.abs(angleDiff(map.heading, last.heading)),
+        recent: looksRef.current.filter((t) => now - t < 10_000).length,
+        searching,
+        doubt: map.doorDoubtful,
+      })) cloudMap(searching ? 'search' : 'walk');
+    }, 200);
     return () => window.clearInterval(id);
   }, [phase, cloudMap]);
 
@@ -919,16 +962,20 @@ const BlindEyeNavigatorInner: React.FC = () => {
       // pointing: the user turned the phone to a new direction and holds it there -> say what is there
       const pt = pointRef.current;
       if (Math.abs(angleDiff(map.heading, pt.h)) > 6) { pt.h = map.heading; pt.since = now; }
-      const settled = now - pt.since > 600;
-      const turnedEnough = pt.saidHeading == null || Math.abs(angleDiff(map.heading, pt.saidHeading)) >= 25;
-      if (settled && turnedEnough && !isSpeaking() && now - pt.saidAt > 1500 && map.objects.length) {
+      const settled = now - pt.since > 350;
+      const turnedBy = pt.saidHeading == null ? 180 : Math.abs(angleDiff(map.heading, pt.saidHeading));
+      // a small turn, or the picture itself, may have brought something else in front
+      // (the phone's own detector is often wrong once: it must have seen the thing a few times)
+      const front = objectsToward(map, 0, 20, 8).find((m) => m.fromAI || m.seen >= 4)?.label ?? '';
+      const newFront = !!front && front !== pt.saidLabel && now - pt.saidAt > (turnedBy >= 8 ? 1500 : 4000);
+      if (settled && (turnedBy >= 25 || newFront) && !isSpeaking() && now - pt.saidAt > 1500 && map.objects.length) {
         pt.saidAt = now;
         pt.saidHeading = map.heading;
-        const ahead = objectsToward(map, 0, 20, 8);
+        pt.saidLabel = front;
+        const ahead = objectsToward(map, 0, 20, 8).filter((m) => m.fromAI || m.seen >= 4);
         if (ahead.length) {
           const first = ahead[0];
-          const more = ahead[1] ? L(`، ثم ${ahead[1].label}`, `, then ${ahead[1].label}`) : '';
-          narrate(L(`أمامك ${first.label}، ${stepsText(map.rel(first).dist, 'ar')}${more}`, `Ahead: ${first.label}, ${stepsText(map.rel(first).dist, 'en')}${more}`));
+          narrate(`${aheadName(first.label, lg)} ${aheadSteps(map.rel(first).dist, lg)}`);
         } else if (!objectsToward(map, 0, 30, 4).length && !blindFrameRef.current) {
           narrate(safetyText('nothingRecognised', lg));
         }
@@ -968,7 +1015,7 @@ const BlindEyeNavigatorInner: React.FC = () => {
   useEffect(() => {
     enableNaturalVoice((text, lg) => fetchVoice(text, lg));
     const lg = lang === 'ar' ? 'ar' : 'en';
-    prefetchSpeech([...SAFETY_PHRASES[lg], ...COMMON_PHRASES[lg], ...HAZARD_PHRASES[lg], ...GUIDE_PHRASES(lg)], lang);
+    prefetchSpeech([...SAFETY_PHRASES[lg], ...HAZARD_PHRASES[lg], ...LIVE_PHRASES[lg], ...COMMON_PHRASES[lg], ...GUIDE_PHRASES(lg)], lang);
     return () => enableNaturalVoice(null);
   }, [lang]);
 

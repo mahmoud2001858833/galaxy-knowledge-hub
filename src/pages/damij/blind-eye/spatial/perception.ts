@@ -10,7 +10,7 @@ import {
 
 const RAD = Math.PI / 180;
 
-type AIMapObject = { kind?: string; label?: string; x0?: number; x1?: number; y1?: number; distance_m?: number; obstacle?: boolean };
+type AIMapObject = { kind?: string; label?: string; x0?: number; x1?: number; y1?: number; distance_m?: number; obstacle?: boolean; open?: boolean };
 type AIPointObject = { x?: number; y?: number; w?: number; h?: number; label?: string; proximity?: number; hazard?: string; distance_hint?: string };
 
 const clamp01 = (n: unknown, d = 0.5) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : d);
@@ -68,6 +68,7 @@ export function aiToObservations(data: any, pose: CapturePose, lang: string): { 
       distance: dist,
       obstacle: typeof o.obstacle === 'boolean' ? o.obstacle : !['window', 'wall', 'door', 'doorway', 'tv', 'lamp'].includes(kind),
       fromAI: true,
+      open: (kind === 'door' || kind === 'doorway') && typeof o.open === 'boolean' ? o.open : undefined,
     });
   }
   const place = typeof data?.place === 'string' ? data.place.slice(0, 40) : '';

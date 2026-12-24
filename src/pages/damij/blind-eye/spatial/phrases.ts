@@ -1,6 +1,7 @@
 // Fixed sentences, prepared in the natural voice ahead of time (see blind-eye-voice).
 
 import { SAFETY } from './safety.ts';
+import { STEP_M, stepsText } from './worldMap.ts';
 
 /** Safety notices, prepared too: they matter most when the network is already gone. */
 export const SAFETY_PHRASES: Record<'ar' | 'en', string[]> = { ar: Object.values(SAFETY.ar), en: Object.values(SAFETY.en) };
@@ -24,3 +25,17 @@ export const COMMON_PHRASES: Record<'ar' | 'en', string[]> = {
     'Hello, this is Blind Eye.', 'Keep turning', 'Halfway, keep turning', 'Scan complete.', 'Speak, I am listening...',
   ],
 };
+
+// What is ahead, said while moving: the name and the distance are separate sentences, so each is
+// prepared once and the whole is heard at once instead of waiting for a new recording.
+export const aheadName = (label: string, lang: string) => (lang === 'ar' ? `أمامك ${label}.` : `Ahead: ${label}.`);
+export const aheadSteps = (m: number, lang: string) => (lang === 'ar' ? `على بعد ${stepsText(m, 'ar')}.` : `${stepsText(m, 'en')} away.`);
+
+/** A door that opened or closed in front of the user. Open says nothing about what is behind it. */
+export const doorText = (open: boolean, lang: string) => (lang === 'ar'
+  ? (open ? 'الباب أمامك مفتوح الآن. تحسس حافته بعصاك.' : 'الباب أمامك مغلق الآن.')
+  : (open ? 'The door ahead is open now. Find its edge with your cane.' : 'The door ahead is closed now.'));
+
+const STEPS = Array.from({ length: 10 }, (_, i) => (i + 1) * STEP_M);
+const live = (l: 'ar' | 'en') => [doorText(true, l), doorText(false, l), ...STEPS.map((m) => aheadSteps(m, l))];
+export const LIVE_PHRASES: Record<'ar' | 'en', string[]> = { ar: live('ar'), en: live('en') };

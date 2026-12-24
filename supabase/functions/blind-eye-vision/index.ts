@@ -186,6 +186,7 @@ const MAP_KINDS = [
   "person", "pet", "bag", "box", "bin", "rug", "step", "pillar", "car", "elevator", "other",
 ] as const;
 
+const MAP_MAX = 12;
 const mapTool = {
   type: "function",
   function: {
@@ -208,6 +209,7 @@ const mapTool = {
               y1: { type: "number", description: "Bottom edge, 0..1 of image height" },
               distance_m: { type: "number", description: "Estimated distance from the camera in meters" },
               obstacle: { type: "boolean", description: "True if it stands on the floor and could block walking" },
+              open: { type: "boolean", description: "Doors only: true if open, even partly; false if closed" },
             },
             required: ["kind", "label", "x0", "x1", "y1", "distance_m", "obstacle"],
             additionalProperties: false,
@@ -265,14 +267,15 @@ ${HONESTY}`,
 
   describe_hazard: (lang: Lang) => `You are "Blind Eye". Describe ONLY the immediate obstacle directly blocking the blind user in <= 10 words in "${lang}", and its side (e.g. "قف! عتبة أمامك"). Do not tell them where to step.`,
 
-  map: (lang: Lang) => `You map rooms for a blind person's navigation app. The image is from a phone held at chest height, camera facing forward.
+  map: (lang: Lang, max: number) => `You map rooms for a blind person's navigation app. The image is from a phone held at chest height, camera facing forward.
 Look for places where the person could fall FIRST: stairs (kind=stairs), and kerbs, single steps, holes or platform edges (kind=step). Always list these, even far away or partly visible, and even if you are only fairly sure.
 Then list every meaningful object and structural element (doors, doorways/openings, windows, furniture, appliances, people, and floor obstacles). Skip tiny items on tables.
 - label: short name in language "${lang}" (add color/material when it helps tell objects apart). For stairs say the direction: "درج نازل" / "درج صاعد" ("stairs down" / "stairs up").
 - x0/x1: horizontal extent in the image (0 = left edge, 1 = right edge). y1: bottom edge (0 = top, 1 = bottom).
 - distance_m: realistic distance in meters from the camera to the object's nearest point. Use room scale cues (doors ~2 m tall, chairs ~0.9 m). Be accurate, never 0.
 - obstacle: true for things standing on the floor in a walking area.
-Return at most 12 objects, most important first. Return an empty list if the image is dark or blurred.`,
+- open: for doors only (kind=door): true if the door is open, even partly, false if it is closed. Leave it out when you cannot tell. An open door is still kind=door.
+Return at most ${max} objects, ${max < MAP_MAX ? "places to fall first, then doors, then what is nearest" : "most important first"}. Return an empty list if the image is dark or blurred.`,
 
   calibration: (lang: Lang) => `Quick phone calibration. Confirm if phone camera angle covers walking path ahead. position_ok=true if walkable floor/path is visible. spoken: Short ready phrase in "${lang}".`,
 };
@@ -352,8 +355,15 @@ async function callDirect(model: string, sysPrompt: string, userText: string, im
   }
 }
 
-function buildPrompt(mode: Mode, lang: Lang, target?: string) {
-  if (mode === "map") return { sysPrompt: SYSTEM_PROMPTS.map(lang), tool: mapTool, maxTokens: 900 };
+/** The map reply with a shorter list: writing it out is most of the wait, and walking needs only what is near. */
+function mapToolFor(max: number) {
+  const t = structuredClone(mapTool);
+  t.function.parameters.properties.objects.maxItems = max;
+  return t;
+}
+
+function buildPrompt(mode: Mode, lang: Lang, target: string | undefined, max: number) {
+  if (mode === "map") return { sysPrompt: SYSTEM_PROMPTS.map(lang, max), tool: mapToolFor(max), maxTokens: 900 };
   if (mode === "describe_scene" || mode === "detailed") return { sysPrompt: SYSTEM_PROMPTS.describe_scene(lang), tool: describeSceneTool, maxTokens: 650 };
   if (mode === "ocr") return { sysPrompt: SYSTEM_PROMPTS.ocr(lang), tool: ocrTool, maxTokens: 650 };
   if (mode === "identify") return { sysPrompt: SYSTEM_PROMPTS.identify(lang), tool: identifyItemTool, maxTokens: 450 };
@@ -380,7 +390,7 @@ Deno.serve(async (req) => {
     new Response(JSON.stringify(body), { status, headers: { ...who.cors, "Content-Type": "application/json" } });
 
   try {
-    const { image, images, context, mode, lang, target } = await req.json();
+    const { image, images, context, mode, lang, target, max } = await req.json();
     const frames = (Array.isArray(images) && images.length ? images : [image])
       .filter((i: unknown): i is string => typeof i === "string" && /^data:image\/[a-z+.-]+;base64,/.test(i))
       .slice(0, 8);
@@ -392,7 +402,8 @@ Deno.serve(async (req) => {
     const refused = await spend(who, FN, 90, 3000);
     if (refused) return refused;
 
-    const { sysPrompt, tool, maxTokens } = buildPrompt(useMode, useLang, typeof target === "string" ? target.slice(0, 80) : undefined);
+    const { sysPrompt, tool, maxTokens } = buildPrompt(useMode, useLang, typeof target === "string" ? target.slice(0, 80) : undefined,
+      Number.isInteger(max) ? Math.min(MAP_MAX, Math.max(4, max)) : MAP_MAX);
     const ctx = typeof context === "string" && context ? `Context: ${context.slice(0, 1000)}\n` : "";
     const userText = `${ctx}Analyze the scene for the blind user in language "${useLang}".`;
 
