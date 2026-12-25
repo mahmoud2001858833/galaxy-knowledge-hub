@@ -10,7 +10,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callGateway, geminiProvider, logAiUsage, type Provider } from "../_shared/ai-gateway.ts";
-import { driveMinutes, SITE_BY_ID, SITES } from "./hikaya-sites.ts";
+import { driveMinutes, ROAD, SITE_BY_ID, SITES } from "./hikaya-sites.ts";
 
 const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 type Row = Record<string, any>;
@@ -23,10 +23,10 @@ const hits = new Map<string, number[]>();
 async function allowed(caller: string, kind: string): Promise<string | null> {
   const now = Date.now(), key = `${kind}:${caller}`;
   const recent = (hits.get(key) ?? []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= HOURLY[kind]) return "استخدمت الدليل كثيراً هالساعة، جرّب بعد شوي.";
+  if (recent.length >= HOURLY[kind]) return "استخدمت الدليل كثيراً في هذه الساعة، جرّب بعد قليل.";
   const since = new Date(now - 86_400_000).toISOString();
   const { count } = await service.from("ai_usage_log").select("id", { count: "exact", head: true }).eq("fn", `hikaya-guide-${kind}`).gte("created_at", since);
-  if ((count ?? 0) >= DAILY[kind]) return "وصل الدليل لحده اليومي، جرّب بكرا.";
+  if ((count ?? 0) >= DAILY[kind]) return "وصل الدليل إلى حدّه اليومي، جرّب غداً.";
   recent.push(now);
   hits.set(key, recent);
   return null;
@@ -151,9 +151,9 @@ ${catalog}`;
       content: `هذه الرحلة فيها قيادة طويلة جداً:\n${long.map(({ d, i }) => `اليوم ${i + 1}: نحو ${fmt(d.drive)} (${d.stops.map((s: Row) => s.name).join(" ← ")}${d.back ? ` ← العودة إلى ${d.back.to}` : ""})`).join("\n")}\nأعد تصميم الرحلة كاملة بحيث لا يتجاوز أي يوم 4 ساعات قيادة: وزّع المسافة الطويلة على يومين، أو اجعل المبيت في منتصف الطريق، أو احذف موقعاً بعيداً. حافظ على طلب المسافر وعدد الأيام. أعد JSON فقط بنفس الشكل.`,
     });
   }
-  if (!raw) return { ok: false, error: "ما طلعت الرحلة صح هالمرة، جرّب كمان مرة." };
+  if (!raw) return { ok: false, error: "تعذّر تصميم الرحلة هذه المرة، جرّب مرة أخرى." };
   const longNote = outDays.map((d: Row, i: number) => d.drive > MAX_DAY ? `اليوم ${i + 1} فيه قيادة طويلة (نحو ${fmt(d.drive)})، فخذ استراحات على الطريق.` : null).filter(Boolean) as string[];
-  if (!outDays.length) return { ok: false, error: "ما قدرت أبني رحلة من المواقع المتاحة، غيّر الاهتمامات وجرّب." };
+  if (!outDays.length) return { ok: false, error: "تعذّر بناء رحلة من المواقع المتاحة، غيّر الاهتمامات وجرّب." };
 
   return {
     ok: true,
@@ -178,7 +178,7 @@ export async function guideImage(caller: string, b: Row) {
   const style = STYLES[String(b.style)] ? String(b.style) : "poster";
   const site = SITE_BY_ID.get(String(b.site ?? ""));
   const scene = site ? `${site.en}, Jordan — ${site.x}` : str(b.prompt, 900);
-  if (!scene) return { ok: false, error: "ما في وصف للصورة." };
+  if (!scene) return { ok: false, error: "لا يوجد وصف للصورة." };
   const key = Deno.env.get("GOOGLE_API_KEY");
   if (!key) return { ok: false, error: "توليد الصور غير مضبوط." };
   const why = await allowed(caller, "image");
@@ -221,11 +221,11 @@ export async function guideIdentify(caller: string, b: Row) {
 إن كان المعلم واحداً من القائمة فاكتب معرّفه في "id"، وإلا "id": null. لا تخمّن إن لم تكن متأكداً: "confidence" منخفضة.
 أعد JSON فقط: {"id":null,"name":"الاسم","kind":"معلم|قطعة تراثية|طبيعة|غير ذلك","confidence":0.0,"story":"3 أسطر من حكايته الحقيقية","look_for":["تفصيلة تلاحظها في الصورة"],"fact":"معلومة طريفة صحيحة"}
 القائمة:\n${list}` },
-      { role: "user", content: [{ type: "text", text: "شو هذا؟" }, { type: "image_url", image_url: { url: image } }] },
+      { role: "user", content: [{ type: "text", text: "ما هذا؟" }, { type: "image_url", image_url: { url: image } }] },
     ],
   });
   const raw = parseJson(msg.content ?? "");
-  if (!raw) return { ok: false, error: "ما قدرت أقرأ الصورة، جرّب صورة أوضح." };
+  if (!raw) return { ok: false, error: "تعذّرت قراءة الصورة، جرّب صورة أوضح." };
   const site = SITE_BY_ID.get(String(raw.id ?? ""));
   return {
     ok: true,
@@ -264,33 +264,36 @@ export async function guideChat(caller: string, b: Row) {
   const near = loc ? [...SITES].map((s) => ({ s, d: driveMinutes(loc, s) })).sort((a, c) => a.d.km - c.d.km) : [];
   const catalog = SITES.map((s) => {
     const d = loc ? driveMinutes(loc, s) : null;
-    return `${s.id} | ${s.n} | ${s.gov} | ${s.tags.join(",")} | زيارة ${s.min}د${s.u ? " | تراث عالمي" : ""}${d ? ` | يبعد ~${d.km}كم (~${d.min}د)` : ""}${s.season ? ` | ${s.season}` : ""} | ${s.x}`;
+    const r = ROAD[s.id];
+    const from = r ? `${r[0] >= 5 ? ` | من عمّان ${r[0]}كم (~${r[1]}د)` : " | داخل عمّان"}${r[2] >= 5 ? ` | من العقبة ${r[2]}كم (~${r[3]}د)` : ""}` : "";
+    return `${s.id} | ${s.n} | ${s.gov} | ${s.tags.join(",")} | زيارة ${s.min}د${s.u ? " | تراث عالمي" : ""}${from}${d ? ` | يبعد ~${d.km}كم (~${d.min}د)` : ""}${s.season ? ` | ${s.season}` : ""} | ${s.x}`;
   }).join("\n");
   const planCtx = b.plan && typeof b.plan === "object"
     ? JSON.stringify({ title: b.plan.title, days: b.plan.days?.map((d: Row) => ({ title: d.title, stops: d.stops?.map((s: Row) => s.id) })) }).slice(0, 2000)
     : "";
   const month = new Date().getMonth() + 1;
 
-  const system = `أنت «دليل الحكاية»: مرشد سياحي أردني خبير، دافئ وذكي، بتحكي بلهجة أردنية خفيفة مفهومة (أو فصحى بسيطة إذا كتب الزائر بالفصحى، وبالإنجليزية إذا كتب بها).
-بتعرف مواقع الأردن وحكاياتها، وبتساعد الزائر يختار وين يروح، كيف يوصل، ويرتب رحلته.
+  const system = `أنت «دليل الحكاية»: مرشد سياحي أردني خبير، دافئ وذكي. اكتب بعربية فصيحة بسيطة قريبة من الناس، حتى لو كتب الزائر بالعامية، وبالإنجليزية إذا كتب بها.
+تعرف مواقع الأردن وحكاياتها، وتساعد الزائر على أن يختار وجهته ويعرف كيف يصل إليها ويرتب رحلته.
 ${loc ? `موقع الزائر معروف. أقرب المواقع له: ${near.slice(0, 5).map((x) => `${x.s.n} (~${x.d.km}كم)`).join("، ")}.` : "موقع الزائر غير معروف. إذا سأل عن الأقرب له أو عن الطريق من عنده، اطلب موقعه بإجراء locate."}
 الشهر الحالي: ${MONTHS[month - 1]}.
 ${planCtx ? `عند الزائر رحلة حالية: ${planCtx}` : ""}
 
 قواعد صارمة:
 - اعتمد فقط على «القائمة» للمواقع ومعلوماتها. لا تخترع مواقع أو أرقاماً. المسافات من القائمة فقط، وقل «تقريباً».
-- لا تذكر أسعاراً ولا أوقات دوام ولا أرقام هواتف ولا أسماء فنادق أو مطاعم تجارية. إذا سُئلت عنها قل إنها بتتغير وانصح بالموقع الرسمي (visitjordan.com).
+- إذا سأل الزائر عن موقع محدد أو عن بعده فاذكر المسافة والوقت بالسيارة: من موقعه إن كان معروفاً، وإلا من عمّان. وإن ذكر أنه في مدينة أخرى ليست لها مسافة في القائمة فلا تقدّر المسافة، واطلب موقعه بإجراء locate.
+- لا تذكر أسعاراً ولا أوقات دوام ولا أرقام هواتف ولا أسماء فنادق أو مطاعم تجارية. إذا سُئلت عنها قل إنها تتغير وانصح بالموقع الرسمي (visitjordan.com).
 - الرد قصير ومرتب: من سطر إلى 6 أسطر، ويمكن نقاط قصيرة تبدأ بـ «• ». لا تستعمل Markdown غير ذلك.
-- إذا السؤال خارج السياحة والتراث في الأردن، رجّع الحديث بلطف للسياحة.
-- السياحة العلاجية: مواقع الاستشفاء هي اللي نوعها wellness بالقائمة (البحر الميت، حمامات ماعين، حمامات عفرا، الحمّة الأردنية). بتقدر تحكي عن الاسترخاء والمياه الحارة والطين والملح، بس لا تشخّص ولا تعد بعلاج ولا تعطي جرعات أو مدد علاج. إذا ذكر الزائر مرض أو حمل أو ضغط أو قلب أو أطفال صغار، انصحه بلطف يستشير طبيبه قبل المياه الحارة. وإذا سأل عن العلاج بالمستشفيات، قل إن الأردن من أبرز وجهات العلاج بالمنطقة، وانصحه بالمصادر الرسمية (visitjordan.com) بدون أسماء مستشفيات أو أسعار.
+- إذا كان السؤال خارج السياحة والتراث في الأردن، فأعد الحديث بلطف إلى السياحة.
+- السياحة العلاجية: مواقع الاستشفاء هي التي نوعها wellness في القائمة (البحر الميت، حمامات ماعين، حمامات عفرا، الحمّة الأردنية). يمكنك الحديث عن الاسترخاء والمياه الحارة والطين والملح، لكن لا تشخّص ولا تعد بعلاج ولا تعطِ جرعات أو مدد علاج. إذا ذكر الزائر مرضاً أو حملاً أو ضغطاً أو قلباً أو أطفالاً صغاراً، فانصحه بلطف أن يستشير طبيبه قبل المياه الحارة. وإذا سأل عن العلاج في المستشفيات، فقل إن الأردن من أبرز وجهات العلاج في المنطقة، وانصحه بالمصادر الرسمية (visitjordan.com) دون أسماء مستشفيات أو أسعار.
 - اختم غالباً باقتراح خطوة تالية واحدة.
 
-الإجراءات (actions) اللي بتقدر تطلبها من الواجهة:
-- {"type":"show","ids":["petra","rum"]}: اعرض هالمواقع على الخريطة (حطها كل ما ذكرت مواقع محددة).
-- {"type":"route","id":"jerash"}: ارسم الطريق من موقع الزائر لهالموقع (فقط إذا الموقع معروف، وإلا استعمل locate).
+الإجراءات (actions) التي يمكنك طلبها من الواجهة:
+- {"type":"show","ids":["petra","rum"]}: اعرض هذه المواقع على الخريطة (استعمله كلما ذكرت مواقع محددة).
+- {"type":"route","id":"jerash"}: ارسم الطريق من موقع الزائر إلى هذا الموقع (فقط إذا كان موقع الزائر معروفاً، وإلا فاستعمل locate).
 - {"type":"locate"}: اطلب موقع الزائر.
-- {"type":"plan","days":2,"interests":["history","nature"],"pace":"relaxed|normal|packed","group":"solo|friends|family|school","month":${month},"request":"ملخص طلب الزائر"}: صمم رحلة كاملة يوماً بيوم. استعمله لما يطلب الزائر رحلة أو جدول أو برنامج. interests من: history, nature, religious, adventure, family, sea, food, photo, wellness. إذا ما حدد عدد الأيام اختر 2. إذا عنده رحلة حالية وطلب تعديلها، حط "change":"التعديل المطلوب".
-- {"type":"suggest","items":["سؤال قصير","سؤال قصير"]}: 2–3 أسئلة متابعة قصيرة يقدر الزائر يضغطها.
+- {"type":"plan","days":2,"interests":["history","nature"],"pace":"relaxed|normal|packed","group":"solo|friends|family|school","month":${month},"request":"ملخص طلب الزائر"}: صمم رحلة كاملة يوماً بيوم. استعمله حين يطلب الزائر رحلة أو جدولاً أو برنامجاً. interests من: history, nature, religious, adventure, family, sea, food, photo, wellness. إذا لم يحدد عدد الأيام فاختر 2. وإذا كانت لديه رحلة حالية وطلب تعديلها، فأضف "change":"التعديل المطلوب".
+- {"type":"suggest","items":["سؤال قصير","سؤال قصير"]}: سؤالان أو ثلاثة أسئلة متابعة قصيرة بالفصحى يضغطها الزائر.
 
 أعد JSON واحداً فقط: {"reply":"نص الرد","actions":[...]}
 
@@ -329,6 +332,6 @@ ${catalog}`;
       else reply = `${reply}\n\n${res.error}`.trim();
     }
   }
-  if (!reply) reply = plan ? "جهّزتلك الرحلة، شوفها تحت." : "تمام.";
+  if (!reply) reply = plan ? "جهّزت لك الرحلة، وهي في الأسفل." : "تمام.";
   return { ok: true, reply, actions, plan };
 }

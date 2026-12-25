@@ -61,6 +61,22 @@ export const SITES: Site[] = [
 export const GUIDE_SITES: Site[] = SITES;
 export const SITE_BY_ID = new Map(SITES.map((s) => [s.id, s]));
 
+/** Real road distances (OSRM on OpenStreetMap roads, no traffic): [km from central Amman, minutes, km from
+ *  Aqaba, minutes]. Same numbers as hikayat-watan/tools/road.json. */
+export const ROAD: Record<string, [number, number, number, number]> = {
+  petra: [234, 186, 125, 106], littlepetra: [231, 189, 133, 119], rum: [309, 233, 62, 61],
+  aqaba: [331, 244, 2, 4], jerash: [48, 41, 372, 266], ajloun: [67, 67, 392, 292],
+  qais: [115, 101, 401, 323], pella: [85, 76, 374, 297], citadel: [0, 0, 329, 239],
+  theatre: [2, 3, 329, 237], museum: [4, 6, 328, 237], salt: [29, 31, 354, 255],
+  iraqamir: [22, 28, 342, 251], madaba: [34, 33, 317, 233], nebo: [38, 41, 326, 241],
+  maghtas: [57, 54, 301, 248], deadsea: [53, 43, 283, 228], mujib: [86, 70, 242, 187],
+  main: [78, 79, 270, 227], afra: [172, 152, 235, 190], himma: [118, 110, 407, 331],
+  mukawir: [66, 74, 273, 230], rasas: [73, 62, 288, 210], karak: [126, 102, 244, 196],
+  mazar: [135, 112, 245, 188], shobak: [204, 159, 156, 136], dana: [193, 155, 182, 144],
+  feynan: [220, 243, 165, 199], amra: [78, 60, 381, 271], kharanah: [63, 49, 365, 260],
+  azraq: [107, 78, 378, 273], azraqwet: [102, 74, 372, 268], jimal: [77, 62, 402, 289],
+};
+
 /** Road distance is about 1.3× the straight line in Jordan; average ~65 km/h outside cities. */
 export function driveMinutes(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const R = 6371, rad = Math.PI / 180;
