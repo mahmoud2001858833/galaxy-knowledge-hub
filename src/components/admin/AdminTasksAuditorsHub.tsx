@@ -195,7 +195,7 @@ export const AdminTasksAuditorsHub: React.FC = () => {
     return tasks.filter((t) => {
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
       if (assigneeTypeFilter !== 'all' && t.assigneeType !== assigneeTypeFilter) return false;
-      if (roleFilter !== 'all' && t.role !== roleFilter) return false;
+      if (roleFilter !== 'all' && t.assigneeRole !== roleFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesTitle = t.title.toLowerCase().includes(q);

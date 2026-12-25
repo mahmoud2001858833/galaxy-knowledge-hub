@@ -66,7 +66,7 @@ export default function AllExamsPanel() {
   };
 
   const srcText = (r: AdminHistoryRow) =>
-    (r.sources ?? []).map((s) => (s.kind === "library" ? `📚 ${s.title}` : `📎 ${s.name}`)).join("، ") || "—";
+    (r.sources ?? []).map((s) => (s.kind !== "upload" ? `📚 ${s.title}` : `📎 ${s.name}`)).join("، ") || "—";
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
@@ -137,8 +137,8 @@ export default function AllExamsPanel() {
       )}
 
       <ExamDetailDialog row={detail} onClose={() => setDetail(null)} />
-      {results && results.row.online_exam_id && (
-        <ExamResultsDialog open onClose={() => setResults(null)} examId={results.row.online_exam_id} title={results.row.title} questions={results.questions} />
+      {results && results.row.online_token && (
+        <ExamResultsDialog open onClose={() => setResults(null)} token={results.row.online_token} title={results.row.title} questions={results.questions} />
       )}
     </div>
   );

@@ -21,6 +21,10 @@ class LabSoundEffects {
     return this.isMuted;
   }
 
+  public setMuted(muted: boolean): void {
+    this.isMuted = muted;
+  }
+
   public getMuted(): boolean {
     return this.isMuted;
   }

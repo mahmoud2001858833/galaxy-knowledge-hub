@@ -396,9 +396,9 @@ const AlignmentLine: React.FC<{
   }, [geometry]);
 
   return (
-    <line geometry={geometry}>
+    <lineSegments geometry={geometry}>
       <lineBasicMaterial color="#fef08a" transparent opacity={0.2} />
-    </line>
+    </lineSegments>
   );
 };
 

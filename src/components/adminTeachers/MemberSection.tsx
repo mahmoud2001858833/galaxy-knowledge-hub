@@ -484,12 +484,12 @@ const MemberSection = ({ userId }: MemberSectionProps) => {
                             className={`text-[11px] ${
                               task.status === 'completed'
                                 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                                : task.status === 'in_review'
+                                : task.status === 'pending_review'
                                 ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30'
                                 : 'bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/30'
                             }`}
                           >
-                            {task.status === 'completed' ? 'منجزة ومعتمدة' : task.status === 'in_review' ? 'قيد التدقيق' : 'قيد التنفيذ'}
+                            {task.status === 'completed' ? 'منجزة ومعتمدة' : task.status === 'pending_review' ? 'قيد التدقيق' : 'قيد التنفيذ'}
                           </Badge>
                           <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                             {task.pointsAwarded} / {task.pointsPossible} نقطة

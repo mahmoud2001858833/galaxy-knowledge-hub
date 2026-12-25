@@ -581,7 +581,7 @@ function tintValue(value: number, warmth: number, monochrome: boolean, baseColor
  * core shadow, reflected bounce light, highlight, warm/cool complementary tinting,
  * and optional discrete value-step quantization.
  */
-export function renderScene(w: number, h: number, scene: SceneParams): Uint8ClampedArray {
+export function renderScene(w: number, h: number, scene: SceneParams): Uint8ClampedArray<ArrayBuffer> {
   const width = Math.max(1, Math.round(w));
   const height = Math.max(1, Math.round(h));
   const out = new Uint8ClampedArray(width * height * 4);

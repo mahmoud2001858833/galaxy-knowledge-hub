@@ -287,7 +287,7 @@ export const DayOffAdminPanel: React.FC = () => {
   const filteredPeople = useMemo(() => {
     const q = query.trim().toLowerCase();
     return people.filter((p) => {
-      if (roleFilter !== 'all' && !p.assignableRoles.includes(roleFilter)) return false;
+      if (roleFilter !== 'all' && !p.assignableRoles.some((role) => role === roleFilter)) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -465,7 +465,7 @@ export const DayOffAdminPanel: React.FC = () => {
             الكل ({people.length})
           </button>
           {DISPLAY_ROLES.map((r) => {
-            const count = people.filter((p) => p.assignableRoles.includes(r)).length;
+            const count = people.filter((p) => p.assignableRoles.some((role) => role === r)).length;
             return (
               <button
                 key={r}

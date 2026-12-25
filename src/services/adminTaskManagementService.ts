@@ -600,11 +600,12 @@ class AdminTaskManagementService {
     // Log to platform audit trail
     try {
       auditLogger.log({
-        actionType: 'security',
+        action: 'UPDATE',
+        module: 'نقاط الموظفين',
+        user: { id: '', name: awardedBy, email: '', role: '' },
         severity: 'info',
-        actorEmail: awardedBy,
-        targetResource: `رصيد نقاط الموظف: ${staff?.name || params.userId}`,
-        details: `تم منح ${params.points} نقطة بنجاح. السبب: "${params.reason}"${params.taskTitle ? ` (المهمة: ${params.taskTitle})` : ''}`,
+        targetId: params.userId,
+        description: `تم منح ${params.points} نقطة بنجاح. السبب: "${params.reason}"${params.taskTitle ? ` (المهمة: ${params.taskTitle})` : ''}`,
         metadata: { points: params.points, reason: params.reason, userId: params.userId }
       });
     } catch {}

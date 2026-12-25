@@ -120,7 +120,7 @@ export async function uploadTake(signer: Signer, word: CorpusWord, take: Take): 
     aspect: take.aspect, timestamps: take.timestamps, frames: take.frames,
   };
   const body = await gzip(encodeSample(sample));
-  const up = await db.storage.from(BUCKET).upload(path, new Blob([body], { type: 'application/octet-stream' }), {
+  const up = await db.storage.from(BUCKET).upload(path, new Blob([new Uint8Array(body).buffer], { type: 'application/octet-stream' }), {
     contentType: 'application/octet-stream', upsert: false,
   });
   fail(up.error, 'رفع التسجيل');

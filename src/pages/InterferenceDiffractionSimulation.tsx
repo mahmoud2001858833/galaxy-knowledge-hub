@@ -32,7 +32,7 @@ const AdaptiveOpticalCanvas: React.FC<{
 
   return (
     <Canvas
-      dpr={[1, settings.dpr]}
+      dpr={settings.dpr}
       camera={{ position: [0, 2.5, 7.5], fov: 45 }}
       gl={{ antialias: quality !== 'low' }}
     >

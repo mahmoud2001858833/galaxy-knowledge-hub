@@ -127,7 +127,7 @@ export const EnergyDisplay: React.FC = () => {
             <svg
               viewBox={`0 0 ${chartPoints.W} ${chartPoints.H}`}
               className="w-full min-w-[560px] h-auto select-none"
-              dir="ltr"
+              style={{ direction: "ltr" }}
             >
               <defs>
                 <linearGradient id="beCurveGrad" x1="0%" y1="0%" x2="100%" y2="0%">

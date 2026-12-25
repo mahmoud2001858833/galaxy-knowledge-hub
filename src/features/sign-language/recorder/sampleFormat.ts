@@ -58,7 +58,7 @@ export function decodeSample(bytes: Uint8Array): Sample {
 }
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+  const out = new Response(new Blob([new Uint8Array(bytes).buffer]).stream().pipeThrough(stream));
   return new Uint8Array(await out.arrayBuffer());
 }
 

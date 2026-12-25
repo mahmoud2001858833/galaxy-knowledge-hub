@@ -548,7 +548,7 @@ const EarthSciencesCanvas: React.FC<EarthSciences3DSceneProps> = ({
   return (
     <div data-preserve-dark className="w-full h-full relative bg-slate-950 overflow-hidden">
       <Canvas
-        dpr={[1, settings.dpr]}
+        dpr={settings.dpr}
         camera={{ position: [0, 4, 14], fov: 48 }}
         gl={{ antialias: quality !== 'low', alpha: false }}
       >
