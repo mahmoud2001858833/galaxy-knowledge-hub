@@ -7,10 +7,13 @@
 //   POST {action:"guide_identify", image: data URL}      → which heritage site / object the photo shows
 //   POST {action:"guide_chat", messages[], loc?{lat,lon}, plan?} → the chat guide: a reply plus UI actions
 //        (show sites on the map, route to one, ask for the location, or build a full trip with guidePlan)
+//   POST {action:"guide_scene", place, stop, hour, lang, messages[]} → the guide inside a 3D visit: a reply, plus the stop to
+//        go to, the hour to set or the way to look around; the facts of each stop come from hikaya-scenes.ts
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callGateway, geminiProvider, logAiUsage, type Provider } from "../_shared/ai-gateway.ts";
 import { driveMinutes, ROAD, SITE_BY_ID, SITES } from "./hikaya-sites.ts";
+import { SCENES } from "./hikaya-scenes.ts";
 
 const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 type Row = Record<string, any>;
@@ -334,4 +337,42 @@ ${catalog}`;
   }
   if (!reply) reply = plan ? "جهّزت لك الرحلة، وهي في الأسفل." : "تمام.";
   return { ok: true, reply, actions, plan };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The guide inside a 3D visit. It answers from the facts of the scene, and may move the visitor; the code checks
+// the stop, the hour and the view, so the page never receives a place that the scene does not have.
+export async function guideScene(caller: string, b: Row) {
+  const scene = Object.hasOwn(SCENES, String(b.place)) ? SCENES[String(b.place)] : null;
+  if (!scene) return { ok: false, error: "هذا المشهد غير معروف." };
+  const history = (Array.isArray(b.messages) ? b.messages : [])
+    .filter((m: Row) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
+    .slice(-8)
+    .map((m: Row) => ({ role: m.role, content: str(m.content, m.role === "user" ? 300 : 1000) }))
+    .filter((m: Row) => m.content);
+  if (!history.length || history[history.length - 1].role !== "user") return { ok: false, error: "اكتب سؤالك للدليل." };
+  const why = await allowed(caller, "chat");
+  if (why) return { ok: false, error: why };
+  const here = scene.stops.find((s) => s.id === b.stop) ?? scene.stops[0], en = b.lang === "en";
+  const hour = Math.min(22, Math.max(5, Number(b.hour) || 12));
+  const system = `أنت «دليل الحكاية»، مرشد يرافق زائراً داخل مشهد ثلاثي الأبعاد لموقع «${scene.n}» في الأردن. الزائر يقف الآن عند «${here.n}» والساعة في المشهد ${hour.toFixed(0)}.
+محطات المشهد وما هو مؤكد عنها:
+${scene.stops.map((s) => `- ${s.id} | ${s.n}: ${s.t}`).join("\n")}
+
+قواعد صارمة:
+- أجب ${en ? "بالإنجليزية" : "بعربية فصيحة بسيطة"}، من جملة إلى ثلاث جمل، دون Markdown.
+- المعلومات التاريخية والأرقام من المحطات أعلاه أولاً. إن لم يكن الجواب فيها وكنت متأكداً منه فقله باختصار، وإلا فقل إنك لست متأكداً. لا تخترع أرقاماً ولا تواريخ ولا أسماء.
+- لا تذكر أسعاراً ولا أوقات دوام، وانصح بالموقع الرسمي visitjordan.com.
+- المشهد تصوّر تعليمي؛ إن سُئلت عن دقته فقل ذلك.
+- إن كان السؤال خارج الموقع والتراث والسياحة في الأردن فأعد الحديث بلطف إلى المكان.
+- إذا طلب الزائر الانتقال أو كان جوابك عن محطة أخرى يحسن أن يراها، فضع معرّفها في "go". وإذا طلب وقتاً (شروق، غروب، ليل) فضع الساعة من 5 إلى 22 في "hour". وإذا طلب التجول فاجعل "view": "walk"، أو النظر من فوق فاجعلها "air". غير ذلك null.
+أعد JSON واحداً فقط: {"reply":"","go":null,"hour":null,"view":null}`;
+  const msg = await callGateway({
+    service, providers: providers(), fnName: "hikaya-guide-chat", userId: null, maxTokens: 900, temperature: 0.4,
+    messages: [{ role: "system", content: system }, ...history],
+  });
+  const raw = parseJson(msg.content ?? ""), reply = str(raw?.reply, 900);
+  if (!raw || !reply) return { ok: false, error: "تعذّر الجواب الآن، جرّب مرة أخرى." };
+  const h = typeof raw.hour === "number" && raw.hour >= 5 && raw.hour <= 22 ? raw.hour : null;
+  return { ok: true, reply, go: scene.stops.some((s) => s.id === raw.go) ? raw.go : null, hour: h, view: raw.view === "walk" || raw.view === "air" ? raw.view : null };
 }
