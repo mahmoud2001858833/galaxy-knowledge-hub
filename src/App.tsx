@@ -929,11 +929,11 @@ const router = createBrowserRouter([
       },
       {
         path: 'fourier-series',
-        element: <PublicRoute><FourierSeriesSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="fourier-series" /></PublicRoute>,
       },
       {
         path: '3d-function-visualizer',
-        element: <PublicRoute><Function3DVisualization /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="3d-function-visualizer" /></PublicRoute>,
       },
       {
         path: 'simulation/optics-lab',
@@ -983,7 +983,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/static-electricity',
-        element: <PublicRoute><StaticElectricitySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="static-electricity" /></PublicRoute>,
       },
       {
         path: 'simulation/advanced-astronomy',
@@ -1015,19 +1015,19 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/digital-electronics',
-        element: <PublicRoute><DigitalElectronicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="digital-electronics" /></PublicRoute>,
       },
       {
         path: 'simulation/earth-sciences',
-        element: <PublicRoute><EarthSciencesSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="earth-sciences" /></PublicRoute>,
       },
       {
         path: 'simulation/plate-tectonics',
-        element: <PublicRoute><PlateTectonicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="plate-tectonics" /></PublicRoute>,
       },
       {
         path: 'plate-tectonics',
-        element: <PublicRoute><PlateTectonicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="plate-tectonics" /></PublicRoute>,
       },
       {
         path: 'simulation/rocket-science',
@@ -1107,7 +1107,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/living-cell',
-        element: <PublicRoute><LivingCellSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="living-cell" /></PublicRoute>,
       },
       {
         path: 'simulation/cell-division',
@@ -1127,11 +1127,11 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/spatial-geometry',
-        element: <PublicRoute><SpatialGeometrySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="spatial-geometry" /></PublicRoute>,
       },
       {
         path: 'simulation/probability',
-        element: <PublicRoute><ProbabilitySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="probability" /></PublicRoute>,
       },
       {
         path: 'simulation/robotics',
@@ -1139,7 +1139,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/mechanical-engineering',
-        element: <PublicRoute><MechanicalEngineeringSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="mechanical-engineering" /></PublicRoute>,
       },
       {
         path: 'simulation/photoelectric-effect',
@@ -1199,7 +1199,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/laser-physics',
-        element: <PublicRoute><LaserPhysicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="laser-physics" /></PublicRoute>,
       },
       {
         path: 'simulation/quantum-wave-interference',

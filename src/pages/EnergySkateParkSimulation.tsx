@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
+import PhetCredit from '@/components/simulations/PhetCredit';
 
 interface QuizQuestion {
   id: number;
@@ -667,6 +668,8 @@ const EnergySkateParkSimulation: React.FC = () => {
           />
         )}
       </main>
+
+      <PhetCredit />
 
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>

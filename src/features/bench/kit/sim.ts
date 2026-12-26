@@ -72,7 +72,7 @@ export class Sim<S = unknown> {
 
   toggle(on = !this.running) { this.running = on; this.publish(); }
   setSpeed(x: number) { this.speed = x; this.publish(); }
-  act() { this.def.action?.run(this.s, this.v); if (this.def.timed) this.running = true; this.publish(); }
+  act() { this.def.action?.run(this.s, this.v, (id, value) => this.set(id, value)); if (this.def.timed) this.running = true; this.publish(); }
 
   /** a row for the measurement table: parameters and readings together */
   row(): Readings {

@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import QuizSection from '@/components/simulations/QuizSection';
 import { labSound } from '@/utils/labAudio';
+import PhetCredit from '@/components/simulations/PhetCredit';
 
 interface QuizQuestion {
   id: number;
@@ -390,6 +391,8 @@ const MembraneTransportSimulation: React.FC = () => {
           onError={() => setIframeStatus('error')}
         />
       </main>
+
+      <PhetCredit />
 
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>

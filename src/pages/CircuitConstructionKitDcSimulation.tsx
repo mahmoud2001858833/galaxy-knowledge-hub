@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
+import PhetCredit from '@/components/simulations/PhetCredit';
 
 interface QuizQuestion {
   id: number;
@@ -462,6 +463,8 @@ const CircuitConstructionKitDcSimulation: React.FC = () => {
           onLoad={() => setIframeLoaded(true)}
         />
       </main>
+
+      <PhetCredit />
 
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>

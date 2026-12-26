@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
+import PhetCredit from '@/components/simulations/PhetCredit';
 
 // Physical constants & presets
 const PLANCK_H = 6.62607015e-34; // J·s
@@ -424,6 +425,8 @@ const QuantumWaveInterferenceSimulation: React.FC = () => {
           loading="eager"
         />
       </main>
+
+      <PhetCredit />
 
       {/* Slide-over Lab Manual Drawer (Theory, Missions, Quiz) */}
       <AnimatePresence>

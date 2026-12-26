@@ -72,7 +72,7 @@ export interface LabDef<S = any> { // eslint-disable-line @typescript-eslint/no-
   step?: (s: S, v: Values, dt: number) => void;
   read: (s: S, v: Values) => Readings;
   /** a one-off action such as «أطلق», shown as the main button */
-  action?: { label: (s: S, v: Values) => string; run: (s: S, v: Values) => void; show?: (v: Values) => boolean };
+  action?: { label: (s: S, v: Values) => string; run: (s: S, v: Values, set: (id: string, value: Value) => void) => void; show?: (v: Values) => boolean };
   /** has a clock that runs, pauses and speeds up */
   timed?: boolean;
   autoplay?: boolean;

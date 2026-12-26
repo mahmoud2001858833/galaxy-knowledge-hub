@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { fly, idealRange, launch } from '../../src/features/bench/models/projectile.ts';
 import { discharge, emf, makeCell, METALS } from '../../src/features/bench/models/electro.ts';
 import { beat, makeHeart } from '../../src/features/bench/models/heart.ts';
+import * as E from '../../src/features/bench/models/earth.ts';
+import * as W from '../../src/features/bench/models/maths.ts';
+import * as L from '../../src/features/bench/models/life.ts';
+import * as A from '../../src/features/bench/models/applied.ts';
+import * as G from '../../src/features/bench/models/logic.ts';
 
 const near = (a: number, b: number, tol: number, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} ≈ ${b} ± ${tol}`);
 
@@ -75,4 +80,142 @@ test('chemistry: pH, equilibrium, heating, atoms', () => {
   near(H.Kp(298.15), 0.148, 0.02, 'Kp 298'); const e = H.no2(0.08, 1, 298); near(e.NO2 + 2 * e.N2O4, 0.08, 1e-6, 'N kept'); assert.ok(H.no2(0.08, 1, 340).NO2 > e.NO2); near((e.NO2 ** 2 / e.N2O4) * 0.083145 * 298, H.Kp(298), 1e-3, 'at equilibrium');
   near(H.heated('water', 1, -20, 42).T, 0, 0.01, 'ice'); near(H.heated('water', 1, -20, 42 + 334 + 209).T, 50, 0.1, 'water'); assert.equal(H.heated('water', 1, -20, 5000).boil, 1);
   assert.deepEqual(H.shells(26), [2, 8, 14, 2]); assert.deepEqual(H.shells(19), [2, 8, 8, 1]); near(H.binding(26, 30) / 56, 8.79, 0.1, 'Fe-56'); near(H.molar(H.atomsOf('alcohol', 2)), 46.07, 0.05, 'ethanol'); near(H.molar(H.atomsOf('acid', 2)), 60.05, 0.05, 'acetic acid');
+});
+
+test('earth: seismic rays, shadow zone, S through a liquid core', () => {
+  // P at 90° arrives in about 13 minutes, as the real travel-time curves say
+  const p90 = E.arrival(90, 'P');
+  assert.ok(p90 !== null && p90 > 740 && p90 < 830, `P at 90° took ${p90}`);
+  assert.ok(E.arrival(30, 'P')! < E.arrival(60, 'P')! && E.arrival(60, 'P')! < p90!);
+  // the liquid core casts a shadow on the far side, starting near 103°
+  const sh = E.shadow('P');
+  assert.ok(sh && sh[0] > 95 && sh[0] < 112, `P shadow starts at ${sh?.[0]}`);
+  // S never crosses the liquid core, so nothing direct arrives beyond it
+  assert.equal(E.arrival(140, 'S'), null);
+  assert.ok(E.arrival(40, 'S')! > E.arrival(40, 'P')! * 1.6);
+  // were the core solid, S would reach as far as P
+  assert.ok(E.arrival(140, 'S', false) !== null);
+  assert.ok(E.vs(2500) === 0 && E.vs(2500, false) > 0 && E.vp(2500) > 8);
+  // energy: one step up the scale is about 32 times
+  assert.ok(E.energy(7) / E.energy(6) > 30 && E.energy(7) / E.energy(6) < 33);
+});
+
+test('earth: plate boundaries move at the rates the rocks record', () => {
+  // the Dead Sea transform: about 105 km of offset over some 18 million years
+  near(E.moved(0.58, 18), 105, 10, 'Dead Sea offset');
+  // the Himalaya: tens of millions of years of collision raise kilometres of mountain
+  assert.ok(E.mountain(5, 50) > 3 && E.mountain(5, 50) <= 9.2);
+  assert.ok(E.mountain(5, 500) <= 9.2, 'mountains cannot grow for ever');
+  // volcanoes appear once the slab passes 100 km down
+  assert.equal(E.arcAlive(8, 1), false);
+  assert.ok(E.arcAlive(8, 2));
+  assert.ok(E.deepest('ocean', 8, 10) > 400 && E.deepest('slide', 8, 10) < 30);
+  assert.ok(E.trench(8, 5) > 5 && E.trench(8, 50) < 11.1);
+});
+
+test('maths: solids, conic sections, dice, Fourier, surfaces', () => {
+  // Archimedes: a cone is a third of its cylinder, a sphere two thirds of the one around it
+  near(W.solid('cone', 2, 5).v * 3, W.solid('cylinder', 2, 5).v, 1e-9, 'cone×3 = cylinder');
+  near(W.solid('sphere', 2, 4).v, (2 / 3) * W.solid('cylinder', 2, 4).v, 1e-9, 'sphere = ⅔ cylinder');
+  near(W.solid('sphere', 2, 4).a, (2 / 3) * W.solid('cylinder', 2, 4).a, 1e-9, 'and the same for area');
+  // slicing a cone halfway up gives a quarter of the base
+  near(W.slice('cone', 2, 4, 2), W.slice('cone', 2, 4, 0) / 4, 1e-9, 'half-height slice');
+  // cutting a 30° cone: flat gives a circle, steep gives a hyperbola
+  assert.equal(W.conic(30, 0).name, 'دائرة');
+  assert.equal(W.conic(30, 40).name, 'قطع ناقص');
+  near(W.conic(30, 60).e, 1, 0.02, 'parabola at 90° − θ');
+  assert.equal(W.conic(30, 85).name, 'قطع زائد');
+  // two dice: seven comes up six times in thirty-six
+  const d2 = W.dice(2); near(d2[5], 6 / 36, 1e-12, 'P(7), index 0 being a total of two');
+  near(d2.reduce((a, b) => a + b, 0), 1, 1e-12, 'probabilities add to one');
+  near(W.binom(10, 5), 252 / 1024, 1e-12, 'ten coins, five heads');
+  // Fourier: more harmonics get closer, and Gibbs leaves about 9% overshoot at the jump
+  const err = (sh: 'square' | 'saw' | 'triangle' | 'pulse', N: number) => { let e = 0, k = 0; for (let t = 0.12; t < 6.1; t += 0.01) { e += Math.abs(W.partial(sh, N, t) - W.exact(sh, t)); k++; } return e / k; };
+  for (const sh of ['square', 'saw', 'triangle', 'pulse'] as const) { assert.ok(err(sh, 31) < err(sh, 5), `${sh}: more harmonics, less error`); assert.ok(err(sh, 61) < 0.07, `${sh}: 61 harmonics are close`); }
+  let top = 0; for (let t = 0.001; t < 1; t += 0.002) top = Math.max(top, W.partial('square', 41, t));
+  near(top, 1.179, 0.02, 'Gibbs overshoot: about 9% of the jump');
+  // the saddle climbs in x and falls in y at the same spot
+  const [gx, gy] = W.grad('saddle', 1, 1); assert.ok(gx > 1.9 && gy < -1.9);
+  assert.equal(W.grad('bowl', 0, 0)[0].toFixed(6), '0.000000');
+});
+
+test('life: osmosis, carriers, respiration and why cells stay small', () => {
+  // water follows the salt: a cell in strong brine shrinks, in pure water it swells
+  const shrink = L.osmose(1, 300, 600, 1), swell = L.osmose(1, 300, 50, 1);
+  assert.ok(shrink < 1 && swell > 1, 'water crosses toward the stronger side');
+  assert.equal(L.tonic(300, 300), 'محلول متساوي التركيز');
+  assert.equal(L.tonic(300, 600), 'محلول مرتفع التركيز');
+  near(L.osmose(1, 300, 300, 1), 1, 1e-9, 'equal strengths, no net flow');
+  // Fick: twice the difference, twice the flow; the carrier instead saturates
+  near(L.fick(20, 10, 1) * 2, L.fick(30, 10, 1), 1e-12, 'diffusion is linear');
+  assert.ok(L.carrier(100) < L.carrier(50) * 1.3, 'the carrier saturates');
+  near(L.carrier(5), 6, 1e-9, 'half of vmax at km');
+  assert.equal(L.pump(0), 0, 'no ATP, no pumping');
+  // respiration: with oxygen a cell gets about fifteen times the ATP
+  const air = L.respire(1, 6, 100), none = L.respire(1, 0, 100);
+  near(air.atp / none.atp, 15, 0.01, 'aerobic beats fermentation');
+  assert.equal(none.mode, 'تخمّر لاهوائي');
+  near(air.co2, 6, 1e-9, 'six CO₂ per glucose');
+  // photosynthesis peaks near 28 °C and stalls in the dark
+  assert.ok(L.photo(100, 400, 28) > L.photo(100, 400, 5));
+  assert.ok(L.photo(0, 400) < 1);
+  // surface to volume falls as the cell grows
+  assert.ok(L.sizeLimit(1).ratio > L.sizeLimit(4).ratio, 'bigger cell, less surface per volume');
+  near(L.sizeLimit(3).ratio, 1, 1e-9, '3/r');
+});
+
+test('applied: laser threshold, gear trains and Coulomb', () => {
+  // below threshold there is almost no light; above it the beam climbs fast
+  const th = A.threshold(0.6);
+  const dim = A.laserSteady(th * 0.5, 0.6), bright = A.laserSteady(th * 4, 0.6);
+  assert.ok(dim.n < 0.01, 'below threshold, no beam');
+  assert.ok(bright.n > 0.8, 'above threshold, a beam');
+  assert.ok(bright.n > dim.n * 100, 'the turn-on is sharp');
+  // the inversion clamps at the threshold value once lasing starts
+  near(A.laserSteady(th * 6, 0.6).N, 0.6 / 2.4, 0.03, 'gain locks to the loss');
+  near(A.photonEV(620), 2.0, 0.01, 'red photon ≈ 2 eV');
+  // gears: a small wheel driving a big one turns slower and pulls harder
+  const g = A.gears([10, 40]); near(g.ratio, 4, 1e-12); assert.equal(g.sameWay, false);
+  near(A.outSpeed(1200, g.ratio), 300, 1e-12, 'four times slower');
+  near(A.outTorque(5, g.ratio), 20, 1e-12, 'four times the torque');
+  near(A.gears([10, 30, 10]).ratio, 1, 1e-12, 'an idler changes only the direction');
+  assert.equal(A.gears([10, 30, 10]).sameWay, true);
+  // machines trade force for distance, and friction takes its cut
+  near(A.effortNeeded(600, A.pulley(3)), 200, 1e-12, 'three ropes, a third of the pull');
+  near(A.lever(120, 30), 4, 1e-12);
+  near(A.ramp(5, 1), 5, 1e-12);
+  assert.ok(A.machineEff(8) < A.machineEff(2), 'more advantage, more friction');
+  assert.ok(A.efficiency(80, 100) === 80);
+  // Coulomb: double the distance, a quarter of the force; like charges repel
+  const f1 = A.coulomb(5, 5, 10), f2 = A.coulomb(5, 5, 20);
+  near(f1 / f2, 4, 1e-9, 'inverse square');
+  assert.ok(A.coulomb(5, -5, 10) < 0, 'opposite charges attract');
+  assert.equal(A.rub('زجاج', 'حرير').aCharge > 0, true, 'glass gives electrons away');
+  assert.equal(A.rub('مطاط', 'صوف').aCharge < 0, true, 'rubber takes them');
+  assert.ok(A.leaves(18) > A.leaves(4), 'more charge, wider leaves');
+  assert.equal(A.sparks(1, 10), false);
+});
+
+test('logic: gates, adders, De Morgan and NAND alone', () => {
+  assert.deepEqual(G.table('AND').map((r) => r.y), [false, false, false, true]);
+  assert.deepEqual(G.table('XOR').map((r) => r.y), [false, true, true, false]);
+  assert.deepEqual(G.table('NOT').map((r) => r.y), [true, false]);
+  assert.equal(G.table('NOR').length, 4);
+  // 7 + 6 = 13, and 9 + 9 overflows four bits
+  const r = G.add4(7, 6); assert.equal(r.sum, 13); assert.equal(r.carry, false);
+  assert.deepEqual(r.bits, [true, false, true, true]);
+  const o = G.add4(9, 9); assert.equal(o.carry, true); assert.equal(o.sum, 2);
+  assert.equal(G.full(true, true, true).sum, true);
+  assert.equal(G.full(true, true, true).carry, true);
+  // the flip-flop only latches on the rising edge
+  assert.equal(G.dff(false, true, true, false), true, 'rising edge latches');
+  assert.equal(G.dff(false, true, true, true), false, 'a high clock alone does nothing');
+  // De Morgan holds on every line, and NAND builds the rest
+  for (const a of [false, true]) for (const b of [false, true]) {
+    assert.ok(G.deMorgan(a, b));
+    assert.equal(G.nandAnd(a, b), G.gate('AND', a, b));
+    assert.equal(G.nandOr(a, b), G.gate('OR', a, b));
+  }
+  assert.deepEqual(G.segments(8), [true, true, true, true, true, true, true]);
+  assert.equal(G.segments(1).filter(Boolean).length, 2);
 });

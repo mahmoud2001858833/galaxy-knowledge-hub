@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import confetti from 'canvas-confetti';
 import { labSound } from '@/utils/labAudio';
 import { logPractice } from '@/lib/learning/events';
+import PhetCredit from '@/components/simulations/PhetCredit';
 
 /** The school subject a workbench simulation belongs to (its badge is a topic, e.g. «الفيزياء النووية 2.0»). */
 const subjectOfBadge = (badge: string) =>
@@ -775,6 +776,8 @@ const InteractiveSimulationWorkbench: React.FC<Props> = ({ simId: propSimId }) =
           loading="eager"
         />
       </main>
+
+      <PhetCredit />
 
       {/* Slide-over Lab Manual Drawer */}
       <AnimatePresence>
