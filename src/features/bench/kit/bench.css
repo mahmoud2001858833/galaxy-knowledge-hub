@@ -1,0 +1,38 @@
+/* The experiment bench: one screen on a desktop, scene above panel on a phone. */
+.bench { position: fixed; inset: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.bench-body { display: grid; min-height: 0; grid-template-rows: minmax(250px, 46dvh) minmax(0, 1fr); }
+@media (min-width: 1024px) { .bench-body { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 430px); } }
+/* a phone held sideways */
+@media (max-width: 1023px) and (max-height: 520px) { .bench-body { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 320px; } }
+.bench-stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; }
+.bench-stage canvas { display: block; outline: none; }
+
+.bench-tag { display: inline-block; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 700; padding: 5px 9px 6px; border-radius: 6px;
+  color: hsl(var(--foreground)); background: hsl(var(--card) / .9); border-inline-start: 3px solid hsl(var(--muted-foreground)); box-shadow: 0 1px 4px rgb(10 25 30 / .18); }
+.bench-tag-gold { border-inline-start-color: hsl(var(--gold)); }
+.bench-tag-red { border-inline-start-color: hsl(var(--destructive)); }
+.bench-tag-blue { border-inline-start-color: hsl(var(--primary)); }
+.bench-tag-green { border-inline-start-color: hsl(var(--success)); }
+
+/* readings: a strip of instrument faces along the foot of the scene */
+.bench-readings { position: absolute; inset-inline: 0; bottom: 0; display: flex; gap: 1px; overflow-x: auto; scrollbar-width: none; background: hsl(var(--border)); border-top: 1px solid hsl(var(--border)); }
+.bench-reading { flex: 1 0 auto; min-width: 104px; padding: 8px 14px 10px; background: hsl(var(--card) / .96); }
+.bench-num { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+.bench-range { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; background: transparent; cursor: pointer; --at: 50%; }
+.bench-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to left, hsl(var(--primary)) var(--at), hsl(var(--border)) var(--at)); }
+.bench-range::-moz-range-track { height: 6px; border-radius: 3px; background: hsl(var(--border)); }
+.bench-range::-moz-range-progress { height: 6px; border-radius: 3px; background: hsl(var(--primary)); }
+.bench-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: hsl(var(--card)); border: 6px solid hsl(var(--primary)); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+.bench-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--card)); border: 6px solid hsl(var(--primary)); }
+.bench-range:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 6px; }
+
+.bench-tab { flex: 1; min-height: 46px; font-size: 13.5px; font-weight: 700; color: hsl(var(--muted-foreground)); border-bottom: 3px solid transparent; white-space: nowrap; padding: 0 6px; }
+.bench-tab[aria-selected="true"] { color: hsl(var(--foreground)); border-bottom-color: hsl(var(--gold)); }
+.bench-tab:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; }
+.bench-panel::-webkit-scrollbar { width: 8px; } .bench-panel::-webkit-scrollbar-track { background: transparent; } .bench-panel::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 4px; }
+.bench-panel { overflow-y: auto; overscroll-behavior: contain; }
+
+@keyframes bench-pop { from { transform: translateY(10px); opacity: 0; } }
+.bench-toast { animation: bench-pop .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .bench-toast { animation: none; } }

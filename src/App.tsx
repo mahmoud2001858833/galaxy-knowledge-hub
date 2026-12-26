@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useIdleReady } from '@/lib/perf/whenIdle';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { SIMULATION_PAGES } from '@/components/admin-brain/simulationPages';
+import BenchPage, { isBenchPath } from '@/features/bench';
 import SafeBoundary from '@/components/common/SafeBoundary';
 import { reloadIfNewBuild } from '@/lib/staleBuild';
 import Index from './pages/Index';
@@ -360,6 +361,7 @@ import './App.css';
 // (the catalogue pages that list them follow the user's theme).
 const LAB_HUBS = new Set(['/scientific-simulations', '/scientific-simulations-hub', '/experiments-section', '/experiments', '/simulations']);
 const LAB_PATHS = new Set(SIMULATION_PAGES.map((p) => p.path.toLowerCase()).filter((p) => !LAB_HUBS.has(p)));
+// experiments rebuilt on the new bench follow the visitor's own theme
 const isLabRoute = (path: string) => path.startsWith('/simulation/') || LAB_PATHS.has(path.replace(/\/+$/, ''));
 
 const RootLayout = () => {
@@ -368,7 +370,8 @@ const RootLayout = () => {
   const { setForcedTheme } = useTheme();
   const lab = isLabRoute(path);
   // Blind Eye is drawn white on black for people with low vision: the light theme hid its words
-  const alwaysDark = lab || path.startsWith('/damij/blind-eye');
+  const bench = isBenchPath(path);
+  const alwaysDark = (lab && !bench) || path.startsWith('/damij/blind-eye');
   // a new release came out while this page was open: switch pages with a full load to pick it up
   useEffect(() => { reloadIfNewBuild(); }, [location.pathname]);
   useRecentTracker(location.pathname);
@@ -385,7 +388,7 @@ const RootLayout = () => {
     <AutoReadWrapper>
       <ScrollToTop />
       <Outlet />
-      {!isGJUMode && <SafeBoundary name="PlatformGuideAssistant"><IdlePlatformGuideAssistant /></SafeBoundary>}
+      {!isGJUMode && !bench && <SafeBoundary name="PlatformGuideAssistant"><IdlePlatformGuideAssistant /></SafeBoundary>}
       {!isGJUMode && <SafeBoundary name="AccessibilityPanel"><AccessibilityPanel /></SafeBoundary>}
       <SafeBoundary name="AdminBrainOrb"><Suspense fallback={null}><AdminBrainOrb /></Suspense></SafeBoundary>
       {isGJUMode && !isDamijRoute && <SafeBoundary name="GJUFloatingNav"><GJUFloatingNav /></SafeBoundary>}
@@ -902,27 +905,27 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/blackbody-radiation',
-        element: <PublicRoute><BlackbodyRadiationSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="blackbody-radiation" /></PublicRoute>,
       },
       {
         path: 'simulation/build-atom',
-        element: <PublicRoute><BuildAtomSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="build-atom" /></PublicRoute>,
       },
       {
         path: 'lhc-simulation',
-        element: <PublicRoute><LHCSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="lhc-simulation" /></PublicRoute>,
       },
       {
         path: 'electromagnetic-waves',
-        element: <PublicRoute><ElectromagneticWavesSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="electromagnetic-waves" /></PublicRoute>,
       },
       {
         path: 'nuclear-reactions',
-        element: <PublicRoute><NuclearReactionsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="nuclear-reactions" /></PublicRoute>,
       },
       {
         path: 'chemical-reactions',
-        element: <PublicRoute><ChemicalReactionsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="chemical-reactions" /></PublicRoute>,
       },
       {
         path: 'fourier-series',
@@ -934,19 +937,19 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/optics-lab',
-        element: <PublicRoute><OpticsLabSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="optics-lab" /></PublicRoute>,
       },
       {
         path: 'simulation/circuit-builder',
-        element: <PublicRoute><CircuitBuilderSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="circuit-builder" /></PublicRoute>,
       },
       {
         path: 'simulation/circuit-builder-advanced',
-        element: <PublicRoute><CircuitBuilderAdvanced /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="circuit-builder" /></PublicRoute>,
       },
       {
         path: 'simulation/projectile-motion',
-        element: <PublicRoute><ProjectileMotion3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="projectile-motion" /></PublicRoute>,
       },
       {
         path: 'simulation/projectile-motion-classic',
@@ -956,27 +959,27 @@ const router = createBrowserRouter([
 
       {
         path: 'simulation/solar-system',
-        element: <PublicRoute><SolarSystemSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="solar-system" /></PublicRoute>,
       },
       {
         path: 'simulation/solar-system-3d',
-        element: <PublicRoute><SolarSystem3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="solar-system" /></PublicRoute>,
       },
       {
         path: 'simulation/genetics-lab',
-        element: <PublicRoute><GeneticsLabSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="genetics-lab" /></PublicRoute>,
       },
       {
         path: 'simulation/ecosystem',
-        element: <PublicRoute><EcosystemSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="ecosystem" /></PublicRoute>,
       },
       {
         path: 'simulation/electromagnetism',
-        element: <PublicRoute><ElectromagnetismLabSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="electromagnetism" /></PublicRoute>,
       },
       {
         path: 'simulation/waves-sound',
-        element: <PublicRoute><WavesAndSoundSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="waves-sound" /></PublicRoute>,
       },
       {
         path: 'simulation/static-electricity',
@@ -984,31 +987,31 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/advanced-astronomy',
-        element: <PublicRoute><AdvancedAstronomySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="advanced-astronomy" /></PublicRoute>,
       },
       {
         path: 'simulation/quantum-mechanics',
-        element: <PublicRoute><QuantumMechanicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="quantum-mechanics" /></PublicRoute>,
       },
       {
         path: 'simulation/analytical-chemistry',
-        element: <PublicRoute><AnalyticalChemistrySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="analytical-chemistry" /></PublicRoute>,
       },
       {
         path: 'simulation/electrochemistry',
-        element: <PublicRoute><ElectrochemistrySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="electrochemistry" /></PublicRoute>,
       },
       {
         path: 'simulation/molecular-biology',
-        element: <PublicRoute><MolecularBiologySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="molecular-biology" /></PublicRoute>,
       },
       {
         path: 'simulation/human-body',
-        element: <PublicRoute><HumanBodySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="human-body" /></PublicRoute>,
       },
       {
         path: 'simulation/advanced-nuclear',
-        element: <PublicRoute><AdvancedNuclearSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="advanced-nuclear" /></PublicRoute>,
       },
       {
         path: 'simulation/digital-electronics',
@@ -1028,7 +1031,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/rocket-science',
-        element: <PublicRoute><RocketScience3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="rocket-science" /></PublicRoute>,
       },
       {
         path: 'simulation/rocket-science-classic',
@@ -1036,15 +1039,15 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/advanced-optics',
-        element: <PublicRoute><AdvancedOpticsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="advanced-optics" /></PublicRoute>,
       },
       {
         path: 'simulation/materials-science',
-        element: <PublicRoute><MaterialsScienceSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="materials-science" /></PublicRoute>,
       },
       {
         path: 'simulation/thermodynamics',
-        element: <PublicRoute><Thermodynamics3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="thermodynamics" /></PublicRoute>,
       },
       {
         path: 'simulation/thermodynamics-classic',
@@ -1052,7 +1055,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/fluid-mechanics',
-        element: <PublicRoute><FluidMechanics3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="fluid-mechanics" /></PublicRoute>,
       },
       {
         path: 'simulation/fluid-mechanics-classic',
@@ -1060,7 +1063,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/circular-motion',
-        element: <PublicRoute><CircularMotion3D /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="circular-motion" /></PublicRoute>,
       },
       {
         path: 'simulation/circular-motion-classic',
@@ -1068,39 +1071,39 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/special-relativity',
-        element: <PublicRoute><SpecialRelativitySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="special-relativity" /></PublicRoute>,
       },
       {
         path: 'special-relativity',
-        element: <PublicRoute><SpecialRelativitySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="special-relativity" /></PublicRoute>,
       },
       {
         path: 'simulation/interference-diffraction',
-        element: <PublicRoute><InterferenceDiffractionSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="interference-diffraction" /></PublicRoute>,
       },
       {
         path: 'simulation/plasma-physics',
-        element: <PublicRoute><PlasmaPhysicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="plasma-physics" /></PublicRoute>,
       },
       {
         path: 'simulation/chemical-kinetics',
-        element: <PublicRoute><ChemicalKineticsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="chemical-kinetics" /></PublicRoute>,
       },
       {
         path: 'simulation/organic-chemistry',
-        element: <PublicRoute><OrganicChemistrySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="organic-chemistry" /></PublicRoute>,
       },
       {
         path: 'simulation/states-of-matter',
-        element: <PublicRoute><StatesOfMatterSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="states-of-matter" /></PublicRoute>,
       },
       {
         path: 'simulation/acids-bases',
-        element: <PublicRoute><AcidsBasesSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="acids-bases" /></PublicRoute>,
       },
       {
         path: 'simulation/nuclear-applications',
-        element: <PublicRoute><NuclearApplicationsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="nuclear-applications" /></PublicRoute>,
       },
       {
         path: 'simulation/living-cell',
@@ -1108,19 +1111,19 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/cell-division',
-        element: <PublicRoute><CellDivisionSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="cell-division" /></PublicRoute>,
       },
       {
         path: 'simulation/photosynthesis-respiration',
-        element: <PublicRoute><PhotosynthesisRespirationSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="photosynthesis-respiration" /></PublicRoute>,
       },
       {
         path: 'simulation/immune-system',
-        element: <PublicRoute><ImmuneSystemSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="immune-system" /></PublicRoute>,
       },
       {
         path: 'simulation/evolution',
-        element: <PublicRoute><EvolutionSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="evolution" /></PublicRoute>,
       },
       {
         path: 'simulation/spatial-geometry',
@@ -1140,59 +1143,59 @@ const router = createBrowserRouter([
       },
       {
         path: 'simulation/photoelectric-effect',
-        element: <PublicRoute><PhotoelectricEffectSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="photoelectric-effect" /></PublicRoute>,
       },
       {
         path: 'simulation/millikan-oil-drop',
-        element: <PublicRoute><MillikanOilDropSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="millikan-oil-drop" /></PublicRoute>,
       },
       {
         path: 'simulation/black-hole-relativity',
-        element: <PublicRoute><BlackHoleSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="black-hole-relativity" /></PublicRoute>,
       },
       {
         path: 'black-hole',
-        element: <PublicRoute><BlackHoleSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="black-hole-relativity" /></PublicRoute>,
       },
       {
         path: 'simulation/rutherford-scattering',
-        element: <PublicRoute><RutherfordScatteringSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="rutherford-scattering" /></PublicRoute>,
       },
       {
         path: 'simulation/chemical-equilibrium',
-        element: <PublicRoute><ChemicalEquilibriumSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="chemical-equilibrium" /></PublicRoute>,
       },
       {
         path: 'simulation/crispr-gene-editing',
-        element: <PublicRoute><CrisprGeneEditingSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="crispr-gene-editing" /></PublicRoute>,
       },
       {
         path: 'simulation/xray-diffraction',
-        element: <PublicRoute><XRayDiffractionSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="xray-diffraction" /></PublicRoute>,
       },
       {
         path: 'simulation/aerodynamics-wind-tunnel',
-        element: <PublicRoute><AerodynamicsWindTunnelSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="aerodynamics-wind-tunnel" /></PublicRoute>,
       },
       {
         path: 'aerodynamics-wind-tunnel-simulation',
-        element: <PublicRoute><AerodynamicsWindTunnelSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="aerodynamics-wind-tunnel" /></PublicRoute>,
       },
       {
         path: 'aerodynamics-wind-tunnel',
-        element: <PublicRoute><AerodynamicsWindTunnelSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="aerodynamics-wind-tunnel" /></PublicRoute>,
       },
       {
         path: 'simulation/superconductivity',
-        element: <PublicRoute><SuperconductivitySimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="superconductivity" /></PublicRoute>,
       },
       {
         path: 'simulation/orbital-mechanics',
-        element: <PublicRoute><OrbitalMechanicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="orbital-mechanics" /></PublicRoute>,
       },
       {
         path: 'orbital-mechanics',
-        element: <PublicRoute><OrbitalMechanicsSimulation /></PublicRoute>,
+        element: <PublicRoute><BenchPage id="orbital-mechanics" /></PublicRoute>,
       },
       {
         path: 'simulation/laser-physics',
